@@ -29,6 +29,7 @@ class PhaseSwatch {
     required this.border,
     required this.text,
     required this.gradient,
+    required this.hero,
   });
 
   /// Solid, high-emphasis. Selected calendar days, progress arcs, dots.
@@ -47,8 +48,15 @@ class PhaseSwatch {
   /// card. The raw fill is often too light to read at body size.
   final Color text;
 
-  /// Two-stop gradient for hero surfaces and backdrops.
+  /// Two-stop gradient for pale backdrops, behind dark text.
   final List<Color> gradient;
+
+  /// Two-stop gradient for the one saturated surface that carries white text.
+  ///
+  /// Separate from [gradient] because the two have opposite jobs: that one sits
+  /// behind ink, this one sits under it. See the contrast note on
+  /// `AppColors.menstrualHero`.
+  final List<Color> hero;
 }
 
 class PhaseColors {
@@ -66,43 +74,67 @@ class PhaseColors {
         CyclePhase.menstrual => _build(
             AppColors.period,
             AppColors.menstrualGradient,
+            AppColors.menstrualHero,
           ),
         CyclePhase.follicular => _build(
             AppColors.info,
             AppColors.follicularGradient,
+            AppColors.follicularHero,
           ),
         CyclePhase.ovulation => _build(
             AppColors.ovulation,
             AppColors.ovulationGradient,
+            AppColors.ovulationHero,
           ),
         CyclePhase.luteal => _build(
             AppColors.luteal,
             AppColors.lutealGradient,
+            AppColors.lutealHero,
           ),
       };
 
   /// Period days that have actually been logged.
-  PhaseSwatch get period => _build(AppColors.period, AppColors.menstrualGradient);
+  PhaseSwatch get period => _build(
+        AppColors.period,
+        AppColors.menstrualGradient,
+        AppColors.menstrualHero,
+      );
 
   /// Predicted, not-yet-confirmed period days. Intentionally softer than
   /// [period] so a forecast is never mistaken for a record.
-  PhaseSwatch get predicted =>
-      _build(AppColors.predicted, const [AppColors.predicted, AppColors.period]);
+  PhaseSwatch get predicted => _build(
+        AppColors.predicted,
+        const [AppColors.predicted, AppColors.period],
+        AppColors.menstrualHero,
+      );
 
-  PhaseSwatch get fertile =>
-      _build(AppColors.fertile, const [AppColors.fertile, Color(0xFF7FD8C4)]);
+  PhaseSwatch get fertile => _build(
+        AppColors.fertile,
+        const [AppColors.fertile, Color(0xFF7FD8C4)],
+        const [Color(0xFF1E8F77), Color(0xFF156B59)],
+      );
 
-  PhaseSwatch get ovulation =>
-      _build(AppColors.ovulation, AppColors.ovulationGradient);
+  PhaseSwatch get ovulation => _build(
+        AppColors.ovulation,
+        AppColors.ovulationGradient,
+        AppColors.ovulationHero,
+      );
 
-  PhaseSwatch get logged =>
-      _build(AppColors.ovulation, AppColors.ovulationGradient);
+  PhaseSwatch get logged => _build(
+        AppColors.ovulation,
+        AppColors.ovulationGradient,
+        AppColors.ovulationHero,
+      );
 
   /// The luteal / premenstrual wash. A method rather than a getter to keep it
   /// visually distinct at call sites from the confirmed-state getters above.
-  PhaseSwatch luteal() => _build(AppColors.luteal, AppColors.lutealGradient);
+  PhaseSwatch luteal() => _build(
+        AppColors.luteal,
+        AppColors.lutealGradient,
+        AppColors.lutealHero,
+      );
 
-  PhaseSwatch _build(Color base, List<Color> gradient) {
+  PhaseSwatch _build(Color base, List<Color> gradient, List<Color> hero) {
     if (_dark) {
       // On dark surfaces the hue is lifted toward white so it keeps its
       // identity without the muddiness a pure hue picks up against near-black,
@@ -118,6 +150,11 @@ class PhaseColors {
           Color.lerp(gradient.first, Colors.white, 0.12)!,
           Color.lerp(gradient.last, Colors.white, 0.12)!,
         ],
+        // The hero stops are already deep enough to carry white text, and
+        // lifting them toward white the way the other roles are lifted would
+        // undo exactly the contrast they were picked for. Dark mode deepens
+        // them toward the page instead, inside PhaseHero.
+        hero: hero,
       );
     }
 
@@ -130,6 +167,7 @@ class PhaseColors {
       // several fail contrast targets as text on white.
       text: Color.lerp(base, AppColors.ink, 0.30)!,
       gradient: gradient,
+      hero: hero,
     );
   }
 }
@@ -154,6 +192,11 @@ extension ThemeSurfaces on BuildContext {
 
   /// Default card fill.
   Color get cardColor => isDark ? AppColors.darkCard : AppColors.white;
+
+  /// Fill for a surface that must read as sitting above the cards around it.
+  /// Identical to [cardColor] in light mode, where shadow does the work.
+  Color get elevatedCardColor =>
+      isDark ? AppColors.darkCardElevated : AppColors.white;
 
   /// Page background.
   Color get canvasColor => isDark ? AppColors.darkBg : AppColors.cream;

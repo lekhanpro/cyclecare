@@ -80,6 +80,11 @@ class AppColors {
   static const Color darkBg = Color(0xFF1A1520);
   static const Color darkSurface = Color(0xFF241E2A);
   static const Color darkCard = Color(0xFF2E2736);
+
+  /// One step above [darkCard]. Dark mode cannot lift a surface with shadow
+  /// alone — a black shadow on a near-black canvas is invisible — so an
+  /// elevated dark surface is separated by a lighter fill as well.
+  static const Color darkCardElevated = Color(0xFF3A3243);
   static const Color darkLine = Color(0xFF3D3547);
   static const Color darkMuted = Color(0xFF9E95A5);
   static const Color darkText = Color(0xFFF5F0F8);
@@ -117,5 +122,38 @@ class AppColors {
   static const List<Color> lutealGradient = [
     Color(0xFFFFB199),
     Color(0xFFFFCCBC),
+  ];
+
+  // ── Hero gradients ────────────────────────────────────────────────────────
+  //
+  // A second, deeper set of stops for the one saturated surface in the app.
+  //
+  // The pastel gradients above are tuned to be *behind* dark text on a pale
+  // wash. Reusing them under white text gives 2.2–3.0:1, well under the 4.5:1
+  // AA floor — the first cut of the hero did exactly that and the screenshot
+  // showed it. These stops are chosen so that the lightest point of the
+  // surface (the first stop, plus the radial highlight that lightens it
+  // further) still clears 4.5:1 against white:
+  //
+  //   menstrual 5.10   follicular 4.56   ovulation 5.16   luteal 4.61
+  //
+  // Those figures assume the highlight stays at 0.10 opacity. Raising it, or
+  // lightening the first stop, re-breaks contrast — so if the hero ever needs
+  // to look brighter, deepen the stop to pay for it.
+  static const List<Color> menstrualHero = [
+    Color(0xFFB03258),
+    Color(0xFF8A2449),
+  ];
+  static const List<Color> follicularHero = [
+    Color(0xFF216F96),
+    Color(0xFF164F6E),
+  ];
+  static const List<Color> ovulationHero = [
+    Color(0xFF6A4BB0),
+    Color(0xFF4E358C),
+  ];
+  static const List<Color> lutealHero = [
+    Color(0xFFAC4A2E),
+    Color(0xFF8A3A22),
   ];
 }

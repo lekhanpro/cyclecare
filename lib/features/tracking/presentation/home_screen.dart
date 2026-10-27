@@ -79,11 +79,19 @@ class _PageShell extends StatelessWidget {
   const _PageShell({
     required this.child,
     required this.onRefresh,
+    this.header,
     this.fillViewport = false,
   });
 
   final Widget child;
   final Future<void> Function() onRefresh;
+
+  /// Full-bleed content above the gutter-padded body.
+  ///
+  /// The hero runs edge to edge and under the status bar, so it cannot sit
+  /// inside the horizontal gutter or the SafeArea the body needs. Passing it
+  /// separately is what lets one scroll view hold both.
+  final Widget? header;
 
   /// Stretches the content to at least one viewport height, so a short
   /// placeholder sits centred rather than pinned under the status bar.
@@ -91,43 +99,61 @@ class _PageShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: onRefresh,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final gutter = AppLayout.pageGutterFor(constraints.maxWidth);
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      // Top is consumed by the header (or by the body's own padding when there
+      // is no header), never by an outer SafeArea — that would leave a strip of
+      // page colour above the hero and break the full bleed.
+      edgeOffset: header == null ? 0 : MediaQuery.paddingOf(context).top,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final gutter = AppLayout.pageGutterFor(constraints.maxWidth);
+          final safe = MediaQuery.paddingOf(context);
 
-            Widget content = Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppLayout.maxContentWidth,
-                ),
-                child: child,
+          Widget content = Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.maxContentWidth,
               ),
-            );
+              child: child,
+            ),
+          );
 
-            if (fillViewport) {
-              content = ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: content,
-              );
-            }
-
-            return SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: fillViewport
-                  ? EdgeInsets.symmetric(horizontal: gutter)
-                  : EdgeInsets.fromLTRB(
-                      gutter,
-                      AppSpacing.md,
-                      gutter,
-                      AppSpacing.xxxl,
-                    ),
+          if (fillViewport) {
+            content = ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: content,
             );
-          },
-        ),
+          }
+
+          final body = Padding(
+            padding: fillViewport
+                ? EdgeInsets.only(
+                    left: gutter + safe.left,
+                    right: gutter + safe.right,
+                  )
+                : EdgeInsets.fromLTRB(
+                    gutter + safe.left,
+                    header == null ? AppSpacing.md : AppSpacing.lg,
+                    gutter + safe.right,
+                    AppSpacing.xxxl + safe.bottom,
+                  ),
+            child: content,
+          );
+
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: header == null
+                ? EdgeInsets.only(top: safe.top)
+                : EdgeInsets.zero,
+            child: header == null
+                ? body
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [header!, body],
+                  ),
+          );
+        },
       ),
     );
   }
@@ -238,74 +264,75 @@ class _HomeBody extends ConsumerWidget {
     final phase = prediction?.currentPhase ?? CyclePhase.follicular;
     final swatch = phases.phase(phase);
 
-    return PhaseBackdrop(
-      colors: swatch.gradient,
-      child: _PageShell(
-        onRefresh: () => _reloadTracker(ref),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Greeting(data: data),
-            const SizedBox(height: AppSpacing.xl),
+    return _PageShell(
+      onRefresh: () => _reloadTracker(ref),
 
-            // 1 — the answer. The only elevated surface on the page.
+      // The hero is the page's figure; everything in `child` is ground. That
+      // split is deliberate and is the whole reason the screen now has a focal
+      // point — see the note on [PhaseHero].
+      header: _StatusHero(data: data),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 1a — the hero's reference numbers, lifted off the hero itself so
+          // that surface says one thing. Also the bridge between the saturated
+          // block and the quiet page.
+          if (prediction != null)
             Reveal(
               offsetY: AppSpacing.md,
-              child: _StatusHero(data: data),
+              child: _StatRow(prediction: prediction),
             ),
 
-            // 1b — a footnote on the same fact, deliberately not a card.
-            if (prediction != null && !prediction.isLate)
-              _PmsNote(prediction: prediction),
+          // 1b — a footnote on the hero's own fact, deliberately not a card.
+          if (prediction != null && !prediction.isLate)
+            _PmsNote(prediction: prediction),
 
-            // 2 — anomalies, only when they apply.
-            ..._alerts(ref, prediction),
+          // 2 — anomalies, only when they apply.
+          ..._alerts(ref, prediction),
 
-            // 3 — move to another day.
-            const SizedBox(height: AppSpacing.lg),
-            Reveal(
-              index: 3,
-              offsetY: AppSpacing.md,
-              child: _WeekSection(data: data),
-            ),
+          // 3 — move to another day.
+          Reveal(
+            index: 3,
+            offsetY: AppSpacing.md,
+            child: _WeekSection(data: data),
+          ),
 
-            // 4 — today's entry.
-            const SizedBox(height: AppSpacing.lg),
-            Reveal(
-              index: 4,
-              offsetY: AppSpacing.md,
-              child: _TodaySection(data: data),
-            ),
+          // 4 — today's entry.
+          const SizedBox(height: AppSpacing.lg),
+          Reveal(
+            index: 4,
+            offsetY: AppSpacing.md,
+            child: _TodaySection(data: data),
+          ),
 
-            // 5 — phase guidance.
-            const SizedBox(height: AppSpacing.lg),
-            Reveal(
-              index: 5,
-              offsetY: AppSpacing.md,
-              child: _GuidanceCard(
-                phase: phase,
-                swatch: swatch,
-                cycleDay: prediction?.cycleDay ?? 1,
-              ),
+          // 5 — phase guidance.
+          const SizedBox(height: AppSpacing.lg),
+          Reveal(
+            index: 5,
+            offsetY: AppSpacing.md,
+            child: _GuidanceCard(
+              phase: phase,
+              swatch: swatch,
+              cycleDay: prediction?.cycleDay ?? 1,
             ),
+          ),
 
-            // 6 — everything else, one grouped list instead of six cards.
-            const SizedBox(height: AppSpacing.xxl),
-            const Reveal(
-              index: 6,
-              offsetY: AppSpacing.md,
-              child: SectionHeader(
-                title: 'Explore',
-                subtitle: 'Tools and guidance for the rest of your health',
-              ),
+          // 6 — everything else, one grouped list instead of six cards.
+          const SizedBox(height: AppSpacing.xxl),
+          const Reveal(
+            index: 6,
+            offsetY: AppSpacing.md,
+            child: SectionHeader(
+              title: 'Explore',
+              subtitle: 'Tools and guidance for the rest of your health',
             ),
-            const Reveal(
-              index: 7,
-              offsetY: AppSpacing.md,
-              child: _ExploreList(),
-            ),
-          ],
-        ),
+          ),
+          const Reveal(
+            index: 7,
+            offsetY: AppSpacing.md,
+            child: _ExploreList(),
+          ),
+        ],
       ),
     );
   }
@@ -384,9 +411,12 @@ IconData _phaseIcon(CyclePhase phase) => switch (phase) {
 // ─── Greeting ────────────────────────────────────────────────────────────────
 
 class _Greeting extends StatelessWidget {
-  const _Greeting({required this.data});
+  const _Greeting({required this.data, this.onHero = false});
 
   final CycleTrackerState data;
+
+  /// Renders in hero ink instead of page ink.
+  final bool onHero;
 
   @override
   Widget build(BuildContext context) {
@@ -398,6 +428,7 @@ class _Greeting extends StatelessWidget {
             ? 'Good afternoon'
             : 'Good evening';
     final name = data.preferences.profileName;
+    final ink = HeroInk.of(context);
 
     return Row(
       children: [
@@ -409,7 +440,9 @@ class _Greeting extends StatelessWidget {
                 greeting,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: text.labelMedium?.copyWith(color: context.mutedColor),
+                style: text.labelMedium?.copyWith(
+                  color: onHero ? ink.secondary : context.mutedColor,
+                ),
               ),
               Text(
                 name.isNotEmpty ? name : 'Welcome back',
@@ -417,7 +450,7 @@ class _Greeting extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: text.titleLarge?.copyWith(
                   letterSpacing: -0.3,
-                  color: context.inkColor,
+                  color: onHero ? ink.primary : context.inkColor,
                 ),
               ),
             ],
@@ -427,6 +460,7 @@ class _Greeting extends StatelessWidget {
         _HeaderAction(
           icon: Icons.auto_awesome_rounded,
           label: 'Ask the CycleCare assistant',
+          onHero: onHero,
           onTap: () => context.push(AppRoutes.aiChat),
         ),
         const SizedBox(width: AppSpacing.sm),
@@ -435,6 +469,7 @@ class _Greeting extends StatelessWidget {
           label: 'Settings',
           initial: name.isNotEmpty ? name[0].toUpperCase() : null,
           tinted: true,
+          onHero: onHero,
           onTap: () => context.push(AppRoutes.settings),
         ),
       ],
@@ -452,6 +487,7 @@ class _HeaderAction extends StatelessWidget {
     required this.onTap,
     this.initial,
     this.tinted = false,
+    this.onHero = false,
   });
 
   final IconData icon;
@@ -463,9 +499,35 @@ class _HeaderAction extends StatelessWidget {
 
   final bool tinted;
 
+  /// On the hero these become translucent white "scrims" rather than cards —
+  /// a white card with a grey hairline looks pasted onto a saturated surface,
+  /// while a wash of the surface's own light reads as part of it.
+  final bool onHero;
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadii.control);
+    final ink = HeroInk.of(context);
+
+    final fill = onHero
+        ? Colors.white.withOpacity(tinted ? 0.26 : 0.16)
+        : tinted
+            ? context.accentColor.withOpacity(context.isDark ? 0.22 : 0.14)
+            : context.cardColor.withOpacity(context.isDark ? 0.60 : 0.66);
+
+    final border = onHero
+        ? Border.all(
+            color: Colors.white.withOpacity(0.28),
+            width: AppStrokes.hairline,
+          )
+        : tinted
+            ? null
+            : Border.all(
+                color: context.lineColor,
+                width: AppStrokes.hairline,
+              );
+
+    final foreground = onHero ? ink.primary : context.accentColor;
 
     return Pressable(
       onTap: onTap,
@@ -478,24 +540,17 @@ class _HeaderAction extends StatelessWidget {
         height: AppLayout.minTouchTarget,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: tinted
-              ? context.accentColor.withOpacity(context.isDark ? 0.22 : 0.14)
-              : context.cardColor.withOpacity(context.isDark ? 0.60 : 0.66),
+          color: fill,
           borderRadius: radius,
-          border: tinted
-              ? null
-              : Border.all(
-                  color: context.lineColor,
-                  width: AppStrokes.hairline,
-                ),
+          border: border,
         ),
         child: initial == null
-            ? Icon(icon, size: AppSpacing.xl, color: context.accentColor)
+            ? Icon(icon, size: AppSpacing.xl, color: foreground)
             : Text(
                 initial!,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w900,
-                      color: context.accentColor,
+                      color: foreground,
                     ),
               ),
       ),
@@ -590,11 +645,16 @@ class _StatusHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prediction = data.prediction;
-    if (prediction == null) return const _HeroSetup();
+    final phases = PhaseColors.of(context);
+
+    if (prediction == null) {
+      // No cycles yet, so no phase to read. Follicular is the neutral default
+      // the rest of the screen already falls back to.
+      return _HeroSetup(swatch: phases.phase(CyclePhase.follicular));
+    }
 
     final text = Theme.of(context).textTheme;
     final settings = ref.watch(appSettingsSyncProvider);
-    final phases = PhaseColors.of(context);
     final phase = prediction.currentPhase;
     final swatch = phases.phase(phase);
     final status = _CycleStatus.from(prediction);
@@ -616,47 +676,45 @@ class _StatusHero extends ConsumerWidget {
       confidenceClause,
     ].join('. ');
 
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.xl,
-        AppSpacing.lg,
-        AppSpacing.lg,
-      ),
+    final ink = HeroInk.of(context);
+
+    return PhaseHero(
+      swatch: swatch,
       child: Column(
         children: [
+          _Greeting(data: data, onHero: true),
+          const SizedBox(height: AppSpacing.lg),
           Semantics(
             container: true,
             label: summary,
             child: ExcludeSemantics(
               child: Column(
                 children: [
-                  _PhasePill(phase: phase, swatch: swatch),
-                  const SizedBox(height: AppSpacing.xl),
+                  _PhasePill(phase: phase, swatch: swatch, onHero: true),
+                  const SizedBox(height: AppSpacing.lg),
 
-                  // The ring carries cycle position; the sentence below carries
-                  // the estimate. Splitting them stops the hero from saying the
-                  // same number twice in two type sizes.
+                  // The ring carries cycle position and, in its middle, the one
+                  // number the screen exists to answer: days until the next
+                  // period. The old hero put cycle day in the centre and the
+                  // countdown in a sentence below, which buried the headline
+                  // fact under the reference fact.
                   LayoutBuilder(
                     builder: (context, constraints) {
-                      // Large text needs a larger ring, not a clipped one, and
-                      // a 320dp screen needs a smaller one.
+                      // Smaller than it looks like it should be. At 244 the
+                      // hero ran to ~70% of a 844dp viewport and pushed the
+                      // whole page below the fold; the ring is the focal point
+                      // but it does not need to be the entire first screen.
                       final scale = MediaQuery.textScalerOf(context).scale(1);
-                      final ceiling = scale > 1.3 ? 288.0 : 252.0;
+                      final ceiling = scale > 1.3 ? 206.0 : 176.0;
                       final size =
-                          constraints.maxWidth.clamp(168.0, ceiling).toDouble();
+                          constraints.maxWidth.clamp(152.0, ceiling).toDouble();
 
-                      return CycleRing(
+                      return HeroCycleRing(
                         size: size,
                         strokeWidth:
-                            (size * 0.075).clamp(13.0, 19.0).toDouble(),
+                            (size * 0.055).clamp(10.0, 14.0).toDouble(),
                         cycleDay: prediction.cycleDay,
                         cycleLength: prediction.averageCycleLength,
-                        centerLabel: 'Cycle day',
-                        centerValue: '${prediction.cycleDay}',
-                        centerCaption:
-                            'of about ${prediction.averageCycleLength}',
-                        markerColor: swatch.fill,
                         segments: buildCycleSegments(
                           cycleLength: prediction.averageCycleLength,
                           periodLength: prediction.averagePeriodLength,
@@ -665,56 +723,50 @@ class _StatusHero extends ConsumerWidget {
                           showFertile: settings.showFertileWindow,
                           showOvulation: settings.showOvulation,
                         ),
+                        child: _HeroCentre(
+                          prediction: prediction,
+                          size: size,
+                        ),
                       );
                     },
                   ),
-                  const SizedBox(height: AppSpacing.xl),
-                  Text(
-                    status.headline,
-                    textAlign: TextAlign.center,
-                    style: text.titleLarge?.copyWith(
-                      letterSpacing: -0.3,
-                      color: context.inkColor,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: AppSpacing.md),
                   Text(
                     status.detail,
                     textAlign: TextAlign.center,
-                    style: text.bodySmall?.copyWith(color: context.mutedColor),
+                    style: text.bodySmall?.copyWith(color: ink.secondary),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _HeroFacts(prediction: prediction),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xl),
+          const SizedBox(height: AppSpacing.lg),
 
-          // Exactly one filled action. Once today is already recorded as a
-          // period day the filled slot moves to the full log rather than
-          // offering a duplicate entry, and the confirmation drops to a quiet
-          // row underneath.
+          // Exactly one filled action. On a saturated ground the filled button
+          // inverts — white surface, phase-coloured label — because a rose
+          // button on a rose block has nothing to push against.
           BlurSwap(
             child: KeyedSubtree(
               key: ValueKey(loggedToday),
               child: loggedToday
                   ? _HeroActions(
-                      primary: PrimaryButton(
+                      primary: _HeroButton(
                         label: 'Log today',
                         icon: Icons.edit_note_rounded,
+                        phase: phase,
                         onPressed: () => context.go(AppRoutes.log),
                       ),
                       secondary: const _QuietNote(
                         icon: Icons.check_circle_rounded,
                         label: 'Period logged for today',
-                        tone: AppColors.success,
+                        onHero: true,
                       ),
                     )
                   : _HeroActions(
-                      primary: PrimaryButton(
+                      primary: _HeroButton(
                         label: 'Log period today',
                         icon: Icons.water_drop_rounded,
+                        phase: phase,
                         onPressed: () async {
                           await ref
                               .read(cycleTrackerControllerProvider.notifier)
@@ -726,14 +778,180 @@ class _StatusHero extends ConsumerWidget {
                           );
                         },
                       ),
-                      secondary: TextButton(
+                      secondary: _HeroTextButton(
+                        label: 'Log symptoms instead',
                         onPressed: () => context.go(AppRoutes.log),
-                        child: const Text('Log symptoms instead'),
                       ),
                     ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The centre of the hero ring: the countdown, large, with its unit and the
+/// cycle-day reference kept small beneath it.
+///
+/// One number is allowed to be big here. The previous hero had a 70dp cycle-day
+/// numeral in the ring *and* a 22dp headline sentence repeating the countdown
+/// underneath — two headlines, so neither led.
+class _HeroCentre extends StatelessWidget {
+  const _HeroCentre({required this.prediction, required this.size});
+
+  final CyclePrediction prediction;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = HeroInk.of(context);
+    final late = prediction.isLate;
+    final days = late ? prediction.daysLate : prediction.daysUntilPeriod;
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          late ? 'DAYS LATE' : 'PERIOD IN',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.3,
+            color: ink.secondary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              days == 0 ? 'Today' : '$days',
+              style: TextStyle(
+                fontSize: size * 0.33,
+                height: 1,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -2,
+                color: ink.primary,
+              ),
+            ),
+          ),
+        ),
+        if (days != 0) ...[
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            days == 1 ? 'day' : 'days',
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: ink.secondary,
+            ),
+          ),
+        ],
+        // Cycle day deliberately *not* repeated here — it is the first figure
+        // in the stat card directly below. The ring centre carries exactly one
+        // fact, which is the point of the ring centre.
+      ],
+    );
+  }
+}
+
+/// The hero's primary action: a white pill on the saturated ground.
+///
+/// Inverted rather than filled with the brand colour, which would be a rose
+/// button on a rose block. White is the only fill with real contrast against
+/// every phase hue, and it keeps the button reading as the one thing to press.
+class _HeroButton extends StatelessWidget {
+  const _HeroButton({
+    required this.label,
+    required this.icon,
+    required this.phase,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+
+  /// The phase, not its swatch: the label colour has to be resolved against a
+  /// fixed light brightness rather than the ambient one. See [build].
+  final CyclePhase phase;
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadii.pill);
+
+    // The button surface is white in *both* themes, so its label must be the
+    // light-mode phase tone in both. `swatch.text` is lifted toward white in
+    // dark mode — correct on a dark card, but it rendered as pale pink on
+    // white here and failed contrast. Resolving the swatch against a fixed
+    // light brightness keeps the label dark enough to read.
+    final label0 =
+        const PhaseColors.forBrightness(Brightness.light).phase(phase).text;
+
+    return Pressable(
+      onTap: onPressed,
+      scale: 0.97,
+      borderRadius: radius,
+      semanticLabel: label,
+      excludeChildSemantics: true,
+      child: Container(
+        width: double.infinity,
+        height: AppLayout.buttonHeight,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: radius,
+          boxShadow: AppElevation.low(false),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: AppSpacing.xl, color: label0),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      color: label0,
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The hero's secondary action. A plain text button, but in hero ink — the
+/// themed TextButton uses the brand colour, which disappears on this surface.
+class _HeroTextButton extends StatelessWidget {
+  const _HeroTextButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = HeroInk.of(context);
+
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: ink.primary,
+        overlayColor: Colors.white,
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: ink.secondary,
+            ),
       ),
     );
   }
@@ -761,37 +979,51 @@ class _HeroActions extends StatelessWidget {
 
 /// First run: no cycles yet, so no ring and no estimate to dress up.
 class _HeroSetup extends ConsumerWidget {
-  const _HeroSetup();
+  const _HeroSetup({required this.swatch});
+
+  final PhaseSwatch swatch;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final ink = HeroInk.of(context);
 
-    return GlassCard(
+    // Still the hero surface on first run. Falling back to a plain card here
+    // would mean the app's strongest visual moment only appears once there is
+    // data, so a new user's first impression would be the weakest version of
+    // the screen.
+    return PhaseHero(
+      swatch: swatch,
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
         AppSpacing.xl,
-        AppSpacing.lg,
-        AppSpacing.lg,
+        AppSpacing.xxl,
+        AppSpacing.xl,
+        AppSpacing.xxl,
       ),
       child: Column(
         children: [
+          Icon(Icons.favorite_rounded, size: 40, color: ink.secondary),
+          const SizedBox(height: AppSpacing.lg),
           Text(
             'Let\'s set up your cycle',
             textAlign: TextAlign.center,
-            style: text.titleLarge?.copyWith(color: context.inkColor),
+            style: text.headlineSmall?.copyWith(
+              letterSpacing: -0.4,
+              color: ink.primary,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Add the first day of your last period and CycleCare can start '
             'estimating from there.',
             textAlign: TextAlign.center,
-            style: text.bodySmall?.copyWith(color: context.mutedColor),
+            style: text.bodySmall?.copyWith(color: ink.secondary),
           ),
           const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(
+          _HeroButton(
             label: 'Log my period',
             icon: Icons.water_drop_rounded,
+            phase: CyclePhase.follicular,
             onPressed: () => ref
                 .read(cycleTrackerControllerProvider.notifier)
                 .logPeriodStart(DateTime.now()),
@@ -803,27 +1035,43 @@ class _HeroSetup extends ConsumerWidget {
 }
 
 class _PhasePill extends StatelessWidget {
-  const _PhasePill({required this.phase, required this.swatch});
+  const _PhasePill({
+    required this.phase,
+    required this.swatch,
+    this.onHero = false,
+  });
 
   final CyclePhase phase;
   final PhaseSwatch swatch;
 
+  /// On the hero the pill is a translucent white scrim. Its usual phase tint
+  /// would be the same hue as the surface behind it, so it would vanish.
+  final bool onHero;
+
   @override
   Widget build(BuildContext context) {
+    final ink = HeroInk.of(context);
+    final foreground = onHero ? ink.primary : swatch.text;
+
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: swatch.fill.withOpacity(context.isDark ? 0.26 : 0.15),
+        color: onHero
+            ? Colors.white.withOpacity(0.18)
+            : swatch.fill.withOpacity(context.isDark ? 0.26 : 0.15),
         borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: swatch.border, width: AppStrokes.hairline),
+        border: Border.all(
+          color: onHero ? Colors.white.withOpacity(0.30) : swatch.border,
+          width: AppStrokes.hairline,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(_phaseIcon(phase), size: AppSpacing.lg, color: swatch.text),
+          Icon(_phaseIcon(phase), size: AppSpacing.lg, color: foreground),
           const SizedBox(width: AppSpacing.sm),
           Flexible(
             child: Text(
@@ -832,7 +1080,7 @@ class _PhasePill extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w900,
-                    color: swatch.text,
+                    color: foreground,
                   ),
             ),
           ),
@@ -848,56 +1096,145 @@ class _PhasePill extends StatelessWidget {
 /// under it; a row of three more bold figures competes with both. Wrapped text
 /// keeps them available without promoting them, and survives 200% scale on a
 /// 320dp screen where a three-across row does not.
-class _HeroFacts extends StatelessWidget {
-  const _HeroFacts({required this.prediction});
+/// The three reference numbers, as a card under the hero rather than a line
+/// inside it.
+///
+/// They used to be wrapped running text in the hero's bottom third. Two things
+/// were wrong with that: it added ~90dp to a surface that was already running
+/// to 70% of the viewport, and it put reference data on the same surface as the
+/// headline fact, so the hero was saying four things instead of one.
+///
+/// As a card they also do a second job — they are the first thing below the
+/// hero, so they bridge the saturated block and the quiet page instead of
+/// leaving the fold to a bare footnote.
+class _StatRow extends StatelessWidget {
+  const _StatRow({required this.prediction});
 
   final CyclePrediction prediction;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: AppSpacing.lg,
-      runSpacing: AppSpacing.xs,
-      children: [
-        _HeroFact(
-          label: 'Typical cycle',
-          value: '${prediction.averageCycleLength} days',
-        ),
-        _HeroFact(
-          label: 'Estimate confidence',
-          value: prediction.confidenceLabel,
-        ),
-      ],
-    );
-  }
-}
+    final cycles = prediction.cyclesTracked;
 
-class _HeroFact extends StatelessWidget {
-  const _HeroFact({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
-    return Text.rich(
-      TextSpan(
+    return AppCard(
+      emphasis: CardEmphasis.raised,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.lg,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextSpan(text: '$label '),
-          TextSpan(
-            text: value,
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              color: context.inkColor,
+          Expanded(
+            child: _Stat(
+              label: 'Cycle day',
+              value: '${prediction.cycleDay}',
+              unit: 'of ${prediction.averageCycleLength}',
+            ),
+          ),
+          const _StatDivider(),
+          Expanded(
+            child: _Stat(
+              label: 'Typical cycle',
+              value: '${prediction.averageCycleLength}',
+              unit: 'days',
+            ),
+          ),
+          const _StatDivider(),
+          Expanded(
+            child: _Stat(
+              label: 'Confidence',
+              value: prediction.confidenceLabel,
+              unit: cycles == 1 ? '1 cycle' : '$cycles cycles',
+              compact: true,
             ),
           ),
         ],
       ),
-      textAlign: TextAlign.center,
-      style: text.labelMedium?.copyWith(color: context.mutedColor),
+    );
+  }
+}
+
+/// One figure in [_StatRow]: label above, number large, unit beneath.
+class _Stat extends StatelessWidget {
+  const _Stat({
+    required this.label,
+    required this.value,
+    required this.unit,
+    this.compact = false,
+  });
+
+  final String label;
+  final String value;
+  final String unit;
+
+  /// Word values ('Moderate') need a smaller size than numerals to survive a
+  /// third of a 360dp screen.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$label: $value $unit',
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            Text(
+              label.toUpperCase(),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.7,
+                color: context.mutedColor,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                style: TextStyle(
+                  fontSize: compact ? 19 : 26,
+                  height: 1.05,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.6,
+                  color: context.inkColor,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              unit,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: context.subtleColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatDivider extends StatelessWidget {
+  const _StatDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: AppStrokes.hairline,
+      height: 42,
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+      color: context.lineColor,
     );
   }
 }
@@ -913,14 +1250,22 @@ class _QuietNote extends StatelessWidget {
     required this.icon,
     required this.label,
     this.tone,
+    this.onHero = false,
   });
 
   final IconData icon;
   final String label;
   final Color? tone;
 
+  /// On the hero, both icon and text take hero ink. A semantic tone (the green
+  /// success tick) is dropped there — it reads as dirt on a saturated ground,
+  /// and the icon shape already carries the meaning.
+  final bool onHero;
+
   @override
   Widget build(BuildContext context) {
+    final ink = HeroInk.of(context);
+
     return Container(
       constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
       alignment: Alignment.center,
@@ -931,7 +1276,7 @@ class _QuietNote extends StatelessWidget {
             child: Icon(
               icon,
               size: AppSpacing.lg,
-              color: tone ?? context.mutedColor,
+              color: onHero ? ink.primary : (tone ?? context.mutedColor),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -940,7 +1285,7 @@ class _QuietNote extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: context.mutedColor,
+                    color: onHero ? ink.secondary : context.mutedColor,
                   ),
             ),
           ),
@@ -996,7 +1341,7 @@ class _WeekSection extends ConsumerWidget {
     final controller = ref.read(cycleTrackerControllerProvider.notifier);
 
     return AppCard(
-      emphasis: CardEmphasis.outlined,
+      emphasis: CardEmphasis.raised,
       padding: AppInsets.compactCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1109,7 +1454,7 @@ class _TodaySection extends ConsumerWidget {
     final controller = ref.read(cycleTrackerControllerProvider.notifier);
 
     return AppCard(
-      emphasis: CardEmphasis.outlined,
+      emphasis: CardEmphasis.raised,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -1856,7 +1856,16 @@ class _SaveBar extends StatelessWidget {
                 gutter,
                 AppSpacing.md,
               ),
+              // heightFactor is load-bearing, not styling. Scaffold lays the
+              // bottom bar out with maxHeight = the whole screen, and a plain
+              // Center takes constraints.biggest — so this bar claimed the
+              // entire viewport, painted its card fill over the page, and left
+              // the body zero height. A lazy ListView given no height builds
+              // no children, which is why the form rendered as a blank screen
+              // with one centred button. heightFactor: 1 sizes the bar to its
+              // child instead.
               child: Center(
+                heightFactor: 1,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
                     maxWidth: AppLayout.maxContentWidth,

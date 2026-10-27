@@ -433,7 +433,7 @@ class _MetricTile extends StatelessWidget {
       value: caption == null ? spoken : '$spoken. $caption',
       child: ExcludeSemantics(
         child: AppCard(
-          emphasis: CardEmphasis.outlined,
+          emphasis: CardEmphasis.raised,
           padding: AppInsets.compactCard,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1343,7 +1343,7 @@ class _HistoryRow extends StatelessWidget {
               'day period'}',
       child: ExcludeSemantics(
         child: AppCard(
-          emphasis: CardEmphasis.outlined,
+          emphasis: CardEmphasis.raised,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: AppSpacing.md,

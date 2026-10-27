@@ -14,6 +14,12 @@ enum CardEmphasis {
 
   /// Low-emphasis palette tint for grouping.
   tinted,
+
+  /// Lifted. For the one or two surfaces on a screen that must read as
+  /// sitting above the page — a primary stat, a sheet, the focused card.
+  ///
+  /// Deliberately not the default: if every card is elevated, none is.
+  floating,
 }
 
 class AppCard extends StatelessWidget {
@@ -55,6 +61,10 @@ class AppCard extends StatelessWidget {
           CardEmphasis.tinted => dark
               ? context.cardColor.withOpacity(0.76)
               : context.accentColor.withOpacity(0.055),
+          // Dark mode cannot lift a surface with shadow alone, so a floating
+          // card is also a lighter fill than the cards around it.
+          CardEmphasis.floating =>
+            dark ? context.elevatedCardColor : context.cardColor,
         };
 
     final border = switch (emphasis) {
@@ -72,17 +82,23 @@ class AppCard extends StatelessWidget {
               color: borderColor!,
               width: AppStrokes.hairline,
             ),
+      // A floating card is separated by its shadow. Adding a border on top of
+      // that reads as two competing edges and flattens the lift it is for.
+      CardEmphasis.floating => borderColor == null
+          ? (dark
+              ? Border.all(
+                  color: Colors.white.withOpacity(0.06),
+                  width: AppStrokes.hairline,
+                )
+              : null)
+          : Border.all(color: borderColor!, width: AppStrokes.hairline),
     };
 
-    final shadows = emphasis == CardEmphasis.raised
-        ? [
-            BoxShadow(
-              color: Colors.black.withOpacity(dark ? 0.20 : 0.035),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ]
-        : const <BoxShadow>[];
+    final shadows = switch (emphasis) {
+      CardEmphasis.raised => AppElevation.low(dark),
+      CardEmphasis.floating => AppElevation.medium(dark),
+      CardEmphasis.outlined || CardEmphasis.tinted => AppElevation.none,
+    };
 
     Widget surface = AnimatedContainer(
       duration: motion(AppDurations.fast),

@@ -23,6 +23,9 @@ class SelectableChip extends StatelessWidget {
   final ValueChanged<bool> onSelected;
   final IconData? icon;
   final Color? accent;
+
+  /// Accepted but **not rendered** — pass an `AppIcons` value to [icon]
+  /// instead. See the identical note on `ActionTile.emoji` in app_display.dart.
   final String? emoji;
 
   @override
@@ -73,10 +76,7 @@ class SelectableChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (emoji != null) ...[
-              Text(emoji!, style: const TextStyle(fontSize: 14)),
-              const SizedBox(width: AppSpacing.sm),
-            ] else if (icon != null) ...[
+            if (icon != null) ...[
               Icon(
                 icon,
                 size: 16,

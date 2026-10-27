@@ -66,12 +66,40 @@ def serve(directory: Path, port: int) -> socketserver.TCPServer:
     return httpd
 
 
+FIRST_FRAME_PROBE = (
+    "window.__ccFirstFrame = false;"
+    "window.addEventListener('flutter-first-frame',"
+    " () => { window.__ccFirstFrame = true; });"
+)
+
+
+def wait_for_first_frame(page, timeout_ms: int = 120_000) -> None:
+    """Block until Flutter has actually painted.
+
+    Pixel stability cannot be the only gate. web/index.html paints a static
+    `div.loading` splash which Flutter covers but never removes, so "two
+    consecutive identical frames" is satisfied by the splash itself and the
+    shutter fires on "Loading..." - which is exactly what it used to do for
+    whichever screen was captured first, while later screens happened to work
+    because the engine had booted by then.
+
+    `flutter-first-frame` is the engine's own signal and the only reliable one
+    here: the splash never goes away, and the CanvasKit <canvas> lives inside
+    flt-glass-pane's shadow root where a document-level query cannot see it.
+    Boot takes ~8s for this bundle, so the timeout is generous.
+    """
+    page.wait_for_function(
+        "() => window.__ccFirstFrame === true",
+        timeout=timeout_ms,
+    )
+
+
 def wait_until_stable(page, settle_ms: int = 700, attempts: int = 14) -> bool:
     """Flutter paints into a canvas, so DOM readiness says nothing.
 
-    Instead poll the rendered pixels and stop once two consecutive frames are
-    byte-identical - that covers CanvasKit boot, the Google Fonts fetch and the
-    entry animations in one check.
+    Once the app is confirmed booted, poll the rendered pixels and stop when two
+    consecutive frames are byte-identical - that covers the Google Fonts fetch
+    and the entry animations.
     """
     previous = None
     for _ in range(attempts):
@@ -103,6 +131,9 @@ def capture(theme: str, port: int, out_dir: Path) -> list[str]:
             # which renders the pet's XP and happiness meters empty.
             color_scheme="dark" if theme == "dark" else "light",
         )
+        # Registered before any navigation so the listener is installed before
+        # the engine can fire the event.
+        context.add_init_script(FIRST_FRAME_PROBE)
         page = context.new_page()
 
         for route, name, scroll, extra_wait in SCREENS:
@@ -110,6 +141,7 @@ def capture(theme: str, port: int, out_dir: Path) -> list[str]:
                 continue
 
             page.goto(f"{base}/#{route}", wait_until="domcontentloaded")
+            wait_for_first_frame(page)
             stable = wait_until_stable(page)
 
             if scroll:

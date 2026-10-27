@@ -280,6 +280,14 @@ class ActionTile extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? accent;
   final Widget? trailing;
+
+  /// Accepted but **not rendered**. Pass an `AppIcons` value to [icon].
+  ///
+  /// Kept as an inert parameter so the call sites still being migrated keep
+  /// compiling, rather than breaking thirteen screens at once. Not marked
+  /// `@Deprecated` on purpose: that would raise an analyzer note at each of the
+  /// ~125 remaining call sites and bury any real warning in the noise. The
+  /// header of `app_icons.dart` explains why emoji are not used as icons.
   final String? emoji;
 
   @override
@@ -299,9 +307,7 @@ class ActionTile extends StatelessWidget {
               color: tone.withOpacity(context.isDark ? 0.20 : 0.11),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: emoji != null
-                ? Text(emoji!, style: const TextStyle(fontSize: 19))
-                : Icon(icon, size: 20, color: tone),
+            child: Icon(icon, size: 20, color: tone),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -468,7 +474,11 @@ class EmptyState extends StatelessWidget {
 
   final String title;
   final String message;
+
+  /// Accepted but **not rendered** — pass an `AppIcons` value to [icon]
+  /// instead. See the identical note on `ActionTile.emoji`.
   final String? emoji;
+
   final IconData? icon;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -491,13 +501,11 @@ class EmptyState extends StatelessWidget {
                       .withOpacity(context.isDark ? 0.18 : 0.10),
                   shape: BoxShape.circle,
                 ),
-                child: emoji != null
-                    ? Text(emoji!, style: const TextStyle(fontSize: 34))
-                    : Icon(
-                        icon ?? Icons.spa_rounded,
-                        size: 32,
-                        color: context.accentColor,
-                      ),
+                child: Icon(
+                  icon ?? Icons.spa_rounded,
+                  size: 32,
+                  color: context.accentColor,
+                ),
               ),
             ),
             const SizedBox(height: 18),
