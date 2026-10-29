@@ -66,12 +66,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   static const _totalPages = 5;
 
-  static const _goalEmoji = <TrackingGoal, String>{
-    TrackingGoal.trackPeriods: '🌸',
-    TrackingGoal.tryingToConceive: '🌿',
-    TrackingGoal.pregnancy: '🤰',
-    TrackingGoal.perimenopause: '🌙',
-    TrackingGoal.symptomWellness: '💜',
+  static const _goalIcons = <TrackingGoal, IconData>{
+    TrackingGoal.trackPeriods: AppIcons.goalTrack,
+    TrackingGoal.tryingToConceive: AppIcons.goalConceive,
+    TrackingGoal.pregnancy: AppIcons.goalPregnancy,
+    TrackingGoal.perimenopause: AppIcons.goalPerimenopause,
+    TrackingGoal.symptomWellness: AppIcons.goalWellness,
   };
 
   @override
@@ -193,7 +193,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         _GoalPage(
                           gutter: gutter,
                           selected: _goal,
-                          emoji: _goalEmoji,
+                          icons: _goalIcons,
                           onChanged: (goal) => setState(() => _goal = goal),
                         ),
                         _CyclePage(
@@ -216,7 +216,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           gutter: gutter,
                           name: _nameCtrl.text.trim(),
                           goal: _goal,
-                          goalEmoji: _goalEmoji,
+                          goalIcons: _goalIcons,
                           lastPeriod: _lastPeriod,
                           cycleLength: _cycleLength,
                           periodLength: _periodLength,
@@ -431,14 +431,14 @@ class _ActionBar extends StatelessWidget {
 class _PageShell extends StatelessWidget {
   const _PageShell({
     required this.gutter,
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.children,
   });
 
   final double gutter;
-  final String emoji;
+  final IconData icon;
   final String title;
   final String subtitle;
   final List<Widget> children;
@@ -473,9 +473,10 @@ class _PageShell extends StatelessWidget {
                             .withOpacity(context.isDark ? 0.20 : 0.11),
                         borderRadius: BorderRadius.circular(AppRadii.card),
                       ),
-                      child: Text(
-                        emoji,
-                        style: text.headlineSmall,
+                      child: Icon(
+                        icon,
+                        size: AppSpacing.xxl,
+                        color: context.accentColor,
                       ),
                     ),
                   ),
@@ -596,7 +597,7 @@ class _WelcomePage extends StatelessWidget {
 
     return _PageShell(
       gutter: gutter,
-      emoji: '🌸',
+      icon: AppIcons.basics,
       title: 'Hey, welcome in',
       subtitle: 'A few quick questions and CycleCare will be set up around '
           'you. It takes about a minute.',
@@ -644,20 +645,20 @@ class _GoalPage extends StatelessWidget {
   const _GoalPage({
     required this.gutter,
     required this.selected,
-    required this.emoji,
+    required this.icons,
     required this.onChanged,
   });
 
   final double gutter;
   final TrackingGoal? selected;
-  final Map<TrackingGoal, String> emoji;
+  final Map<TrackingGoal, IconData> icons;
   final ValueChanged<TrackingGoal> onChanged;
 
   @override
   Widget build(BuildContext context) {
     return _PageShell(
       gutter: gutter,
-      emoji: '🧭',
+      icon: AppIcons.compass,
       title: 'What brings you here?',
       subtitle: 'This shapes what CycleCare puts front and centre. Pick the '
           'one that fits best today.',
@@ -669,7 +670,7 @@ class _GoalPage extends StatelessWidget {
             for (final goal in TrackingGoal.values)
               SelectableChip(
                 label: goal.label,
-                emoji: emoji[goal],
+                icon: icons[goal]!,
                 selected: selected == goal,
                 // Reselecting the current answer must not clear it — this page
                 // cannot advance from an empty state.
@@ -713,7 +714,7 @@ class _CyclePage extends StatelessWidget {
 
     return _PageShell(
       gutter: gutter,
-      emoji: '🗓️',
+      icon: AppIcons.calendarRange,
       title: 'Your cycle so far',
       subtitle: 'Rough numbers are perfect. CycleCare learns your real '
           'pattern from the days you log.',
@@ -987,7 +988,7 @@ class _CompanionPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return _PageShell(
       gutter: gutter,
-      emoji: '🐾',
+      icon: AppIcons.petCat,
       title: 'Pick a companion',
       subtitle: 'They grow as you log. It is a small nudge on the days you '
           'would rather not think about any of this.',
@@ -1084,7 +1085,7 @@ class _CompanionTile extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(pet.emoji, style: text.displaySmall),
+            Icon(pet.icon, size: AppSpacing.huge, color: accent),
             const SizedBox(height: AppSpacing.sm),
             Text(
               pet.name,
@@ -1107,7 +1108,7 @@ class _ReviewPage extends StatelessWidget {
     required this.gutter,
     required this.name,
     required this.goal,
-    required this.goalEmoji,
+    required this.goalIcons,
     required this.lastPeriod,
     required this.cycleLength,
     required this.periodLength,
@@ -1118,7 +1119,7 @@ class _ReviewPage extends StatelessWidget {
   final double gutter;
   final String name;
   final TrackingGoal? goal;
-  final Map<TrackingGoal, String> goalEmoji;
+  final Map<TrackingGoal, IconData> goalIcons;
   final DateTime lastPeriod;
   final int cycleLength;
   final int periodLength;
@@ -1133,7 +1134,7 @@ class _ReviewPage extends StatelessWidget {
 
     return _PageShell(
       gutter: gutter,
-      emoji: petType?.emoji ?? '✨',
+      icon: petType?.icon ?? AppIcons.sparkle,
       title: name.isEmpty ? 'Does this look right?' : 'All set, $name?',
       subtitle: 'A quick check before anything is saved. Tap any line to go '
           'back and change it.',
@@ -1154,7 +1155,7 @@ class _ReviewPage extends StatelessWidget {
                 icon: Icons.explore_outlined,
                 label: 'Here for',
                 value: goal?.label ?? 'Not chosen',
-                emoji: goalEmoji[goal],
+                leadingIcon: goalIcons[goal],
                 onTap: () => onEdit(1),
               ),
               _ReviewRow(
@@ -1179,7 +1180,7 @@ class _ReviewPage extends StatelessWidget {
                 icon: Icons.pets_rounded,
                 label: 'Companion',
                 value: petType?.name ?? 'Not chosen',
-                emoji: petType?.emoji,
+                leadingIcon: petType?.icon,
                 onTap: () => onEdit(3),
                 last: true,
               ),
@@ -1219,7 +1220,7 @@ class _ReviewRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onTap,
-    this.emoji,
+    this.leadingIcon,
     this.last = false,
   });
 
@@ -1227,7 +1228,10 @@ class _ReviewRow extends StatelessWidget {
   final String label;
   final String value;
   final VoidCallback onTap;
-  final String? emoji;
+
+  /// Optional glyph shown beside the chosen value, so a reviewed answer
+  /// carries the same icon it was picked with.
+  final IconData? leadingIcon;
   final bool last;
 
   @override
@@ -1265,8 +1269,12 @@ class _ReviewRow extends StatelessWidget {
                       const SizedBox(height: AppSpacing.xxs),
                       Row(
                         children: [
-                          if (emoji != null) ...[
-                            Text(emoji!, style: text.labelLarge),
+                          if (leadingIcon != null) ...[
+                            Icon(
+                              leadingIcon,
+                              size: AppSpacing.lg,
+                              color: context.accentColor,
+                            ),
                             const SizedBox(width: AppSpacing.xs),
                           ],
                           Expanded(

@@ -96,7 +96,7 @@ class _InsightsBody extends StatelessWidget {
       // rather than saying "no data".
       return const _Bounded(
         child: EmptyState(
-          emoji: '📊',
+          icon: AppIcons.chart,
           title: 'Nothing to analyse yet',
           message: 'Log a period, then tick symptoms and moods on a few daily '
               'entries. Cycle length needs two period starts; the pattern '

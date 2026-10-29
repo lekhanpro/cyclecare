@@ -21,6 +21,14 @@ import 'application/reminders_controller.dart';
 //  • The screen never claims delivery. CycleCare schedules on the device;
 //    Android decides whether anything appears. The only honest way to know is
 //    to send a test, so that action is always one tap away.
+//
+// The layout is a settings screen, not a feed. Six reminders used to arrive as
+// six separate elevated cards, which gave six toggles six equal claims on the
+// eye — the same as none. Now one surface leads (the count), the delivery
+// caveat sits directly under it because it is the one thing the screen cannot
+// promise, and the reminders themselves are two grouped lists with hairline
+// rules and a single leading-icon column, so a row is read by its position
+// rather than by its own border.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Font size used to probe the current text scale. Dense rows swap to a stacked
@@ -33,6 +41,14 @@ double _textScaleOf(BuildContext context) =>
 /// Narrowest a timing control can get before its value starts wrapping into an
 /// unreadable column. Scaled by text size, so 200% type always stacks.
 const double _minTimingTileWidth = 132;
+
+/// Width of the leading icon column every row shares.
+const double _markerSize = AppSpacing.huge;
+
+/// Where a row's text starts, and therefore where its divider starts. Running
+/// the rule under the icon column instead would hide the one alignment that
+/// makes a list of rows read as a group.
+const double _rowTextInset = AppSpacing.lg + _markerSize + AppSpacing.md;
 
 class RemindersScreen extends ConsumerWidget {
   const RemindersScreen({super.key});
@@ -60,7 +76,7 @@ class RemindersScreen extends ConsumerWidget {
             ? _PageShell(
                 fillViewport: true,
                 child: EmptyState(
-                  emoji: '🔔',
+                  icon: AppIcons.reminders,
                   title: 'No reminders yet',
                   message:
                       'Add one and CycleCare will nudge you before your period, '
@@ -221,6 +237,13 @@ class _RemindersBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final active = reminders.where((reminder) => reminder.enabled).length;
 
+    // Cycle reminders fire against a prediction; the rest fire on the clock.
+    // That is the only grouping the user can act on — it is also what decides
+    // whether a row has a notice period at all, so the two lists never carry
+    // mismatched controls.
+    final cycle = reminders.where((r) => _supportsLeadTime(r.type)).toList();
+    final daily = reminders.where((r) => !_supportsLeadTime(r.type)).toList();
+
     return _PageShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -229,30 +252,59 @@ class _RemindersBody extends ConsumerWidget {
             offsetY: AppSpacing.md,
             child: _StatusCard(active: active, total: reminders.length),
           ),
-          const SizedBox(height: AppSpacing.xl),
-          const Reveal(
+
+          // Directly under the lead surface rather than at the foot of the
+          // page: the count says how many are scheduled, and this is the
+          // immediate qualification on that number. Burying it below six cards
+          // means it is read only after a reminder has already failed to
+          // arrive.
+          const SizedBox(height: AppSpacing.md),
+          Reveal(
             index: 1,
             offsetY: AppSpacing.md,
-            child: _SectionTitle(
-              title: 'Your reminders',
-              subtitle: 'Only the ones switched on are scheduled',
-            ),
+            child: _DeliveryNote(onTest: () => _sendTest(context, ref)),
           ),
-          for (var i = 0; i < reminders.length; i++)
-            Reveal(
-              index: (i + 2).clamp(0, 7),
+
+          if (cycle.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xl),
+            const Reveal(
+              index: 2,
               offsetY: AppSpacing.md,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: _ReminderCard(reminder: reminders[i]),
+              child: _SectionTitle(
+                title: 'Around your cycle',
+                subtitle: 'Sent ahead of an estimated date',
               ),
             ),
+            Reveal(
+              index: 3,
+              offsetY: AppSpacing.md,
+              child: _ReminderGroup(reminders: cycle),
+            ),
+          ],
+
+          if (daily.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xl),
+            const Reveal(
+              index: 4,
+              offsetY: AppSpacing.md,
+              child: _SectionTitle(
+                title: 'Every day',
+                subtitle: 'Sent at the same time each day',
+              ),
+            ),
+            Reveal(
+              index: 5,
+              offsetY: AppSpacing.md,
+              child: _ReminderGroup(reminders: daily),
+            ),
+          ],
 
           // A labelled button rather than a small "Add" link beside the section
           // title: at 200% text a link in a header row is the first thing to get
           // squeezed out, and this is the only way to create a reminder.
+          const SizedBox(height: AppSpacing.xl),
           Reveal(
-            index: 7,
+            index: 6,
             offsetY: AppSpacing.md,
             child: PrimaryButton(
               label: 'Add a reminder',
@@ -261,35 +313,95 @@ class _RemindersBody extends ConsumerWidget {
               onPressed: () => _openCustomSheet(context, ref),
             ),
           ),
-
-          const SizedBox(height: AppSpacing.xl),
-          Reveal(
-            index: 8,
-            offsetY: AppSpacing.md,
-            child: InfoBanner(
-              icon: Icons.info_rounded,
-              tone: AppColors.info,
-              title: 'If a reminder never arrives',
-              message: 'CycleCare schedules reminders on this device, so '
-                  'Android has the final say on whether they appear. Open '
-                  'Settings, then Apps, then CycleCare, then Notifications, '
-                  'and allow them. In Battery, choose unrestricted so the app '
-                  'can wake up on time. A test is the only way to see what '
-                  'actually arrives.',
-              actionLabel: 'Send a test notification',
-              onAction: () => _sendTest(context, ref),
-            ),
-          ),
         ],
       ),
     );
   }
 }
 
-/// How many reminders are on, and what that means in words.
+/// One grouped list of reminder rows inside a single surface.
 ///
-/// "Two of six are on" is a count, not a promise, so the second line names who
-/// actually controls delivery instead of implying the app does.
+/// A flat card holding hairline-separated rows rather than one card per
+/// reminder. Six bordered cards down a page is six boxes the eye has to
+/// enter and leave; one box with six rows is a settings list, which is what
+/// this screen is. The rule starts at the text inset so the icon column reads
+/// as one continuous edge.
+class _ReminderGroup extends StatelessWidget {
+  const _ReminderGroup({required this.reminders});
+
+  final List<Reminder> reminders;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadii.card);
+
+    return AppCard(
+      emphasis: CardEmphasis.outlined,
+      padding: EdgeInsets.zero,
+      borderRadius: radius,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < reminders.length; i++) ...[
+              if (i > 0)
+                Divider(
+                  height: AppStrokes.hairline,
+                  thickness: AppStrokes.hairline,
+                  indent: _rowTextInset,
+                  endIndent: AppSpacing.lg,
+                  color: context.lineColor,
+                ),
+              _ReminderRow(reminder: reminders[i]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The delivery caveat, and the only action that can actually test it.
+///
+/// Phrased as a condition the user may already be in rather than a warning:
+/// the app cannot read the system's per-app notification state from here, so
+/// asserting "notifications are blocked" would be a guess. Sending one is the
+/// check, so that is the action — and the route to the OS switch stays on
+/// screen, because a user whose notifications are off cannot be told to go
+/// look for the instructions.
+class _DeliveryNote extends StatelessWidget {
+  const _DeliveryNote({required this.onTest});
+
+  final VoidCallback onTest;
+
+  @override
+  Widget build(BuildContext context) {
+    return InfoBanner(
+      icon: Icons.info_rounded,
+      tone: AppColors.info,
+      title: 'Nothing arriving?',
+      message: 'Reminders are scheduled on this device, so the system has the '
+          'final say on whether they appear. Send a test: if nothing shows up, '
+          'open Settings, then Apps, then CycleCare, then Notifications, and '
+          'allow them — and in Battery choose unrestricted so the app can wake '
+          'up on time.',
+      actionLabel: 'Send a test notification',
+      onAction: onTest,
+    );
+  }
+}
+
+/// How many reminders are on — the one surface that leads this screen.
+///
+/// The count gets the page's largest type because "how many of these are
+/// actually going to fire" is the question the screen exists to answer, and a
+/// number read at a glance answers it faster than a sentence. It is the only
+/// lifted surface here; everything below is a flat grouped list, so the
+/// figure-to-ground split does the work a second elevated card would undo.
+///
+/// "Two of six are on" is a count, not a promise. The second line says what
+/// that does and does not mean rather than implying delivery.
 class _StatusCard extends StatelessWidget {
   const _StatusCard({required this.active, required this.total});
 
@@ -303,35 +415,53 @@ class _StatusCard extends StatelessWidget {
     final headline = none
         ? 'All reminders are off'
         : active == 1
-            ? '1 of $total reminders is on'
-            : '$active of $total reminders are on';
+            ? '1 reminder is on'
+            : '$active reminders are on';
     final detail = none
         ? 'Nothing will be sent until you switch one on below.'
-        : 'Scheduled on this device. Android decides whether they appear.';
+        : 'Out of $total. Only the ones switched on are scheduled.';
+
+    // The count carries its own tone, but the icon and the sentence both say
+    // the same thing, so nothing here depends on reading the colour.
+    final tone = none ? context.mutedColor : context.accentColor;
 
     return MergeSemantics(
       child: AppCard(
-        emphasis: CardEmphasis.tinted,
+        emphasis: CardEmphasis.floating,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ExcludeSemantics(
-              child: Icon(
-                none
-                    ? Icons.notifications_off_rounded
-                    : Icons.notifications_active_rounded,
-                size: AppSpacing.xl,
-                color: none ? context.mutedColor : context.accentColor,
+              child: Container(
+                width: AppSpacing.huge + AppSpacing.md,
+                height: AppSpacing.huge + AppSpacing.md,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: tone.withOpacity(context.isDark ? 0.20 : 0.10),
+                  shape: BoxShape.circle,
+                ),
+                child: none
+                    ? Icon(
+                        Icons.notifications_off_rounded,
+                        size: AppSpacing.xxl,
+                        color: tone,
+                      )
+                    : AnimatedCount(
+                        value: active,
+                        style: text.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: tone,
+                        ),
+                      ),
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
+            const SizedBox(width: AppSpacing.lg),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     headline,
-                    style: text.titleSmall?.copyWith(
+                    style: text.titleMedium?.copyWith(
                       fontWeight: FontWeight.w900,
                       color: context.inkColor,
                     ),
@@ -378,8 +508,15 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _ReminderCard extends ConsumerWidget {
-  const _ReminderCard({required this.reminder});
+/// One reminder, as a row in a grouped list.
+///
+/// The row owns no border and no shadow — the group around it provides both.
+/// What makes it legible instead is alignment: every row's icon sits in the
+/// same column, every title starts at the same inset, and the timing controls
+/// are indented to that inset too, so the whole list has one left edge rather
+/// than six.
+class _ReminderRow extends ConsumerWidget {
+  const _ReminderRow({required this.reminder});
 
   final Reminder reminder;
 
@@ -393,8 +530,8 @@ class _ReminderCard extends ConsumerWidget {
     final stacked = _textScaleOf(context) > 1.3;
 
     final marker = Container(
-      width: AppSpacing.huge,
-      height: AppSpacing.huge,
+      width: _markerSize,
+      height: _markerSize,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: (enabled ? tone : context.subtleColor)
@@ -443,8 +580,11 @@ class _ReminderCard extends ConsumerWidget {
       },
     );
 
-    return AppCard(
-      padding: AppInsets.compactCard,
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -501,7 +641,14 @@ class _ReminderCard extends ConsumerWidget {
             curve: AppCurves.inOut,
             alignment: Alignment.topCenter,
             child: Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.md),
+              // Hangs off the title's left edge rather than the card's, so the
+              // controls read as belonging to this row. At large text sizes the
+              // indent is dropped — the row has already stacked, and keeping it
+              // would leave the time picker in a column too narrow to read.
+              padding: EdgeInsets.only(
+                top: AppSpacing.md,
+                left: stacked ? 0 : _rowTextInset - AppSpacing.lg,
+              ),
               child: enabled
                   ? _ReminderControls(reminder: reminder, stacked: stacked)
                   : _OffNote(type: reminder.type),
@@ -1060,13 +1207,17 @@ bool _supportsLeadTime(ReminderType type) => switch (type) {
         false,
     };
 
+/// Resolved through the shared registry rather than picked here. This screen
+/// used its own glyph for ovulation and the fertile window, so the same two
+/// concepts were drawn one way on the home screen and another way here — which
+/// is precisely the inconsistency `app_icons.dart` exists to prevent.
 IconData _iconFor(ReminderType type) => switch (type) {
-      ReminderType.periodReminder => Icons.water_drop_rounded,
-      ReminderType.ovulationReminder => Icons.egg_alt_rounded,
-      ReminderType.fertileWindowReminder => Icons.spa_rounded,
-      ReminderType.dailyLogReminder => Icons.edit_note_rounded,
-      ReminderType.pillReminder => Icons.medication_rounded,
-      ReminderType.customReminder => Icons.notifications_rounded,
+      ReminderType.periodReminder => AppIcons.period,
+      ReminderType.ovulationReminder => AppIcons.ovulation,
+      ReminderType.fertileWindowReminder => AppIcons.fertile,
+      ReminderType.dailyLogReminder => AppIcons.notes,
+      ReminderType.pillReminder => AppIcons.pill,
+      ReminderType.customReminder => AppIcons.reminders,
     };
 
 Color _toneFor(ReminderType type) => switch (type) {

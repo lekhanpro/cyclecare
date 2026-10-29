@@ -52,8 +52,16 @@ class AppCard extends StatelessWidget {
     final radius = borderRadius ?? BorderRadius.circular(AppRadii.card);
     final dark = context.isDark;
 
-    final fill = color ??
-        switch (emphasis) {
+    // A caller-supplied tint is usually translucent (`swatch.surface`, an
+    // accent at 8%). Painted as-is, the card's own shadow shows through it and
+    // every tinted card turns a muddy grey. Compositing onto the card colour
+    // keeps the tint and makes the surface opaque.
+    final custom = color;
+    final fill = custom != null
+        ? (custom.opacity < 1
+            ? Color.alphaBlend(custom, context.cardColor)
+            : custom)
+        : switch (emphasis) {
           CardEmphasis.raised => context.cardColor,
           CardEmphasis.outlined => dark
               ? context.cardColor.withOpacity(0.62)

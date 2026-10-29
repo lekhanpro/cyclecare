@@ -19,6 +19,17 @@ import 'features/tracking/domain/cycle_models.dart';
 
 const _theme = String.fromEnvironment('SHOT_THEME', defaultValue: 'light');
 
+/// Which part of the app to make reachable.
+///
+/// `app` seeds a demo history and marks onboarding complete, so the router
+/// lands on /home and every main route can be deep-linked.
+///
+/// `firstrun` seeds nothing and leaves onboarding incomplete. Without it the
+/// first-run screens cannot be captured at all: the router redirects an
+/// onboarded user away from /landing, /sign-in and /onboarding, so those three
+/// routes would silently screenshot as /home.
+const _stage = String.fromEnvironment('SHOT_STAGE', defaultValue: 'app');
+
 /// Anchored to a fixed cycle position rather than "today" so the hero reads the
 /// same on every run: day 3 of 28 puts the app in the menstrual phase with the
 /// ring arc visibly started and a period still in progress.
@@ -50,6 +61,18 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   await prefs.clear();
+
+  // Theme is persisted by the app itself, so the capture script's
+  // `color_scheme` alone would not flip it. Written for both stages.
+  await prefs.setInt('cc.theme_mode', _theme == 'dark' ? 2 : 1);
+  await prefs.setInt('cc.palette', 0);
+
+  if (_stage == 'firstrun') {
+    // Nothing seeded and onboarding left incomplete, so the router sends the
+    // app to /landing and the first-run routes stay reachable.
+    runApp(const ProviderScope(child: CycleCareApp()));
+    return;
+  }
 
   final repository = CycleRepository(prefs);
   final today = _dateOnly(DateTime.now());
@@ -120,12 +143,6 @@ Future<void> main() async {
       onboardingCompleted: true,
     ),
   );
-
-  // The app persists its own theme choice, so the capture script's
-  // `color_scheme` alone would not flip it. Written through the same keys
-  // AppSettingsNotifier reads.
-  await prefs.setInt('cc.theme_mode', _theme == 'dark' ? 2 : 1);
-  await prefs.setInt('cc.palette', 0);
 
   runApp(const ProviderScope(child: CycleCareApp()));
 }

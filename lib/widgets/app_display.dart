@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
+import '../core/theme/app_colors.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/phase_colors.dart';
 import 'app_card.dart';
@@ -382,10 +383,23 @@ class InfoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = tone ?? context.accentColor;
+    // `info` is a sky blue that belongs to no palette, so on a rose page it
+    // read as a foreign grey-blue box. Informational banners take the palette
+    // accent instead; warning and error keep their own hues because there the
+    // colour itself carries the severity.
+    final color =
+        (tone == null || tone == AppColors.info) ? context.accentColor : tone!;
 
+    // The tint is composited onto the card colour so the fill is opaque, and
+    // the card is outlined rather than raised. A translucent fill over a raised
+    // card lets the card's own shadow show through the tint, which is what
+    // turned every banner a muddy grey.
     return AppCard(
-      color: color.withOpacity(context.isDark ? 0.16 : 0.09),
+      emphasis: CardEmphasis.outlined,
+      color: Color.alphaBlend(
+        color.withOpacity(context.isDark ? 0.16 : 0.08),
+        context.cardColor,
+      ),
       borderColor: color.withOpacity(0.28),
       padding: const EdgeInsets.all(14),
       child: Row(

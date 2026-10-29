@@ -22,17 +22,17 @@ import 'application/education_controller.dart';
 // ─── Model ───────────────────────────────────────────────────────────────────
 
 enum ArticleCategory {
-  basics('Cycle basics', '🌸'),
-  fertility('Fertility', '🌿'),
-  symptoms('Symptoms', '🌙'),
-  nutrition('Nutrition', '🥗'),
-  conditions('Conditions', '🩺'),
-  wellbeing('Wellbeing', '🧘');
+  basics('Cycle basics', AppIcons.basics),
+  fertility('Fertility', AppIcons.fertile),
+  symptoms('Symptoms', AppIcons.symptoms),
+  nutrition('Nutrition', AppIcons.nutrition),
+  conditions('Conditions', AppIcons.conditions),
+  wellbeing('Wellbeing', AppIcons.wellbeing);
 
-  const ArticleCategory(this.label, this.emoji);
+  const ArticleCategory(this.label, this.icon);
 
   final String label;
-  final String emoji;
+  final IconData icon;
 
   /// A distinct hue per category so the list is scannable without reading.
   ///
@@ -50,11 +50,24 @@ enum ArticleCategory {
 
   /// [seed], lifted for legibility on a near-black surface. The raw hues are
   /// tuned for cream and go muddy in dark mode.
+  ///
+  /// This is the *wash* role: fills, borders, icon plates. For anything set as
+  /// type on top of one of those washes, use [inkTone].
   Color tone(BuildContext context) {
     if (!context.isDark) return seed;
     final hsl = HSLColor.fromColor(seed);
     return hsl.withLightness((hsl.lightness + 0.14).clamp(0.0, 1.0)).toColor();
   }
+
+  /// [seed] pushed to body-text contrast.
+  ///
+  /// Four of the six hues are pastels — luteal peach and mint sit above 70%
+  /// lightness — so a category label painted in the raw seed on its own pale
+  /// wash lands near 2:1 and is unreadable at label size. Darkening toward the
+  /// app ink keeps the hue recognisable while clearing AA; dark mode needs the
+  /// opposite move and so keeps the lifted [tone].
+  Color inkTone(BuildContext context) =>
+      context.isDark ? tone(context) : Color.lerp(seed, AppColors.ink, 0.55)!;
 }
 
 @immutable
@@ -63,7 +76,7 @@ class Article {
     required this.id,
     required this.title,
     required this.category,
-    required this.emoji,
+    required this.icon,
     required this.readMinutes,
     required this.summary,
     required this.body,
@@ -72,7 +85,11 @@ class Article {
   final String id;
   final String title;
   final ArticleCategory category;
-  final String emoji;
+
+  /// The article's own glyph, distinct from its category's. Two articles in one
+  /// category are told apart by this before the title is read, which is what
+  /// keeps a filtered list from reading as four identical rows.
+  final IconData icon;
 
   /// Rounded reading-time estimate. Set by hand rather than computed from word
   /// count — some of these are dense and read slower than their length says.
@@ -104,7 +121,7 @@ const kArticles = <Article>[
     id: 'cycle-phases',
     title: 'The Four Phases of Your Cycle',
     category: ArticleCategory.basics,
-    emoji: '🌸',
+    icon: AppIcons.cycle,
     readMinutes: 6,
     summary: 'What actually happens across a month, stage by stage.',
     body: '''
@@ -132,7 +149,7 @@ Log a few cycles and CycleCare fits these estimates to your own pattern rather t
     id: 'cycle-length',
     title: 'What Counts as a Normal Cycle',
     category: ArticleCategory.basics,
-    emoji: '📆',
+    icon: AppIcons.calendarRange,
     readMinutes: 4,
     summary: 'The normal range is wider than most people are told.',
     body: '''
@@ -158,7 +175,7 @@ This is general education, not a diagnosis. Bring your logged history to an appo
     id: 'reading-flow',
     title: 'Reading Your Flow',
     category: ArticleCategory.basics,
-    emoji: '🩸',
+    icon: AppIcons.period,
     readMinutes: 4,
     summary: 'Colour, volume and clots — what is ordinary and what is not.',
     body: '''
@@ -186,7 +203,7 @@ Educational only — no article can assess your bleeding for you.
     id: 'hormones-101',
     title: 'The Hormones Running the Show',
     category: ArticleCategory.basics,
-    emoji: '🔬',
+    icon: AppIcons.microscope,
     readMinutes: 5,
     summary: 'Four messengers, and what each one is doing.',
     body: '''
@@ -214,7 +231,7 @@ Symptoms cluster where hormones move fastest: the days before a period, and the 
     id: 'fertile-window',
     title: 'The Fertile Window',
     category: ArticleCategory.fertility,
-    emoji: '🌿',
+    icon: AppIcons.fertile,
     readMinutes: 4,
     summary: 'When conception is actually possible.',
     body: '''
@@ -244,7 +261,7 @@ CycleCare sharpens its estimate with every cycle you log.
     id: 'bbt',
     title: 'Basal Body Temperature',
     category: ArticleCategory.fertility,
-    emoji: '🌡️',
+    icon: AppIcons.temperature,
     readMinutes: 5,
     summary: 'A quiet daily number that confirms ovulation happened.',
     body: '''
@@ -270,7 +287,7 @@ BBT is retrospective. It confirms ovulation after it happens, so on its own it c
     id: 'cervical-mucus',
     title: 'Cervical Mucus as a Signal',
     category: ArticleCategory.fertility,
-    emoji: '💧',
+    icon: AppIcons.water,
     readMinutes: 4,
     summary: 'The most useful real-time fertility sign you already have.',
     body: '''
@@ -296,7 +313,7 @@ Persistent itching, unusual colour, a strong odour, or pain alongside changed di
     id: 'lh-tests',
     title: 'Ovulation Tests and the LH Surge',
     category: ArticleCategory.fertility,
-    emoji: '🧪',
+    icon: AppIcons.science,
     readMinutes: 4,
     summary: 'How strips work, and the four ways they mislead.',
     body: '''
@@ -323,7 +340,7 @@ Strips are a planning tool. Persistent difficulty conceiving, or results that ne
     id: 'cramps',
     title: 'Why Cramps Happen',
     category: ArticleCategory.symptoms,
-    emoji: '🌙',
+    icon: AppIcons.cramps,
     readMinutes: 5,
     summary: 'The mechanism behind period pain, and what tends to help.',
     body: '''
@@ -350,7 +367,7 @@ Educational only, and deliberately without specific medicines or doses.
     id: 'pms-pmdd',
     title: 'PMS and PMDD',
     category: ArticleCategory.symptoms,
-    emoji: '💜',
+    icon: AppIcons.pms,
     readMinutes: 5,
     summary: 'Where premenstrual symptoms cross into a disorder.',
     body: '''
@@ -379,7 +396,7 @@ If premenstrual weeks bring thoughts of self-harm, treat that as urgent and cont
     id: 'cycle-headaches',
     title: 'Cycle Headaches and Migraine',
     category: ArticleCategory.symptoms,
-    emoji: '🤕',
+    icon: AppIcons.headache,
     readMinutes: 4,
     summary: 'Why some headaches track your hormones.',
     body: '''
@@ -410,7 +427,7 @@ A sudden severe headache unlike any before, headache with fever or a stiff neck,
     id: 'eating-with-cycle',
     title: 'Eating Across Your Cycle',
     category: ArticleCategory.nutrition,
-    emoji: '🥗',
+    icon: AppIcons.nutrition,
     readMinutes: 5,
     summary: 'Small shifts that match what your body is doing.',
     body: '''
@@ -436,7 +453,7 @@ Evidence for phase-based eating is thinner than the internet suggests, and indiv
     id: 'iron-energy',
     title: 'Iron, Blood Loss and Energy',
     category: ArticleCategory.nutrition,
-    emoji: '🥬',
+    icon: Icons.bloodtype_rounded,
     readMinutes: 4,
     summary: 'Why heavy periods and exhaustion travel together.',
     body: '''
@@ -462,7 +479,7 @@ Recorded flow levels and product changes let a clinician judge whether bleeding 
     id: 'bloating-fluid',
     title: 'Bloating and Fluid Balance',
     category: ArticleCategory.nutrition,
-    emoji: '🎈',
+    icon: AppIcons.bloating,
     readMinutes: 4,
     summary: 'Why the luteal week feels tighter, and what helps.',
     body: '''
@@ -491,7 +508,7 @@ Bloating that does not resolve after your period, or comes with weight loss, blo
     id: 'pcos',
     title: 'PCOS: The Basics',
     category: ArticleCategory.conditions,
-    emoji: '🩺',
+    icon: AppIcons.conditions,
     readMinutes: 6,
     summary: 'A common hormonal condition, often misunderstood.',
     body: '''
@@ -524,7 +541,7 @@ This is background reading. Diagnosis needs a clinician, bloodwork, and the excl
     id: 'endometriosis',
     title: 'Endometriosis: The Basics',
     category: ArticleCategory.conditions,
-    emoji: '🎗️',
+    icon: AppIcons.pain,
     readMinutes: 6,
     summary: 'When period pain has a structural cause.',
     body: '''
@@ -557,7 +574,7 @@ Educational only. Persistent pelvic pain deserves a clinician who takes it serio
     id: 'thyroid-cycle',
     title: 'Thyroid and Your Cycle',
     category: ArticleCategory.conditions,
-    emoji: '🦋',
+    icon: Icons.speed_rounded,
     readMinutes: 4,
     summary: 'A small gland with a large influence on periods.',
     body: '''
@@ -584,7 +601,7 @@ If you are pregnant or planning to be, thyroid status matters more, and it is wo
     id: 'sleep-cycle',
     title: 'Sleep Across Your Cycle',
     category: ArticleCategory.wellbeing,
-    emoji: '😴',
+    icon: AppIcons.sleep,
     readMinutes: 4,
     summary: 'Why the same routine sleeps differently in week four.',
     body: '''
@@ -614,7 +631,7 @@ Short sleep raises pain sensitivity and worsens mood, which then worsens sleep. 
     id: 'movement-cycle',
     title: 'Training With Your Cycle',
     category: ArticleCategory.wellbeing,
-    emoji: '🏃',
+    icon: AppIcons.exercise,
     readMinutes: 5,
     summary: 'Adjusting load without giving up consistency.',
     body: '''
@@ -640,7 +657,7 @@ Walking, mobility work and easy cycling are legitimate training. Movement genera
     id: 'stress-late',
     title: 'Stress and a Late Period',
     category: ArticleCategory.wellbeing,
-    emoji: '🧘',
+    icon: AppIcons.wellbeing,
     readMinutes: 4,
     summary: 'How pressure delays ovulation, and therefore your period.',
     body: '''
@@ -761,7 +778,7 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
               children: [
                 SelectableChip(
                   label: 'All',
-                  emoji: '📚',
+                  icon: AppIcons.library,
                   selected: _category == null,
                   onSelected: (_) => setState(() => _category = null),
                 ),
@@ -770,7 +787,7 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
                     padding: const EdgeInsets.only(left: 8),
                     child: SelectableChip(
                       label: category.label,
-                      emoji: category.emoji,
+                      icon: category.icon,
                       accent: category.tone(context),
                       selected: _category == category,
                       onSelected: (selected) => setState(
@@ -805,7 +822,9 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
           Expanded(
             child: visible.isEmpty
                 ? EmptyState(
-                    emoji: _savedOnly && bookmarks.isEmpty ? '🔖' : '🔍',
+                    icon: _savedOnly && bookmarks.isEmpty
+                        ? Icons.bookmark_border_rounded
+                        : Icons.search_rounded,
                     title: _savedOnly && bookmarks.isEmpty
                         ? 'Nothing saved yet'
                         : 'No articles match',
@@ -1002,7 +1021,7 @@ class _ArticleCard extends StatelessWidget {
               color: tone.withOpacity(context.isDark ? 0.20 : 0.11),
               borderRadius: BorderRadius.circular(15),
             ),
-            child: Text(article.emoji, style: const TextStyle(fontSize: 22)),
+            child: Icon(article.icon, size: 22, color: article.category.tone(context)),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -1236,7 +1255,7 @@ class _ArticleScreenState extends ConsumerState<_ArticleScreen> {
                 color: tone.withOpacity(context.isDark ? 0.20 : 0.11),
                 borderRadius: BorderRadius.circular(22),
               ),
-              child: Text(article.emoji, style: const TextStyle(fontSize: 32)),
+              child: Icon(article.icon, size: 32, color: article.category.tone(context)),
             ),
           ),
           const SizedBox(height: 18),
@@ -1317,8 +1336,7 @@ class _ArticleScreenState extends ConsumerState<_ArticleScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: ActionTile(
-                  icon: Icons.article_rounded,
-                  emoji: other.emoji,
+                  icon: other.icon,
                   title: other.title,
                   subtitle: '${other.readMinutes} min read',
                   accent: tone,

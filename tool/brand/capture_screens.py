@@ -52,6 +52,19 @@ SCREENS = [
 
 DARK_SCREENS = {"home", "calendar", "insights", "pet", "log"}
 
+# First-run screens, which need their own build.
+#
+# They cannot live in SCREENS: that build seeds a demo history and marks
+# onboarding complete, so the router redirects an onboarded user away from
+# /landing, /sign-in and /onboarding. Captured against those builds, all three
+# would silently screenshot as /home. The firstrun build seeds nothing
+# (SHOT_STAGE=firstrun), so the router leaves these routes reachable.
+FIRSTRUN_SCREENS = [
+    ("/landing", "landing", 0, 1600),
+    ("/sign-in", "sign-in", 0, 1600),
+    ("/onboarding", "onboarding", 0, 1600),
+]
+
 
 class _QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):  # noqa: D102
@@ -111,9 +124,15 @@ def wait_until_stable(page, settle_ms: int = 700, attempts: int = 14) -> bool:
     return False
 
 
-def capture(theme: str, port: int, out_dir: Path) -> list[str]:
+def capture(
+    theme: str,
+    port: int,
+    out_dir: Path,
+    screens: list | None = None,
+) -> list[str]:
     base = f"http://127.0.0.1:{port}"
     captured: list[str] = []
+    screens = SCREENS if screens is None else screens
 
     with sync_playwright() as p:
         kwargs: dict = {"args": _LAUNCH_ARGS}
@@ -136,7 +155,7 @@ def capture(theme: str, port: int, out_dir: Path) -> list[str]:
         context.add_init_script(FIRST_FRAME_PROBE)
         page = context.new_page()
 
-        for route, name, scroll, extra_wait in SCREENS:
+        for route, name, scroll, extra_wait in screens:
             if theme == "dark" and name not in DARK_SCREENS:
                 continue
 
@@ -174,30 +193,44 @@ def main() -> None:
     # Optional filter so a single screen can be re-shot without a full pass:
     #   python tool/brand/capture_screens.py log insights
     only = {arg.lstrip("-") for arg in sys.argv[1:]}
+    global SCREENS, FIRSTRUN_SCREENS
     if only:
-        global SCREENS
         SCREENS = [s for s in SCREENS if s[1] in only]
-        if not SCREENS:
+        FIRSTRUN_SCREENS = [s for s in FIRSTRUN_SCREENS if s[1] in only]
+        if not SCREENS and not FIRSTRUN_SCREENS:
             raise SystemExit(f"no screens matched {sorted(only)}")
 
     light_dir = SCRATCH / "build" / "web-light"
     dark_dir = SCRATCH / "build" / "web-dark"
-    for directory in (light_dir, dark_dir):
+    firstrun_dir = SCRATCH / "build" / "web-firstrun"
+
+    required = []
+    if SCREENS:
+        required += [light_dir, dark_dir]
+    if FIRSTRUN_SCREENS:
+        required.append(firstrun_dir)
+    for directory in required:
         if not (directory / "index.html").exists():
             raise SystemExit(f"missing web build: {directory}")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    light_server = serve(light_dir, 8801)
-    dark_server = serve(dark_dir, 8802)
+    servers = []
     try:
-        print("light theme:")
-        capture("light", 8801, OUT_DIR)
-        print("dark theme:")
-        capture("dark", 8802, OUT_DIR)
+        if SCREENS:
+            servers.append(serve(light_dir, 8801))
+            servers.append(serve(dark_dir, 8802))
+            print("light theme:")
+            capture("light", 8801, OUT_DIR)
+            print("dark theme:")
+            capture("dark", 8802, OUT_DIR)
+        if FIRSTRUN_SCREENS:
+            servers.append(serve(firstrun_dir, 8803))
+            print("first run:")
+            capture("light", 8803, OUT_DIR, screens=FIRSTRUN_SCREENS)
     finally:
-        light_server.shutdown()
-        dark_server.shutdown()
+        for server in servers:
+            server.shutdown()
 
     print(f"\nscreenshots -> {OUT_DIR}")
 

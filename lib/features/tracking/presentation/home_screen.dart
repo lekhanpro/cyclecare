@@ -1527,13 +1527,13 @@ class _QuickMoodRow extends StatelessWidget {
 
   final ValueChanged<String> onPick;
 
-  static const _moods = <({String emoji, String label})>[
-    (emoji: '😀', label: 'Happy'),
-    (emoji: '😌', label: 'Calm'),
-    (emoji: '😐', label: 'Focused'),
-    (emoji: '😣', label: 'Irritable'),
-    (emoji: '😢', label: 'Sad'),
-    (emoji: '😰', label: 'Anxious'),
+  static const _moods = <({IconData icon, String label})>[
+    (icon: AppIcons.moodHappy, label: 'Happy'),
+    (icon: AppIcons.moodCalm, label: 'Calm'),
+    (icon: AppIcons.moodFocused, label: 'Focused'),
+    (icon: AppIcons.moodIrritable, label: 'Irritable'),
+    (icon: AppIcons.moodSad, label: 'Sad'),
+    (icon: AppIcons.moodAnxious, label: 'Anxious'),
   ];
 
   @override
@@ -1544,7 +1544,7 @@ class _QuickMoodRow extends StatelessWidget {
       children: [
         for (final mood in _moods)
           _MoodButton(
-            emoji: mood.emoji,
+            icon: mood.icon,
             label: mood.label,
             onTap: () => onPick(mood.label),
           ),
@@ -1555,12 +1555,12 @@ class _QuickMoodRow extends StatelessWidget {
 
 class _MoodButton extends StatelessWidget {
   const _MoodButton({
-    required this.emoji,
+    required this.icon,
     required this.label,
     required this.onTap,
   });
 
-  final String emoji;
+  final IconData icon;
   final String label;
   final VoidCallback onTap;
 
@@ -1589,10 +1589,7 @@ class _MoodButton extends StatelessWidget {
               ),
               shape: BoxShape.circle,
             ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(emoji, style: text.titleLarge),
-            ),
+            child: Icon(icon, size: 24, color: context.accentColor),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
@@ -1696,7 +1693,7 @@ class _GuidanceCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ExcludeSemantics(
-                child: Text(tip.emoji, style: text.titleLarge),
+                child: Icon(tip.icon, size: 24, color: swatch.text),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -1755,39 +1752,39 @@ class _ExploreList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const items =
-        <({String emoji, String title, String subtitle, String route})>[
+        <({IconData icon, String title, String subtitle, String route})>[
       (
-        emoji: '💊',
+        icon: AppIcons.pill,
         title: 'Birth control',
         subtitle: 'Daily check-ins and streaks',
         route: AppRoutes.birthControl,
       ),
       (
-        emoji: '🤰',
+        icon: AppIcons.pregnancy,
         title: 'Pregnancy',
         subtitle: 'Week by week and kick counter',
         route: AppRoutes.pregnancy,
       ),
       (
-        emoji: '💜',
+        icon: AppIcons.conditions,
         title: 'Health conditions',
         subtitle: 'PCOS, endometriosis, PMDD',
         route: AppRoutes.health,
       ),
       (
-        emoji: '📚',
+        icon: AppIcons.library,
         title: 'Learn',
         subtitle: 'Evidence-based articles',
         route: AppRoutes.education,
       ),
       (
-        emoji: '🔔',
+        icon: AppIcons.reminders,
         title: 'Reminders',
         subtitle: 'Periods, pills, check-ins',
         route: AppRoutes.reminders,
       ),
       (
-        emoji: '💑',
+        icon: AppIcons.partnerPair,
         title: 'Share with partner',
         subtitle: 'Read-only cycle summary',
         route: AppRoutes.partner,
@@ -1814,7 +1811,7 @@ class _ExploreList extends StatelessWidget {
                   color: context.lineColor,
                 ),
               _ExploreRow(
-                emoji: items[index].emoji,
+                icon: items[index].icon,
                 title: items[index].title,
                 subtitle: items[index].subtitle,
                 iconSize: _iconSize,
@@ -1830,14 +1827,14 @@ class _ExploreList extends StatelessWidget {
 
 class _ExploreRow extends StatelessWidget {
   const _ExploreRow({
-    required this.emoji,
+    required this.icon,
     required this.title,
     required this.subtitle,
     required this.iconSize,
     required this.onTap,
   });
 
-  final String emoji;
+  final IconData icon;
   final String title;
   final String subtitle;
   final double iconSize;
@@ -1870,9 +1867,10 @@ class _ExploreRow extends StatelessWidget {
                 ),
                 borderRadius: BorderRadius.circular(AppRadii.compact),
               ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(emoji, style: text.titleMedium),
+              child: Icon(
+                icon,
+                size: iconSize * 0.5,
+                color: context.accentColor,
               ),
             ),
             const SizedBox(width: AppSpacing.md),
