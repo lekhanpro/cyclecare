@@ -474,6 +474,10 @@ class CycleAnalytics {
   /// than from a global average — an irregular cycle's luteal phase stays
   /// anchored to when the next period actually arrived, which is the whole
   /// point of tracking it.
+  /// Phase for every day inside a completed cycle. Days outside one (before
+  /// the first period, or in the cycle still in progress) are absent.
+  Map<DateTime, CyclePhase> phaseByDate() => _phaseByDate();
+
   Map<DateTime, CyclePhase> _phaseByDate() {
     final starts = _sortedPeriodStarts();
     if (starts.length < 2) return const {};
