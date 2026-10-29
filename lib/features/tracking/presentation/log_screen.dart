@@ -316,6 +316,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                         ? 'Pick the closest match for today'
                         : 'Logged as ${_flow.label.toLowerCase()}',
                     child: LogTileGrid(
+                      columns: FlowIntensity.values.length,
                       children: [
                         for (final flow in FlowIntensity.values)
                           LogTile(

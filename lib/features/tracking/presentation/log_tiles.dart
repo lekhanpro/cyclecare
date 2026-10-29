@@ -63,9 +63,18 @@ IconData symptomIcon(String symptom) => switch (symptom) {
 /// A grid of equal tiles. Four across on a phone, three when the text is large
 /// enough that a quarter of the width would clip the labels.
 class LogTileGrid extends StatelessWidget {
-  const LogTileGrid({super.key, required this.children, this.trailing});
+  const LogTileGrid({
+    super.key,
+    required this.children,
+    this.trailing,
+    this.columns,
+  });
 
   final List<Widget> children;
+
+  /// Preferred column count. Flow has exactly five options, and four columns
+  /// would strand the last one on a row by itself.
+  final int? columns;
 
   /// Full-width row after the grid, e.g. "See all".
   final Widget? trailing;
@@ -76,9 +85,7 @@ class LogTileGrid extends StatelessWidget {
     return LayoutBuilder(builder: (context, constraints) {
       final columns = constraints.maxWidth < 300 || scale > 1.25
           ? 3
-          : constraints.maxWidth > 560
-              ? 6
-              : 4;
+          : this.columns ?? (constraints.maxWidth > 560 ? 6 : 4);
       const gap = AppSpacing.sm;
       final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
       return Column(
@@ -162,6 +169,7 @@ class LogTile extends StatelessWidget {
           ),
         ),
         child: Stack(
+          alignment: Alignment.center,
           clipBehavior: Clip.none,
           children: [
             Column(
