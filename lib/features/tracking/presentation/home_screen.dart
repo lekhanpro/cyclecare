@@ -11,6 +11,7 @@ import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../domain/amenorrhea_result.dart';
 import '../domain/cycle_models.dart';
+import '../domain/cycle_windows.dart';
 import '../domain/phase_guidance.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -282,6 +283,29 @@ class _HomeBody extends ConsumerWidget {
               offsetY: AppSpacing.md,
               child: _StatRow(prediction: prediction),
             ),
+
+          // 1c — every phase window of this cycle at once, with dates. Placed
+          // straight after the numbers so "where am I" and "what is coming"
+          // read as one block.
+          if (prediction != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Reveal(
+              index: 1,
+              offsetY: AppSpacing.md,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SectionHeader(
+                    title: 'Your cycle at a glance',
+                    subtitle: 'Estimated from your recent cycles',
+                  ),
+                  PhaseTimeline(
+                    windows: CycleWindows.fromPrediction(prediction),
+                  ),
+                ],
+              ),
+            ),
+          ],
 
           // 1b — a footnote on the hero's own fact, deliberately not a card.
           if (prediction != null && !prediction.isLate)

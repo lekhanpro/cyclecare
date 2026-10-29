@@ -14,6 +14,7 @@ export 'glass.dart';
 export 'glass_card.dart';
 export 'motion.dart';
 export 'phase_hero.dart';
+export 'phase_timeline.dart';
 export 'primary_button.dart';
 export 'soft_card.dart';
 export 'week_strip.dart';
