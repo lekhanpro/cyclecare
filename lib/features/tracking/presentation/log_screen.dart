@@ -11,6 +11,7 @@ import '../application/cycle_tracker_controller.dart';
 import '../application/custom_tags_controller.dart';
 import '../domain/cycle_models.dart';
 import '../domain/tracking_options.dart';
+import 'log_tiles.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Daily log
@@ -60,8 +61,8 @@ class LogScreen extends ConsumerStatefulWidget {
 class _LogScreenState extends ConsumerState<LogScreen> {
   /// How many options a large group shows before "See all". Small enough to
   /// scan in one pass, large enough to cover the common answer.
-  static const _moodPreview = 6;
-  static const _symptomPreview = 6;
+  static const _moodPreview = 8;
+  static const _symptomPreview = 8;
 
   FlowIntensity _flow = FlowIntensity.none;
   String? _mood;
@@ -314,14 +315,15 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                     detail: _flow == FlowIntensity.none
                         ? 'Pick the closest match for today'
                         : 'Logged as ${_flow.label.toLowerCase()}',
-                    child: _ChipGrid(
+                    child: LogTileGrid(
                       children: [
                         for (final flow in FlowIntensity.values)
-                          SelectableChip(
+                          LogTile(
+                            icon: flowIcon(flow),
                             label: flow.label,
                             selected: _flow == flow,
                             accent: periodTone,
-                            onSelected: (_) => _edit(() => _flow = flow),
+                            onTap: () => _edit(() => _flow = flow),
                           ),
                       ],
                     ),
@@ -334,7 +336,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                     icon: Icons.mood_rounded,
                     title: 'Mood',
                     detail: _mood ?? 'One word is plenty — the pattern counts',
-                    child: _ChipGrid(children: _moodChips()),
+                    child: _tiles(_moodChips()),
                   ),
                 ),
 
@@ -346,7 +348,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                     detail: _symptoms.isEmpty
                         ? 'Tap anything you noticed, however minor'
                         : '${_symptoms.length} selected',
-                    child: _ChipGrid(children: _symptomChips(customTags)),
+                    child: _tiles(_symptomChips(customTags)),
                   ),
                 ),
 
@@ -553,6 +555,21 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
   /// Mood chips: the common six, plus whatever is already chosen, plus the
   /// disclosure control. A selection is never hidden behind "See all".
+  /// Tiles in the grid; the "See all" / "Add your own" actions under it.
+  Widget _tiles(List<Widget> items) {
+    final actions = items.where((w) => w is! LogTile).toList();
+    return LogTileGrid(
+      trailing: actions.isEmpty
+          ? null
+          : Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: actions,
+            ),
+      children: items.whereType<LogTile>().toList(),
+    );
+  }
+
   List<Widget> _moodChips() {
     final chips = <Widget>[];
     var hidden = 0;
@@ -562,11 +579,11 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       final isSelected = _mood == mood;
       if (_showAllMoods || index < _moodPreview || isSelected) {
         chips.add(
-          SelectableChip(
+          LogTile(
+            icon: moodIcon(mood),
             label: mood,
             selected: isSelected,
-            onSelected: (selected) =>
-                _edit(() => _mood = selected ? mood : null),
+            onTap: () => _edit(() => _mood = isSelected ? null : mood),
           ),
         );
       } else {
@@ -603,10 +620,11 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       final isSelected = _symptoms.contains(symptom);
       if (_showAllSymptoms || index < _symptomPreview || isSelected) {
         chips.add(
-          SelectableChip(
+          LogTile(
+            icon: symptomIcon(symptom),
             label: symptom,
             selected: isSelected,
-            onSelected: (selected) => _toggleSymptom(symptom, selected),
+            onTap: () => _toggleSymptom(symptom, !isSelected),
           ),
         );
       } else {
@@ -621,11 +639,11 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       final isSelected = _symptoms.contains(tag);
       if (_showAllSymptoms || isSelected) {
         chips.add(
-          SelectableChip(
-            label: tag,
+          LogTile(
             icon: Icons.star_rounded,
+            label: tag,
             selected: isSelected,
-            onSelected: (selected) => _toggleSymptom(tag, selected),
+            onTap: () => _toggleSymptom(tag, !isSelected),
           ),
         );
       } else {
@@ -640,11 +658,11 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     for (final orphan in _symptoms.where((tag) => !known.contains(tag)).toList()
       ..sort()) {
       chips.add(
-        SelectableChip(
-          label: orphan,
+        LogTile(
           icon: Icons.label_outline_rounded,
+          label: orphan,
           selected: true,
-          onSelected: (selected) => _toggleSymptom(orphan, selected),
+          onTap: () => _toggleSymptom(orphan, false),
         ),
       );
     }
