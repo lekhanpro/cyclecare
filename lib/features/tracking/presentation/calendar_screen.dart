@@ -13,6 +13,7 @@ import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../domain/cycle_models.dart';
+import '../domain/month_summary.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Calendar
@@ -168,6 +169,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Reveal(
+                      child: _MonthSummaryStrip(
+                        summary: MonthSummary.of(
+                          _month,
+                          statusFor: data.statusFor,
+                          hasLogFor: data.hasLogFor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
                     Reveal(child: _monthPager(data, weekStart, contentWidth)),
                     const SizedBox(height: AppSpacing.lg),
                     Reveal(index: 1, child: _DayDetail(data: data)),
@@ -1264,6 +1275,112 @@ class _DateField extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+
+// ─── Month summary ───────────────────────────────────────────────────────────
+
+/// Three counts for the month on screen. Recorded and forecast period days are
+/// separate numbers, so an estimate is never presented as a record.
+class _MonthSummaryStrip extends StatelessWidget {
+  const _MonthSummaryStrip({required this.summary});
+
+  final MonthSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final phases = PhaseColors.of(context);
+    final period = summary.periodDays > 0
+        ? '${summary.periodDays}'
+        : summary.predictedPeriodDays > 0
+            ? '~${summary.predictedPeriodDays}'
+            : '0';
+    final periodLabel = summary.periodDays > 0 || summary.predictedPeriodDays == 0
+        ? 'Period days'
+        : 'Expected period';
+
+    return Row(
+      children: [
+        Expanded(
+          child: _SummaryTile(
+            icon: AppIcons.period,
+            swatch: phases.period,
+            value: period,
+            label: periodLabel,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _SummaryTile(
+            icon: AppIcons.fertile,
+            swatch: phases.fertile,
+            value: '${summary.fertileDays}',
+            label: 'Fertile days',
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _SummaryTile(
+            icon: AppIcons.notes,
+            swatch: phases.ovulation,
+            value: '${summary.loggedDays}',
+            label: 'Days logged',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({
+    required this.icon,
+    required this.swatch,
+    required this.value,
+    required this.label,
+  });
+
+  final IconData icon;
+  final PhaseSwatch swatch;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      container: true,
+      label: '$label: $value',
+      child: ExcludeSemantics(
+        child: AppCard(
+          emphasis: CardEmphasis.raised,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.md,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Icon(icon, size: 16, color: swatch.text),
+                const SizedBox(width: AppSpacing.xs),
+                Text(value,
+                    style: text.titleLarge?.copyWith(
+                      color: context.inkColor,
+                      fontWeight: FontWeight.w900,
+                    )),
+              ]),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelSmall?.copyWith(color: context.mutedColor)),
+            ],
+          ),
         ),
       ),
     );
