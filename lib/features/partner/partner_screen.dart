@@ -9,6 +9,8 @@ import '../../widgets/widgets.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import '../tracking/domain/cycle_models.dart';
 import 'application/partner_sharing_controller.dart';
+import 'domain/partner_snapshot_builder.dart';
+import 'partner_flows.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Partner sharing
@@ -265,6 +267,18 @@ class _PartnerBody extends StatelessWidget {
             index: 3,
             offsetY: AppSpacing.md,
             child: _OptionsCard(options: options),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Reveal(
+            index: 3,
+            offsetY: AppSpacing.md,
+            child: _NoteField(initial: options.note),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const Reveal(
+            index: 3,
+            offsetY: AppSpacing.md,
+            child: _FlowButtons(),
           ),
           const SizedBox(height: AppSpacing.xl),
           const Reveal(
@@ -593,6 +607,29 @@ class _OptionsCard extends ConsumerWidget {
         sensitive: true,
       ),
       _OptionRow(
+        icon: AppIcons.ovulation,
+        title: 'Ovulation day',
+        subtitle: 'The single day CycleCare estimates',
+        value: options.shareOvulation,
+        onChanged: controller.setShareOvulation,
+        sensitive: true,
+      ),
+      _OptionRow(
+        icon: AppIcons.pms,
+        title: 'PMS window',
+        subtitle: 'The days before your period starts',
+        value: options.sharePms,
+        onChanged: controller.setSharePms,
+      ),
+      _OptionRow(
+        icon: AppIcons.pain,
+        title: "Today's pain level",
+        subtitle: 'Only if you logged one today',
+        value: options.sharePain,
+        onChanged: controller.setSharePain,
+        sensitive: true,
+      ),
+      _OptionRow(
         icon: AppIcons.partner,
         title: 'A note on support',
         subtitle: 'A line on what tends to help in this phase',
@@ -702,8 +739,15 @@ class _OptionRow extends StatelessWidget {
 
     // Merged so the switch is announced with its field name, its description and
     // its sensitivity, instead of as a bare "on/off" control.
+    //
+    // The whole row toggles, not just the switch. Before, tapping the title — the
+    // biggest thing in the row — did nothing, which a widget test caught. A tap
+    // on the switch itself is claimed by the switch first, so it never toggles
+    // twice.
     return MergeSemantics(
-      child: Padding(
+      child: InkWell(
+        onTap: () => onChanged(!value),
+        child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
@@ -747,6 +791,7 @@ class _OptionRow extends StatelessWidget {
                   toggle,
                 ],
               ),
+        ),
       ),
     );
   }
@@ -943,78 +988,121 @@ String buildPartnerSummary({
   required CycleTrackerState data,
   required PartnerSharingOptions options,
 }) {
-  final prediction = data.prediction;
-  if (prediction == null) return '';
-
-  final name = data.preferences.profileName;
-  final today = data.logFor(DateTime.now());
-  final lines = <String>[];
-
-  if (options.sharePhase) {
-    lines.add(
-      'Cycle day ${prediction.cycleDay} — '
-      '${prediction.currentPhase.label.toLowerCase()} phase.',
-    );
-  }
-
-  if (options.shareNextPeriod) {
-    if (prediction.isLate) {
-      lines.add(
-        'Period is ${prediction.daysLate} '
-        '${prediction.daysLate == 1 ? 'day' : 'days'} later than expected.',
-      );
-    } else if (prediction.daysUntilPeriod == 0) {
-      lines.add('Period expected today.');
-    } else {
-      lines.add(
-        'Next period expected in ${prediction.daysUntilPeriod} '
-        '${prediction.daysUntilPeriod == 1 ? 'day' : 'days'}, around '
-        '${DateFormat('MMM d').format(prediction.nextPeriodStart)}.',
-      );
-    }
-  }
-
-  if (options.shareFertileWindow) {
-    lines.add(
-      'Fertile window: '
-      '${DateFormat('MMM d').format(prediction.fertileWindowStart)} to '
-      '${DateFormat('MMM d').format(prediction.fertileWindowEnd)}.',
-    );
-  }
-
-  if (options.shareMood && today?.mood != null && today!.mood!.isNotEmpty) {
-    lines.add('Feeling ${today.mood!.toLowerCase()} today.');
-  }
-
-  if (options.shareSymptoms && (today?.symptoms.isNotEmpty ?? false)) {
-    lines.add('Today: ${today!.symptoms.join(', ').toLowerCase()}.');
-  }
-
-  if (options.shareSupportTip) {
-    lines.add('');
-    lines.add(_supportTipFor(prediction.currentPhase));
-  }
-
+  // Built from the same snapshot as the code and the preview, so the text, the
+  // code and the dashboard always say the same things.
+  final s = buildPartnerSnapshot(
+    prediction: data.prediction,
+    todayLog: data.logFor(DateTime.now()),
+    options: options,
+    ownerName: data.preferences.profileName,
+    now: DateTime.now(),
+  );
+  final d = DateFormat('MMM d');
+  final lines = <String>[
+    if (s.phase != null) 'Cycle day ${s.cycleDay} — ${s.phase!.toLowerCase()} phase.',
+    if (s.daysLate != null)
+      'Period is ${s.daysLate} ${s.daysLate == 1 ? 'day' : 'days'} later than expected.'
+    else if (s.nextPeriod != null)
+      'Next period expected around ${d.format(s.nextPeriod!)}.',
+    if (s.fertileStart != null)
+      'Fertile window: ${d.format(s.fertileStart!)} to ${d.format(s.fertileEnd!)}.',
+    if (s.ovulation != null) 'Estimated ovulation: ${d.format(s.ovulation!)}.',
+    if (s.pmsStart != null)
+      'PMS window: ${d.format(s.pmsStart!)} to ${d.format(s.pmsEnd!)}.',
+    if (s.mood != null) 'Feeling ${s.mood!.toLowerCase()} today.',
+    if (s.symptoms != null) 'Today: ${s.symptoms!.join(', ').toLowerCase()}.',
+    if (s.painLevel != null) 'Pain today: ${s.painLevel} out of 10.',
+    if (s.note != null) '"${s.note}"',
+    if (s.supportTip != null) ...['', s.supportTip!],
+  ];
   if (lines.isEmpty) return '';
-
-  final header = name.isEmpty ? 'Cycle update' : "$name's cycle update";
+  final header =
+      s.ownerName == null ? 'Cycle update' : "${s.ownerName}'s cycle update";
   return '$header\n\n${lines.join('\n')}';
 }
 
-/// A single line of practical, non-clinical guidance for a partner.
-///
-/// Framed as what tends to help rather than instructions, and deliberately
-/// mild — nobody wants an app telling their partner how to manage them.
-String _supportTipFor(CyclePhase phase) => switch (phase) {
-      CyclePhase.menstrual =>
-        'Energy is usually lowest now. Warmth, food, and a lighter schedule '
-            'tend to help more than anything else.',
-      CyclePhase.follicular =>
-        'Energy is usually climbing in this stretch — a good window for plans '
-            'and bigger things.',
-      CyclePhase.ovulation =>
-        'Energy and mood are often at their highest around now.',
-      CyclePhase.luteal =>
-        'The days before a period can bring lower energy and a shorter fuse. '
-            'Patience and an early night both go a long way.',
-    };
+
+/// A line from the owner, sent as written. Saved as they type so it survives
+/// leaving the screen.
+class _NoteField extends ConsumerStatefulWidget {
+  const _NoteField({required this.initial});
+
+  final String initial;
+
+  @override
+  ConsumerState<_NoteField> createState() => _NoteFieldState();
+}
+
+class _NoteFieldState extends ConsumerState<_NoteField> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void didUpdateWidget(_NoteField old) {
+    super.didUpdateWidget(old);
+    // The saved note loads after the first frame; pick it up once, without
+    // overwriting anything the user has already typed.
+    if (_controller.text.isEmpty && widget.initial.isNotEmpty) {
+      _controller.text = widget.initial;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      key: const Key('partner-note-field'),
+      controller: _controller,
+      maxLength: 140,
+      maxLines: 2,
+      minLines: 1,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: const InputDecoration(
+        labelText: 'Add a note (optional)',
+        hintText: 'e.g. Could use a quiet night in',
+        prefixIcon: Icon(Icons.edit_note_rounded),
+      ),
+      onChanged: ref.read(partnerSharingProvider.notifier).setNote,
+    );
+  }
+}
+
+/// The three ways forward: see it as they will, send it as a code, or open
+/// one you were sent.
+class _FlowButtons extends StatelessWidget {
+  const _FlowButtons();
+
+  void _push(BuildContext context, Widget screen) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PrimaryButton(
+          label: 'Preview as your partner',
+          icon: Icons.visibility_rounded,
+          onPressed: () => _push(context, const PartnerPreviewScreen()),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        PrimaryButton(
+          label: 'Create share code',
+          icon: Icons.qr_code_2_rounded,
+          outlined: true,
+          onPressed: () => _push(context, const PartnerShareCodeScreen()),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        TextButton.icon(
+          onPressed: () => _push(context, const PartnerOpenCodeScreen()),
+          icon: const Icon(Icons.key_rounded),
+          label: const Text('I have a code from my partner'),
+        ),
+      ],
+    );
+  }
+}
