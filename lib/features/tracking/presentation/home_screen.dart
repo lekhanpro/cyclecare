@@ -307,9 +307,8 @@ class _HomeBody extends ConsumerWidget {
             ),
           ],
 
-          // 1b — a footnote on the hero's own fact, deliberately not a card.
-          if (prediction != null && !prediction.isLate)
-            _PmsNote(prediction: prediction),
+          // The PMS footnote that used to sit here is gone: the timeline above
+          // lists the PMS window with its dates and countdown.
 
           // 2 — anomalies, only when they apply.
           ..._alerts(ref, prediction),
@@ -328,6 +327,24 @@ class _HomeBody extends ConsumerWidget {
             offsetY: AppSpacing.md,
             child: _TodaySection(data: data),
           ),
+
+          // 4b — the next few periods and a pointer into Insights.
+          if (prediction != null && prediction.upcomingCycles.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Reveal(
+              index: 4,
+              offsetY: AppSpacing.md,
+              child: _UpcomingPeriods(forecasts: prediction.upcomingCycles),
+            ),
+          ],
+          if (prediction != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Reveal(
+              index: 5,
+              offsetY: AppSpacing.md,
+              child: _InsightTeaser(prediction: prediction),
+            ),
+          ],
 
           // 5 — phase guidance.
           const SizedBox(height: AppSpacing.lg),
@@ -1273,13 +1290,11 @@ class _QuietNote extends StatelessWidget {
   const _QuietNote({
     required this.icon,
     required this.label,
-    this.tone,
     this.onHero = false,
   });
 
   final IconData icon;
   final String label;
-  final Color? tone;
 
   /// On the hero, both icon and text take hero ink. A semantic tone (the green
   /// success tick) is dropped there — it reads as dirt on a saturated ground,
@@ -1300,7 +1315,7 @@ class _QuietNote extends StatelessWidget {
             child: Icon(
               icon,
               size: AppSpacing.lg,
-              color: onHero ? ink.primary : (tone ?? context.mutedColor),
+              color: onHero ? ink.primary : context.mutedColor,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -1319,39 +1334,6 @@ class _QuietNote extends StatelessWidget {
   }
 }
 
-/// The premenstrual window, as a footnote to the hero rather than a card of its
-/// own. It qualifies the status directly above it, so giving it a surface would
-/// imply it is a separate topic.
-class _PmsNote extends StatelessWidget {
-  const _PmsNote({required this.prediction});
-
-  final CyclePrediction prediction;
-
-  @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final days = prediction.daysUntilPms(now);
-    if (days == null) return const SizedBox.shrink();
-
-    final label = prediction.isPmsOn(now)
-        ? 'You\'re in your PMS window — symptoms often peak now'
-        : days <= 0
-            ? 'PMS window has started'
-            : days == 1
-                ? 'PMS window starts tomorrow'
-                : 'PMS window starts in about $days days';
-
-    return Reveal(
-      index: 1,
-      offsetY: AppSpacing.md,
-      child: _QuietNote(
-        icon: Icons.nights_stay_rounded,
-        label: label,
-        tone: AppColors.luteal,
-      ),
-    );
-  }
-}
 
 // ─── Week ────────────────────────────────────────────────────────────────────
 
@@ -1990,6 +1972,141 @@ class _AmenorrheaCard extends StatelessWidget {
       title: result.severity.displayName,
       message: '${result.description}\n\n'
           'This is an observation from your logs, not a diagnosis.',
+    );
+  }
+}
+
+
+// ─── Upcoming periods ────────────────────────────────────────────────────────
+
+/// The next few estimated periods, for planning travel and events.
+///
+/// Capped at what the predictor projects (three). Each later estimate inherits
+/// the error of the one before, so the copy says "about" and the rows fade.
+class _UpcomingPeriods extends StatelessWidget {
+  const _UpcomingPeriods({required this.forecasts});
+
+  final List<CycleForecast> forecasts;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final swatch = PhaseColors.of(context).predicted;
+    final today = dateOnly(DateTime.now());
+    final f = DateFormat('EEE d MMM');
+
+    return AppCard(
+      emphasis: CardEmphasis.raised,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Upcoming periods',
+              style: text.titleMedium?.copyWith(
+                fontWeight: FontWeight.w900,
+                color: context.inkColor,
+              )),
+          Text('Estimates get less certain the further ahead they are',
+              style: text.labelSmall?.copyWith(color: context.mutedColor)),
+          const SizedBox(height: AppSpacing.md),
+          for (var i = 0; i < forecasts.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: context.lineColor),
+            Opacity(
+              opacity: 1 - i * 0.18,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: swatch.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(AppIcons.period, size: 16, color: swatch.text),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        '${f.format(forecasts[i].periodStart)} – '
+                        '${DateFormat('d MMM').format(forecasts[i].periodEnd)}',
+                        style: text.bodyMedium?.copyWith(
+                          color: context.inkColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'in about ${forecasts[i].periodStart.difference(today).inDays} days',
+                      style: text.labelSmall?.copyWith(color: context.mutedColor),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Insight teaser ──────────────────────────────────────────────────────────
+
+/// One line of pattern, with the way into the full Insights screen.
+class _InsightTeaser extends ConsumerWidget {
+  const _InsightTeaser({required this.prediction});
+
+  final CyclePrediction prediction;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final streak = ref.watch(cycleAnalyticsProvider)?.loggingStreak() ?? 0;
+    final spread = prediction.cycleLengthVariation;
+    final regularity = prediction.cyclesTracked < 3
+        ? 'Log a few more cycles to see how regular yours are.'
+        : spread < 2
+            ? 'Your cycles have been steady, within about '
+                '${spread.toStringAsFixed(1)} days of each other.'
+            : 'Your cycle length has varied by about '
+                '${spread.toStringAsFixed(1)} days.';
+
+    return AppCard(
+      emphasis: CardEmphasis.raised,
+      onTap: () => context.go(AppRoutes.insights),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: context.accentColor.withOpacity(context.isDark ? 0.2 : 0.1),
+              borderRadius: BorderRadius.circular(AppRadii.compact),
+            ),
+            child: Icon(AppIcons.insights, color: context.accentColor),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(regularity,
+                    style: text.bodyMedium?.copyWith(color: context.inkColor)),
+                if (streak > 1) ...[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text('$streak days logged in a row',
+                      style:
+                          text.labelSmall?.copyWith(color: context.mutedColor)),
+                ],
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: context.subtleColor),
+        ],
+      ),
     );
   }
 }
