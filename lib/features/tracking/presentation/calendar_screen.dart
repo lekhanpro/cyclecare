@@ -14,6 +14,7 @@ import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../domain/cycle_models.dart';
 import '../domain/month_summary.dart';
+import 'calendar_year_view.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Calendar
@@ -61,6 +62,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late final DateTime _originMonth;
   late DateTime _month;
 
+  /// Month grid or twelve-month overview.
+  bool _yearMode = false;
+  late int _year = DateTime.now().year;
+
   @override
   void initState() {
     super.initState();
@@ -96,6 +101,37 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       duration: motion(AppDurations.fast),
       curve: AppCurves.inOut,
     );
+  }
+
+  int _pageFor(DateTime month) =>
+      _originPage +
+      (month.year - _originMonth.year) * 12 +
+      (month.month - _originMonth.month);
+
+  /// From the year view into one month. The month pager is not in the tree
+  /// while the year view shows, so it is moved once it has been rebuilt;
+  /// jumping before that would be ignored and land on today instead.
+  void _openMonth(DateTime month) {
+    Haptics.selection();
+    setState(() {
+      _yearMode = false;
+      _month = DateTime(month.year, month.month);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(_pageFor(month));
+      }
+    });
+  }
+
+  void _setYearMode(bool year) {
+    if (year == _yearMode) return;
+    Haptics.selection();
+    setState(() {
+      _yearMode = year;
+      if (year) _year = _month.year;
+    });
+    if (!year) _openMonth(_month);
   }
 
   void _jumpToToday() {
@@ -169,6 +205,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _ViewToggle(year: _yearMode, onChanged: _setYearMode),
+                    const SizedBox(height: AppSpacing.md),
+                    if (_yearMode)
+                      Reveal(
+                        child: CalendarYearView(
+                          year: _year,
+                          statusFor: data.statusFor,
+                          weekStart: weekStart,
+                          onOpenMonth: _openMonth,
+                          onYearChanged: (y) => setState(() => _year = y),
+                        ),
+                      )
+                    else ...[
                     Reveal(
                       child: _MonthSummaryStrip(
                         summary: MonthSummary.of(
@@ -182,6 +231,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     Reveal(child: _monthPager(data, weekStart, contentWidth)),
                     const SizedBox(height: AppSpacing.lg),
                     Reveal(index: 1, child: _DayDetail(data: data)),
+                    ],
                     if (data.periods.isEmpty) ...[
                       const SizedBox(height: AppSpacing.md),
                       Reveal(
@@ -1383,6 +1433,37 @@ class _SummaryTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+
+// ─── Month / Year toggle ─────────────────────────────────────────────────────
+
+class _ViewToggle extends StatelessWidget {
+  const _ViewToggle({required this.year, required this.onChanged});
+
+  final bool year;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(
+          value: false,
+          label: Text('Month'),
+          icon: Icon(Icons.calendar_view_month_rounded),
+        ),
+        ButtonSegment(
+          value: true,
+          label: Text('Year'),
+          icon: Icon(Icons.calendar_view_week_rounded),
+        ),
+      ],
+      selected: {year},
+      onSelectionChanged: (v) => onChanged(v.first),
     );
   }
 }
