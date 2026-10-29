@@ -329,14 +329,15 @@ class _PrivacyTerms extends StatelessWidget {
     (
       icon: Icons.link_off_rounded,
       title: 'A snapshot, not a live link',
-      detail: 'Your partner gets no account, no link, and no access to your '
-          'history. The text never updates on its own.',
+      detail: 'Your partner needs no account and gets no access to your '
+          'history. A text or code never updates on its own; send a new one '
+          'when things change.',
     ),
     (
       icon: AppIcons.notes,
-      title: 'You send words, not data',
-      detail: 'What leaves is the exact text in the preview below — share '
-          'again whenever you want to.',
+      title: 'Only what you switch on',
+      detail: 'The text and the share code carry exactly the items switched '
+          'on below, and nothing else. Use Preview to see it as they will.',
     ),
   ];
 
