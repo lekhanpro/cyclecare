@@ -265,8 +265,11 @@ class CycleComparison {
 
   /// The same count, averaged over past cycles up to the same cycle day, so
   /// the comparison is like for like rather than a part cycle against whole
-  /// ones.
-  final double averageSymptomDaysByNow;
+  /// ones. Only past cycles with at least one log in that window count: an
+  /// unlogged cycle is missing data, not a cycle with no symptoms, and
+  /// counting it as zero made "usually" read 0.1 against a real 3.
+  /// Null when no past cycle was logged that early.
+  final double? averageSymptomDaysByNow;
   final double? averagePainThisCycle;
   final double? averagePainOverall;
 }
@@ -288,7 +291,8 @@ CycleComparison? cycleComparison(CycleAnalytics a, {DateTime? today}) {
   final thisCycle = a.logs.where((l) => within(l, current, day)).toList();
   final pastCounts = [
     for (final c in history)
-      a.logs.where((l) => within(l, c.start, day) && hasSymptom(l)).length,
+      if (a.logs.any((l) => within(l, c.start, day)))
+        a.logs.where((l) => within(l, c.start, day) && hasSymptom(l)).length,
   ];
   double? avgPain(Iterable<DailyLog> logs) {
     final v = logs.where((l) => l.painLevel > 0).map((l) => l.painLevel);
@@ -301,8 +305,9 @@ CycleComparison? cycleComparison(CycleAnalytics a, {DateTime? today}) {
         (history.map((c) => c.length).reduce((x, y) => x + y) / history.length)
             .round(),
     symptomDaysThisCycle: thisCycle.where(hasSymptom).length,
-    averageSymptomDaysByNow:
-        pastCounts.reduce((x, y) => x + y) / pastCounts.length,
+    averageSymptomDaysByNow: pastCounts.isEmpty
+        ? null
+        : pastCounts.reduce((x, y) => x + y) / pastCounts.length,
     averagePainThisCycle: avgPain(thisCycle),
     averagePainOverall: avgPain(a.logs),
   );

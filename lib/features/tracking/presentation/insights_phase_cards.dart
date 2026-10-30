@@ -268,8 +268,11 @@ class CycleComparisonCard extends StatelessWidget {
           : Column(children: [
               row('', 'This cycle', 'Usually', head: true),
               row('Cycle day', '${c.dayToday}', 'of about ${c.averageLength}'),
-              row('Days with symptoms', '${c.symptomDaysThisCycle}',
-                  c.averageSymptomDaysByNow.toStringAsFixed(1)),
+              row(
+                'Days with symptoms',
+                '${c.symptomDaysThisCycle}',
+                c.averageSymptomDaysByNow?.toStringAsFixed(1) ?? '—',
+              ),
               row('Average pain', pain(c.averagePainThisCycle),
                   pain(c.averagePainOverall)),
             ]),

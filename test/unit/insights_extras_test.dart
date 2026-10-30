@@ -126,6 +126,29 @@ void main() {
     expect(c.averagePainOverall, closeTo(4.4, 1e-9));
   });
 
+  test('cycleComparison skips past cycles with nothing logged', () {
+    // Only the first cycle has a log in its first three days.
+    final logs = [
+      DailyLog(date: _starts[0], symptoms: const ['Cramps']),
+      DailyLog(date: _starts[4], symptoms: const ['Cramps']),
+    ];
+    final c = cycleComparison(
+      _analytics(logs: logs),
+      today: DateTime(2026, 4, 25),
+    )!;
+    expect(c.averageSymptomDaysByNow, 1); // not 0.25 from three empty cycles
+  });
+
+  test('cycleComparison has no usual value when no past cycle was logged',
+      () {
+    final logs = [DailyLog(date: _starts[4], symptoms: const ['Cramps'])];
+    final c = cycleComparison(
+      _analytics(logs: logs),
+      today: DateTime(2026, 4, 25),
+    )!;
+    expect(c.averageSymptomDaysByNow, isNull);
+  });
+
   test('loggingPerCycle counts distinct days, oldest first', () {
     final logs = [
       DailyLog(date: DateTime(2026, 1, 2)),
