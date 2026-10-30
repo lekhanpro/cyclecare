@@ -3,7 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import 'application/education_controller.dart';
+import 'article_sources.dart';
+import 'new_articles.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The library
@@ -115,7 +119,7 @@ class Article {
 
 // ─── Content ─────────────────────────────────────────────────────────────────
 
-const kArticles = <Article>[
+const _kOriginalArticles = <Article>[
   // ── Cycle basics ──────────────────────────────────────────────────────────
   Article(
     id: 'cycle-phases',
@@ -682,6 +686,9 @@ Regular sleep and wake times, eating enough, daylight, movement you enjoy, and t
 ''',
   ),
 ];
+
+/// Every article. The six added with sources live in new_articles.dart.
+const kArticles = <Article>[..._kOriginalArticles, ...kNewArticles];
 
 // ─── Library screen ──────────────────────────────────────────────────────────
 
@@ -1308,6 +1315,10 @@ class _ArticleScreenState extends ConsumerState<_ArticleScreen> {
             child: Divider(height: 1, color: context.lineColor),
           ),
           Reveal(index: 3, child: _ArticleBody(body: article.body, tone: tone)),
+          if (kArticleSources[article.id] case final sources?) ...[
+            const SizedBox(height: 28),
+            _SourcesSection(sources: sources, tone: tone),
+          ],
           const SizedBox(height: 26),
           const InfoBanner(
             icon: Icons.medical_information_rounded,
@@ -1452,5 +1463,125 @@ class _ArticleBody extends StatelessWidget {
       spans.add(TextSpan(text: parts[i], style: i.isOdd ? strong : base));
     }
     return spans;
+  }
+}
+
+
+// ─── Sources ─────────────────────────────────────────────────────────────────
+
+class _SourcesSection extends StatelessWidget {
+  const _SourcesSection({required this.sources, required this.tone});
+
+  final List<ArticleSource> sources;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Sources',
+            style: text.titleMedium?.copyWith(
+              color: context.inkColor,
+              fontWeight: FontWeight.w900,
+            )),
+        const SizedBox(height: 4),
+        Text('Where this article comes from. Opens in your browser.',
+            style: text.bodySmall?.copyWith(color: context.mutedColor)),
+        const SizedBox(height: 12),
+        for (final s in sources)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _SourceRow(source: s, tone: tone),
+          ),
+      ],
+    );
+  }
+}
+
+class _SourceRow extends StatelessWidget {
+  const _SourceRow({required this.source, required this.tone});
+
+  final ArticleSource source;
+  final Color tone;
+
+  Future<void> _open(BuildContext context, String url) async {
+    final ok = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    ).catchError((_) => false);
+    if (!ok && context.mounted) {
+      showAppToast(
+        context,
+        message: 'Could not open the link. Check you are online.',
+        kind: ToastKind.error,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final meta = [
+      if (source.isPaper) 'Research paper',
+      source.publisher,
+      if (source.year != null) '${source.year}',
+    ].join(' · ');
+
+    return AppCard(
+      emphasis: CardEmphasis.outlined,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                source.isPaper ? AppIcons.science : AppIcons.article,
+                size: 18,
+                color: tone,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(source.title,
+                        style: text.bodyMedium?.copyWith(
+                          color: context.inkColor,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                        )),
+                    const SizedBox(height: 2),
+                    Text(meta,
+                        style: text.labelSmall
+                            ?.copyWith(color: context.mutedColor)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 4,
+            children: [
+              TextButton.icon(
+                onPressed: () => _open(context, source.url),
+                icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                label: Text(source.isPaper ? 'Read online' : 'Open page'),
+              ),
+              if (source.pdfUrl != null)
+                TextButton.icon(
+                  onPressed: () => _open(context, source.pdfUrl!),
+                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
+                  label: const Text('Open PDF'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
