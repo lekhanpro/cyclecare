@@ -9,6 +9,8 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../domain/cycle_analytics.dart';
+import 'insights_extra_cards.dart';
+import 'insights_phase_cards.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Insights
@@ -134,6 +136,27 @@ class _InsightsBody extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
+                    const _Section(
+                      index: 1,
+                      title: 'Your cycle, measured',
+                      subtitle: 'How steady it is and how well it can be '
+                          'estimated',
+                    ),
+                    Reveal(
+                      index: 1,
+                      child: RegularityCard(analytics: analytics),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Reveal(
+                      index: 1,
+                      child: PredictionAccuracyCard(analytics: analytics),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Reveal(
+                      index: 1,
+                      child: CycleComparisonCard(analytics: analytics),
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
                     _Section(
                       index: 1,
                       title: 'Cycle trends',
@@ -168,6 +191,23 @@ class _InsightsBody extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Reveal(index: 7, child: _MoodCard(analytics: analytics)),
+                    const SizedBox(height: AppSpacing.md),
+                    Reveal(
+                      index: 7,
+                      child: SymptomHeatmapCard(analytics: analytics),
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    const _Section(
+                      index: 7,
+                      title: 'Through your cycle',
+                      subtitle: 'How mood, sleep and water shift by phase',
+                    ),
+                    Reveal(index: 7, child: ByPhaseCard(analytics: analytics)),
+                    const SizedBox(height: AppSpacing.md),
+                    Reveal(
+                      index: 7,
+                      child: LoggingPerCycleCard(analytics: analytics),
+                    ),
                     const SizedBox(height: AppSpacing.xxl),
                     const _Section(
                       index: 8,
