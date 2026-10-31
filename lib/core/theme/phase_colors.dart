@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../features/tracking/domain/cycle_models.dart';
@@ -7,19 +9,24 @@ import 'app_colors.dart';
 // Phase colour resolution
 //
 // A deliberate exception to the palette system: the cycle phase hues stay put
-// when the user changes their theme. Rose means period, teal means fertile,
-// violet means ovulation — that mapping is learned within a day of use and
-// becomes how the calendar is read at a glance. Recolouring it per theme would
-// trade a functional signal for decoration.
+// when the user changes their theme. Rose means period, sage means fertile,
+// violet means ovulation — the mapping the design tokens call `semanticPhases`.
+// It is learned within a day of use and becomes how the calendar is read at a
+// glance, so recolouring it per palette would trade a functional signal for
+// decoration.
 //
-// What *does* change is how each hue is rendered. A saturated fill that reads
-// beautifully on cream becomes a glare on a near-black surface, and a pale
-// tint that separates nicely in light mode disappears entirely in dark. So
-// every phase resolves to a small set of roles — fill, surface, border, text —
-// tuned per brightness rather than a single flat colour.
+// What *does* change is how each hue renders. The redesign ships a resolved
+// pair for every token — rose is `#cc758d` on paper and `#d88da6` on the dark
+// canvas — so each role below is a looked-up token rather than a computed
+// tint. Only `text` is derived, and only where the design token itself does
+// not clear 4.5:1 as body text on paper.
+//
+// Colour is never the only signal. Every phase also carries an icon and a
+// label at its call sites, and a forecast is distinguished from a record by a
+// dashed outline rather than by a paler hue.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The four colour roles a phase needs to render anywhere in the app.
+/// The colour roles a phase needs to render anywhere in the app.
 @immutable
 class PhaseSwatch {
   const PhaseSwatch({
@@ -28,34 +35,44 @@ class PhaseSwatch {
     required this.surface,
     required this.border,
     required this.text,
+    required this.band,
     required this.gradient,
     required this.hero,
   });
 
-  /// Solid, high-emphasis. Selected calendar days, progress arcs, dots.
+  /// Solid, high-emphasis. Calendar day markers, dots, progress arcs.
+  ///
+  /// For marks and short labels. A paragraph on a phase colour uses
+  /// [surface] with [text] instead — several of the phase hues are mid-tone
+  /// by design and cannot carry body text at AA in either polarity.
   final Color fill;
 
-  /// Legible on top of [fill].
+  /// Whichever of ink or white reads better on [fill].
   final Color onFill;
 
-  /// Low-emphasis background tint. Range highlights, card washes.
+  /// Low-emphasis background tint — the design's `*-soft` token. Range
+  /// highlights, card washes, icon tiles.
   final Color surface;
 
   /// Hairline for outlined treatments.
   final Color border;
 
-  /// [fill] adjusted for contrast when used as text or an icon on a normal
-  /// card. The raw fill is often too light to read at body size.
+  /// The phase hue as text or an icon on a card. Clears 4.5:1 on paper in
+  /// light mode and on the dark card fill in dark mode.
   final Color text;
+
+  /// Fill for the segmented cycle bar and its overlay lanes. Paler than
+  /// [fill]: it is an 11px band on paper, read as a proportion rather than as
+  /// a value, and the saturated hue at that size vibrates.
+  final Color band;
 
   /// Two-stop gradient for pale backdrops, behind dark text.
   final List<Color> gradient;
 
-  /// Two-stop gradient for the one saturated surface that carries white text.
+  /// Two-stop gradient for a saturated surface that carries white text.
   ///
-  /// Separate from [gradient] because the two have opposite jobs: that one sits
-  /// behind ink, this one sits under it. See the contrast note on
-  /// `AppColors.menstrualHero`.
+  /// Opposite job to [gradient]: that one sits behind ink, this one sits under
+  /// white. See the contrast note on `AppColors.menstrualHero`.
   final List<Color> hero;
 }
 
@@ -71,104 +88,156 @@ class PhaseColors {
   bool get _dark => brightness == Brightness.dark;
 
   PhaseSwatch phase(CyclePhase phase) => switch (phase) {
-        CyclePhase.menstrual => _build(
-            AppColors.period,
-            AppColors.menstrualGradient,
-            AppColors.menstrualHero,
-          ),
-        CyclePhase.follicular => _build(
-            AppColors.info,
-            AppColors.follicularGradient,
-            AppColors.follicularHero,
-          ),
-        CyclePhase.ovulation => _build(
-            AppColors.ovulation,
-            AppColors.ovulationGradient,
-            AppColors.ovulationHero,
-          ),
-        CyclePhase.luteal => _build(
-            AppColors.luteal,
-            AppColors.lutealGradient,
-            AppColors.lutealHero,
-          ),
+        CyclePhase.menstrual => period,
+        CyclePhase.follicular => follicular,
+        CyclePhase.ovulation => ovulation,
+        CyclePhase.luteal => luteal(),
       };
 
   /// Period days that have actually been logged.
   PhaseSwatch get period => _build(
-        AppColors.period,
-        AppColors.menstrualGradient,
-        AppColors.menstrualHero,
+        light: AppColors.roseToken,
+        dark: AppColors.darkRose,
+        lightSurface: AppColors.roseSoft,
+        darkSurface: AppColors.darkRoseSoft,
+        lightBand: AppColors.roseToken,
+        darkBand: AppColors.darkRose,
+        gradient: AppColors.menstrualGradient,
+        hero: AppColors.menstrualHero,
+        lightTextLerp: 0.30,
       );
 
-  /// Predicted, not-yet-confirmed period days. Intentionally softer than
-  /// [period] so a forecast is never mistaken for a record.
-  PhaseSwatch get predicted => _build(
-        AppColors.predicted,
-        const [AppColors.predicted, AppColors.period],
-        AppColors.menstrualHero,
+  /// Predicted, not-yet-confirmed period days.
+  ///
+  /// The same hue as [period] and deliberately so: the design distinguishes a
+  /// forecast by a dashed outline over an unfilled cell, not by a second,
+  /// paler pink that would read as a lighter period. The call site supplies
+  /// the outline; this supplies the hue.
+  PhaseSwatch get predicted => period;
+
+  PhaseSwatch get follicular => _build(
+        light: AppColors.sage,
+        dark: AppColors.darkSage,
+        lightSurface: AppColors.sageSoft,
+        darkSurface: AppColors.darkSageSoft,
+        lightBand: AppColors.bandFollicular,
+        darkBand: AppColors.darkBandFollicular,
+        gradient: AppColors.follicularGradient,
+        hero: AppColors.follicularHero,
       );
 
   PhaseSwatch get fertile => _build(
-        AppColors.fertile,
-        const [AppColors.fertile, Color(0xFF7FD8C4)],
-        const [Color(0xFF1E8F77), Color(0xFF156B59)],
+        light: AppColors.sage,
+        dark: AppColors.darkSage,
+        lightSurface: AppColors.sageSoft,
+        darkSurface: AppColors.darkSageSoft,
+        lightBand: AppColors.bandFertile,
+        darkBand: AppColors.darkBandFertile,
+        gradient: AppColors.follicularGradient,
+        hero: AppColors.follicularHero,
       );
 
   PhaseSwatch get ovulation => _build(
-        AppColors.ovulation,
-        AppColors.ovulationGradient,
-        AppColors.ovulationHero,
+        light: AppColors.violet,
+        dark: AppColors.darkViolet,
+        lightSurface: AppColors.violetSoft,
+        darkSurface: AppColors.darkVioletSoft,
+        lightBand: AppColors.violet,
+        darkBand: AppColors.darkViolet,
+        gradient: AppColors.ovulationGradient,
+        hero: AppColors.ovulationHero,
+        // #8371b0 lands at 4.18:1 on paper — just under the floor — so the
+        // violet is nudged toward ink for text use only.
+        lightTextLerp: 0.12,
       );
 
-  PhaseSwatch get logged => _build(
-        AppColors.ovulation,
-        AppColors.ovulationGradient,
-        AppColors.ovulationHero,
-      );
+  /// A day that carries a saved entry.
+  PhaseSwatch get logged => ovulation;
 
   /// The luteal / premenstrual wash. A method rather than a getter to keep it
   /// visually distinct at call sites from the confirmed-state getters above.
   PhaseSwatch luteal() => _build(
-        AppColors.luteal,
-        AppColors.lutealGradient,
-        AppColors.lutealHero,
+        light: AppColors.plum,
+        dark: AppColors.darkPlum,
+        lightSurface: AppColors.plumSoft,
+        darkSurface: AppColors.darkPlumSoft,
+        lightBand: AppColors.bandLuteal,
+        darkBand: AppColors.darkBandLuteal,
+        gradient: AppColors.lutealGradient,
+        hero: AppColors.lutealHero,
       );
 
-  PhaseSwatch _build(Color base, List<Color> gradient, List<Color> hero) {
-    if (_dark) {
-      // On dark surfaces the hue is lifted toward white so it keeps its
-      // identity without the muddiness a pure hue picks up against near-black,
-      // and the tint is kept very low-alpha so large fills don't glow.
-      final lifted = Color.lerp(base, Colors.white, 0.18)!;
-      return PhaseSwatch(
-        fill: lifted,
-        onFill: AppColors.darkBg,
-        surface: base.withOpacity(0.20),
-        border: lifted.withOpacity(0.42),
-        text: Color.lerp(base, Colors.white, 0.34)!,
-        gradient: [
-          Color.lerp(gradient.first, Colors.white, 0.12)!,
-          Color.lerp(gradient.last, Colors.white, 0.12)!,
-        ],
-        // The hero stops are already deep enough to carry white text, and
-        // lifting them toward white the way the other roles are lifted would
-        // undo exactly the contrast they were picked for. Dark mode deepens
-        // them toward the page instead, inside PhaseHero.
-        hero: hero,
+  /// The PMS overlay. Shares luteal's plum identity — it is a window inside
+  /// the luteal phase, not a fifth phase — and differs only in its band.
+  PhaseSwatch get pms => _build(
+        light: AppColors.plum,
+        dark: AppColors.darkPlum,
+        lightSurface: AppColors.plumSoft,
+        darkSurface: AppColors.darkPlumSoft,
+        lightBand: AppColors.bandPms,
+        darkBand: AppColors.darkBandPms,
+        gradient: AppColors.lutealGradient,
+        hero: AppColors.lutealHero,
       );
-    }
 
+  PhaseSwatch _build({
+    required Color light,
+    required Color dark,
+    required Color lightSurface,
+    required Color darkSurface,
+    required Color lightBand,
+    required Color darkBand,
+    required List<Color> gradient,
+    required List<Color> hero,
+    double lightTextLerp = 0,
+  }) {
+    final base = _dark ? dark : light;
     return PhaseSwatch(
       fill: base,
-      onFill: Colors.white,
-      surface: base.withOpacity(0.13),
-      border: base.withOpacity(0.34),
-      // Darkened for body-text contrast. The pastel fills are pretty but
-      // several fail contrast targets as text on white.
-      text: Color.lerp(base, AppColors.ink, 0.30)!,
+      onFill: _onFill(base),
+      surface: _dark ? darkSurface : lightSurface,
+      border: base.withOpacity(_dark ? 0.46 : 0.34),
+      // The dark tokens are already lifted toward white by the design, so they
+      // read on the dark card as delivered. Only the light tokens sometimes
+      // need a nudge toward ink to clear the body-text floor.
+      text: _dark || lightTextLerp == 0
+          ? base
+          : Color.lerp(base, AppColors.ink, lightTextLerp)!,
+      band: _dark ? darkBand : lightBand,
       gradient: gradient,
+      // The hero stops are already deep enough to carry white text; lifting
+      // them the way the other roles are lifted would undo exactly the
+      // contrast they were chosen for.
       hero: hero,
     );
+  }
+
+  /// Picks ink or white for text on a solid [fill] by measuring both rather
+  /// than guessing from the hue. Several phase tokens are mid-tone, where the
+  /// better choice is not the one a glance suggests.
+  static Color _onFill(Color fill) {
+    final onInk = _contrast(fill, AppColors.ink);
+    final onWhite = _contrast(fill, Colors.white);
+    return onInk >= onWhite ? AppColors.ink : Colors.white;
+  }
+
+  static double _contrast(Color a, Color b) {
+    final la = _relativeLuminance(a);
+    final lb = _relativeLuminance(b);
+    final hi = la > lb ? la : lb;
+    final lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  static double _relativeLuminance(Color c) {
+    double channel(int v) {
+      final s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : math.pow((s + 0.055) / 1.055, 2.4) as double;
+    }
+
+    return 0.2126 * channel(c.red) +
+        0.7152 * channel(c.green) +
+        0.0722 * channel(c.blue);
   }
 }
 
@@ -190,16 +259,18 @@ extension ThemeSurfaces on BuildContext {
   /// Hairline dividers and card borders.
   Color get lineColor => isDark ? AppColors.darkLine : AppColors.line;
 
-  /// Default card fill.
-  Color get cardColor => isDark ? AppColors.darkCard : AppColors.white;
+  /// Default card fill — the design's `--paper`.
+  Color get cardColor => isDark ? AppColors.darkPaper : AppColors.paper;
 
   /// Fill for a surface that must read as sitting above the cards around it.
-  /// Identical to [cardColor] in light mode, where shadow does the work.
+  /// Identical to [cardColor] in light mode, where the hairline and shadow do
+  /// the work; dark mode needs a lighter fill because shadow cannot separate
+  /// two near-black surfaces.
   Color get elevatedCardColor =>
-      isDark ? AppColors.darkCardElevated : AppColors.white;
+      isDark ? AppColors.darkCardElevated : AppColors.paper;
 
-  /// Page background.
-  Color get canvasColor => isDark ? AppColors.darkBg : AppColors.cream;
+  /// Page background — the design's `--canvas`.
+  Color get canvasColor => isDark ? AppColors.darkCanvas : AppColors.canvas;
 
   /// The active palette's seed, for accenting non-semantic elements.
   Color get accentColor => Theme.of(this).colorScheme.primary;
