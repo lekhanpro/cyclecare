@@ -11,7 +11,7 @@
 # for a free slot. `flutter test` defaults to --concurrency=2 here unless -j or
 # --concurrency is given.
 set -u
-SLOTS="${CC_FLUTTER_SLOTS:-3}"
+SLOTS="${CC_FLUTTER_SLOTS:-5}"
 ROOT=/d/tmp/cc-flutter-slots
 mkdir -p "$ROOT"
 slot=""

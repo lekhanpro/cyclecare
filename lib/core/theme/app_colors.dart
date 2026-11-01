@@ -118,6 +118,24 @@ class AppColors {
   static const Color darkVioletSoft = Color(0xFF373044);
   static const Color darkPeach = Color(0xFF47382F);
 
+  /// Foreground for a filled accent control in dark mode.
+  ///
+  /// The design flips the primary button between appearances: white on the
+  /// deep plum in light mode, this near-black on the pale plum in dark mode
+  /// (`.dark .primary{background:var(--plum);color:#32212a}`). It measures
+  /// 7.58:1 on the dark plum token.
+  static const Color darkOnAccent = Color(0xFF32212A);
+
+  // ── Phase hues deepened for text on top ──────────────────────────────────
+  //
+  // Rose and violet are mid-tones: white on the delivered token measures
+  // 3.23:1 and 4.24:1, under the 4.5:1 body-text floor. These are the same
+  // hues nudged toward ink by the smallest step that clears it (26% and 6%),
+  // so a saturated chip or badge in a phase colour can carry white text.
+  // Sage (5.02) and plum (7.88) already clear it and need no variant.
+  static const Color roseStrong = Color(0xFFA46275);
+  static const Color violetStrong = Color(0xFF7E6DA8);
+
   // ── Phase band fills ─────────────────────────────────────────────────────
   //
   // The segmented cycle bar and its two overlay lanes, only. These are
@@ -153,7 +171,17 @@ class AppColors {
   // ── Neutral ───────────────────────────────────────────────────────────────
   static const Color ink = Color(0xFF332D31);
   static const Color inkLight = Color(0xFF53494E);
-  static const Color muted = Color(0xFF766C70);
+
+  /// Secondary text.
+  ///
+  /// The design's own value is `#766c70`, which clears 4.5:1 on the canvas and
+  /// on paper (4.77 and 4.98) but lands at 4.09–4.19 on the tinted cards it is
+  /// actually used on — the peach care note, the rose hero, the sage check-in,
+  /// every plum-soft panel. The plan requires verified contrast, so the token
+  /// is nudged 11% toward ink: imperceptible against the design (5.29 on the
+  /// canvas where it was 4.77) and over the floor on every surface in the set.
+  /// `test/unit/design_tokens_test.dart` holds that.
+  static const Color muted = Color(0xFF6F6569);
   static const Color subtle = Color(0xFFA79DA1);
   static const Color line = Color(0xFFE9E1DF);
   static const Color cream = canvas;

@@ -1,9 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../features/tracking/domain/cycle_models.dart';
 import 'app_colors.dart';
+import 'app_contrast.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Phase colour resolution
@@ -32,6 +31,8 @@ class PhaseSwatch {
   const PhaseSwatch({
     required this.fill,
     required this.onFill,
+    required this.fillStrong,
+    required this.onFillStrong,
     required this.surface,
     required this.border,
     required this.text,
@@ -42,13 +43,27 @@ class PhaseSwatch {
 
   /// Solid, high-emphasis. Calendar day markers, dots, progress arcs.
   ///
-  /// For marks and short labels. A paragraph on a phase colour uses
-  /// [surface] with [text] instead — several of the phase hues are mid-tone
-  /// by design and cannot carry body text at AA in either polarity.
+  /// For marks and short labels only. Several phase hues are mid-tone by
+  /// design: measured against both polarities, rose reaches 4.16:1 and violet
+  /// 4.24:1 at best, which clears the 3:1 floor for a mark or large label but
+  /// not the 4.5:1 body-text floor. A paragraph on a phase colour uses
+  /// [surface] with [text]; white text on a phase colour uses [fillStrong].
   final Color fill;
 
-  /// Whichever of ink or white reads better on [fill].
+  /// Whichever of ink or white reads better on [fill], chosen by measurement.
   final Color onFill;
+
+  /// [fill] adjusted so it can carry [onFillStrong] at 4.5:1.
+  ///
+  /// Equal to [fill] where the token already clears it (sage and plum in
+  /// light; every token in dark, where they are pale enough to carry ink).
+  /// This is what a saturated chip, badge or small-text button in a phase
+  /// colour uses, so "text on the phase hue" is never a contrast failure.
+  final Color fillStrong;
+
+  /// Legible on [fillStrong] at body size: white in light mode, the dark
+  /// canvas in dark mode, where the phase tokens are pale.
+  final Color onFillStrong;
 
   /// Low-emphasis background tint — the design's `*-soft` token. Range
   /// highlights, card washes, icon tiles.
@@ -104,7 +119,11 @@ class PhaseColors {
         darkBand: AppColors.darkRose,
         gradient: AppColors.menstrualGradient,
         hero: AppColors.menstrualHero,
-        lightTextLerp: 0.30,
+        // Rose is the lightest phase token: 3.18:1 as text on paper. 40%
+        // toward ink is the smallest step that also clears 4.5:1 on roseSoft,
+        // which is the surface it is most often read on.
+        lightTextLerp: 0.40,
+        lightStrong: AppColors.roseStrong,
       );
 
   /// Predicted, not-yet-confirmed period days.
@@ -124,6 +143,9 @@ class PhaseColors {
         darkBand: AppColors.darkBandFollicular,
         gradient: AppColors.follicularGradient,
         hero: AppColors.follicularHero,
+        // Sage clears the floor on paper and canvas as delivered, but reaches
+        // only 4.16:1 on sageSoft; 9% toward ink fixes that surface.
+        lightTextLerp: 0.09,
       );
 
   PhaseSwatch get fertile => _build(
@@ -135,6 +157,7 @@ class PhaseColors {
         darkBand: AppColors.darkBandFertile,
         gradient: AppColors.follicularGradient,
         hero: AppColors.follicularHero,
+        lightTextLerp: 0.09,
       );
 
   PhaseSwatch get ovulation => _build(
@@ -146,9 +169,10 @@ class PhaseColors {
         darkBand: AppColors.darkViolet,
         gradient: AppColors.ovulationGradient,
         hero: AppColors.ovulationHero,
-        // #8371b0 lands at 4.18:1 on paper — just under the floor — so the
-        // violet is nudged toward ink for text use only.
-        lightTextLerp: 0.12,
+        // #8371b0 is 4.17:1 as text on paper and 3.98:1 on violetSoft, both
+        // under the floor, so the violet is nudged toward ink for text use.
+        lightTextLerp: 0.23,
+        lightStrong: AppColors.violetStrong,
       );
 
   /// A day that carries a saved entry.
@@ -190,11 +214,17 @@ class PhaseColors {
     required List<Color> gradient,
     required List<Color> hero,
     double lightTextLerp = 0,
+    Color? lightStrong,
   }) {
     final base = _dark ? dark : light;
     return PhaseSwatch(
       fill: base,
-      onFill: _onFill(base),
+      onFill: AppContrast.onColor(base),
+      // Dark mode needs no deepened variant: every phase token is pale there
+      // by design, so the dark canvas reads on it at 5.3:1 or better. In light
+      // mode only the mid-tone hues need one, and they pass it in.
+      fillStrong: _dark ? base : (lightStrong ?? base),
+      onFillStrong: _dark ? AppColors.darkCanvas : Colors.white,
       surface: _dark ? darkSurface : lightSurface,
       border: base.withOpacity(_dark ? 0.46 : 0.34),
       // The dark tokens are already lifted toward white by the design, so they
@@ -212,33 +242,6 @@ class PhaseColors {
     );
   }
 
-  /// Picks ink or white for text on a solid [fill] by measuring both rather
-  /// than guessing from the hue. Several phase tokens are mid-tone, where the
-  /// better choice is not the one a glance suggests.
-  static Color _onFill(Color fill) {
-    final onInk = _contrast(fill, AppColors.ink);
-    final onWhite = _contrast(fill, Colors.white);
-    return onInk >= onWhite ? AppColors.ink : Colors.white;
-  }
-
-  static double _contrast(Color a, Color b) {
-    final la = _relativeLuminance(a);
-    final lb = _relativeLuminance(b);
-    final hi = la > lb ? la : lb;
-    final lo = la > lb ? lb : la;
-    return (hi + 0.05) / (lo + 0.05);
-  }
-
-  static double _relativeLuminance(Color c) {
-    double channel(int v) {
-      final s = v / 255;
-      return s <= 0.03928 ? s / 12.92 : math.pow((s + 0.055) / 1.055, 2.4) as double;
-    }
-
-    return 0.2126 * channel(c.red) +
-        0.7152 * channel(c.green) +
-        0.0722 * channel(c.blue);
-  }
 }
 
 /// Surface and text tokens that vary by brightness, so screens stop
