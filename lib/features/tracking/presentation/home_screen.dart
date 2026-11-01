@@ -673,28 +673,6 @@ class _DialCard extends ConsumerWidget {
   }
 }
 
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm + 1,
-        vertical: AppSpacing.xs + 2,
-      ),
-      decoration: BoxDecoration(
-        color: context.canvasColor,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: context.lineColor, width: AppStrokes.hairline),
-      ),
-      child: Text(label, style: _caption(context)),
-    );
-  }
-}
-
 // ─── Reference strip ─────────────────────────────────────────────────────────
 
 /// Average cycle, average period, and how many cycles the estimate rests on.
