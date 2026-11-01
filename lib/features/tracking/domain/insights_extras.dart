@@ -184,9 +184,11 @@ Map<CyclePhase, PhaseAverage> _averageByPhase(
 Map<CyclePhase, PhaseAverage> sleepByPhase(CycleAnalytics a) =>
     _averageByPhase(a, (l) => l.sleepHours);
 
-/// Zero water means "not logged", not "drank nothing", so it is skipped.
+/// Days without a water entry are skipped; an explicit 0 ml is counted.
+/// Legacy records that saved 0 by default are read as not logged (see
+/// `DailyLog.fromJson`).
 Map<CyclePhase, PhaseAverage> waterByPhase(CycleAnalytics a) =>
-    _averageByPhase(a, (l) => l.waterMl > 0 ? l.waterMl.toDouble() : null);
+    _averageByPhase(a, (l) => l.waterMl?.toDouble());
 
 // ── Symptom heatmap ──────────────────────────────────────────────────────────
 
@@ -294,8 +296,9 @@ CycleComparison? cycleComparison(CycleAnalytics a, {DateTime? today}) {
       if (a.logs.any((l) => within(l, c.start, day)))
         a.logs.where((l) => within(l, c.start, day) && hasSymptom(l)).length,
   ];
+  // Recorded ratings only (explicit 0 included); unrated days are skipped.
   double? avgPain(Iterable<DailyLog> logs) {
-    final v = logs.where((l) => l.painLevel > 0).map((l) => l.painLevel);
+    final v = logs.map((l) => l.painLevel).whereType<int>().toList();
     return v.isEmpty ? null : v.reduce((x, y) => x + y) / v.length;
   }
 

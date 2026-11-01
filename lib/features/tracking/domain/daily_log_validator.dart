@@ -20,6 +20,16 @@ class DailyLogIssue {
   String toString() => '$field: $message';
 }
 
+/// Thrown when saving a [DailyLog] that fails [DailyLogValidator].
+class InvalidDailyLogException implements Exception {
+  const InvalidDailyLogException(this.issues);
+
+  final List<DailyLogIssue> issues;
+
+  @override
+  String toString() => 'InvalidDailyLogException: ${issues.join('; ')}';
+}
+
 /// Pure range, length and option checks for a [DailyLog].
 ///
 /// Null and empty values are never issues: every observation is optional.

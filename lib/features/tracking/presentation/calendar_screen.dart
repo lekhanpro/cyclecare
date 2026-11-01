@@ -449,10 +449,14 @@ class _CalendarKey extends StatelessWidget {
                   color: context.subtleColor,
                 ),
                 const SizedBox(width: AppSpacing.xs),
-                Text(
-                  'What the markers mean',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: context.mutedColor,
+                // Wraps rather than running past the page on a narrow phone
+                // at large text.
+                Expanded(
+                  child: Text(
+                    'What the markers mean',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: context.mutedColor,
+                    ),
                   ),
                 ),
               ],
@@ -1034,7 +1038,7 @@ class _LogSummary extends StatelessWidget {
         (icon: AppIcons.moodEnergetic, text: 'Mood: ${log.mood}'),
       if (log.symptoms.isNotEmpty)
         (icon: AppIcons.pain, text: log.symptoms.join(', ')),
-      if (log.painLevel > 0)
+      if ((log.painLevel ?? 0) > 0)
         (icon: AppIcons.symptoms, text: 'Pain ${log.painLevel}/10'),
       if (log.temperatureCelsius != null)
         (
@@ -1048,7 +1052,7 @@ class _LogSummary extends StatelessWidget {
         ),
       if (log.sleepHours != null)
         (icon: AppIcons.sleep, text: '${log.sleepHours}h sleep'),
-      if (log.waterMl > 0)
+      if ((log.waterMl ?? 0) > 0)
         (icon: AppIcons.water, text: '${log.waterMl} ml water'),
       if (log.notes.isNotEmpty) (icon: AppIcons.notes, text: log.notes),
     ];
@@ -1256,7 +1260,10 @@ class _PeriodEditorState extends State<_PeriodEditor> {
           runSpacing: AppSpacing.sm,
           children: [
             for (final flow in FlowIntensity.values)
-              if (flow != FlowIntensity.none)
+              // Very heavy is stored and shown, but has no control until the
+              // redesigned flow picker ships.
+              if (flow != FlowIntensity.none &&
+                  flow != FlowIntensity.veryHeavy)
                 SelectableChip(
                   label: flow.label,
                   selected: _flow == flow,

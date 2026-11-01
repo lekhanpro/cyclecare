@@ -120,7 +120,8 @@ Future<void> main() async {
             : null,
         mood: _moods[ago % _moods.length],
         symptoms: _symptomPool[ago % _symptomPool.length],
-        painLevel: inPeriod ? 3 : (ago % 4 == 0 ? 1 : 0),
+        // Null, not 0: these demo days have no pain rating recorded.
+        painLevel: inPeriod ? 3 : (ago % 4 == 0 ? 1 : null),
         temperatureCelsius: 36.4 + ((ago % 7) * 0.06),
         sleepHours: 6.5 + ((ago % 5) * 0.4),
         waterMl: 1200 + ((ago % 4) * 400),
