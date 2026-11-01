@@ -78,7 +78,7 @@ class PhaseBar extends StatelessWidget {
       for (var i = 1; i < raw.length; i++) {
         if (i != ovIndex && raw[i] > raw[widest]) widest = i;
       }
-      raw[widest] = math.max(0, raw[widest] - deficit);
+      raw[widest] = math.max(0.0, raw[widest] - deficit);
     }
     return raw;
   }

@@ -174,7 +174,8 @@ class HormoneCurve {
   /// Qualitative reading on reference day [day].
   HormoneTrend trendAt(double day) {
     final v = valueAt(day);
-    final delta = valueAt(math.min(28, day + 0.35)) - valueAt(math.max(1, day - 0.35));
+    final delta =
+        valueAt(math.min(28.0, day + 0.35)) - valueAt(math.max(1.0, day - 0.35));
     final level = v < 0.22
         ? HormoneLevel.low
         : v < 0.6
