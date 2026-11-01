@@ -8,9 +8,17 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
+import '../../pet/pet_models.dart';
+import '../../pet/pet_provider.dart';
 import '../application/cycle_tracker_controller.dart';
+import '../domain/amenorrhea_result.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_phase_model.dart';
+import '../domain/cycle_windows.dart';
+import '../domain/phase_guidance.dart';
+
+part 'home_sections.dart';
+part 'home_week.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Home
@@ -235,6 +243,9 @@ class _HomeBody extends ConsumerWidget {
           child: child,
         );
 
+    final gap = _longGap(data.periods, today);
+    final phase = model?.currentPhase ?? CyclePhase.follicular;
+
     return _PageShell(
       onRefresh: () => _reloadTracker(ref),
       child: Column(
@@ -242,6 +253,28 @@ class _HomeBody extends ConsumerWidget {
         children: [
           reveal(_Greeting(data: data)),
           const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
+
+          // Alerts lead when they apply: long gap outranks late, late
+          // outranks irregular.
+          if (gap != null) ...[
+            reveal(_GapAlert(result: gap, today: today)),
+            const SizedBox(height: AppSpacing.lg),
+          ] else if (prediction != null && prediction.isLate) ...[
+            reveal(_LateAlert(prediction: prediction, today: today)),
+            const SizedBox(height: AppSpacing.lg),
+          ] else if (prediction != null &&
+              prediction.isIrregular &&
+              prediction.cyclesTracked >= 3) ...[
+            reveal(_ConfidenceNote(
+              key: const ValueKey('home-irregular-alert'),
+              title: 'Your cycles vary quite a bit',
+              text: 'Lengths have ranged from ${prediction.shortestCycle} to '
+                  '${prediction.longestCycle} days, so every estimate here is '
+                  'wider than usual. Logging each period narrows it.',
+            )),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+
           if (prediction != null && model != null) ...[
             reveal(_DialCard(
               data: data,
@@ -253,10 +286,100 @@ class _HomeBody extends ConsumerWidget {
             reveal(_ReferenceStrip(prediction: prediction, model: model)),
             const SizedBox(height: AppSpacing.lg),
             _hormoneSlot(model),
-          ] else
+            reveal(_CycleMapCard(
+              model: model,
+              phaseBar: (selected, onSelected) =>
+                  _phaseBarSlot(prediction, model, selected, onSelected),
+            )),
+            const SizedBox(height: AppSpacing.lg),
+          ] else ...[
             reveal(_NoHistoryCard(today: today)),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+
+          reveal(_CheckInCard(data: data, today: today)),
+
+          if (prediction != null && model != null) ...[
+            const SizedBox(height: AppSpacing.xxl),
+            reveal(_AllWindowsCard(
+              data: data,
+              prediction: prediction,
+              model: model,
+            )),
+          ],
+
+          ListSectionLabel(
+            label: 'Your week',
+            action: TextButton(
+              onPressed: () => context.go(AppRoutes.calendar),
+              child: const Text('View calendar'),
+            ),
+          ),
+          _HomeWeek(data: data, today: today),
+          const SizedBox(height: AppSpacing.xl + 2),
+          if (model != null)
+            _CareNote(phase: phase, cycleDay: model.cycleDay),
+
+          if (prediction != null && prediction.upcomingCycles.isNotEmpty) ...[
+            ListSectionLabel(
+              label: 'Looking a little ahead',
+              action: TextButton(
+                onPressed: () => context.go(AppRoutes.insights),
+                child: const Text('Your patterns'),
+              ),
+            ),
+            _UpcomingCard(forecasts: prediction.upcomingCycles, today: today),
+          ],
+
+          const ListSectionLabel(label: 'Your space'),
+          const _FeatureGrid(),
+          const SizedBox(height: AppSpacing.xl),
+          const _CompanionSection(),
+          const SizedBox(height: AppSpacing.xl),
+          const _PrivacyLine(),
         ],
       ),
+    );
+  }
+
+  // SLOT C: phase bar + tabs. Today this is the existing PhaseTimeline with
+  // interim phase tabs; the integrator swaps this one call for the
+  // interactive bar, which takes the same selected/onSelected pair.
+  Widget _phaseBarSlot(
+    CyclePrediction prediction,
+    CyclePhaseModel model,
+    CyclePhase selected,
+    ValueChanged<CyclePhase> onSelected,
+  ) {
+    final phases = <CyclePhase>[
+      CyclePhase.menstrual,
+      CyclePhase.follicular,
+      if (model.showsOvulation) CyclePhase.ovulation,
+      CyclePhase.luteal,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          label: model.spokenSummary,
+          child: ExcludeSemantics(
+            child: PhaseTimeline(
+              windows: CycleWindows.fromPrediction(prediction),
+              today: model.today,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SegmentedTabs<CyclePhase>(
+          segments: [
+            for (final p in phases)
+              SegmentOption(value: p, label: p.label, icon: _phaseIcon(p)),
+          ],
+          value: phases.contains(selected) ? selected : phases.last,
+          onChanged: onSelected,
+          semanticLabel: 'Explore each phase',
+        ),
+      ],
     );
   }
 
@@ -805,7 +928,7 @@ class _RefStat extends StatelessWidget {
 }
 
 class _ConfidenceNote extends StatelessWidget {
-  const _ConfidenceNote({required this.text, this.title});
+  const _ConfidenceNote({super.key, required this.text, this.title});
 
   final String text;
   final String? title;
