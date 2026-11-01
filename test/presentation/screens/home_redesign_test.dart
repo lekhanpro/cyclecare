@@ -1,5 +1,8 @@
+import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
+import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/presentation/home_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../shots/shot_harness.dart';
@@ -105,8 +108,16 @@ void main() {
     expect(find.byKey(const ValueKey('home-checkin-open')), findsOneWidget);
     expect(find.text('A moment for you, today.'), findsOneWidget);
 
-    // The typical seed has a log for today.
-    await pumpHome(tester, prefs: ShotSeed.typical());
+    // Save today's log through the real controller; the card must flip in
+    // place without a reload. (Re-pumping with another seed keeps the same
+    // ProviderScope, so it cannot test this.)
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
+    await tester.runAsync(() => container
+        .read(cycleTrackerControllerProvider.notifier)
+        .saveLog(DailyLog(date: ShotSeed.today, mood: 'Calm')));
+    await settleShot(tester);
+    expect(find.byKey(const ValueKey('home-checkin-open')), findsNothing);
     expect(find.byKey(const ValueKey('home-checkin-done')), findsOneWidget);
     expect(find.text('Checked in for today.'), findsOneWidget);
   });
