@@ -6,6 +6,7 @@ import '../data/cycle_repository.dart';
 import '../domain/cycle_analytics.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_prediction_service.dart';
+import '../domain/daily_log_validator.dart';
 
 final cycleRepositoryProvider = FutureProvider<CycleRepository>((ref) async {
   final preferences = await SharedPreferences.getInstance();
@@ -180,7 +181,14 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
     state = AsyncData(current.copyWith(selectedDate: dateOnly(date)));
   }
 
+  /// Saves [log], replacing any log for the same day.
+  ///
+  /// Throws [InvalidDailyLogException] without writing anything when the log
+  /// fails [DailyLogValidator], so storage never holds a value a backup
+  /// restore would reject.
   Future<void> saveLog(DailyLog log) async {
+    final issues = DailyLogValidator.validate(log);
+    if (issues.isNotEmpty) throw InvalidDailyLogException(issues);
     final current = await future;
     final repository = await ref.read(cycleRepositoryProvider.future);
     final target = dateOnly(log.date);

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../tracking/domain/cycle_models.dart';
+import '../../tracking/domain/daily_log_validator.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Backup & restore
@@ -137,10 +138,20 @@ class BackupService {
       if (entry is! Map<String, Object?>) {
         return const BackupRejected('One of the daily logs is unreadable.');
       }
+      // Old exports carry no schema version; fromJson migrates them, so the
+      // defaults the old log screen saved are not restored as observations.
       final log = _tryParse(() => DailyLog.fromJson(entry));
       if (log == null) {
         return const BackupRejected(
           'One of the daily logs is missing fields CycleCare needs.',
+        );
+      }
+      final issues = DailyLogValidator.validate(log);
+      if (issues.isNotEmpty) {
+        final day = log.date.toIso8601String().split('T').first;
+        return BackupRejected(
+          'The daily log for $day has a value CycleCare cannot accept '
+          '(${issues.first}). Nothing was restored.',
         );
       }
       logs.add(log);

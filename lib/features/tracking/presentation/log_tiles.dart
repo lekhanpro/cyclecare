@@ -23,7 +23,19 @@ IconData flowIcon(FlowIntensity flow) => switch (flow) {
       FlowIntensity.light => Icons.water_drop_outlined,
       FlowIntensity.medium => Icons.water_drop_rounded,
       FlowIntensity.heavy => Icons.waves_rounded,
+      FlowIntensity.veryHeavy => Icons.flood_rounded,
     };
+
+/// Flow tiles the current log screen offers. [FlowIntensity.veryHeavy] is
+/// stored, restored and displayed, but is a planned option without a control
+/// until the redesigned flow picker ships.
+const flowTileChoices = [
+  FlowIntensity.none,
+  FlowIntensity.spotting,
+  FlowIntensity.light,
+  FlowIntensity.medium,
+  FlowIntensity.heavy,
+];
 
 /// Fallback is a neutral dot, so a mood or symptom added later still renders.
 IconData moodIcon(String mood) => switch (mood) {

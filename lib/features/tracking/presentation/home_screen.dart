@@ -1621,8 +1621,8 @@ class _LoggedChips extends StatelessWidget {
         '${log.flow!.label} flow',
       if (log.mood != null && log.mood!.isNotEmpty) log.mood!,
       ...log.symptoms,
-      if (log.painLevel > 0) 'Pain ${log.painLevel}/10',
-      if (log.waterMl > 0) '${log.waterMl} ml',
+      if ((log.painLevel ?? 0) > 0) 'Pain ${log.painLevel}/10',
+      if ((log.waterMl ?? 0) > 0) '${log.waterMl} ml',
       if (log.sleepHours != null) '${log.sleepHours}h sleep',
     ];
 

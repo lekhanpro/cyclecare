@@ -10,6 +10,8 @@ import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/custom_tags_controller.dart';
 import '../domain/cycle_models.dart';
+import '../domain/daily_log_validator.dart';
+import '../domain/logging_catalog.dart';
 import '../domain/tracking_options.dart';
 import 'log_tiles.dart';
 
@@ -64,7 +66,10 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   static const _moodPreview = 8;
   static const _symptomPreview = 8;
 
-  FlowIntensity _flow = FlowIntensity.none;
+  // Null means not logged. The controls show null as their empty state and
+  // only write a value once the person picks one, so an untouched control is
+  // never saved as "no pain", "no water", "not taken" or "no flow".
+  FlowIntensity? _flow;
   String? _mood;
   String? _discharge;
   String? _cervicalMucus;
@@ -72,10 +77,15 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   String? _cervicalFirmness;
   String? _cervicalOpening;
   final _symptoms = <String>{};
-  int _painLevel = 0;
+  int? _painLevel;
   double? _sleepHours;
-  int _waterMl = 0;
-  bool _medicineTaken = false;
+  int? _waterMl;
+  bool? _medicineTaken;
+
+  /// The stored log the form was filled from. Saving starts from it, so
+  /// fields this screen has no control for yet (the planned catalogue
+  /// fields) are kept rather than dropped.
+  DailyLog? _loadedLog;
 
   final _temperatureController = TextEditingController();
   final _weightController = TextEditingController();
@@ -312,13 +322,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                     icon: Icons.water_drop_rounded,
                     accent: periodTone,
                     title: 'Flow',
-                    detail: _flow == FlowIntensity.none
+                    detail: _flow == null || _flow == FlowIntensity.none
                         ? 'Pick the closest match for today'
-                        : 'Logged as ${_flow.label.toLowerCase()}',
+                        : 'Logged as ${_flow!.label.toLowerCase()}',
                     child: LogTileGrid(
-                      columns: FlowIntensity.values.length,
+                      columns: flowTileChoices.length,
                       children: [
-                        for (final flow in FlowIntensity.values)
+                        for (final flow in flowTileChoices)
                           LogTile(
                             icon: flowIcon(flow),
                             label: flow.label,
@@ -359,13 +369,18 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                     icon: Icons.bolt_rounded,
                     accent: periodTone,
                     title: 'Pain',
-                    detail: _painLevel == 0
-                        ? 'Nothing logged — leave it blank if there was none'
-                        : '$_painLevel out of 10',
+                    detail: switch (_painLevel) {
+                      null => 'Nothing logged — leave it blank if there was none',
+                      0 => 'No pain',
+                      final level => '$level out of 10',
+                    },
+                    // The selector reports 0 when a rating is tapped off,
+                    // which it shows as "Not set": that is not logged.
                     child: SeveritySelector(
-                      value: _painLevel,
+                      value: _painLevel ?? 0,
                       accent: periodTone,
-                      onChanged: (value) => _edit(() => _painLevel = value),
+                      onChanged: (value) =>
+                          _edit(() => _painLevel = value == 0 ? null : value),
                     ),
                   ),
                 ),
@@ -477,18 +492,24 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                         const SizedBox(height: AppSpacing.md),
                         _StepperRow(
                           label: 'Water',
-                          value: _waterMl == 0
+                          value: _waterMl == null
                               ? '—'
-                              : '${(_waterMl / 250).round()} glasses',
-                          caption: _waterMl == 0 ? null : '$_waterMl ml',
-                          semanticValue: _waterMl == 0
+                              : '${(_waterMl! / 250).round()} glasses',
+                          caption: _waterMl == null ? null : '$_waterMl ml',
+                          semanticValue: _waterMl == null
                               ? 'Not set'
-                              : '${(_waterMl / 250).round()} glasses, '
+                              : '${(_waterMl! / 250).round()} glasses, '
                                   '$_waterMl millilitres',
-                          onDecrease: _waterMl <= 0
+                          // Stepping back down to nothing returns to "Not
+                          // set", as before; it is not saved as 0 ml.
+                          onDecrease: (_waterMl ?? 0) <= 0
                               ? null
-                              : () => _edit(() => _waterMl -= 250),
-                          onIncrease: () => _edit(() => _waterMl += 250),
+                              : () => _edit(() {
+                                    final next = _waterMl! - 250;
+                                    _waterMl = next <= 0 ? null : next;
+                                  }),
+                          onIncrease: () =>
+                              _edit(() => _waterMl = (_waterMl ?? 0) + 250),
                         ),
                       ],
                     ),
@@ -507,9 +528,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                       children: [
                         _ToggleRow(
                           label: 'Taken today',
-                          value: _medicineTaken,
+                          // Off is "not recorded": this toggle cannot tell
+                          // "not taken" from "not logged", so it never saves
+                          // false. A loaded explicit false is kept until the
+                          // toggle is used.
+                          value: _medicineTaken ?? false,
                           onChanged: (value) =>
-                              _edit(() => _medicineTaken = value),
+                              _edit(() => _medicineTaken = value ? true : null),
                         ),
                         const SizedBox(height: AppSpacing.md),
                         TextField(
@@ -725,13 +750,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       if (_weightController.text.trim().isNotEmpty)
         '${_weightController.text.trim()}kg',
       if (_sleepHours != null) '${_sleepHours!.toStringAsFixed(1)}h',
-      if (_waterMl > 0) '${_waterMl}ml',
+      if (_waterMl != null) '${_waterMl}ml',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
   String? _medicineSummary() {
-    if (!_medicineTaken) return null;
+    if (_medicineTaken != true) return null;
     final name = _medicineController.text.trim();
     return name.isEmpty ? 'Taken' : 'Taken · $name';
   }
@@ -750,12 +775,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     _showAllSymptoms = false;
 
     final log = data.logFor(selected);
-    _flow = log?.flow ?? FlowIntensity.none;
+    _loadedLog = log;
+    _flow = log?.flow;
     _mood = log?.mood;
     _symptoms
       ..clear()
       ..addAll(log?.symptoms ?? const []);
-    _painLevel = log?.painLevel ?? 0;
+    _painLevel = log?.painLevel;
     _discharge = log?.discharge;
     _cervicalMucus = log?.cervicalMucus;
     _cervicalPosition = log?.cervicalPosition;
@@ -765,8 +791,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         log?.temperatureCelsius?.toStringAsFixed(2) ?? '';
     _weightController.text = log?.weightKg?.toStringAsFixed(1) ?? '';
     _sleepHours = log?.sleepHours;
-    _waterMl = log?.waterMl ?? 0;
-    _medicineTaken = log?.medicineTaken ?? false;
+    _waterMl = log?.waterMl;
+    _medicineTaken = log?.medicineTaken;
     _medicineController.text = log?.medicineName ?? '';
     _notesController.text = log?.notes ?? '';
   }
@@ -855,8 +881,10 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     setState(() => _saving = true);
 
     try {
+      // Starts from the stored log so fields without a control on this
+      // screen yet (the planned catalogue fields) survive an edit.
       await ref.read(cycleTrackerControllerProvider.notifier).saveLog(
-            DailyLog(
+            (_loadedLog ?? DailyLog(date: selectedDate)).copyWith(
               date: selectedDate,
               flow: _flow,
               mood: _mood,
@@ -886,6 +914,17 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         _dirty = false;
       });
       showAppToast(context, message: 'Log saved');
+    } on InvalidDailyLogException catch (error) {
+      // Retrying cannot help here, so say what to change instead.
+      if (!mounted) return;
+      setState(() => _saving = false);
+      final issue = error.issues.first;
+      final label = LoggingCatalog.field(issue.field)?.label ?? issue.field;
+      showAppToast(
+        context,
+        message: '$label ${issue.message}. Nothing was saved.',
+        kind: ToastKind.error,
+      );
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);

@@ -25,7 +25,9 @@ void main() {
     int daysBeforeAnchor, {
     List<String> symptoms = const [],
     String? mood,
-    int pain = 0,
+    // Null = no rating recorded. Schema 1 used 0 for that; 0 now means an
+    // explicit "no pain", so the helper default changes with the model.
+    int? pain,
     double? temperature,
     double? weight,
   }) {

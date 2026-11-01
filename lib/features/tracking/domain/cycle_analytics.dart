@@ -359,18 +359,20 @@ class CycleAnalytics {
 
   // ── Wellness averages ─────────────────────────────────────────────────────
 
+  /// Mean self-rated pain over days a rating was recorded. An explicit 0 (no
+  /// pain) counts; a day without a rating is skipped, never read as 0.
   double? averagePainLevel() => _average(
-        logs.where((log) => log.painLevel > 0).map((log) => log.painLevel.toDouble()),
+        logs.map((log) => log.painLevel?.toDouble()).whereType<double>(),
       );
 
   double? averageSleepHours() => _average(
         logs.map((log) => log.sleepHours).whereType<double>(),
       );
 
-  double? averageWaterMl() {
-    final values = logs.where((log) => log.waterMl > 0).map((log) => log.waterMl.toDouble());
-    return _average(values);
-  }
+  /// Mean water over days water was recorded. An explicit 0 counts.
+  double? averageWaterMl() => _average(
+        logs.map((log) => log.waterMl?.toDouble()).whereType<double>(),
+      );
 
   List<TrendPoint> weightTrend({int limit = 30}) {
     final entries = logs.where((log) => log.weightKg != null).toList()
@@ -387,8 +389,9 @@ class CycleAnalytics {
     ];
   }
 
+  /// Recorded pain ratings, explicit 0 included, oldest first.
   List<TrendPoint> painTrend({int limit = 30}) {
-    final entries = logs.where((log) => log.painLevel > 0).toList()
+    final entries = logs.where((log) => log.painLevel != null).toList()
       ..sort((a, b) => a.date.compareTo(b.date));
     final recent =
         entries.length > limit ? entries.sublist(entries.length - limit) : entries;
@@ -396,7 +399,7 @@ class CycleAnalytics {
       for (final log in recent)
         TrendPoint(
           label: shortDate(log.date),
-          value: log.painLevel.toDouble(),
+          value: log.painLevel!.toDouble(),
           date: log.date,
         ),
     ];

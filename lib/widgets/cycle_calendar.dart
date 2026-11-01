@@ -518,12 +518,22 @@ class _DayCell extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            '${day.day}',
-            style: text.labelLarge?.copyWith(
-              color: foreground,
-              height: 1.1,
-              fontWeight: selected || today ? FontWeight.w900 : FontWeight.w700,
+          // A date is always one line. At large text scales a two-digit
+          // number can be wider than its own cell, and wrapping it onto a
+          // second line pushes the log dot past the bottom of the cell.
+          // Scaling it down instead keeps the whole number readable.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${day.day}',
+              maxLines: 1,
+              softWrap: false,
+              style: text.labelLarge?.copyWith(
+                color: foreground,
+                height: 1.1,
+                fontWeight:
+                    selected || today ? FontWeight.w900 : FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
