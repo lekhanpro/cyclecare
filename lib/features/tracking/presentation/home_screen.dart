@@ -486,16 +486,10 @@ class _HomeCard extends StatelessWidget {
   const _HomeCard({
     required this.child,
     this.padding = const EdgeInsets.fromLTRB(16, 17, 16, 14),
-    this.color,
-    this.bordered = true,
-    this.radius = AppRadii.card,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color? color;
-  final bool bordered;
-  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -503,12 +497,11 @@ class _HomeCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? context.cardColor,
-        borderRadius: BorderRadius.circular(radius),
-        border: bordered
-            ? Border.all(color: context.lineColor, width: AppStrokes.hairline)
-            : null,
-        boxShadow: bordered ? AppElevation.low(context.isDark) : null,
+        color: context.cardColor,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border:
+            Border.all(color: context.lineColor, width: AppStrokes.hairline),
+        boxShadow: AppElevation.low(context.isDark),
       ),
       child: child,
     );
