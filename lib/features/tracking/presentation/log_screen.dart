@@ -12,7 +12,6 @@ import '../application/custom_tags_controller.dart';
 import '../domain/cycle_models.dart';
 import '../domain/daily_log_validator.dart';
 import '../domain/logging_catalog.dart';
-import '../domain/tracking_options.dart';
 import 'log_tiles.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -53,6 +52,25 @@ double _textScaleOf(BuildContext context) =>
 DateTime _shiftDays(DateTime date, int days) =>
     DateTime(date.year, date.month, date.day + days);
 
+LogGroup _catalogGroup(String id) =>
+    LoggingCatalog.groups.firstWhere((group) => group.id == id);
+
+List<LogOption> _implementedOptions(LogField field) =>
+    field.options.where((option) => option.implemented).toList(growable: false);
+
+IconData _catalogIcon(String name) =>
+    AppIcons.byName[name] ?? AppIcons.circle;
+
+Color _catalogTone(BuildContext context, LogGroup group) {
+  final phases = PhaseColors.of(context);
+  return switch (group.tone) {
+    'sage' => phases.fertile.fill,
+    'violet' => phases.ovulation.fill,
+    'peach' => phases.luteal().fill,
+    _ => context.accentColor,
+  };
+}
+
 class LogScreen extends ConsumerStatefulWidget {
   const LogScreen({super.key});
 
@@ -61,14 +79,7 @@ class LogScreen extends ConsumerStatefulWidget {
 }
 
 class _LogScreenState extends ConsumerState<LogScreen> {
-  /// How many options a large group shows before "See all". Small enough to
-  /// scan in one pass, large enough to cover the common answer.
-  static const _moodPreview = 8;
-  static const _symptomPreview = 8;
-
-  // Null means not logged. The controls show null as their empty state and
-  // only write a value once the person picks one, so an untouched control is
-  // never saved as "no pain", "no water", "not taken" or "no flow".
+  // Null means not logged. Explicit none, zero and false remain values.
   FlowIntensity? _flow;
   String? _mood;
   String? _discharge;
@@ -76,28 +87,36 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   String? _cervicalPosition;
   String? _cervicalFirmness;
   String? _cervicalOpening;
-  final _symptoms = <String>{};
+
+  /// Kept as a list rather than a set so imported order and duplicates survive
+  /// unrelated edits. A user toggle changes only the matching values.
+  final _symptoms = <String>[];
+
   int? _painLevel;
   double? _sleepHours;
   int? _waterMl;
   bool? _medicineTaken;
 
-  /// The stored log the form was filled from. Saving starts from it, so
-  /// fields this screen has no control for yet (the planned catalogue
-  /// fields) are kept rather than dropped.
+  /// The latest stored log for this date. Saves patch only edited fields onto
+  /// this object, preserving planned, imported and currently unrendered data.
   DailyLog? _loadedLog;
 
   final _temperatureController = TextEditingController();
   final _weightController = TextEditingController();
   final _medicineController = TextEditingController();
   final _notesController = TextEditingController();
+  final _editedFields = <String>{};
+
+  String? _temperatureError;
+  String? _weightError;
+  String? _medicineError;
+  String? _notesError;
 
   DateTime? _loadedDate;
   bool _dirty = false;
   bool _saving = false;
   bool _deleting = false;
   bool _showAllMoods = false;
-  bool _showAllSymptoms = false;
 
   /// True while the discard prompt is on screen. A back gesture can fire more
   /// than once before the dialog settles, and two stacked prompts would leave
@@ -121,21 +140,59 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     super.dispose();
   }
 
-  /// Marks the form dirty on every change so the save button can reflect
-  /// whether there is anything to commit.
-  void _edit(VoidCallback change) {
+  void _editField(String fieldId, VoidCallback change) {
     setState(() {
       change();
+      _editedFields.add(fieldId);
       _dirty = true;
     });
   }
 
-  /// Dirty flag for the free-text fields, which own their own rendering.
-  /// Rebuilds only on the clean → dirty edge, so typing doesn't rebuild the
-  /// form on every keystroke but the save button still wakes up.
-  void _markDirty() {
-    if (_dirty) return;
-    setState(() => _dirty = true);
+  void _textFieldChanged(String fieldId) {
+    final field = LoggingCatalog.field(fieldId)!;
+    setState(() {
+      _editedFields.add(fieldId);
+      _dirty = true;
+      switch (fieldId) {
+        case 'temperatureCelsius':
+          _temperatureError =
+              _decimalError(_temperatureController.text, field);
+        case 'weightKg':
+          _weightError = _decimalError(_weightController.text, field);
+        case 'medicineName':
+          _medicineError = _lengthError(
+            _medicineController.text,
+            DailyLogValidator.medicineNameMaxLength,
+          );
+        case 'notes':
+          _notesError = _lengthError(
+            _notesController.text,
+            DailyLogValidator.notesMaxLength,
+          );
+      }
+    });
+  }
+
+  String? _lengthError(String value, int maxLength) => value.length > maxLength
+      ? 'Shorten this to $maxLength characters or fewer.'
+      : null;
+
+  String? _decimalError(String raw, LogField field) {
+    final text = raw.trim();
+    if (text.isEmpty) return null;
+    final value = double.tryParse(text.replaceAll(',', '.'));
+    if (value == null || !value.isFinite) {
+      return 'Enter one number, for example ${field.id == 'temperatureCelsius' ? '36.6' : '60.5'}.';
+    }
+    if (value < field.min! || value > field.max!) {
+      return 'Enter a value from ${field.min} to ${field.max} ${field.unit}.';
+    }
+    return null;
+  }
+
+  double? _decimalValue(TextEditingController controller) {
+    final text = controller.text.trim();
+    return text.isEmpty ? null : double.parse(text.replaceAll(',', '.'));
   }
 
   @override
@@ -278,6 +335,28 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final previous = _shiftDays(selected, -1);
     final next = _shiftDays(selected, 1);
 
+    final flowGroup = _catalogGroup('flow');
+    final moodGroup = _catalogGroup('mood');
+    final symptomsGroup = _catalogGroup('symptoms');
+    final painGroup = _catalogGroup('pain');
+    final fertilityGroup = _catalogGroup('fertility');
+    final bodyGroup = _catalogGroup('body');
+    final restGroup = _catalogGroup('rest');
+    final medicationGroup = _catalogGroup('medication');
+    final personalGroup = _catalogGroup('personal');
+
+    final flowField = LoggingCatalog.field('flow')!;
+    final moodField = LoggingCatalog.field('mood')!;
+    final painField = LoggingCatalog.field('painLevel')!;
+    final temperatureField = LoggingCatalog.field('temperatureCelsius')!;
+    final weightField = LoggingCatalog.field('weightKg')!;
+    final sleepField = LoggingCatalog.field('sleepHours')!;
+    final waterField = LoggingCatalog.field('waterMl')!;
+    final medicineTakenField = LoggingCatalog.field('medicineTaken')!;
+    final medicineNameField = LoggingCatalog.field('medicineName')!;
+    final notesField = LoggingCatalog.field('notes')!;
+    final customTagsField = LoggingCatalog.field('customTags')!;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final gutter = AppLayout.pageGutterFor(constraints.maxWidth);
@@ -318,24 +397,46 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                 // ── Always open, in the order people reach for them ────────
                 Reveal(
                   index: 1,
-                  child: _Section(
-                    icon: Icons.water_drop_rounded,
+                  child: _CollapsibleSection(
+                    key: const ValueKey('log-group-flow'),
+                    initiallyExpanded: true,
+                    title: flowGroup.title,
+                    subtitle: 'Optional. Choose the closest match for today.',
+                    icon: _catalogIcon(flowGroup.icon),
                     accent: periodTone,
-                    title: 'Flow',
-                    detail: _flow == null || _flow == FlowIntensity.none
-                        ? 'Pick the closest match for today'
-                        : 'Logged as ${_flow!.label.toLowerCase()}',
-                    child: LogTileGrid(
-                      columns: flowTileChoices.length,
+                    summary: _flow?.label,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final flow in flowTileChoices)
-                          LogTile(
-                            icon: flowIcon(flow),
-                            label: flow.label,
-                            selected: _flow == flow,
-                            accent: periodTone,
-                            onTap: () => _edit(() => _flow = flow),
+                        LogTileGrid(
+                          columns: _implementedOptions(flowField).length,
+                          children: [
+                            for (final option
+                                in _implementedOptions(flowField))
+                              LogTile(
+                                icon: _catalogIcon(option.icon),
+                                label: option.label,
+                                selected: _flow == option.value,
+                                accent: periodTone,
+                                onTap: () => _editField(
+                                  flowField.id,
+                                  () => _flow = _flow == option.value
+                                      ? null
+                                      : option.value as FlowIntensity,
+                                ),
+                              ),
+                          ],
+                        ),
+                        if (_unsupportedOption(flowField, _flow)
+                            case final value?) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          _RetainedValue(
+                            fieldLabel: flowField.label,
+                            value: value,
+                            onRemove: () =>
+                                _editField(flowField.id, () => _flow = null),
                           ),
+                        ],
                       ],
                     ),
                   ),
@@ -343,44 +444,119 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
                 Reveal(
                   index: 2,
-                  child: _Section(
-                    icon: Icons.mood_rounded,
-                    title: 'Mood',
-                    detail: _mood ?? 'One word is plenty — the pattern counts',
-                    child: _tiles(_moodChips()),
+                  child: _CollapsibleSection(
+                    key: const ValueKey('log-group-mood'),
+                    initiallyExpanded: true,
+                    title: moodGroup.title,
+                    subtitle: moodField.note ?? 'Choose one, or leave it blank.',
+                    icon: _catalogIcon(moodGroup.icon),
+                    accent: _catalogTone(context, moodGroup),
+                    summary: _mood,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _tiles(_moodChips(moodField)),
+                        if (_unsupportedOption(moodField, _mood)
+                            case final value?) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          _RetainedValue(
+                            fieldLabel: moodField.label,
+                            value: value,
+                            onRemove: () =>
+                                _editField(moodField.id, () => _mood = null),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
 
                 Reveal(
                   index: 3,
-                  child: _Section(
-                    icon: Icons.healing_rounded,
-                    title: 'Symptoms',
-                    detail: _symptoms.isEmpty
-                        ? 'Tap anything you noticed, however minor'
+                  child: _CollapsibleSection(
+                    key: const ValueKey('log-group-symptoms'),
+                    initiallyExpanded: true,
+                    title: symptomsGroup.title,
+                    subtitle: symptomsGroup.description ??
+                        'Choose anything you noticed today.',
+                    icon: _catalogIcon(symptomsGroup.icon),
+                    accent: _catalogTone(context, symptomsGroup),
+                    summary: _symptoms.isEmpty
+                        ? null
                         : '${_symptoms.length} selected',
-                    child: _tiles(_symptomChips(customTags)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final field
+                            in symptomsGroup.fields.where(
+                              (field) => field.implemented,
+                            )) ...[
+                          _SymptomPartition(
+                            field: field,
+                            selected: _symptoms,
+                            onChanged: _toggleSymptom,
+                          ),
+                          if (field != symptomsGroup.fields.last)
+                            const SizedBox(height: AppSpacing.lg),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
 
                 Reveal(
                   index: 4,
-                  child: _Section(
-                    icon: Icons.bolt_rounded,
+                  child: _CollapsibleSection(
+                    key: const ValueKey('log-group-pain'),
+                    initiallyExpanded: true,
+                    title: painGroup.title,
+                    subtitle: painGroup.description ?? 'Optional.',
+                    icon: _catalogIcon(painGroup.icon),
                     accent: periodTone,
-                    title: 'Pain',
-                    detail: switch (_painLevel) {
-                      null => 'Nothing logged — leave it blank if there was none',
-                      0 => 'No pain',
-                      final level => '$level out of 10',
+                    summary: switch (_painLevel) {
+                      null => null,
+                      0 => '0 · no pain',
+                      final level => '$level out of ${painField.max}',
                     },
-                    // The selector reports 0 when a rating is tapped off,
-                    // which it shows as "Not set": that is not logged.
-                    child: SeveritySelector(
-                      value: _painLevel ?? 0,
-                      accent: periodTone,
-                      onChanged: (value) =>
-                          _edit(() => _painLevel = value == 0 ? null : value),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _FieldHeading(
+                          label: painField.label,
+                          detail: painField.note,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        _ChipGrid(
+                          children: [
+                            for (final option
+                                in _implementedOptions(painField))
+                              SelectableChip(
+                                label: option.label,
+                                icon: _catalogIcon(option.icon),
+                                accent: periodTone,
+                                selected: _painLevel == option.value,
+                                onSelected: (selected) => _editField(
+                                  painField.id,
+                                  () => _painLevel = selected
+                                      ? option.value as int
+                                      : null,
+                                ),
+                              ),
+                          ],
+                        ),
+                        if (_unsupportedOption(painField, _painLevel)
+                            case final value?) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          _RetainedValue(
+                            fieldLabel: painField.label,
+                            value: value,
+                            onRemove: () => _editField(
+                              painField.id,
+                              () => _painLevel = null,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
@@ -389,56 +565,59 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                 Reveal(
                   index: 5,
                   child: _CollapsibleSection(
-                    // Discreet on the outside, precise on the inside. The
-                    // collapsed header is read over someone's shoulder on a
-                    // bus; the field labels are only seen once it is opened,
-                    // and there they need to be unambiguous.
-                    title: 'Fertility signs',
-                    subtitle: 'Discharge and cervical notes, if you track them',
-                    icon: Icons.opacity_rounded,
-                    accent: phases.fertile.fill,
+                    key: const ValueKey('log-group-fertility'),
+                    title: fertilityGroup.title,
+                    subtitle: fertilityGroup.description ??
+                        'Discharge and cervical signs, if you track them.',
+                    icon: _catalogIcon(fertilityGroup.icon),
+                    accent: _catalogTone(context, fertilityGroup),
                     summary: _fertilitySummary(),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _ChoiceWrap(
-                          label: 'Discharge',
-                          values: dischargeOptions,
+                          field: LoggingCatalog.field('discharge')!,
                           selected: _discharge,
-                          onSelected: (value) =>
-                              _edit(() => _discharge = value),
+                          onSelected: (value) => _editField(
+                            'discharge',
+                            () => _discharge = value as String?,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
                         _ChoiceWrap(
-                          label: 'Cervical mucus',
-                          values: cervicalMucusOptions,
+                          field: LoggingCatalog.field('cervicalMucus')!,
                           selected: _cervicalMucus,
-                          onSelected: (value) =>
-                              _edit(() => _cervicalMucus = value),
+                          onSelected: (value) => _editField(
+                            'cervicalMucus',
+                            () => _cervicalMucus = value as String?,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
                         _ChoiceWrap(
-                          label: 'Cervical position',
-                          values: cervicalPositionOptions,
+                          field: LoggingCatalog.field('cervicalPosition')!,
                           selected: _cervicalPosition,
-                          onSelected: (value) =>
-                              _edit(() => _cervicalPosition = value),
+                          onSelected: (value) => _editField(
+                            'cervicalPosition',
+                            () => _cervicalPosition = value as String?,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
                         _ChoiceWrap(
-                          label: 'Cervical firmness',
-                          values: cervicalFirmnessOptions,
+                          field: LoggingCatalog.field('cervicalFirmness')!,
                           selected: _cervicalFirmness,
-                          onSelected: (value) =>
-                              _edit(() => _cervicalFirmness = value),
+                          onSelected: (value) => _editField(
+                            'cervicalFirmness',
+                            () => _cervicalFirmness = value as String?,
+                          ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
                         _ChoiceWrap(
-                          label: 'Cervical opening',
-                          values: cervicalOpeningOptions,
+                          field: LoggingCatalog.field('cervicalOpening')!,
                           selected: _cervicalOpening,
-                          onSelected: (value) =>
-                              _edit(() => _cervicalOpening = value),
+                          onSelected: (value) => _editField(
+                            'cervicalOpening',
+                            () => _cervicalOpening = value as String?,
+                          ),
                         ),
                       ],
                     ),
@@ -448,70 +627,26 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                 Reveal(
                   index: 6,
                   child: _CollapsibleSection(
-                    title: 'Body and rest',
-                    subtitle: 'Temperature, weight, sleep, water',
-                    icon: Icons.monitor_heart_rounded,
-                    accent: phases.ovulation.fill,
-                    summary: _metricsSummary(),
-                    child: Column(
-                      children: [
-                        _FieldPair(
-                          first: _NumberField(
-                            controller: _temperatureController,
-                            label: 'Temp (°C)',
-                            hint: '36.60',
-                            onChanged: _markDirty,
-                          ),
-                          second: _NumberField(
-                            controller: _weightController,
-                            label: 'Weight (kg)',
-                            hint: '60.0',
-                            onChanged: _markDirty,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        _StepperRow(
-                          label: 'Sleep',
-                          value: _sleepHours == null
-                              ? '—'
-                              : '${_sleepHours!.toStringAsFixed(1)}h',
-                          semanticValue: _sleepHours == null
-                              ? 'Not set'
-                              : '${_sleepHours!.toStringAsFixed(1)} hours',
-                          onDecrease: (_sleepHours ?? 0) <= 0
-                              ? null
-                              : () => _edit(() {
-                                    _sleepHours =
-                                        ((_sleepHours ?? 0) - 0.5).clamp(0, 16);
-                                  }),
-                          onIncrease: () => _edit(() {
-                            _sleepHours =
-                                ((_sleepHours ?? 6.5) + 0.5).clamp(0, 16);
-                          }),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        _StepperRow(
-                          label: 'Water',
-                          value: _waterMl == null
-                              ? '—'
-                              : '${(_waterMl! / 250).round()} glasses',
-                          caption: _waterMl == null ? null : '$_waterMl ml',
-                          semanticValue: _waterMl == null
-                              ? 'Not set'
-                              : '${(_waterMl! / 250).round()} glasses, '
-                                  '$_waterMl millilitres',
-                          // Stepping back down to nothing returns to "Not
-                          // set", as before; it is not saved as 0 ml.
-                          onDecrease: (_waterMl ?? 0) <= 0
-                              ? null
-                              : () => _edit(() {
-                                    final next = _waterMl! - 250;
-                                    _waterMl = next <= 0 ? null : next;
-                                  }),
-                          onIncrease: () =>
-                              _edit(() => _waterMl = (_waterMl ?? 0) + 250),
-                        ),
-                      ],
+                    key: const ValueKey('log-group-body'),
+                    title: bodyGroup.title,
+                    subtitle: 'Optional measurements, recorded in your units.',
+                    icon: _catalogIcon(bodyGroup.icon),
+                    accent: _catalogTone(context, bodyGroup),
+                    summary: _bodySummary(),
+                    child: _FieldPair(
+                      first: _NumberField(
+                        controller: _temperatureController,
+                        field: temperatureField,
+                        errorText: _temperatureError,
+                        onChanged: () =>
+                            _textFieldChanged(temperatureField.id),
+                      ),
+                      second: _NumberField(
+                        controller: _weightController,
+                        field: weightField,
+                        errorText: _weightError,
+                        onChanged: () => _textFieldChanged(weightField.id),
+                      ),
                     ),
                   ),
                 ),
@@ -519,31 +654,108 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                 Reveal(
                   index: 7,
                   child: _CollapsibleSection(
-                    title: 'Medication',
-                    subtitle: 'Anything you took today',
-                    icon: Icons.medication_rounded,
-                    accent: phases.luteal().fill,
-                    summary: _medicineSummary(),
+                    key: const ValueKey('log-group-rest'),
+                    title: restGroup.title,
+                    subtitle: 'Optional sleep and hydration observations.',
+                    icon: _catalogIcon(restGroup.icon),
+                    accent: _catalogTone(context, restGroup),
+                    summary: _restSummary(),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _ToggleRow(
-                          label: 'Taken today',
-                          // Off is "not recorded": this toggle cannot tell
-                          // "not taken" from "not logged", so it never saves
-                          // false. A loaded explicit false is kept until the
-                          // toggle is used.
-                          value: _medicineTaken ?? false,
-                          onChanged: (value) =>
-                              _edit(() => _medicineTaken = value ? true : null),
+                        _StepperRow(
+                          label: sleepField.label,
+                          value: _sleepHours == null
+                              ? '—'
+                              : '${_formatNumber(_sleepHours!)} ${sleepField.unit}',
+                          semanticValue: _sleepHours == null
+                              ? 'Not recorded'
+                              : '${_formatNumber(_sleepHours!)} hours',
+                          onDecrease: _sleepHours == null ||
+                                  _sleepHours! <= sleepField.min!
+                              ? null
+                              : () => _editField(sleepField.id, () {
+                                    _sleepHours = ((_sleepHours! -
+                                                sleepField.step!.toDouble())
+                                            .clamp(
+                                      sleepField.min!.toDouble(),
+                                      sleepField.max!.toDouble(),
+                                    ) as num)
+                                        .toDouble();
+                                  }),
+                          onIncrease: _sleepHours != null &&
+                                  _sleepHours! >= sleepField.max!
+                              ? null
+                              : () => _editField(sleepField.id, () {
+                                    _sleepHours = (((_sleepHours ?? 0) +
+                                                sleepField.step!.toDouble())
+                                            .clamp(
+                                      sleepField.min!.toDouble(),
+                                      sleepField.max!.toDouble(),
+                                    ) as num)
+                                        .toDouble();
+                                  }),
                         ),
-                        const SizedBox(height: AppSpacing.md),
-                        TextField(
-                          controller: _medicineController,
-                          onChanged: (_) => _markDirty(),
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: const InputDecoration(
-                            labelText: 'Name',
-                            hintText: 'Optional',
+                        const SizedBox(height: AppSpacing.sm),
+                        _NullableFieldActions(
+                          field: sleepField,
+                          hasValue: _sleepHours != null,
+                          isZero: _sleepHours == 0,
+                          onRecordZero: () => _editField(
+                            sleepField.id,
+                            () => _sleepHours = 0,
+                          ),
+                          onClear: () => _editField(
+                            sleepField.id,
+                            () => _sleepHours = null,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        _StepperRow(
+                          label: waterField.label,
+                          value: _waterMl == null
+                              ? '—'
+                              : '$_waterMl ${waterField.unit}',
+                          semanticValue: _waterMl == null
+                              ? 'Not recorded'
+                              : '$_waterMl millilitres',
+                          onDecrease: _waterMl == null ||
+                                  _waterMl! <= waterField.min!
+                              ? null
+                              : () => _editField(waterField.id, () {
+                                    _waterMl = ((_waterMl! -
+                                                waterField.step!.toInt())
+                                            .clamp(
+                                      waterField.min!.toInt(),
+                                      waterField.max!.toInt(),
+                                    ) as num)
+                                        .toInt();
+                                  }),
+                          onIncrease: _waterMl != null &&
+                                  _waterMl! >= waterField.max!
+                              ? null
+                              : () => _editField(waterField.id, () {
+                                    _waterMl = (((_waterMl ?? 0) +
+                                                waterField.step!.toInt())
+                                            .clamp(
+                                      waterField.min!.toInt(),
+                                      waterField.max!.toInt(),
+                                    ) as num)
+                                        .toInt();
+                                  }),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        _NullableFieldActions(
+                          field: waterField,
+                          hasValue: _waterMl != null,
+                          isZero: _waterMl == 0,
+                          onRecordZero: () => _editField(
+                            waterField.id,
+                            () => _waterMl = 0,
+                          ),
+                          onClear: () => _editField(
+                            waterField.id,
+                            () => _waterMl = null,
                           ),
                         ),
                       ],
@@ -553,19 +765,83 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
                 Reveal(
                   index: 8,
-                  child: _Section(
-                    icon: Icons.edit_note_rounded,
-                    title: 'Notes',
-                    child: TextField(
-                      controller: _notesController,
-                      minLines: 3,
-                      maxLines: 6,
-                      onChanged: (_) => _markDirty(),
-                      keyboardType: TextInputType.multiline,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(
-                        hintText: 'Anything you want to remember about today?',
-                      ),
+                  child: _CollapsibleSection(
+                    key: const ValueKey('log-group-medication'),
+                    title: medicationGroup.title,
+                    subtitle: 'Only what you want to record today.',
+                    icon: _catalogIcon(medicationGroup.icon),
+                    accent: _catalogTone(context, medicationGroup),
+                    summary: _medicineSummary(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _ChoiceWrap(
+                          field: medicineTakenField,
+                          selected: _medicineTaken,
+                          onSelected: (value) => _editField(
+                            medicineTakenField.id,
+                            () => _medicineTaken = value as bool?,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        TextField(
+                          controller: _medicineController,
+                          onChanged: (_) =>
+                              _textFieldChanged(medicineNameField.id),
+                          textCapitalization: TextCapitalization.sentences,
+                          maxLength:
+                              DailyLogValidator.medicineNameMaxLength,
+                          maxLengthEnforcement: MaxLengthEnforcement.none,
+                          decoration: InputDecoration(
+                            labelText: medicineNameField.label,
+                            hintText: medicineNameField.placeholder,
+                            errorText: _medicineError,
+                            errorMaxLines: 3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                Reveal(
+                  index: 9,
+                  child: _CollapsibleSection(
+                    key: const ValueKey('log-group-personal'),
+                    title: personalGroup.title,
+                    subtitle: 'Private notes and symptom names in your words.',
+                    icon: _catalogIcon(personalGroup.icon),
+                    accent: _catalogTone(context, personalGroup),
+                    summary: _personalSummary(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _FieldHeading(label: notesField.label),
+                        const SizedBox(height: AppSpacing.sm),
+                        TextField(
+                          controller: _notesController,
+                          minLines: 3,
+                          maxLines: 6,
+                          maxLength: DailyLogValidator.notesMaxLength,
+                          maxLengthEnforcement: MaxLengthEnforcement.none,
+                          onChanged: (_) => _textFieldChanged(notesField.id),
+                          keyboardType: TextInputType.multiline,
+                          textCapitalization: TextCapitalization.sentences,
+                          decoration: InputDecoration(
+                            hintText: notesField.placeholder,
+                            errorText: _notesError,
+                            errorMaxLines: 3,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                        _FieldHeading(
+                          label: customTagsField.label,
+                          detail: 'Custom names stay separate from the '
+                              'built-in catalogue.',
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        _customTagsControl(customTags),
+                      ],
                     ),
                   ),
                 ),
@@ -596,20 +872,25 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     );
   }
 
-  List<Widget> _moodChips() {
+  List<Widget> _moodChips(LogField field) {
+    final options = _implementedOptions(field);
+    final preview = field.preview ?? options.length;
     final chips = <Widget>[];
     var hidden = 0;
 
-    for (var index = 0; index < moodOptions.length; index++) {
-      final mood = moodOptions[index];
-      final isSelected = _mood == mood;
-      if (_showAllMoods || index < _moodPreview || isSelected) {
+    for (var index = 0; index < options.length; index++) {
+      final option = options[index];
+      final isSelected = _mood == option.value;
+      if (_showAllMoods || index < preview || isSelected) {
         chips.add(
           LogTile(
-            icon: moodIcon(mood),
-            label: mood,
+            icon: _catalogIcon(option.icon),
+            label: option.label,
             selected: isSelected,
-            onTap: () => _edit(() => _mood = isSelected ? null : mood),
+            onTap: () => _editField(
+              field.id,
+              () => _mood = isSelected ? null : option.value as String,
+            ),
           ),
         );
       } else {
@@ -624,9 +905,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           semanticLabel: _showAllMoods
               ? 'Show fewer mood options'
               : 'See all mood options, $hidden more',
-          icon: _showAllMoods
-              ? Icons.expand_less_rounded
-              : Icons.expand_more_rounded,
+          icon: _showAllMoods ? AppIcons.up : AppIcons.down,
           onTap: () => setState(() => _showAllMoods = !_showAllMoods),
         ),
       );
@@ -635,147 +914,194 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     return chips;
   }
 
-  /// Symptom chips: the common eight, every current selection, and — once
-  /// expanded — the full list plus the user's own tags.
-  List<Widget> _symptomChips(List<String> customTags) {
-    final chips = <Widget>[];
-    var hidden = 0;
+  Widget _customTagsControl(List<String> customTags) {
+    final implementedSymptoms = <String>{
+      for (final field in _catalogGroup('symptoms').fields)
+        for (final option in _implementedOptions(field)) option.value as String,
+    };
+    final tiles = <Widget>[];
+    final representedStoredValues = <String>{};
+    final seenDefinitions = <String>{};
 
-    for (var index = 0; index < symptomOptions.length; index++) {
-      final symptom = symptomOptions[index];
-      final isSelected = _symptoms.contains(symptom);
-      if (_showAllSymptoms || index < _symptomPreview || isSelected) {
-        chips.add(
-          LogTile(
-            icon: symptomIcon(symptom),
-            label: symptom,
-            selected: isSelected,
-            onTap: () => _toggleSymptom(symptom, !isSelected),
-          ),
-        );
-      } else {
-        hidden++;
-      }
-    }
-
-    // User-defined tags sit in the same grid as the built-ins. Segregating
-    // them would imply they are second class, and they are usually the ones
-    // that matter most to the person who added them.
     for (final tag in customTags) {
-      final isSelected = _symptoms.contains(tag);
-      if (_showAllSymptoms || isSelected) {
-        chips.add(
-          LogTile(
-            icon: Icons.star_rounded,
-            label: tag,
-            selected: isSelected,
-            onTap: () => _toggleSymptom(tag, !isSelected),
-          ),
-        );
-      } else {
-        hidden++;
+      final normalized = tag.toLowerCase();
+      if (!seenDefinitions.add(normalized) ||
+          CustomTagsNotifier.conflictsWithCatalogue(tag)) {
+        continue;
       }
-    }
 
-    // Anything saved on this entry that is no longer in either list — a tag
-    // the user deleted, or an older build's wording. Shown so it can still be
-    // switched off instead of silently riding along on every save.
-    final known = {...symptomOptions, ...customTags};
-    for (final orphan in _symptoms.where((tag) => !known.contains(tag)).toList()
-      ..sort()) {
-      chips.add(
+      String? storedValue;
+      for (final value in _symptoms) {
+        if (!implementedSymptoms.contains(value) &&
+            value.toLowerCase() == normalized) {
+          storedValue = value;
+          break;
+        }
+      }
+      if (storedValue != null) representedStoredValues.add(storedValue);
+      final selected = storedValue != null;
+      final displayedValue = storedValue ?? tag;
+      tiles.add(
         LogTile(
-          icon: Icons.label_outline_rounded,
-          label: orphan,
+          icon: AppIcons.tag,
+          label: displayedValue,
+          selected: selected,
+          onTap: () => _toggleSymptom(displayedValue, !selected),
+        ),
+      );
+    }
+
+    var hasRetainedValue = false;
+    final shownRetainedValues = <String>{};
+    for (final value in _symptoms) {
+      if (implementedSymptoms.contains(value) ||
+          representedStoredValues.contains(value) ||
+          !shownRetainedValues.add(value)) {
+        continue;
+      }
+      hasRetainedValue = true;
+      tiles.add(
+        LogTile(
+          icon: AppIcons.warning,
+          label: value,
           selected: true,
-          onTap: () => _toggleSymptom(orphan, false),
+          onTap: () => _toggleSymptom(value, false),
         ),
       );
     }
 
-    if (hidden > 0 || _showAllSymptoms) {
-      chips.add(
-        _ActionChip(
-          label: _showAllSymptoms ? 'Show fewer' : 'See all ($hidden)',
-          semanticLabel: _showAllSymptoms
-              ? 'Show fewer symptom options'
-              : 'See all symptom options, $hidden more',
-          icon: _showAllSymptoms
-              ? Icons.expand_less_rounded
-              : Icons.expand_more_rounded,
-          onTap: () => setState(() => _showAllSymptoms = !_showAllSymptoms),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasRetainedValue) ...[
+          Text(
+            'Saved custom, imported or older values remain selected until '
+            'you remove them.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: context.mutedColor,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        LogTileGrid(
+          children: tiles,
+          trailing: _ActionChip(
+            label: 'Add your own',
+            semanticLabel: 'Add your own symptom',
+            icon: AppIcons.plus,
+            onTap: _addCustomTag,
+          ),
         ),
-      );
-    }
-
-    chips.add(
-      _ActionChip(
-        label: 'Add your own',
-        semanticLabel: 'Add your own symptom',
-        icon: Icons.add_rounded,
-        onTap: _addCustomTag,
-      ),
+      ],
     );
-
-    return chips;
   }
 
   void _toggleSymptom(String symptom, bool selected) {
-    _edit(() {
+    _editField('symptoms', () {
       if (selected) {
-        _symptoms.add(symptom);
+        if (!_symptoms.contains(symptom)) _symptoms.add(symptom);
       } else {
-        _symptoms.remove(symptom);
+        _symptoms.removeWhere((value) => value == symptom);
       }
     });
   }
+
+  String? _unsupportedOption(LogField field, Object? value) {
+    if (value == null ||
+        _implementedOptions(field).any((option) => option.value == value)) {
+      return null;
+    }
+    return value is FlowIntensity ? value.label : value.toString();
+  }
+
+  String _formatNumber(num value) => value == value.roundToDouble()
+      ? value.toInt().toString()
+      : value.toString();
 
   // ─── Summaries for the collapsed sections ─────────────────────────────────
 
   String? _fertilitySummary() {
     final parts = [
-      if (_discharge != null) _discharge!,
-      if (_cervicalMucus != null) _cervicalMucus!,
-      if (_cervicalPosition != null) _cervicalPosition!,
-      if (_cervicalFirmness != null) _cervicalFirmness!,
-      if (_cervicalOpening != null) _cervicalOpening!,
+      if (_discharge != null) 'Discharge: $_discharge',
+      if (_cervicalMucus != null) 'Mucus: $_cervicalMucus',
+      if (_cervicalPosition != null) 'Position: $_cervicalPosition',
+      if (_cervicalFirmness != null) 'Firmness: $_cervicalFirmness',
+      if (_cervicalOpening != null) 'Opening: $_cervicalOpening',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  String? _metricsSummary() {
+  String? _bodySummary() {
     final parts = [
       if (_temperatureController.text.trim().isNotEmpty)
-        '${_temperatureController.text.trim()}°C',
+        '${_temperatureController.text.trim()} °C',
       if (_weightController.text.trim().isNotEmpty)
-        '${_weightController.text.trim()}kg',
-      if (_sleepHours != null) '${_sleepHours!.toStringAsFixed(1)}h',
-      if (_waterMl != null) '${_waterMl}ml',
+        '${_weightController.text.trim()} kg',
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  String? _restSummary() {
+    final parts = [
+      if (_sleepHours != null) '${_formatNumber(_sleepHours!)} h sleep',
+      if (_waterMl != null) '$_waterMl ml water',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
   String? _medicineSummary() {
-    if (_medicineTaken != true) return null;
-    final name = _medicineController.text.trim();
-    return name.isEmpty ? 'Taken' : 'Taken · $name';
+    final parts = <String>[
+      if (_medicineTaken case final taken?) taken ? 'Taken' : 'Not taken',
+      if (_medicineController.text.trim().isNotEmpty)
+        _medicineController.text.trim(),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  String? _personalSummary() {
+    final implementedSymptoms = <String>{
+      for (final field in _catalogGroup('symptoms').fields)
+        for (final option in _implementedOptions(field)) option.value as String,
+    };
+    final customCount = _symptoms
+        .where((value) => !implementedSymptoms.contains(value))
+        .toSet()
+        .length;
+    final parts = [
+      if (_notesController.text.trim().isNotEmpty) 'Note added',
+      if (customCount > 0)
+        '$customCount custom ${customCount == 1 ? 'value' : 'values'}',
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   /// Loads the stored log for the selected date into the form.
   ///
-  /// Guarded on the date so a rebuild mid-edit can't wipe what the user is
-  /// typing. Switching days is the only thing that re-runs it, and that path
-  /// asks before discarding unsaved work.
+  /// A clean form follows same-date provider updates. A dirty form keeps its
+  /// visible draft while adopting the latest stored object as the save base,
+  /// so unrelated incoming fields are not overwritten.
   void _hydrateFromLog(CycleTrackerState data) {
     final selected = dateOnly(data.selectedDate);
-    if (_loadedDate == selected) return;
-    _loadedDate = selected;
-    _dirty = false;
-    _showAllMoods = false;
-    _showAllSymptoms = false;
-
     final log = data.logFor(selected);
+    if (_loadedDate == selected) {
+      if (_dirty) {
+        _loadedLog = log;
+        return;
+      }
+      if (identical(_loadedLog, log)) return;
+    }
+
+    _loadedDate = selected;
     _loadedLog = log;
+    _dirty = false;
+    _editedFields.clear();
+    _showAllMoods = false;
+    _temperatureError = null;
+    _weightError = null;
+    _medicineError = null;
+    _notesError = null;
+
     _flow = log?.flow;
     _mood = log?.mood;
     _symptoms
@@ -788,8 +1114,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     _cervicalFirmness = log?.cervicalFirmness;
     _cervicalOpening = log?.cervicalOpening;
     _temperatureController.text =
-        log?.temperatureCelsius?.toStringAsFixed(2) ?? '';
-    _weightController.text = log?.weightKg?.toStringAsFixed(1) ?? '';
+        log?.temperatureCelsius?.toString() ?? '';
+    _weightController.text = log?.weightKg?.toString() ?? '';
     _sleepHours = log?.sleepHours;
     _waterMl = log?.waterMl;
     _medicineTaken = log?.medicineTaken;
@@ -799,48 +1125,93 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
   Future<void> _addCustomTag() async {
     final controller = TextEditingController();
+    String? errorText;
+    var submitting = false;
 
     final tag = await showAppSheet<String>(
       context: context,
       title: 'Add your own symptom',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Anything the built-in list is missing — it will be saved for '
-            'future logs and included in your insights.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: context.mutedColor,
-                  fontWeight: FontWeight.w600,
+      child: StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          Future<void> submit() async {
+            if (submitting) return;
+            setSheetState(() {
+              submitting = true;
+              errorText = null;
+            });
+            final result = await ref
+                .read(customTagsProvider.notifier)
+                .add(controller.text);
+            if (!sheetContext.mounted) return;
+            if (result == CustomTagAddResult.added) {
+              Navigator.of(sheetContext).pop(controller.text.trim());
+              return;
+            }
+            setSheetState(() {
+              submitting = false;
+              errorText = switch (result) {
+                CustomTagAddResult.empty => 'Enter a symptom name.',
+                CustomTagAddResult.catalogueDuplicate =>
+                  'That name is reserved for a built-in catalogue option. '
+                      'Use a different name.',
+                CustomTagAddResult.existing =>
+                  'That custom tag already exists. Select it in Personal.',
+                CustomTagAddResult.limitReached =>
+                  'You can save up to 40 custom tags.',
+                CustomTagAddResult.persistenceFailed =>
+                  'Could not save this tag. Check device storage and try again.',
+                CustomTagAddResult.added => null,
+              };
+            });
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Add a name that is not already in the built-in catalogue. '
+                'It stays on this device for future logs.',
+                style: Theme.of(sheetContext).textTheme.bodyMedium?.copyWith(
+                      color: sheetContext.mutedColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                enabled: !submitting,
+                decoration: InputDecoration(
+                  labelText: 'Symptom name',
+                  hintText: 'e.g. Jaw tension',
+                  errorText: errorText,
+                  errorMaxLines: 3,
                 ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          TextField(
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Symptom name',
-              hintText: 'e.g. Jaw tension',
-            ),
-            onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          PrimaryButton(
-            label: 'Add symptom',
-            icon: Icons.add_rounded,
-            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-          ),
-        ],
+                onChanged: (_) {
+                  if (errorText != null) {
+                    setSheetState(() => errorText = null);
+                  }
+                },
+                onSubmitted: (_) => submit(),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              PrimaryButton(
+                label: 'Add symptom',
+                icon: AppIcons.plus,
+                loading: submitting,
+                onPressed: submitting ? null : submit,
+              ),
+            ],
+          );
+        },
       ),
     );
 
     controller.dispose();
-    if (tag == null || tag.isEmpty) return;
-
-    await ref.read(customTagsProvider.notifier).add(tag);
-    if (!mounted) return;
-    // Selecting it immediately is the only reason someone opened this sheet.
+    if (tag == null || !mounted) return;
+    // Persistence succeeded before the sheet returned, so this cannot select
+    // a rejected or unsaved definition.
     _toggleSymptom(tag, true);
   }
 
@@ -876,46 +1247,127 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     await ref.read(cycleTrackerControllerProvider.notifier).selectDate(target);
   }
 
+  bool _validateEditedInputs() {
+    final temperatureError = _editedFields.contains('temperatureCelsius')
+        ? _decimalError(
+            _temperatureController.text,
+            LoggingCatalog.field('temperatureCelsius')!,
+          )
+        : null;
+    final weightError = _editedFields.contains('weightKg')
+        ? _decimalError(
+            _weightController.text,
+            LoggingCatalog.field('weightKg')!,
+          )
+        : null;
+    final medicineError = _editedFields.contains('medicineName')
+        ? _lengthError(
+            _medicineController.text,
+            DailyLogValidator.medicineNameMaxLength,
+          )
+        : null;
+    final notesError = _editedFields.contains('notes')
+        ? _lengthError(
+            _notesController.text,
+            DailyLogValidator.notesMaxLength,
+          )
+        : null;
+
+    setState(() {
+      _temperatureError = temperatureError;
+      _weightError = weightError;
+      _medicineError = medicineError;
+      _notesError = notesError;
+    });
+    return temperatureError == null &&
+        weightError == null &&
+        medicineError == null &&
+        notesError == null;
+  }
+
+  DailyLog _draftFor(DateTime selectedDate) {
+    var draft = (_loadedLog ?? DailyLog(date: selectedDate))
+        .copyWith(date: selectedDate);
+
+    DailyLog write(String fieldId, Object? value) =>
+        LoggingCatalog.field(fieldId)!.binding.write(draft, value);
+
+    if (_editedFields.contains('flow')) draft = write('flow', _flow);
+    if (_editedFields.contains('mood')) draft = write('mood', _mood);
+    if (_editedFields.contains('symptoms')) {
+      draft = draft.copyWith(symptoms: List<String>.of(_symptoms));
+    }
+    if (_editedFields.contains('painLevel')) {
+      draft = write('painLevel', _painLevel);
+    }
+    if (_editedFields.contains('discharge')) {
+      draft = write('discharge', _discharge);
+    }
+    if (_editedFields.contains('cervicalMucus')) {
+      draft = write('cervicalMucus', _cervicalMucus);
+    }
+    if (_editedFields.contains('cervicalPosition')) {
+      draft = write('cervicalPosition', _cervicalPosition);
+    }
+    if (_editedFields.contains('cervicalFirmness')) {
+      draft = write('cervicalFirmness', _cervicalFirmness);
+    }
+    if (_editedFields.contains('cervicalOpening')) {
+      draft = write('cervicalOpening', _cervicalOpening);
+    }
+    if (_editedFields.contains('temperatureCelsius')) {
+      draft = write(
+        'temperatureCelsius',
+        _decimalValue(_temperatureController),
+      );
+    }
+    if (_editedFields.contains('weightKg')) {
+      draft = write('weightKg', _decimalValue(_weightController));
+    }
+    if (_editedFields.contains('sleepHours')) {
+      draft = write('sleepHours', _sleepHours);
+    }
+    if (_editedFields.contains('waterMl')) {
+      draft = write('waterMl', _waterMl);
+    }
+    if (_editedFields.contains('medicineTaken')) {
+      draft = write('medicineTaken', _medicineTaken);
+    }
+    if (_editedFields.contains('medicineName')) {
+      draft = write('medicineName', _medicineController.text);
+    }
+    if (_editedFields.contains('notes')) {
+      draft = write('notes', _notesController.text);
+    }
+    return draft;
+  }
+
   Future<void> _save(DateTime selectedDate) async {
     if (_busy) return;
+    if (!_validateEditedInputs()) {
+      showAppToast(
+        context,
+        message: 'Check the highlighted fields. Nothing was saved.',
+        kind: ToastKind.error,
+      );
+      return;
+    }
+
+    final draft = _draftFor(selectedDate);
     setState(() => _saving = true);
 
     try {
-      // Starts from the stored log so fields without a control on this
-      // screen yet (the planned catalogue fields) survive an edit.
-      await ref.read(cycleTrackerControllerProvider.notifier).saveLog(
-            (_loadedLog ?? DailyLog(date: selectedDate)).copyWith(
-              date: selectedDate,
-              flow: _flow,
-              mood: _mood,
-              symptoms: _symptoms.toList()..sort(),
-              painLevel: _painLevel,
-              discharge: _discharge,
-              cervicalMucus: _cervicalMucus,
-              cervicalPosition: _cervicalPosition,
-              cervicalFirmness: _cervicalFirmness,
-              cervicalOpening: _cervicalOpening,
-              temperatureCelsius:
-                  double.tryParse(_temperatureController.text.trim()),
-              weightKg: double.tryParse(_weightController.text.trim()),
-              sleepHours: _sleepHours,
-              waterMl: _waterMl,
-              medicineTaken: _medicineTaken,
-              medicineName: _medicineController.text.trim().isEmpty
-                  ? null
-                  : _medicineController.text.trim(),
-              notes: _notesController.text.trim(),
-            ),
-          );
+      await ref.read(cycleTrackerControllerProvider.notifier).saveLog(draft);
 
       if (!mounted) return;
       setState(() {
         _saving = false;
         _dirty = false;
+        _editedFields.clear();
+        _loadedLog = draft;
       });
       showAppToast(context, message: 'Log saved');
     } on InvalidDailyLogException catch (error) {
-      // Retrying cannot help here, so say what to change instead.
       if (!mounted) return;
       setState(() => _saving = false);
       final issue = error.issues.first;
@@ -1225,43 +1677,6 @@ class _StatusPill extends StatelessWidget {
 
 // ─── Section chrome ──────────────────────────────────────────────────────────
 
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.icon,
-    required this.title,
-    required this.child,
-    this.detail,
-    this.accent,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? detail;
-  final Color? accent;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _SectionHeading(
-            icon: icon,
-            title: title,
-            detail: detail,
-            accent: accent,
-            isHeader: true,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
 /// Shared heading: icon tile, title, and one supporting line. Used open and
 /// collapsed so every group on the screen reads the same way.
 class _SectionHeading extends StatelessWidget {
@@ -1314,8 +1729,6 @@ class _SectionHeading extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   detail!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontWeight:
                         emphasizeDetail ? FontWeight.w800 : FontWeight.w600,
@@ -1366,12 +1779,14 @@ class _IconTile extends StatelessWidget {
 /// any, so the user can see what's inside without opening it.
 class _CollapsibleSection extends StatefulWidget {
   const _CollapsibleSection({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.icon,
     required this.child,
     this.accent,
     this.summary,
+    this.initiallyExpanded = false,
   });
 
   final String title;
@@ -1379,6 +1794,7 @@ class _CollapsibleSection extends StatefulWidget {
   final IconData icon;
   final Widget child;
   final Color? accent;
+  final bool initiallyExpanded;
 
   /// Rendered in place of [subtitle] when the section holds data.
   final String? summary;
@@ -1388,7 +1804,13 @@ class _CollapsibleSection extends StatefulWidget {
 }
 
 class _CollapsibleSectionState extends State<_CollapsibleSection> {
-  bool _open = false;
+  late bool _open;
+
+  @override
+  void initState() {
+    super.initState();
+    _open = widget.initiallyExpanded;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1411,7 +1833,10 @@ class _CollapsibleSectionState extends State<_CollapsibleSection> {
                 },
                 haptic: false,
                 semanticLabel: widget.title,
-                semanticValue: widget.summary,
+                semanticValue: [
+                  _open ? 'Expanded' : 'Collapsed',
+                  if (widget.summary != null) widget.summary!,
+                ].join(', '),
                 semanticHint: _open ? 'Collapse section' : 'Expand section',
                 excludeChildSemantics: true,
                 scale: 0.99,
@@ -1426,7 +1851,7 @@ class _CollapsibleSectionState extends State<_CollapsibleSection> {
                   // as one object turning instead of two states flickering.
                   trailing: AnimatedRotation(
                     turns: _open ? 0.5 : 0,
-                    duration: motion(AppDurations.fast),
+                    duration: motion(AppDurations.normal),
                     curve: AppCurves.out,
                     child: Icon(
                       Icons.expand_more_rounded,
@@ -1438,15 +1863,26 @@ class _CollapsibleSectionState extends State<_CollapsibleSection> {
             ),
           ),
           AnimatedSize(
-            duration: motion(AppDurations.fast),
+            duration: motion(AppDurations.normal),
             curve: AppCurves.out,
             alignment: Alignment.topCenter,
-            child: _open
-                ? Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.lg),
-                    child: widget.child,
-                  )
-                : const SizedBox(width: double.infinity),
+            child: AnimatedSwitcher(
+              duration: motion(AppDurations.normal),
+              switchInCurve: AppCurves.fade,
+              switchOutCurve: AppCurves.fade,
+              transitionBuilder: (child, animation) =>
+                  FadeTransition(opacity: animation, child: child),
+              child: _open
+                  ? Padding(
+                      key: const ValueKey('expanded'),
+                      padding: const EdgeInsets.only(top: AppSpacing.lg),
+                      child: widget.child,
+                    )
+                  : const SizedBox(
+                      key: ValueKey('collapsed'),
+                      width: double.infinity,
+                    ),
+            ),
           ),
         ],
       ),
@@ -1480,43 +1916,249 @@ class _ChipGrid extends StatelessWidget {
   }
 }
 
+class _FieldHeading extends StatelessWidget {
+  const _FieldHeading({required this.label, this.detail, this.icon});
+
+  final String label;
+  final String? detail;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      header: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (icon != null) ...[
+            ExcludeSemantics(
+              child: Icon(icon, size: 18, color: context.mutedColor),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: text.labelLarge?.copyWith(
+                    color: context.inkColor,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (detail != null) ...[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    detail!,
+                    style: text.bodySmall?.copyWith(
+                      color: context.mutedColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SymptomPartition extends StatelessWidget {
+  const _SymptomPartition({
+    required this.field,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final LogField field;
+  final List<String> selected;
+  final void Function(String value, bool selected) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final options = _implementedOptions(field);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldHeading(
+          label: field.label,
+          icon: _catalogIcon(field.icon),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        LogTileGrid(
+          children: [
+            for (final option in options)
+              LogTile(
+                icon: _catalogIcon(option.icon),
+                label: option.label,
+                selected: selected.contains(option.value),
+                onTap: () => onChanged(
+                  option.value as String,
+                  !selected.contains(option.value),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _ChoiceWrap extends StatelessWidget {
   const _ChoiceWrap({
-    required this.label,
-    required this.values,
+    required this.field,
     required this.selected,
     required this.onSelected,
   });
 
-  final String label;
-  final List<String> values;
-  final String? selected;
-  final ValueChanged<String?> onSelected;
+  final LogField field;
+  final Object? selected;
+  final ValueChanged<Object?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final options = _implementedOptions(field);
+    final supported = options.any((option) => option.value == selected);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldHeading(
+          label: field.label,
+          detail: field.note,
+          icon: _catalogIcon(field.icon),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _ChipGrid(
+          children: [
+            for (final option in options)
+              SelectableChip(
+                label: option.label,
+                icon: _catalogIcon(option.icon),
+                selected: selected == option.value,
+                onSelected: (isSelected) =>
+                    onSelected(isSelected ? option.value : null),
+              ),
+          ],
+        ),
+        if (selected != null && !supported) ...[
+          const SizedBox(height: AppSpacing.md),
+          _RetainedValue(
+            fieldLabel: field.label,
+            value: selected.toString(),
+            onRemove: () => onSelected(null),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _RetainedValue extends StatelessWidget {
+  const _RetainedValue({
+    required this.fieldLabel,
+    required this.value,
+    required this.onRemove,
+  });
+
+  final String fieldLabel;
+  final String value;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$fieldLabel saved value $value',
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: context.accentColor.withOpacity(context.isDark ? 0.16 : 0.07),
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          border: Border.all(color: context.lineColor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Saved value: $value',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: context.inkColor,
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              'This imported or older option is not currently available. It '
+              'will stay unchanged unless you remove or replace it.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: context.mutedColor,
+                  ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _ActionChip(
+              label: 'Remove saved value',
+              semanticLabel: 'Remove saved $fieldLabel value $value',
+              icon: AppIcons.close,
+              onTap: onRemove,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NullableFieldActions extends StatelessWidget {
+  const _NullableFieldActions({
+    required this.field,
+    required this.hasValue,
+    required this.isZero,
+    required this.onRecordZero,
+    required this.onClear,
+  });
+
+  final LogField field;
+  final bool hasValue;
+  final bool isZero;
+  final VoidCallback onRecordZero;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            label,
-            style: Theme.of(context)
-                .textTheme
-                .labelMedium
-                ?.copyWith(color: context.mutedColor),
+        if (field.hint != null) ...[
+          Text(
+            field.hint!,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: context.mutedColor,
+                ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        _ChipGrid(
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
           children: [
-            for (final value in values)
-              SelectableChip(
-                label: value,
-                selected: selected == value,
-                onSelected: (isSelected) =>
-                    onSelected(isSelected ? value : null),
+            SelectableChip(
+              label: 'Record 0 ${field.unit}',
+              icon: AppIcons.circle,
+              selected: isZero,
+              onSelected: (selected) =>
+                  selected ? onRecordZero() : onClear(),
+            ),
+            if (hasValue)
+              _ActionChip(
+                label: 'Clear',
+                semanticLabel: 'Clear ${field.label}; leave it not recorded',
+                icon: AppIcons.close,
+                onTap: onClear,
               ),
           ],
         ),
@@ -1552,7 +2194,7 @@ class _ActionChip extends StatelessWidget {
       onTap: onTap,
       semanticLabel: semanticLabel ?? label,
       excludeChildSemantics: true,
-      scale: 0.96,
+      scale: 0.98,
       borderRadius: radius,
       child: Container(
         constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
@@ -1647,7 +2289,7 @@ class _StepperRow extends StatelessWidget {
   final String semanticValue;
 
   final String? caption;
-  final VoidCallback onIncrease;
+  final VoidCallback? onIncrease;
   final VoidCallback? onDecrease;
 
   @override
@@ -1762,7 +2404,7 @@ class _StepButton extends StatelessWidget {
       enabled: enabled,
       semanticLabel: semanticLabel,
       excludeChildSemantics: true,
-      scale: 0.88,
+      scale: 0.98,
       borderRadius: BorderRadius.circular(AppRadii.pill),
       child: Center(
         child: Container(
@@ -1786,57 +2428,32 @@ class _StepButton extends StatelessWidget {
   }
 }
 
-class _ToggleRow extends StatelessWidget {
-  const _ToggleRow({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
+class _DecimalTextInputFormatter extends TextInputFormatter {
+  const _DecimalTextInputFormatter();
 
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
+  static final _valid = RegExp(r'^\d*(?:[\.,]\d*)?$');
 
   @override
-  Widget build(BuildContext context) {
-    // Merged so the switch is announced with its label instead of as a bare
-    // "on/off" control.
-    return MergeSemantics(
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: context.inkColor,
-                  ),
-            ),
-          ),
-          Switch.adaptive(
-            value: value,
-            onChanged: (next) {
-              Haptics.selection();
-              onChanged(next);
-            },
-          ),
-        ],
-      ),
-    );
-  }
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) =>
+      newValue.text.isEmpty || _valid.hasMatch(newValue.text)
+          ? newValue
+          : oldValue;
 }
 
 class _NumberField extends StatelessWidget {
   const _NumberField({
     required this.controller,
-    required this.label,
+    required this.field,
     required this.onChanged,
-    this.hint,
+    this.errorText,
   });
 
   final TextEditingController controller;
-  final String label;
-  final String? hint;
+  final LogField field;
+  final String? errorText;
   final VoidCallback onChanged;
 
   @override
@@ -1845,12 +2462,13 @@ class _NumberField extends StatelessWidget {
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       onChanged: (_) => onChanged(),
-      inputFormatters: [
-        // Digits and a single decimal point. Prevents "36.6.5" reaching the
-        // parser, where it would silently become null and drop the reading.
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-      ],
-      decoration: InputDecoration(labelText: label, hintText: hint),
+      inputFormatters: const [_DecimalTextInputFormatter()],
+      decoration: InputDecoration(
+        labelText: '${field.label} (${field.unit})',
+        helperText: field.hint,
+        errorText: errorText,
+        errorMaxLines: 3,
+      ),
     );
   }
 }

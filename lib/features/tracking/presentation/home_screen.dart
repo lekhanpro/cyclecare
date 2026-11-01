@@ -8,11 +8,15 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
+import '../../pet/pet_models.dart';
+import '../../pet/pet_provider.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../domain/amenorrhea_result.dart';
 import '../domain/cycle_models.dart';
+import '../domain/cycle_phase_model.dart';
 import '../domain/cycle_windows.dart';
 import '../domain/phase_guidance.dart';
+import 'home_cycle_explorer.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Home
@@ -262,8 +266,17 @@ class _HomeBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final phases = PhaseColors.of(context);
     final prediction = data.prediction;
-    final phase = prediction?.currentPhase ?? CyclePhase.follicular;
+    final settings = ref.watch(appSettingsSyncProvider);
+    final today = dateOnly(DateTime.now());
+    final phaseModel = CyclePhaseModel.maybeFromPrediction(
+      prediction,
+      today: today,
+      showFertileWindow: settings.showFertileWindow,
+      showOvulation: settings.showOvulation,
+    );
+    final phase = phaseModel?.currentPhase ?? CyclePhase.follicular;
     final swatch = phases.phase(phase);
+    final pet = ref.watch(petProvider).valueOrNull;
 
     return _PageShell(
       onRefresh: () => _reloadTracker(ref),
@@ -271,26 +284,43 @@ class _HomeBody extends ConsumerWidget {
       // The hero is the page's figure; everything in `child` is ground. That
       // split is deliberate and is the whole reason the screen now has a focal
       // point — see the note on [PhaseHero].
-      header: _StatusHero(data: data),
+      header: _StatusHero(data: data, phaseModel: phaseModel),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 1a — the hero's reference numbers, lifted off the hero itself so
           // that surface says one thing. Also the bridge between the saturated
           // block and the quiet page.
-          if (prediction != null)
+          if (prediction != null && phaseModel != null)
             Reveal(
               offsetY: AppSpacing.md,
-              child: _StatRow(prediction: prediction),
+              child: _StatRow(
+                prediction: prediction,
+                model: phaseModel,
+              ),
             ),
 
-          // 1c — every phase window of this cycle at once, with dates. Placed
-          // straight after the numbers so "where am I" and "what is coming"
-          // read as one block.
-          if (prediction != null) ...[
+          // The precise cycle dial and hormone illustration share one
+          // presentation-state day. Forecast dates stay anchored to today.
+          if (prediction != null && phaseModel != null) ...[
             const SizedBox(height: AppSpacing.lg),
             Reveal(
               index: 1,
+              offsetY: AppSpacing.md,
+              child: HomeCycleExplorer(
+                model: phaseModel,
+                prediction: prediction,
+              ),
+            ),
+          ],
+
+          // 1c — every phase window of this cycle at once, with dates. Placed
+          // after the explorer so the compact overview and its dated detail
+          // remain available alongside the interactive view.
+          if (prediction != null && phaseModel != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Reveal(
+              index: 2,
               offsetY: AppSpacing.md,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -301,6 +331,8 @@ class _HomeBody extends ConsumerWidget {
                   ),
                   PhaseTimeline(
                     windows: CycleWindows.fromPrediction(prediction),
+                    model: phaseModel,
+                    today: phaseModel.today,
                   ),
                 ],
               ),
@@ -326,6 +358,16 @@ class _HomeBody extends ConsumerWidget {
             index: 4,
             offsetY: AppSpacing.md,
             child: _TodaySection(data: data),
+          ),
+
+          // A static, honest bridge to the existing companion tab. The
+          // current selected pet and bundled artwork are available without
+          // adding animation/runtime work here.
+          const SizedBox(height: AppSpacing.lg),
+          Reveal(
+            index: 5,
+            offsetY: AppSpacing.md,
+            child: _CompanionEntry(pet: pet),
           ),
 
           // 4b — the next few periods and a pointer into Insights.
@@ -354,7 +396,7 @@ class _HomeBody extends ConsumerWidget {
             child: _GuidanceCard(
               phase: phase,
               swatch: swatch,
-              cycleDay: prediction?.cycleDay ?? 1,
+              cycleDay: phaseModel?.cycleDay ?? 1,
             ),
           ),
 
@@ -679,9 +721,10 @@ class _CycleStatus {
 /// One surface, one job: where am I, when is the next period estimated, and
 /// what is the single thing to do about it.
 class _StatusHero extends ConsumerWidget {
-  const _StatusHero({required this.data});
+  const _StatusHero({required this.data, required this.phaseModel});
 
   final CycleTrackerState data;
+  final CyclePhaseModel? phaseModel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -694,20 +737,18 @@ class _StatusHero extends ConsumerWidget {
       return _HeroSetup(swatch: phases.phase(CyclePhase.follicular));
     }
 
+    final model = phaseModel!;
     final text = Theme.of(context).textTheme;
-    final settings = ref.watch(appSettingsSyncProvider);
-    final phase = prediction.currentPhase;
+    final phase = model.currentPhase;
     final swatch = phases.phase(phase);
     final status = _CycleStatus.from(prediction);
-    final loggedToday = data.periodFor(DateTime.now()) != null;
-    final ovulationDay =
-        prediction.averageCycleLength - data.preferences.lutealPhaseLength;
+    final loggedToday = data.periodFor(model.today) != null;
 
     // One merged summary for assistive technology. The pill, the ring, the
     // sentence, and the fact row are all facets of the same fact, and reading
     // them as six separate nodes is worse than reading one sentence.
-    final dayClause = 'cycle day ${prediction.cycleDay} of about '
-        '${prediction.averageCycleLength}';
+    final dayClause = 'cycle day ${model.cycleDay} of about '
+        '${model.cycleLength}';
     final confidenceClause =
         'estimate confidence ${prediction.confidenceLabel.toLowerCase()}';
     final summary = <String>[

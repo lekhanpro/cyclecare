@@ -1,3 +1,15 @@
+/// Identifies the JSON envelope written by CycleCare backups.
+///
+/// Exports without these fields predate the envelope and remain readable as
+/// legacy backups. Once an envelope is present, readers must understand its
+/// exact version before interpreting any health records inside it.
+class CycleBackupFormat {
+  CycleBackupFormat._();
+
+  static const String identifier = 'cyclecare-backup';
+  static const int currentVersion = 1;
+}
+
 /// Menstrual flow. Persisted by [name], so new values must only ever be
 /// appended — never reordered or renamed — to keep [intensity] stable.
 enum FlowIntensity {
@@ -486,13 +498,22 @@ class DailyLog {
     final int schema;
     if (rawSchema == null) {
       schema = 1;
-    } else if (rawSchema is int && rawSchema >= 1) {
+    } else if (rawSchema is int &&
+        rawSchema >= 1 &&
+        rawSchema <= schemaVersion) {
       schema = rawSchema;
+    } else if (rawSchema is int && rawSchema > schemaVersion) {
+      throw FormatException(
+        'DailyLog.schema is newer than this app supports',
+        rawSchema,
+      );
     } else {
-      throw FormatException('DailyLog.schema must be a positive integer',
-          rawSchema);
+      throw FormatException(
+        'DailyLog.schema must be a supported positive integer',
+        rawSchema,
+      );
     }
-    final legacy = schema < 2;
+    final legacy = schema < schemaVersion;
 
     var painLevel = _readInt(json, 'painLevel');
     var waterMl = _readInt(json, 'waterMl');

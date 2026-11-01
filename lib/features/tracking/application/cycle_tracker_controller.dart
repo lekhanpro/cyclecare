@@ -297,24 +297,29 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
   }
 
   Future<void> completeOnboarding({
-    required DateTime lastPeriodStart,
+    required DateTime? lastPeriodStart,
     required int cycleLength,
     required int periodLength,
-    TrackingGoal goal = TrackingGoal.trackPeriods,
-    String profileName = '',
+    TrackingGoal? goal,
+    String? profileName,
     int? profileBirthYear,
-    bool periodReminderEnabled = true,
-    bool ovulationReminderEnabled = false,
-    bool dailyLogReminderEnabled = false,
-    bool pillReminderEnabled = false,
+    bool? periodReminderEnabled,
+    bool? ovulationReminderEnabled,
+    bool? dailyLogReminderEnabled,
+    bool? pillReminderEnabled,
   }) async {
+    final current = await future;
     final repository = await ref.read(cycleRepositoryProvider.future);
-    final start = dateOnly(lastPeriodStart);
-    final preferences = CyclePreferences(
+    final submittedName = profileName?.trim();
+    final preferences = current.preferences.copyWith(
       averageCycleLength: cycleLength,
       averagePeriodLength: periodLength,
       goal: goal,
-      profileName: profileName,
+      profileName: submittedName == null ||
+              (submittedName.isEmpty &&
+                  current.preferences.profileName.isNotEmpty)
+          ? current.preferences.profileName
+          : submittedName,
       profileBirthYear: profileBirthYear,
       periodReminderEnabled: periodReminderEnabled,
       ovulationReminderEnabled: ovulationReminderEnabled,
@@ -322,18 +327,39 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
       pillReminderEnabled: pillReminderEnabled,
       onboardingCompleted: true,
     );
-    final period = CycleEvent(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      startDate: start,
-      endDate: start.add(Duration(days: periodLength - 1)),
-    );
+
+    final periods = current.periods.toList();
+    DateTime? selectedDate;
+    var addedPeriod = false;
+    if (lastPeriodStart != null) {
+      final start = dateOnly(lastPeriodStart);
+      selectedDate = start;
+      final alreadyRecorded = periods.any(
+        (period) => dateOnly(period.startDate) == start,
+      );
+      if (!alreadyRecorded) {
+        periods.add(
+          CycleEvent(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            startDate: start,
+            endDate: start.add(Duration(days: periodLength - 1)),
+          ),
+        );
+        periods.sort((a, b) => b.startDate.compareTo(a.startDate));
+        addedPeriod = true;
+      }
+    }
+
+    // Existing health records remain authoritative. When a date was supplied,
+    // save the additive period first and the onboarding completion flag last,
+    // so a retry never replaces history or creates a duplicate day.
+    if (addedPeriod) await repository.savePeriods(periods);
     await repository.savePreferences(preferences);
-    await repository.savePeriods([period]);
     state = AsyncData(_buildState(
-      periods: [period],
-      logs: const [],
+      periods: periods,
+      logs: current.logs,
       preferences: preferences,
-      selectedDate: DateTime.now(),
+      selectedDate: selectedDate ?? current.selectedDate,
     ));
   }
 
