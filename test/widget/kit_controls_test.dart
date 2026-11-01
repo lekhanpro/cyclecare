@@ -62,7 +62,7 @@ void main() {
       children: [
         PrimaryButton(label: 'Saving', loading: true, onPressed: () => taps++),
         const PrimaryButton(label: 'Unavailable', onPressed: null),
-        FilledButton(onPressed: null, child: const Text('Filled off')),
+        const FilledButton(onPressed: null, child: Text('Filled off')),
       ],
     )));
 

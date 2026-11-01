@@ -7,7 +7,6 @@ import 'package:cyclecare/core/theme/app_icons.dart';
 import 'package:cyclecare/core/theme/app_tokens.dart';
 import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import 'shot_harness.dart';
 
