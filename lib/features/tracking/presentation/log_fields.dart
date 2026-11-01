@@ -305,16 +305,24 @@ class LogChoiceField extends StatelessWidget {
         if (scale)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
+            // Flexible: at 360 px with large text the two end labels together
+            // are wider than the row, which overflowed by a few pixels.
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  field.id == 'painLevel' ? 'No pain' : '${field.min}',
-                  style: _noteStyle(context),
+                Flexible(
+                  child: Text(
+                    field.id == 'painLevel' ? 'No pain' : '${field.min}',
+                    style: _noteStyle(context),
+                  ),
                 ),
-                Text(
-                  field.id == 'painLevel' ? 'Severe pain' : '${field.max}',
-                  style: _noteStyle(context),
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(
+                  child: Text(
+                    field.id == 'painLevel' ? 'Severe pain' : '${field.max}',
+                    style: _noteStyle(context),
+                    textAlign: TextAlign.end,
+                  ),
                 ),
               ],
             ),
