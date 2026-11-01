@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
-import '../core/theme/app_motion.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
 import 'motion.dart';

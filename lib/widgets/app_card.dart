@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_accents.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
@@ -63,12 +64,10 @@ class AppCard extends StatelessWidget {
             : custom)
         : switch (emphasis) {
           CardEmphasis.raised => context.cardColor,
-          CardEmphasis.outlined => dark
-              ? context.cardColor.withOpacity(0.62)
-              : Colors.white.withOpacity(0.84),
-          CardEmphasis.tinted => dark
-              ? context.cardColor.withOpacity(0.76)
-              : context.accentColor.withOpacity(0.055),
+          // `.card` is solid paper in both appearances; outlined differs from
+          // raised only by dropping the shade.
+          CardEmphasis.outlined => context.cardColor,
+          CardEmphasis.tinted => context.accent.surface,
           // Dark mode cannot lift a surface with shadow alone, so a floating
           // card is also a lighter fill than the cards around it.
           CardEmphasis.floating =>
@@ -81,7 +80,7 @@ class AppCard extends StatelessWidget {
           width: AppStrokes.hairline,
         ),
       CardEmphasis.raised => Border.all(
-          color: borderColor ?? context.lineColor.withOpacity(dark ? 0.70 : 0.58),
+          color: borderColor ?? context.lineColor,
           width: AppStrokes.hairline,
         ),
       CardEmphasis.tinted => borderColor == null
