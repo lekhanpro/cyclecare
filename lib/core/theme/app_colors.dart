@@ -31,42 +31,62 @@ enum AppPalette {
   forestGreen,
   midnight;
 
+  // The preference persists by index, so the enum names stay. Labels and
+  // colours follow the redesign's eight accents (redesign/settings-pages.js,
+  // the appearance picker), each mapped from the nearest previous choice so a
+  // saved preference keeps its family: sky blue becomes Ocean, sunset orange
+  // becomes Rose, forest green becomes Teal and midnight becomes Berry.
   String get label => switch (this) {
-        // The enum name stays because the preference persists by index. Only
-        // the label follows the redesign, whose default primary is plum.
         AppPalette.pinkRose => 'Plum',
         AppPalette.lavender => 'Lavender',
         AppPalette.mint => 'Mint',
         AppPalette.peach => 'Peach',
-        AppPalette.skyBlue => 'Sky Blue',
-        AppPalette.sunsetOrange => 'Sunset Orange',
-        AppPalette.forestGreen => 'Forest Green',
-        AppPalette.midnight => 'Midnight',
+        AppPalette.skyBlue => 'Ocean',
+        AppPalette.sunsetOrange => 'Rose',
+        AppPalette.forestGreen => 'Teal',
+        AppPalette.midnight => 'Berry',
       };
 
-  /// Seeds are deep enough to carry white label text, because every one of
-  /// them lands under `FilledButton`'s foreground at some point.
+  /// The accent exactly as the design's swatch shows it.
+  ///
+  /// Several of these are mid-tones (Peach, Rose, Lavender, Ocean, Teal) that
+  /// cannot carry white label text at 4.5:1 as they are, so filled controls
+  /// must resolve a contrast-checked variant in the theme rather than paint
+  /// white text straight onto this colour.
   Color get seed => switch (this) {
         AppPalette.pinkRose => AppColors.plum,
-        AppPalette.lavender => const Color(0xFF6B5A98),
-        AppPalette.mint => const Color(0xFF3F7D6B),
-        AppPalette.peach => const Color(0xFFA85F42),
-        AppPalette.skyBlue => const Color(0xFF3B6F8C),
-        AppPalette.sunsetOrange => const Color(0xFFA85038),
-        AppPalette.forestGreen => AppColors.sage,
-        AppPalette.midnight => const Color(0xFF4F4480),
+        AppPalette.lavender => const Color(0xFF8975AC),
+        AppPalette.mint => const Color(0xFF547C68),
+        AppPalette.peach => const Color(0xFFB98263),
+        AppPalette.skyBlue => const Color(0xFF537CA1),
+        AppPalette.sunsetOrange => const Color(0xFFBC667D),
+        AppPalette.forestGreen => const Color(0xFF4C837C),
+        AppPalette.midnight => const Color(0xFF9B4D6C),
       };
 
+  /// A soft wash of the accent, for selected and tinted surfaces.
   Color get swatch => switch (this) {
         AppPalette.pinkRose => AppColors.plumSoft,
         AppPalette.lavender => AppColors.violetSoft,
         AppPalette.mint => AppColors.sageSoft,
         AppPalette.peach => AppColors.peach,
-        AppPalette.skyBlue => const Color(0xFFE2ECF2),
-        AppPalette.sunsetOrange => const Color(0xFFF6E3DC),
-        AppPalette.forestGreen => AppColors.sageSoft,
-        AppPalette.midnight => AppColors.violetSoft,
+        AppPalette.skyBlue => const Color(0xFFE2EBF3),
+        AppPalette.sunsetOrange => AppColors.roseSoft,
+        AppPalette.forestGreen => const Color(0xFFE0EDEB),
+        AppPalette.midnight => const Color(0xFFF3E3EA),
       };
+
+  /// The order the design's appearance picker shows the accents in.
+  static const List<AppPalette> displayOrder = [
+    AppPalette.pinkRose,
+    AppPalette.sunsetOrange,
+    AppPalette.lavender,
+    AppPalette.skyBlue,
+    AppPalette.mint,
+    AppPalette.peach,
+    AppPalette.midnight,
+    AppPalette.forestGreen,
+  ];
 }
 
 class AppColors {
