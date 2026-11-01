@@ -101,10 +101,12 @@ void main() {
     await _tapOption(tester, 'mood', 'Calm');
 
     // Two observations, reported as such beside the save button.
+    // The key is on the Text itself, so match the root of the subtree.
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('log-save-count')),
         matching: find.textContaining('2 things'),
+        matchRoot: true,
       ),
       findsOneWidget,
     );

@@ -763,14 +763,19 @@ class _Reassurance extends StatelessWidget {
       spacing: AppSpacing.md,
       runSpacing: AppSpacing.xs,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(AppIcons.shield,
-                size: 13, color: PhaseColors.of(context).follicular.text),
-            const SizedBox(width: AppSpacing.xs),
-            Text('Private on your phone', style: style),
-          ],
+        // Flexible label: at 360 px with large text the icon and this line
+        // together are wider than the row, which overflowed by 5.3 px.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 260),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(AppIcons.shield,
+                  size: 13, color: PhaseColors.of(context).follicular.text),
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(child: Text('Private on your phone', style: style)),
+            ],
+          ),
         ),
         Text('Every field is optional', style: style),
       ],

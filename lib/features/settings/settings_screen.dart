@@ -453,6 +453,22 @@ class _AppearanceSection extends ConsumerWidget {
             onSelected: notifier.setPalette,
           ),
         ),
+        // Three states, because two cannot say "follow the phone". The root
+        // applies this to every screen through MotionScope, so Motion.of
+        // honours it even where the platform setting says otherwise.
+        _ChoiceRow<AppMotionPreference>(
+          label: 'Motion',
+          description: 'System follows your phone\u2019s reduce-motion '
+              'setting. Play allows CycleCare\u2019s gentle movement. Pause '
+              'removes it.',
+          segments: const {
+            AppMotionPreference.system: 'System',
+            AppMotionPreference.play: 'Play',
+            AppMotionPreference.pause: 'Pause',
+          },
+          value: settings.motionPreference,
+          onChanged: notifier.setMotionPreference,
+        ),
       ],
     );
   }
@@ -2071,10 +2087,15 @@ class _StepButton extends StatelessWidget {
 /// A labelled slot for controls that are not rows — a chip wrap, the palette
 /// picker.
 class _BlockRow extends StatelessWidget {
-  const _BlockRow({required this.label, required this.child});
+  const _BlockRow({
+    required this.label,
+    required this.child,
+    this.description,
+  });
 
   final String label;
   final Widget child;
+  final String? description;
 
   @override
   Widget build(BuildContext context) {
@@ -2096,6 +2117,13 @@ class _BlockRow extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           child,
+          if (description != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              description!,
+              style: text.bodySmall?.copyWith(color: context.mutedColor),
+            ),
+          ],
         ],
       ),
     );
@@ -2114,6 +2142,7 @@ class _ChoiceRow<T> extends StatelessWidget {
     required this.segments,
     required this.value,
     required this.onChanged,
+    this.description,
   });
 
   final String label;
@@ -2121,10 +2150,14 @@ class _ChoiceRow<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
 
+  /// Optional line under the control, for a choice whose options need saying.
+  final String? description;
+
   @override
   Widget build(BuildContext context) {
     return _BlockRow(
       label: label,
+      description: description,
       child: _typeIsLarge(context)
           ? Wrap(
               spacing: AppSpacing.sm,
