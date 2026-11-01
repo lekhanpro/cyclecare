@@ -229,6 +229,14 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       data.prediction,
       today: selected,
     );
+    // The model is anchored on the current cycle; a day outside it gets no
+    // badge rather than a clamped, wrong "Day 1".
+    final offset =
+        model == null ? null : selected.difference(model.cycleStart).inDays + 1;
+    final cycleDay =
+        offset != null && offset >= 1 && offset <= model!.cycleLength
+            ? offset
+            : null;
 
     return _padded([
       PageHeader(
@@ -245,7 +253,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       _DateStepper(
         date: selected,
         today: _today,
-        cycleDay: model?.cycleDay,
+        cycleDay: cycleDay,
         hasEntry: _stored != null,
         onPrevious: () => _selectDate(_shiftDays(selected, -1)),
         onNext: selected.isBefore(_today)
@@ -359,7 +367,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
             key: key,
             field: field,
             initial: (field.binding.read(draft) as String?) ?? '',
-            onChanged: (text) => _update(field.binding.write(draft, text)),
+            onChanged: (text) => _update(field.binding.write(_draft!, text)),
             error: error,
           ),
         LogFieldKind.custom => LogCustomTagsField(
