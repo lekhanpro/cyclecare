@@ -10,7 +10,6 @@ import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
 import 'package:cyclecare/features/tracking/presentation/home_hormone_chart.dart';
 import 'package:cyclecare/widgets/phase_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 
 import 'shot_harness.dart';
 

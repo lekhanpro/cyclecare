@@ -56,7 +56,7 @@ class HormoneChart extends StatefulWidget {
 
   final CyclePhaseModel model;
 
-  /// 1-based explored cycle day, shared with [CycleDial].
+  /// 1-based explored cycle day, shared with the cycle dial.
   final int selectedDay;
   final ValueChanged<int> onDayChanged;
 
