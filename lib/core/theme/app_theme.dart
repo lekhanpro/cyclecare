@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'app_accents.dart';
 import 'app_colors.dart';
 import 'app_text_styles.dart';
 import 'app_tokens.dart';
@@ -81,6 +82,12 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
+      // The design's exact accent pairs, measured for contrast. Without this
+      // the AccentRoles.of fallback derives them from ColorScheme.fromSeed's
+      // shifted primary, which is close to but not the handoff's plum.
+      extensions: <ThemeExtension<dynamic>>[
+        AccentRoles.resolve(seed, brightness),
+      ],
       textTheme: textTheme,
       scaffoldBackgroundColor: canvas,
       canvasColor: canvas,

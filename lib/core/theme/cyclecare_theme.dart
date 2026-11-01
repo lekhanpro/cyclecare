@@ -1,4 +1,5 @@
 // Barrel export for the CycleCare design system
+export 'app_accents.dart';
 export 'app_colors.dart';
 export 'app_contrast.dart';
 export 'app_icons.dart';
