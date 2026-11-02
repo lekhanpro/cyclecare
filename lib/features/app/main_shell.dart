@@ -109,11 +109,18 @@ class _NavBar extends StatelessWidget {
       MediaQuery.paddingOf(context).bottom,
       AppLayout.navigationBarMinInset,
     );
-    final scaler = MediaQuery.textScalerOf(context)
-        .clamp(maxScaleFactor: _maxLabelScale);
+    final requestedScaler = MediaQuery.textScalerOf(context);
+    final enlarged =
+        requestedScaler.scale(_labelSize) > _labelSize * 1.3 &&
+        MediaQuery.sizeOf(context).width < 600;
+    final scaler = enlarged
+        ? requestedScaler
+        : requestedScaler.clamp(maxScaleFactor: _maxLabelScale);
     final baseLabel = _labelSize * _labelLineHeight;
-    final labelGrowth =
-        math.max(0.0, scaler.scale(_labelSize) * _labelLineHeight - baseLabel);
+    final labelGrowth = math.max(
+      0.0,
+      scaler.scale(_labelSize) * _labelLineHeight - baseLabel,
+    );
 
     return Semantics(
       container: true,
@@ -140,32 +147,45 @@ class _NavBar extends StatelessWidget {
           ),
           child: MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: scaler),
-            child: SizedBox(
-              height: _itemHeight + labelGrowth,
-              child: Row(
-                // `justify-content: space-around` with equal items is the
-                // same as equal Expanded slots.
-                children: [
-                  for (var index = 0; index < _destinations.length; index++)
-                    Expanded(
-                      child: _NavItem(
-                        destination: _destinations[index],
-                        selected: shell.currentIndex == index,
-                        position: index,
-                        count: _destinations.length,
-                        onTap: () {
-                          if (shell.currentIndex != index) Haptics.selection();
-                          // Re-tapping the active tab returns it to its root;
-                          // switching keeps each branch's stack and scroll.
-                          shell.goBranch(
-                            index,
-                            initialLocation: index == shell.currentIndex,
-                          );
-                        },
-                      ),
-                    ),
-                ],
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                Widget item(int index) => _NavItem(
+                  destination: _destinations[index],
+                  selected: shell.currentIndex == index,
+                  position: index,
+                  count: _destinations.length,
+                  onTap: () {
+                    if (shell.currentIndex != index) Haptics.selection();
+                    shell.goBranch(
+                      index,
+                      initialLocation: index == shell.currentIndex,
+                    );
+                  },
+                );
+                if (enlarged) {
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var index = 0; index < _destinations.length; index++)
+                        SizedBox(
+                          width: (constraints.maxWidth - 8) / 2,
+                          height: _itemHeight + labelGrowth,
+                          child: item(index),
+                        ),
+                    ],
+                  );
+                }
+                return SizedBox(
+                  height: _itemHeight + labelGrowth,
+                  child: Row(
+                    children: [
+                      for (var index = 0; index < _destinations.length; index++)
+                        Expanded(child: item(index)),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -218,7 +238,11 @@ class _NavItem extends StatelessWidget {
                 color: accent.fill,
                 borderRadius: BorderRadius.circular(_logTileRadius),
               ),
-              child: Icon(destination.icon, size: _iconSize, color: accent.onFill),
+              child: Icon(
+                destination.icon,
+                size: _iconSize,
+                color: accent.onFill,
+              ),
             ),
           )
         : Icon(destination.icon, size: _iconSize, color: color);

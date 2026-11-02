@@ -161,7 +161,8 @@ class CycleCalendar extends StatelessWidget {
               month: month,
               onPrevious: () =>
                   onMonthChanged(DateTime(month.year, month.month - 1)),
-              onNext: () => onMonthChanged(DateTime(month.year, month.month + 1)),
+              onNext: () =>
+                  onMonthChanged(DateTime(month.year, month.month + 1)),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -201,10 +202,12 @@ class CycleCalendar extends StatelessWidget {
                   hasLog: hasLog,
                   outsideDisplayedMonth: !inMonth,
                 ),
-                connectsLeft: !atRowStart &&
+                connectsLeft:
+                    !atRowStart &&
                     index > 0 &&
                     _connects(status, statusFor(days[index - 1])),
-                connectsRight: !atRowEnd &&
+                connectsRight:
+                    !atRowEnd &&
                     index < days.length - 1 &&
                     _connects(status, statusFor(days[index + 1])),
                 onTap: () {
@@ -344,7 +347,9 @@ class _NavButton extends StatelessWidget {
           height: AppLayout.minTouchTarget,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: context.accentColor.withOpacity(context.isDark ? 0.22 : 0.10),
+            color: context.accentColor.withOpacity(
+              context.isDark ? 0.22 : 0.10,
+            ),
             borderRadius: radius,
           ),
           child: Icon(icon, size: AppSpacing.xl, color: context.accentColor),
@@ -469,11 +474,11 @@ class _DayCell extends StatelessWidget {
         // An unmarked day has no fill of its own, so selection needs one — a
         // ring around nothing has no centre and reads as an empty box.
         ? selected
-            ? context.accentColor.withOpacity(dark ? 0.26 : 0.12)
-            : Colors.transparent
+              ? context.accentColor.withOpacity(dark ? 0.26 : 0.12)
+              : Colors.transparent
         : isForecast
-            ? swatch.surface
-            : swatch.fill.withOpacity(inMonth ? 1 : 0.35);
+        ? swatch.surface
+        : swatch.fill.withOpacity(inMonth ? 1 : 0.35);
 
     // Ink for the day number. A number on a solid phase fill takes that
     // swatch's own onFill; page ink on a saturated cell is the contrast
@@ -498,11 +503,11 @@ class _DayCell extends StatelessWidget {
             width: AppStrokes.focus,
           )
         : today
-            ? Border.all(
-                color: filled ? swatch.onFill : context.accentColor,
-                width: AppStrokes.selected,
-              )
-            : null;
+        ? Border.all(
+            color: filled ? swatch.onFill : context.accentColor,
+            width: AppStrokes.selected,
+          )
+        : null;
 
     Widget surface = AnimatedContainer(
       duration: motion(AppDurations.fast),
@@ -522,17 +527,20 @@ class _DayCell extends StatelessWidget {
           // number can be wider than its own cell, and wrapping it onto a
           // second line pushes the log dot past the bottom of the cell.
           // Scaling it down instead keeps the whole number readable.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              '${day.day}',
-              maxLines: 1,
-              softWrap: false,
-              style: text.labelLarge?.copyWith(
-                color: foreground,
-                height: 1.1,
-                fontWeight:
-                    selected || today ? FontWeight.w900 : FontWeight.w700,
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${day.day}',
+                maxLines: 1,
+                softWrap: false,
+                style: text.labelLarge?.copyWith(
+                  color: foreground,
+                  height: 1.1,
+                  fontWeight: selected || today
+                      ? FontWeight.w900
+                      : FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -631,11 +639,7 @@ class _Legend extends StatelessWidget {
           outlined: true,
         ),
         _LegendItem(swatch: phases.fertile, label: 'Fertile'),
-        _LegendItem(
-          swatch: phases.ovulation,
-          label: 'Ovulation',
-          single: true,
-        ),
+        _LegendItem(swatch: phases.ovulation, label: 'Ovulation', single: true),
         _LegendItem(swatch: phases.luteal(), label: 'PMS', outlined: true),
       ],
     );
@@ -684,10 +688,9 @@ class _LegendItem extends StatelessWidget {
           const SizedBox(width: AppSpacing.xs),
           Text(
             label,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: context.mutedColor),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: context.mutedColor),
           ),
         ],
       ),

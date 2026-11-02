@@ -77,7 +77,7 @@ class SegmentedTabs<T> extends StatelessWidget {
       container: true,
       label: semanticLabel,
       child: Container(
-        height: height,
+        constraints: BoxConstraints(minHeight: height < 48 ? 48 : height),
         padding: const EdgeInsets.all(trackPadding),
         decoration: BoxDecoration(
           color: accent.surface,
@@ -86,7 +86,9 @@ class SegmentedTabs<T> extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final count = segments.length;
-            final segmentWidth = count == 0 ? 0.0 : constraints.maxWidth / count;
+            final segmentWidth = count == 0
+                ? 0.0
+                : constraints.maxWidth / count;
 
             return Stack(
               children: [
@@ -153,8 +155,8 @@ class _Segment<T> extends StatelessWidget {
     final color = !enabled
         ? context.subtleColor
         : selected
-            ? accent.onSurface
-            : context.mutedColor;
+        ? accent.onSurface
+        : context.mutedColor;
 
     return Semantics(
       selected: selected,
@@ -167,8 +169,12 @@ class _Segment<T> extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: enabled ? onTap : null,
         child: Center(
+          heightFactor: 1,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm,
+              vertical: 12,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -180,14 +186,11 @@ class _Segment<T> extends StatelessWidget {
                 Flexible(
                   child: Text(
                     segment.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.body(
                       fontSize: 11,
                       height: 1.3,
-                      fontWeight:
-                          selected ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                     ).copyWith(color: color),
                   ),
                 ),

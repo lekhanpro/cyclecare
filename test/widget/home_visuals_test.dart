@@ -7,6 +7,8 @@ import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
 import 'package:cyclecare/features/tracking/presentation/home_hormone_chart.dart';
 import 'package:cyclecare/widgets/phase_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import '../shots/shot_harness.dart' show loadShotFonts;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,6 +85,32 @@ class _LinkedState extends State<_Linked> {
 }
 
 void main() {
+  testWidgets('compact enlarged chart range and cycle heading remain readable', (tester) async {
+    await tester.runAsync(loadShotFonts);
+    tester.view.physicalSize = const Size(320, 1400);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpWidget(host(_Linked(model: designModel(), chart: true), reducedMotion: true));
+    await tester.pumpAndSettle();
+    for (final label in ['Your cycle', 'Full cycle', 'This phase']) {
+      final text = find.text(label);
+      expect(text, findsOneWidget);
+      final paragraph = tester.renderObject<RenderParagraph>(text);
+      expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+      expect(paragraph.size.height, greaterThan(0), reason: label);
+      final widget = tester.widget<Text>(text);
+      final longest = label.split(' ').reduce((a, b) => a.length >= b.length ? a : b);
+      final word = TextPainter(text: TextSpan(text: longest, style: widget.style),
+        textDirection: TextDirection.ltr, textScaler: const TextScaler.linear(2))..layout();
+      expect(paragraph.size.width, greaterThanOrEqualTo(word.width - 1),
+        reason: '$label must fit a complete word');
+      word.dispose();
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   group('PhaseBar', () {
     testWidgets('segment widths follow the model fractions', (tester) async {
       final model = designModel();
