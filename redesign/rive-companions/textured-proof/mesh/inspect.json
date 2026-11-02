@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "summary": true,
+  "problems": [],
+  "artboards": [
+    {"name": "OriginalClayLuna", "objects": 938, "types": {"AnimationState": 1, "AnyState": 1, "Artboard": 1, "ContourMeshVertex": 80, "CubicEaseInterpolator": 14, "EntryState": 1, "ExitState": 1, "Image": 1, "KeyFrameDouble": 14, "KeyedObject": 3, "KeyedProperty": 4, "LayoutComponentStyle": 1, "LinearAnimation": 1, "Mesh": 1, "MeshVertex": 361, "RootBone": 4, "Skin": 1, "StateMachine": 1, "StateMachineLayer": 1, "StateTransition": 1, "Tendon": 4, "Weight": 441}}
+  ],
+  "events": [],
+  "roots": {"objects": 2, "types": {"Backboard": 1, "ImageAsset": 1}}
+}

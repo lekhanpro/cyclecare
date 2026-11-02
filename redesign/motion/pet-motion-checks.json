@@ -1,0 +1,28 @@
+{
+  "idle": [
+    {
+      "pet": 0,
+      "transform_changes": true
+    },
+    {
+      "pet": 1,
+      "transform_changes": true
+    },
+    {
+      "pet": 2,
+      "transform_changes": true
+    },
+    {
+      "pet": 3,
+      "transform_changes": true
+    }
+  ],
+  "reactions": [
+    "Home greeting",
+    "cuddle",
+    "water",
+    "feed"
+  ],
+  "reduced_motion": true,
+  "errors": []
+}

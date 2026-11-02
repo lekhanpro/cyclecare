@@ -1,0 +1,1 @@
+[09:36:57.909] rive  built D:/cyclecare/redesign/rive-companions/textured-proof/mesh/build/textured-luna.riv (1236587 bytes, 99ms, 0 errors, 0 warnings)

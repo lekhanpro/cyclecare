@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>CycleCare local pet film renderer</title>
+<style>html,body{margin:0;background:#edf1e9}.support-stage{width:480px;height:510px}.support-stage>canvas{display:block;width:480px;height:510px}video,svg,.natural-pet-hint{display:none}</style>
+<section class="support-stage"><svg></svg></section>
+<script>const params=new URLSearchParams('renderPet=1');window.CycleCarePets={enabled:()=>false};</script>
+<script src="pet-natural.js"></script>
+<script>
+window.studioReady=(async()=>{
+  await petNaturalEngineReady;
+  const defs=await fetch('assets/pets/textured-rigs/rig-manifest.json').then(r=>r.json());
+  let pet;
+  window.setupPet=async index=>{
+    pet?.dispose();pet=CycleCareNatural.create(document.querySelector('svg'),defs[index],{visible:true});
+    await pet.ready;pet.renderer.setPixelRatio(1);pet.renderer.setSize(480,510,false);pet.renderer.setClearColor(0xedf1e9,1);
+    return defs[index].id;
+  };
+  window.renderPetFrame=(action,t)=>{
+    pet.action=action;pet.draw(t);return pet.canvas.toDataURL('image/png').split(',')[1];
+  };
+})();
+</script></html>

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "summary": true,
+  "problems": [],
+  "artboards": [
+    {"name": "MapleOriginal", "objects": 89, "types": {"AnimationState": 4, "AnyState": 1, "Artboard": 1, "BindablePropertyNumber": 12, "DataBindContext": 12, "EntryState": 1, "ExitState": 1, "Image": 1, "LayoutComponentStyle": 1, "LinearAnimation": 4, "StateMachine": 1, "StateMachineLayer": 1, "StateTransition": 13, "TransitionPropertyViewModelComparator": 12, "TransitionValueNumberComparator": 12, "TransitionViewModelCondition": 12}}
+  ],
+  "events": [],
+  "roots": {"objects": 6, "types": {"Backboard": 1, "ImageAsset": 1, "ViewModel": 1, "ViewModelInstance": 1, "ViewModelInstanceNumber": 1, "ViewModelPropertyNumber": 1}}
+}

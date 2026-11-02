@@ -1,0 +1,52 @@
+{
+  "passed": [
+    "8 distinct articulated actions rendered; root SVG has no CSS bob animation",
+    "Helpful actions lead to hydration/check-in logging and the pain diary",
+    "Reduced motion keeps helpful static poses/CTAs; explicit Play resumes movement",
+    "All four rigs help in the lab; inline SVG ids are unique",
+    "Compact pet page has no horizontal overflow; Home keeps pets outside its circle"
+  ],
+  "errors": [],
+  "actions": [
+    {
+      "action": "water",
+      "head": -4.999679655941484,
+      "arm": 4.580156818575895
+    },
+    {
+      "action": "checkin",
+      "head": 4.999020016200837,
+      "arm": 69
+    },
+    {
+      "action": "comfort",
+      "head": -4.999047217587285,
+      "arm": 22
+    },
+    {
+      "action": "stretch",
+      "head": 3.463446426844113,
+      "arm": -30.791548666278047
+    },
+    {
+      "action": "rest",
+      "head": 5,
+      "arm": 22
+    },
+    {
+      "action": "breathe",
+      "head": -1.9990003900986586,
+      "arm": 34.559269276532234
+    },
+    {
+      "action": "feed",
+      "head": -5,
+      "arm": 105.1067302985348
+    },
+    {
+      "action": "cuddle",
+      "head": 4.999348914177119,
+      "arm": 66.1120730561114
+    }
+  ]
+}

@@ -1,0 +1,2020 @@
+<Rive version="1" kind="fragment">
+  <Artboard name="LunaOriginal" width="1254" height="1254" id="0:2" styleId="0:5" defaultStateMachineId="0:7" viewModelId="0:140" viewModelInstanceId="0:141">
+    <LayoutComponentStyle name="Original clay material" id="0:5" />
+    <Image x="627.0" y="627.0" assetId="0:70" name="Original unmodified PNG texture" id="0:30">
+      <Mesh triangleIndexBytes="AAFYAFhXAQJZAVlYAgNaAlpZAwRbA1taBAVcBFxbBQZdBV1cBgdeBl5dBwhfB19eCAlgCGBfCQphCWFgCgtiCmJhCwxjC2NiDA1kDGRjDQ5lDWVkDg9mDmZlDxBnD2dmEBFoEGhnERJpEWloEhNqEmppExRrE2tqFBVsFGxrFRYXFRdsV1htV21WWFluWG5tWVpvWW9uWltwWnBvW1xxW3FwXF1yXHJxXV5zXXNyXl90XnRzX2B1X3V0YGF2YHZ1YWJ3YXd2YmN4Ynh3Y2R5Y3l4ZGV6ZHp5ZWZ7ZXt6Zmd8Znx7Z2h9Z318aGl+aH59aWp/aX9+amuAAWqAAX9rbIEBa4EBgAFsFxhsGIEBVm2CAVaCAVVtboMBbYMBggFub4QBboQBgwFvcIUBb4UBhAFwcYYBcIYBhQFxcocBcYcBhgFyc4gBcogBhwFzdIkBc4kBiAF0dYoBdIoBiQF1dosBdYsBigF2d4wBdowBiwF3eI0Bd40BjAF4eY4BeI4BjQF5eo8BeY8BjgF6e5ABepABjwF7fJEBe5EBkAF8fZIBfJIBkQF9fpMBfZMBkgF+f5QBfpQBkwF/gAGVAX+VAZQBgAGBAZYBgAGWAZUBgQEYGYEBGZYBVYIBlwFVlwFUggGDAZgBggGYAZcBgwGEAZkBgwGZAZgBhAGFAZoBhAGaAZkBhQGGAZsBhQGbAZoBhgGHAZwBhgGcAZsBhwGIAZ0BhwGdAZwBiAGJAZ4BiAGeAZ0BiQGKAZ8BiQGfAZ4BigGLAaABigGgAZ8BiwGMAaEBiwGhAaABjAGNAaIBjAGiAaEBjQGOAaMBjQGjAaIBjgGPAaQBjgGkAaMBjwGQAaUBjwGlAaQBkAGRAaYBkAGmAaUBkQGSAacBkQGnAaYBkgGTAagBkgGoAacBkwGUAakBkwGpAagBlAGVAaoBlAGqAakBlQGWAasBlQGrAaoBlgEZGpYBGqsBVJcBrAFUrAFTlwGYAa0BlwGtAawBmAGZAa4BmAGuAa0BmQGaAa8BmQGvAa4BmgGbAbABmgGwAa8BmwGcAbEBmwGxAbABnAGdAbIBnAGyAbEBnQGeAbMBnQGzAbIBngGfAbQBngG0AbMBnwGgAbUBnwG1AbQBoAGhAbYBoAG2AbUBoQGiAbcBoQG3AbYBogGjAbgBogG4AbcBowGkAbkBowG5AbgBpAGlAboBpAG6AbkBpQGmAbsBpQG7AboBpgGnAbwBpgG8AbsBpwGoAb0BpwG9AbwBqAGpAb4BqAG+Ab0BqQGqAb8BqQG/Ab4BqgGrAcABqgHAAb8BqwEaG6sBG8ABU6wBwQFTwQFSrAGtAcIBrAHCAcEBrQGuAcMBrQHDAcIBrgGvAcQBrgHEAcMBrwGwAcUBrwHFAcQBsAGxAcYBsAHGAcUBsQGyAccBsQHHAcYBsgGzAcgBsgHIAccBswG0AckBswHJAcgBtAG1AcoBtAHKAckBtQG2AcsBtQHLAcoBtgG3AcwBtgHMAcsBtwG4Ac0BtwHNAcwBuAG5Ac4BuAHOAc0BuQG6Ac8BuQHPAc4BugG7AdABugHQAc8BuwG8AdEBuwHRAdABvAG9AdIBvAHSAdEBvQG+AdMBvQHTAdIBvgG/AdQBvgHUAdMBvwHAAdUBvwHVAdQBwAEbHMABHNUBUsEB1gFS1gFRwQHCAdcBwQHXAdYBwgHDAdgBwgHYAdcBwwHEAdkBwwHZAdgBxAHFAdoBxAHaAdkBxQHGAdsBxQHbAdoBxgHHAdwBxgHcAdsBxwHIAd0BxwHdAdwByAHJAd4ByAHeAd0ByQHKAd8ByQHfAd4BygHLAeABygHgAd8BywHMAeEBywHhAeABzAHNAeIBzAHiAeEBzQHOAeMBzQHjAeIBzgHPAeQBzgHkAeMBzwHQAeUBzwHlAeQB0AHRAeYB0AHmAeUB0QHSAecB0QHnAeYB0gHTAegB0gHoAecB0wHUAekB0wHpAegB1AHVAeoB1AHqAekB1QEcHdUBHeoBUdYB6wFR6wFQ1gHXAewB1gHsAesB1wHYAe0B1wHtAewB2AHZAe4B2AHuAe0B2QHaAe8B2QHvAe4B2gHbAfAB2gHwAe8B2wHcAfEB2wHxAfAB3AHdAfIB3AHyAfEB3QHeAfMB3QHzAfIB3gHfAfQB3gH0AfMB3wHgAfUB3wH1AfQB4AHhAfYB4AH2AfUB4QHiAfcB4QH3AfYB4gHjAfgB4gH4AfcB4wHkAfkB4wH5AfgB5AHlAfoB5AH6AfkB5QHmAfsB5QH7AfoB5gHnAfwB5gH8AfsB5wHoAf0B5wH9AfwB6AHpAf4B6AH+Af0B6QHqAf8B6QH/Af4B6gEdHuoBHv8BUOsBgAJQgAJP6wHsAYEC6wGBAoAC7AHtAYIC7AGCAoEC7QHuAYMC7QGDAoIC7gHvAYQC7gGEAoMC7wHwAYUC7wGFAoQC8AHxAYYC8AGGAoUC8QHyAYcC8QGHAoYC8gHzAYgC8gGIAocC8wH0AYkC8wGJAogC9AH1AYoC9AGKAokC9QH2AYsC9QGLAooC9gH3AYwC9gGMAosC9wH4AY0C9wGNAowC+AH5AY4C+AGOAo0C+QH6AY8C+QGPAo4C+gH7AZAC+gGQAo8C+wH8AZEC+wGRApAC/AH9AZIC/AGSApEC/QH+AZMC/QGTApIC/gH/AZQC/gGUApMC/wEeH/8BH5QCT4AClQJPlQJOgAKBApYCgAKWApUCgQKCApcCgQKXApYCggKDApgCggKYApcCgwKEApkCgwKZApgChAKFApoChAKaApkChQKGApsChQKbApoChgKHApwChgKcApsChwKIAp0ChwKdApwCiAKJAp4CiAKeAp0CiQKKAp8CiQKfAp4CigKLAqACigKgAp8CiwKMAqECiwKhAqACjAKNAqICjAKiAqECjQKOAqMCjQKjAqICjgKPAqQCjgKkAqMCjwKQAqUCjwKlAqQCkAKRAqYCkAKmAqUCkQKSAqcCkQKnAqYCkgKTAqgCkgKoAqcCkwKUAqkCkwKpAqgClAIfIJQCIKkCTpUCqgJOqgJNlQKWAqsClQKrAqoClgKXAqwClgKsAqsClwKYAq0ClwKtAqwCmAKZAq4CmAKuAq0CmQKaAq8CmQKvAq4CmgKbArACmgKwAq8CmwKcArECmwKxArACnAKdArICnAKyArECnQKeArMCnQKzArICngKfArQCngK0ArMCnwKgArUCnwK1ArQCoAKhArYCoAK2ArUCoQKiArcCoQK3ArYCogKjArgCogK4ArcCowKkArkCowK5ArgCpAKlAroCpAK6ArkCpQKmArsCpQK7AroCpgKnArwCpgK8ArsCpwKoAr0CpwK9ArwCqAKpAr4CqAK+Ar0CqQIgIakCIb4CTaoCvwJNvwJMqgKrAsACqgLAAr8CqwKsAsECqwLBAsACrAKtAsICrALCAsECrQKuAsMCrQLDAsICrgKvAsQCrgLEAsMCrwKwAsUCrwLFAsQCsAKxAsYCsALGAsUCsQKyAscCsQLHAsYCsgKzAsgCsgLIAscCswK0AskCswLJAsgCtAK1AsoCtALKAskCtQK2AssCtQLLAsoCtgK3AswCtgLMAssCtwK4As0CtwLNAswCuAK5As4CuALOAs0CuQK6As8CuQLPAs4CugK7AtACugLQAs8CuwK8AtECuwLRAtACvAK9AtICvALSAtECvQK+AtMCvQLTAtICvgIhIr4CItMCTL8C1AJM1AJLvwLAAtUCvwLVAtQCwALBAtYCwALWAtUCwQLCAtcCwQLXAtYCwgLDAtgCwgLYAtcCwwLEAtkCwwLZAtgCxALFAtoCxALaAtkCxQLGAtsCxQLbAtoCxgLHAtwCxgLcAtsCxwLIAt0CxwLdAtwCyALJAt4CyALeAt0CyQLKAt8CyQLfAt4CygLLAuACygLgAt8CywLMAuECywLhAuACzALNAuICzALiAuECzQLOAuMCzQLjAuICzgLPAuQCzgLkAuMCzwLQAuUCzwLlAuQC0ALRAuYC0ALmAuUC0QLSAucC0QLnAuYC0gLTAugC0gLoAucC0wIiI9MCI+gCS9QC6QJL6QJK1ALVAuoC1ALqAukC1QLWAusC1QLrAuoC1gLXAuwC1gLsAusC1wLYAu0C1wLtAuwC2ALZAu4C2ALuAu0C2QLaAu8C2QLvAu4C2gLbAvAC2gLwAu8C2wLcAvEC2wLxAvAC3ALdAvIC3ALyAvEC3QLeAvMC3QLzAvIC3gLfAvQC3gL0AvMC3wLgAvUC3wL1AvQC4ALhAvYC4AL2AvUC4QLiAvcC4QL3AvYC4gLjAvgC4gL4AvcC4wLkAvkC4wL5AvgC5ALlAvoC5AL6AvkC5QLmAvsC5QL7AvoC5gLnAvwC5gL8AvsC5wLoAv0C5wL9AvwC6AIjJOgCJP0CSukC/gJK/gJJ6QLqAv8C6QL/Av4C6gLrAoAD6gKAA/8C6wLsAoED6wKBA4AD7ALtAoID7AKCA4ED7QLuAoMD7QKDA4ID7gLvAoQD7gKEA4MD7wLwAoUD7wKFA4QD8ALxAoYD8AKGA4UD8QLyAocD8QKHA4YD8gLzAogD8gKIA4cD8wL0AokD8wKJA4gD9AL1AooD9AKKA4kD9QL2AosD9QKLA4oD9gL3AowD9gKMA4sD9wL4Ao0D9wKNA4wD+AL5Ao4D+AKOA40D+QL6Ao8D+QKPA44D+gL7ApAD+gKQA48D+wL8ApED+wKRA5AD/AL9ApID/AKSA5ED/QIkJf0CJZIDSf4CkwNJkwNI/gL/ApQD/gKUA5MD/wKAA5UD/wKVA5QDgAOBA5YDgAOWA5UDgQOCA5cDgQOXA5YDggODA5gDggOYA5cDgwOEA5kDgwOZA5gDhAOFA5oDhAOaA5kDhQOGA5sDhQObA5oDhgOHA5wDhgOcA5sDhwOIA50DhwOdA5wDiAOJA54DiAOeA50DiQOKA58DiQOfA54DigOLA6ADigOgA58DiwOMA6EDiwOhA6ADjAONA6IDjAOiA6EDjQOOA6MDjQOjA6IDjgOPA6QDjgOkA6MDjwOQA6UDjwOlA6QDkAORA6YDkAOmA6UDkQOSA6cDkQOnA6YDkgMlJpIDJqcDSJMDqANIqANHkwOUA6kDkwOpA6gDlAOVA6oDlAOqA6kDlQOWA6sDlQOrA6oDlgOXA6wDlgOsA6sDlwOYA60DlwOtA6wDmAOZA64DmAOuA60DmQOaA68DmQOvA64DmgObA7ADmgOwA68DmwOcA7EDmwOxA7ADnAOdA7IDnAOyA7EDnQOeA7MDnQOzA7IDngOfA7QDngO0A7MDnwOgA7UDnwO1A7QDoAOhA7YDoAO2A7UDoQOiA7cDoQO3A7YDogOjA7gDogO4A7cDowOkA7kDowO5A7gDpAOlA7oDpAO6A7kDpQOmA7sDpQO7A7oDpgOnA7wDpgO8A7sDpwMmJ6cDJ7wDR6gDvQNHvQNGqAOpA74DqAO+A70DqQOqA78DqQO/A74DqgOrA8ADqgPAA78DqwOsA8EDqwPBA8ADrAOtA8IDrAPCA8EDrQOuA8MDrQPDA8IDrgOvA8QDrgPEA8MDrwOwA8UDrwPFA8QDsAOxA8YDsAPGA8UDsQOyA8cDsQPHA8YDsgOzA8gDsgPIA8cDswO0A8kDswPJA8gDtAO1A8oDtAPKA8kDtQO2A8sDtQPLA8oDtgO3A8wDtgPMA8sDtwO4A80DtwPNA8wDuAO5A84DuAPOA80DuQO6A88DuQPPA84DugO7A9ADugPQA88DuwO8A9EDuwPRA9ADvAMnKLwDKNEDRr0D0gNG0gNFvQO+A9MDvQPTA9IDvgO/A9QDvgPUA9MDvwPAA9UDvwPVA9QDwAPBA9YDwAPWA9UDwQPCA9cDwQPXA9YDwgPDA9gDwgPYA9cDwwPEA9kDwwPZA9gDxAPFA9oDxAPaA9kDxQPGA9sDxQPbA9oDxgPHA9wDxgPcA9sDxwPIA90DxwPdA9wDyAPJA94DyAPeA90DyQPKA98DyQPfA94DygPLA+ADygPgA98DywPMA+EDywPhA+ADzAPNA+IDzAPiA+EDzQPOA+MDzQPjA+IDzgPPA+QDzgPkA+MDzwPQA+UDzwPlA+QD0APRA+YD0APmA+UD0QMoKdEDKeYDRdID5wNF5wNE0gPTA+gD0gPoA+cD0wPUA+kD0wPpA+gD1APVA+oD1APqA+kD1QPWA+sD1QPrA+oD1gPXA+wD1gPsA+sD1wPYA+0D1wPtA+wD2APZA+4D2APuA+0D2QPaA+8D2QPvA+4D2gPbA/AD2gPwA+8D2wPcA/ED2wPxA/AD3APdA/ID3APyA/ED3QPeA/MD3QPzA/ID3gPfA/QD3gP0A/MD3wPgA/UD3wP1A/QD4APhA/YD4AP2A/UD4QPiA/cD4QP3A/YD4gPjA/gD4gP4A/cD4wPkA/kD4wP5A/gD5APlA/oD5AP6A/kD5QPmA/sD5QP7A/oD5gMpKuYDKvsDROcD/ANE/AND5wPoA/0D5wP9A/wD6APpA/4D6AP+A/0D6QPqA/8D6QP/A/4D6gPrA4AE6gOABP8D6wPsA4EE6wOBBIAE7APtA4IE7AOCBIEE7QPuA4ME7QODBIIE7gPvA4QE7gOEBIME7wPwA4UE7wOFBIQE8APxA4YE8AOGBIUE8QPyA4cE8QOHBIYE8gPzA4gE8gOIBIcE8wP0A4kE8wOJBIgE9AP1A4oE9AOKBIkE9QP2A4sE9QOLBIoE9gP3A4wE9gOMBIsE9wP4A40E9wONBIwE+AP5A44E+AOOBI0E+QP6A48E+QOPBI4E+gP7A5AE+gOQBI8E+wMqK/sDK5AEQ/wDQUNBQvwD/QNA/ANAQf0D/gM//QM/QP4D/wM+/gM+P/8DgAQ9/wM9PoAEgQQ8gAQ8PYEEggQ7gQQ7PIIEgwQ6ggQ6O4MEhAQ5gwQ5OoQEhQQ4hAQ4OYUEhgQ3hQQ3OIYEhwQ2hgQ2N4cEiAQ1hwQ1NogEiQQ0iAQ0NYkEigQziQQzNIoEiwQyigQyM4sEjAQxiwQxMowEjQQwjAQwMY0EjgQvjQQvMI4EjwQujgQuL48EkAQtjwQtLpAEKyyQBCwt" name="Original texture weighted mesh" id="0:31">
+        <ContourMeshVertex x="-627.0" y="-627.0" u="0.0" v="0.0" name="UV_0_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-570.0" y="-627.0" u="0.045454545454545456" v="0.0" name="UV_1_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-513.0" y="-627.0" u="0.09090909090909091" v="0.0" name="UV_2_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-456.0" y="-627.0" u="0.13636363636363635" v="0.0" name="UV_3_0">
+          <Weight indices="50464001" values="2022150" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-399.0" y="-627.0" u="0.18181818181818182" v="0.0" name="UV_4_0">
+          <Weight indices="50464001" values="8093955" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-342.0" y="-627.0" u="0.22727272727272727" v="0.0" name="UV_5_0">
+          <Weight indices="50659841" values="8289795" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-285.0" y="-627.0" u="0.2727272727272727" v="0.0" name="UV_6_0">
+          <Weight indices="50659841" values="8289795" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-228.0" y="-627.0" u="0.3181818181818182" v="0.0" name="UV_7_0">
+          <Weight indices="50659841" values="8289795" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-171.0" y="-627.0" u="0.36363636363636365" v="0.0" name="UV_8_0">
+          <Weight indices="50659841" values="8289795" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-114.0" y="-627.0" u="0.4090909090909091" v="0.0" name="UV_9_0">
+          <Weight indices="50464001" values="6918660" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-57.0" y="-627.0" u="0.45454545454545453" v="0.0" name="UV_10_0">
+          <Weight indices="50464001" values="845325" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="0.0" y="-627.0" u="0.5" v="0.0" name="UV_11_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="57.0" y="-627.0" u="0.5454545454545454" v="0.0" name="UV_12_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="114.0" y="-627.0" u="0.5909090909090909" v="0.0" name="UV_13_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="171.0" y="-627.0" u="0.6363636363636364" v="0.0" name="UV_14_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="227.9999999999999" y="-627.0" u="0.6818181818181818" v="0.0" name="UV_15_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="285.0" y="-627.0" u="0.7272727272727273" v="0.0" name="UV_16_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="342.0" y="-627.0" u="0.7727272727272727" v="0.0" name="UV_17_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="399.0" y="-627.0" u="0.8181818181818182" v="0.0" name="UV_18_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="456.0" y="-627.0" u="0.8636363636363636" v="0.0" name="UV_19_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="513.0" y="-627.0" u="0.9090909090909091" v="0.0" name="UV_20_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="570.0" y="-627.0" u="0.9545454545454546" v="0.0" name="UV_21_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-627.0" u="1.0" v="0.0" name="UV_22_0">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-570.0" u="1.0" v="0.045454545454545456" name="UV_22_1">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-513.0" u="1.0" v="0.09090909090909091" name="UV_22_2">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-456.0" u="1.0" v="0.13636363636363635" name="UV_22_3">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-399.0" u="1.0" v="0.18181818181818182" name="UV_22_4">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-342.0" u="1.0" v="0.22727272727272727" name="UV_22_5">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-285.0" u="1.0" v="0.2727272727272727" name="UV_22_6">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-228.0" u="1.0" v="0.3181818181818182" name="UV_22_7">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-171.0" u="1.0" v="0.36363636363636365" name="UV_22_8">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-114.0" u="1.0" v="0.4090909090909091" name="UV_22_9">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="-57.0" u="1.0" v="0.45454545454545453" name="UV_22_10">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="0.0" u="1.0" v="0.5" name="UV_22_11">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="57.0" u="1.0" v="0.5454545454545454" name="UV_22_12">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="114.0" u="1.0" v="0.5909090909090909" name="UV_22_13">
+          <Weight indices="33752321" values="57630" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="171.0" u="1.0" v="0.6363636363636364" name="UV_22_14">
+          <Weight indices="33752321" values="27540" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="227.9999999999999" u="1.0" v="0.6818181818181818" name="UV_22_15">
+          <Weight indices="33752321" values="510" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="285.0" u="1.0" v="0.7272727272727273" name="UV_22_16">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="342.0" u="1.0" v="0.7727272727272727" name="UV_22_17">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="399.0" u="1.0" v="0.8181818181818182" name="UV_22_18">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="456.0" u="1.0" v="0.8636363636363636" name="UV_22_19">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="513.0" u="1.0" v="0.9090909090909091" name="UV_22_20">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="570.0" u="1.0" v="0.9545454545454546" name="UV_22_21">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="627.0" y="627.0" u="1.0" v="1.0" name="UV_22_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="570.0" y="627.0" u="0.9545454545454546" v="1.0" name="UV_21_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="513.0" y="627.0" u="0.9090909090909091" v="1.0" name="UV_20_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="456.0" y="627.0" u="0.8636363636363636" v="1.0" name="UV_19_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="399.0" y="627.0" u="0.8181818181818182" v="1.0" name="UV_18_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="342.0" y="627.0" u="0.7727272727272727" v="1.0" name="UV_17_22">
+          <Weight indices="33817345" values="510" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="285.0" y="627.0" u="0.7272727272727273" v="1.0" name="UV_16_22">
+          <Weight indices="33817345" values="765" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="227.9999999999999" y="627.0" u="0.6818181818181818" v="1.0" name="UV_15_22">
+          <Weight indices="33817345" values="132345" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="171.0" y="627.0" u="0.6363636363636364" v="1.0" name="UV_14_22">
+          <Weight indices="33817345" values="329460" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="114.0" y="627.0" u="0.5909090909090909" v="1.0" name="UV_13_22">
+          <Weight indices="33817345" values="526830" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="57.0" y="627.0" u="0.5454545454545454" v="1.0" name="UV_12_22">
+          <Weight indices="33817345" values="396525" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="0.0" y="627.0" u="0.5" v="1.0" name="UV_11_22">
+          <Weight indices="33817345" values="134640" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-57.0" y="627.0" u="0.45454545454545453" v="1.0" name="UV_10_22">
+          <Weight indices="33817345" values="3315" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-114.0" y="627.0" u="0.4090909090909091" v="1.0" name="UV_9_22">
+          <Weight indices="33817345" values="2550" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-171.0" y="627.0" u="0.36363636363636365" v="1.0" name="UV_8_22">
+          <Weight indices="33817345" values="1785" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-228.0" y="627.0" u="0.3181818181818182" v="1.0" name="UV_7_22">
+          <Weight indices="33817345" values="1275" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-285.0" y="627.0" u="0.2727272727272727" v="1.0" name="UV_6_22">
+          <Weight indices="33817345" values="765" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-342.0" y="627.0" u="0.22727272727272727" v="1.0" name="UV_5_22">
+          <Weight indices="33817345" values="510" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-399.0" y="627.0" u="0.18181818181818182" v="1.0" name="UV_4_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-456.0" y="627.0" u="0.13636363636363635" v="1.0" name="UV_3_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-513.0" y="627.0" u="0.09090909090909091" v="1.0" name="UV_2_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-570.0" y="627.0" u="0.045454545454545456" v="1.0" name="UV_1_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="627.0" u="0.0" v="1.0" name="UV_0_22">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="570.0" u="0.0" v="0.9545454545454546" name="UV_0_21">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="513.0" u="0.0" v="0.9090909090909091" name="UV_0_20">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="456.0" u="0.0" v="0.8636363636363636" name="UV_0_19">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="399.0" u="0.0" v="0.8181818181818182" name="UV_0_18">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="342.0" u="0.0" v="0.7727272727272727" name="UV_0_17">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="285.0" u="0.0" v="0.7272727272727273" name="UV_0_16">
+          <Weight indices="33817345" values="255" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="227.9999999999999" u="0.0" v="0.6818181818181818" name="UV_0_15">
+          <Weight indices="33752321" values="510" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="171.0" u="0.0" v="0.6363636363636364" name="UV_0_14">
+          <Weight indices="33752321" values="27540" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="114.0" u="0.0" v="0.5909090909090909" name="UV_0_13">
+          <Weight indices="33752321" values="57630" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="57.0" u="0.0" v="0.5454545454545454" name="UV_0_12">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="0.0" u="0.0" v="0.5" name="UV_0_11">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-57.0" u="0.0" v="0.45454545454545453" name="UV_0_10">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-114.0" u="0.0" v="0.4090909090909091" name="UV_0_9">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-171.0" u="0.0" v="0.36363636363636365" name="UV_0_8">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-228.0" u="0.0" v="0.3181818181818182" name="UV_0_7">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-285.0" u="0.0" v="0.2727272727272727" name="UV_0_6">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-342.0" u="0.0" v="0.22727272727272727" name="UV_0_5">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-399.0" u="0.0" v="0.18181818181818182" name="UV_0_4">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-456.0" u="0.0" v="0.13636363636363635" name="UV_0_3">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-513.0" u="0.0" v="0.09090909090909091" name="UV_0_2">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <ContourMeshVertex x="-627.0" y="-570.0" u="0.0" v="0.045454545454545456" name="UV_0_1">
+          <Weight indices="33752321" values="58905" />
+        </ContourMeshVertex>
+        <MeshVertex x="-570.0" y="-570.0" u="0.045454545454545456" v="0.045454545454545456" name="UV_1_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-570.0" u="0.09090909090909091" v="0.045454545454545456" name="UV_2_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-570.0" u="0.13636363636363635" v="0.045454545454545456" name="UV_3_1">
+          <Weight indices="50464001" values="2022150" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-570.0" u="0.18181818181818182" v="0.045454545454545456" name="UV_4_1">
+          <Weight indices="50464001" values="8093955" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-570.0" u="0.22727272727272727" v="0.045454545454545456" name="UV_5_1">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-570.0" u="0.2727272727272727" v="0.045454545454545456" name="UV_6_1">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-570.0" u="0.3181818181818182" v="0.045454545454545456" name="UV_7_1">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-570.0" u="0.36363636363636365" v="0.045454545454545456" name="UV_8_1">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-570.0" u="0.4090909090909091" v="0.045454545454545456" name="UV_9_1">
+          <Weight indices="50464001" values="6918660" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-570.0" u="0.45454545454545453" v="0.045454545454545456" name="UV_10_1">
+          <Weight indices="50464001" values="845325" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-570.0" u="0.5" v="0.045454545454545456" name="UV_11_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-570.0" u="0.5454545454545454" v="0.045454545454545456" name="UV_12_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-570.0" u="0.5909090909090909" v="0.045454545454545456" name="UV_13_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-570.0" u="0.6363636363636364" v="0.045454545454545456" name="UV_14_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-570.0" u="0.6818181818181818" v="0.045454545454545456" name="UV_15_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-570.0" u="0.7272727272727273" v="0.045454545454545456" name="UV_16_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-570.0" u="0.7727272727272727" v="0.045454545454545456" name="UV_17_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-570.0" u="0.8181818181818182" v="0.045454545454545456" name="UV_18_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-570.0" u="0.8636363636363636" v="0.045454545454545456" name="UV_19_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-570.0" u="0.9090909090909091" v="0.045454545454545456" name="UV_20_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-570.0" u="0.9545454545454546" v="0.045454545454545456" name="UV_21_1">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="-513.0" u="0.045454545454545456" v="0.09090909090909091" name="UV_1_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-513.0" u="0.09090909090909091" v="0.09090909090909091" name="UV_2_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-513.0" u="0.13636363636363635" v="0.09090909090909091" name="UV_3_2">
+          <Weight indices="50464001" values="2022150" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-513.0" u="0.18181818181818182" v="0.09090909090909091" name="UV_4_2">
+          <Weight indices="50464001" values="8093955" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-513.0" u="0.22727272727272727" v="0.09090909090909091" name="UV_5_2">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-513.0" u="0.2727272727272727" v="0.09090909090909091" name="UV_6_2">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-513.0" u="0.3181818181818182" v="0.09090909090909091" name="UV_7_2">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-513.0" u="0.36363636363636365" v="0.09090909090909091" name="UV_8_2">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-513.0" u="0.4090909090909091" v="0.09090909090909091" name="UV_9_2">
+          <Weight indices="50464001" values="6918660" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-513.0" u="0.45454545454545453" v="0.09090909090909091" name="UV_10_2">
+          <Weight indices="50464001" values="845325" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-513.0" u="0.5" v="0.09090909090909091" name="UV_11_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-513.0" u="0.5454545454545454" v="0.09090909090909091" name="UV_12_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-513.0" u="0.5909090909090909" v="0.09090909090909091" name="UV_13_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-513.0" u="0.6363636363636364" v="0.09090909090909091" name="UV_14_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-513.0" u="0.6818181818181818" v="0.09090909090909091" name="UV_15_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-513.0" u="0.7272727272727273" v="0.09090909090909091" name="UV_16_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-513.0" u="0.7727272727272727" v="0.09090909090909091" name="UV_17_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-513.0" u="0.8181818181818182" v="0.09090909090909091" name="UV_18_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-513.0" u="0.8636363636363636" v="0.09090909090909091" name="UV_19_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-513.0" u="0.9090909090909091" v="0.09090909090909091" name="UV_20_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-513.0" u="0.9545454545454546" v="0.09090909090909091" name="UV_21_2">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="-456.0" u="0.045454545454545456" v="0.13636363636363635" name="UV_1_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-456.0" u="0.09090909090909091" v="0.13636363636363635" name="UV_2_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-456.0" u="0.13636363636363635" v="0.13636363636363635" name="UV_3_3">
+          <Weight indices="50464001" values="2022150" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-456.0" u="0.18181818181818182" v="0.13636363636363635" name="UV_4_3">
+          <Weight indices="50464001" values="8093955" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-456.0" u="0.22727272727272727" v="0.13636363636363635" name="UV_5_3">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-456.0" u="0.2727272727272727" v="0.13636363636363635" name="UV_6_3">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-456.0" u="0.3181818181818182" v="0.13636363636363635" name="UV_7_3">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-456.0" u="0.36363636363636365" v="0.13636363636363635" name="UV_8_3">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-456.0" u="0.4090909090909091" v="0.13636363636363635" name="UV_9_3">
+          <Weight indices="50464001" values="6918660" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-456.0" u="0.45454545454545453" v="0.13636363636363635" name="UV_10_3">
+          <Weight indices="50464001" values="845325" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-456.0" u="0.5" v="0.13636363636363635" name="UV_11_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-456.0" u="0.5454545454545454" v="0.13636363636363635" name="UV_12_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-456.0" u="0.5909090909090909" v="0.13636363636363635" name="UV_13_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-456.0" u="0.6363636363636364" v="0.13636363636363635" name="UV_14_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-456.0" u="0.6818181818181818" v="0.13636363636363635" name="UV_15_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-456.0" u="0.7272727272727273" v="0.13636363636363635" name="UV_16_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-456.0" u="0.7727272727272727" v="0.13636363636363635" name="UV_17_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-456.0" u="0.8181818181818182" v="0.13636363636363635" name="UV_18_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-456.0" u="0.8636363636363636" v="0.13636363636363635" name="UV_19_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-456.0" u="0.9090909090909091" v="0.13636363636363635" name="UV_20_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-456.0" u="0.9545454545454546" v="0.13636363636363635" name="UV_21_3">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="-399.0" u="0.045454545454545456" v="0.18181818181818182" name="UV_1_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-399.0" u="0.09090909090909091" v="0.18181818181818182" name="UV_2_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-399.0" u="0.13636363636363635" v="0.18181818181818182" name="UV_3_4">
+          <Weight indices="50464001" values="2022150" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-399.0" u="0.18181818181818182" v="0.18181818181818182" name="UV_4_4">
+          <Weight indices="50464001" values="8093955" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-399.0" u="0.22727272727272727" v="0.18181818181818182" name="UV_5_4">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-399.0" u="0.2727272727272727" v="0.18181818181818182" name="UV_6_4">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-399.0" u="0.3181818181818182" v="0.18181818181818182" name="UV_7_4">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-399.0" u="0.36363636363636365" v="0.18181818181818182" name="UV_8_4">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-399.0" u="0.4090909090909091" v="0.18181818181818182" name="UV_9_4">
+          <Weight indices="50464001" values="6918660" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-399.0" u="0.45454545454545453" v="0.18181818181818182" name="UV_10_4">
+          <Weight indices="50464001" values="845325" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-399.0" u="0.5" v="0.18181818181818182" name="UV_11_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-399.0" u="0.5454545454545454" v="0.18181818181818182" name="UV_12_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-399.0" u="0.5909090909090909" v="0.18181818181818182" name="UV_13_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-399.0" u="0.6363636363636364" v="0.18181818181818182" name="UV_14_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-399.0" u="0.6818181818181818" v="0.18181818181818182" name="UV_15_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-399.0" u="0.7272727272727273" v="0.18181818181818182" name="UV_16_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-399.0" u="0.7727272727272727" v="0.18181818181818182" name="UV_17_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-399.0" u="0.8181818181818182" v="0.18181818181818182" name="UV_18_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-399.0" u="0.8636363636363636" v="0.18181818181818182" name="UV_19_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-399.0" u="0.9090909090909091" v="0.18181818181818182" name="UV_20_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-399.0" u="0.9545454545454546" v="0.18181818181818182" name="UV_21_4">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="-342.0" u="0.045454545454545456" v="0.22727272727272727" name="UV_1_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-342.0" u="0.09090909090909091" v="0.22727272727272727" name="UV_2_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-342.0" u="0.13636363636363635" v="0.22727272727272727" name="UV_3_5">
+          <Weight indices="50464001" values="2022150" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-342.0" u="0.18181818181818182" v="0.22727272727272727" name="UV_4_5">
+          <Weight indices="50464001" values="8093955" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-342.0" u="0.22727272727272727" v="0.22727272727272727" name="UV_5_5">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-342.0" u="0.2727272727272727" v="0.22727272727272727" name="UV_6_5">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-342.0" u="0.3181818181818182" v="0.22727272727272727" name="UV_7_5">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-342.0" u="0.36363636363636365" v="0.22727272727272727" name="UV_8_5">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-342.0" u="0.4090909090909091" v="0.22727272727272727" name="UV_9_5">
+          <Weight indices="50464001" values="6918660" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-342.0" u="0.45454545454545453" v="0.22727272727272727" name="UV_10_5">
+          <Weight indices="50464001" values="845325" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-342.0" u="0.5" v="0.22727272727272727" name="UV_11_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-342.0" u="0.5454545454545454" v="0.22727272727272727" name="UV_12_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-342.0" u="0.5909090909090909" v="0.22727272727272727" name="UV_13_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-342.0" u="0.6363636363636364" v="0.22727272727272727" name="UV_14_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-342.0" u="0.6818181818181818" v="0.22727272727272727" name="UV_15_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-342.0" u="0.7272727272727273" v="0.22727272727272727" name="UV_16_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-342.0" u="0.7727272727272727" v="0.22727272727272727" name="UV_17_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-342.0" u="0.8181818181818182" v="0.22727272727272727" name="UV_18_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-342.0" u="0.8636363636363636" v="0.22727272727272727" name="UV_19_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-342.0" u="0.9090909090909091" v="0.22727272727272727" name="UV_20_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-342.0" u="0.9545454545454546" v="0.22727272727272727" name="UV_21_5">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="-285.0" u="0.045454545454545456" v="0.2727272727272727" name="UV_1_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-285.0" u="0.09090909090909091" v="0.2727272727272727" name="UV_2_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-285.0" u="0.13636363636363635" v="0.2727272727272727" name="UV_3_6">
+          <Weight indices="50464001" values="2022150" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-285.0" u="0.18181818181818182" v="0.2727272727272727" name="UV_4_6">
+          <Weight indices="50464001" values="8093955" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-285.0" u="0.22727272727272727" v="0.2727272727272727" name="UV_5_6">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-285.0" u="0.2727272727272727" v="0.2727272727272727" name="UV_6_6">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-285.0" u="0.3181818181818182" v="0.2727272727272727" name="UV_7_6">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-285.0" u="0.36363636363636365" v="0.2727272727272727" name="UV_8_6">
+          <Weight indices="50659841" values="8289795" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-285.0" u="0.4090909090909091" v="0.2727272727272727" name="UV_9_6">
+          <Weight indices="50464001" values="6918660" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-285.0" u="0.45454545454545453" v="0.2727272727272727" name="UV_10_6">
+          <Weight indices="50464001" values="845325" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-285.0" u="0.5" v="0.2727272727272727" name="UV_11_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-285.0" u="0.5454545454545454" v="0.2727272727272727" name="UV_12_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-285.0" u="0.5909090909090909" v="0.2727272727272727" name="UV_13_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-285.0" u="0.6363636363636364" v="0.2727272727272727" name="UV_14_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-285.0" u="0.6818181818181818" v="0.2727272727272727" name="UV_15_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-285.0" u="0.7272727272727273" v="0.2727272727272727" name="UV_16_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-285.0" u="0.7727272727272727" v="0.2727272727272727" name="UV_17_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-285.0" u="0.8181818181818182" v="0.2727272727272727" name="UV_18_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-285.0" u="0.8636363636363636" v="0.2727272727272727" name="UV_19_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-285.0" u="0.9090909090909091" v="0.2727272727272727" name="UV_20_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-285.0" u="0.9545454545454546" v="0.2727272727272727" name="UV_21_6">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="-228.0" u="0.045454545454545456" v="0.3181818181818182" name="UV_1_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-228.0" u="0.09090909090909091" v="0.3181818181818182" name="UV_2_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-228.0" u="0.13636363636363635" v="0.3181818181818182" name="UV_3_7">
+          <Weight indices="50464001" values="2022150" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-228.0" u="0.18181818181818182" v="0.3181818181818182" name="UV_4_7">
+          <Weight indices="50464001" values="7963140" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-228.0" u="0.22727272727272727" v="0.3181818181818182" name="UV_5_7">
+          <Weight indices="50464001" values="8158980" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-228.0" u="0.2727272727272727" v="0.3181818181818182" name="UV_6_7">
+          <Weight indices="50464001" values="8158980" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-228.0" u="0.3181818181818182" v="0.3181818181818182" name="UV_7_7">
+          <Weight indices="50464001" values="8158980" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-228.0" u="0.36363636363636365" v="0.3181818181818182" name="UV_8_7">
+          <Weight indices="50464001" values="8158980" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-228.0" u="0.4090909090909091" v="0.3181818181818182" name="UV_9_7">
+          <Weight indices="50464001" values="6853380" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-228.0" u="0.45454545454545453" v="0.3181818181818182" name="UV_10_7">
+          <Weight indices="50464001" values="779790" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-228.0" u="0.5" v="0.3181818181818182" name="UV_11_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-228.0" u="0.5454545454545454" v="0.3181818181818182" name="UV_12_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-228.0" u="0.5909090909090909" v="0.3181818181818182" name="UV_13_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-228.0" u="0.6363636363636364" v="0.3181818181818182" name="UV_14_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-228.0" u="0.6818181818181818" v="0.3181818181818182" name="UV_15_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-228.0" u="0.7272727272727273" v="0.3181818181818182" name="UV_16_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-228.0" u="0.7727272727272727" v="0.3181818181818182" name="UV_17_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-228.0" u="0.8181818181818182" v="0.3181818181818182" name="UV_18_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-228.0" u="0.8636363636363636" v="0.3181818181818182" name="UV_19_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-228.0" u="0.9090909090909091" v="0.3181818181818182" name="UV_20_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-228.0" u="0.9545454545454546" v="0.3181818181818182" name="UV_21_7">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="-171.0" u="0.045454545454545456" v="0.36363636363636365" name="UV_1_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-171.0" u="0.09090909090909091" v="0.36363636363636365" name="UV_2_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-171.0" u="0.13636363636363635" v="0.36363636363636365" name="UV_3_8">
+          <Weight indices="50464001" values="583185" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-171.0" u="0.18181818181818182" v="0.36363636363636365" name="UV_4_8">
+          <Weight indices="50464001" values="3393285" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-171.0" u="0.22727272727272727" v="0.36363636363636365" name="UV_5_8">
+          <Weight indices="50464001" values="3523845" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-171.0" u="0.2727272727272727" v="0.36363636363636365" name="UV_6_8">
+          <Weight indices="50464001" values="3523845" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-171.0" u="0.3181818181818182" v="0.36363636363636365" name="UV_7_8">
+          <Weight indices="50464001" values="3523845" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-171.0" u="0.36363636363636365" v="0.36363636363636365" name="UV_8_8">
+          <Weight indices="50464001" values="3523845" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-171.0" u="0.4090909090909091" v="0.36363636363636365" name="UV_9_8">
+          <Weight indices="50464001" values="2740485" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-171.0" u="0.45454545454545453" v="0.36363636363636365" name="UV_10_8">
+          <Weight indices="50464001" values="255510" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-171.0" u="0.5" v="0.36363636363636365" name="UV_11_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-171.0" u="0.5454545454545454" v="0.36363636363636365" name="UV_12_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-171.0" u="0.5909090909090909" v="0.36363636363636365" name="UV_13_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-171.0" u="0.6363636363636364" v="0.36363636363636365" name="UV_14_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-171.0" u="0.6818181818181818" v="0.36363636363636365" name="UV_15_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-171.0" u="0.7272727272727273" v="0.36363636363636365" name="UV_16_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-171.0" u="0.7727272727272727" v="0.36363636363636365" name="UV_17_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-171.0" u="0.8181818181818182" v="0.36363636363636365" name="UV_18_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-171.0" u="0.8636363636363636" v="0.36363636363636365" name="UV_19_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-171.0" u="0.9090909090909091" v="0.36363636363636365" name="UV_20_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-171.0" u="0.9545454545454546" v="0.36363636363636365" name="UV_21_8">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="-114.0" u="0.045454545454545456" v="0.4090909090909091" name="UV_1_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-114.0" u="0.09090909090909091" v="0.4090909090909091" name="UV_2_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-114.0" u="0.13636363636363635" v="0.4090909090909091" name="UV_3_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-114.0" u="0.18181818181818182" v="0.4090909090909091" name="UV_4_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-114.0" u="0.22727272727272727" v="0.4090909090909091" name="UV_5_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-114.0" u="0.2727272727272727" v="0.4090909090909091" name="UV_6_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-114.0" u="0.3181818181818182" v="0.4090909090909091" name="UV_7_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-114.0" u="0.36363636363636365" v="0.4090909090909091" name="UV_8_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-114.0" u="0.4090909090909091" v="0.4090909090909091" name="UV_9_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-114.0" u="0.45454545454545453" v="0.4090909090909091" name="UV_10_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-114.0" u="0.5" v="0.4090909090909091" name="UV_11_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-114.0" u="0.5454545454545454" v="0.4090909090909091" name="UV_12_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-114.0" u="0.5909090909090909" v="0.4090909090909091" name="UV_13_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-114.0" u="0.6363636363636364" v="0.4090909090909091" name="UV_14_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-114.0" u="0.6818181818181818" v="0.4090909090909091" name="UV_15_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-114.0" u="0.7272727272727273" v="0.4090909090909091" name="UV_16_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-114.0" u="0.7727272727272727" v="0.4090909090909091" name="UV_17_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-114.0" u="0.8181818181818182" v="0.4090909090909091" name="UV_18_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-114.0" u="0.8636363636363636" v="0.4090909090909091" name="UV_19_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-114.0" u="0.9090909090909091" v="0.4090909090909091" name="UV_20_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-114.0" u="0.9545454545454546" v="0.4090909090909091" name="UV_21_9">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="-57.0" u="0.045454545454545456" v="0.45454545454545453" name="UV_1_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="-57.0" u="0.09090909090909091" v="0.45454545454545453" name="UV_2_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="-57.0" u="0.13636363636363635" v="0.45454545454545453" name="UV_3_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="-57.0" u="0.18181818181818182" v="0.45454545454545453" name="UV_4_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="-57.0" u="0.22727272727272727" v="0.45454545454545453" name="UV_5_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="-57.0" u="0.2727272727272727" v="0.45454545454545453" name="UV_6_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="-57.0" u="0.3181818181818182" v="0.45454545454545453" name="UV_7_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="-57.0" u="0.36363636363636365" v="0.45454545454545453" name="UV_8_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="-57.0" u="0.4090909090909091" v="0.45454545454545453" name="UV_9_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="-57.0" u="0.45454545454545453" v="0.45454545454545453" name="UV_10_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="-57.0" u="0.5" v="0.45454545454545453" name="UV_11_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="-57.0" u="0.5454545454545454" v="0.45454545454545453" name="UV_12_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="-57.0" u="0.5909090909090909" v="0.45454545454545453" name="UV_13_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="-57.0" u="0.6363636363636364" v="0.45454545454545453" name="UV_14_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="-57.0" u="0.6818181818181818" v="0.45454545454545453" name="UV_15_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="-57.0" u="0.7272727272727273" v="0.45454545454545453" name="UV_16_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="-57.0" u="0.7727272727272727" v="0.45454545454545453" name="UV_17_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="-57.0" u="0.8181818181818182" v="0.45454545454545453" name="UV_18_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="-57.0" u="0.8636363636363636" v="0.45454545454545453" name="UV_19_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="-57.0" u="0.9090909090909091" v="0.45454545454545453" name="UV_20_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="-57.0" u="0.9545454545454546" v="0.45454545454545453" name="UV_21_10">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="0.0" u="0.045454545454545456" v="0.5" name="UV_1_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="0.0" u="0.09090909090909091" v="0.5" name="UV_2_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="0.0" u="0.13636363636363635" v="0.5" name="UV_3_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="0.0" u="0.18181818181818182" v="0.5" name="UV_4_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="0.0" u="0.22727272727272727" v="0.5" name="UV_5_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="0.0" u="0.2727272727272727" v="0.5" name="UV_6_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="0.0" u="0.3181818181818182" v="0.5" name="UV_7_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="0.0" u="0.36363636363636365" v="0.5" name="UV_8_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="0.0" u="0.4090909090909091" v="0.5" name="UV_9_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="0.0" u="0.45454545454545453" v="0.5" name="UV_10_11">
+          <Weight indices="33752321" values="124440" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="0.0" u="0.5" v="0.5" name="UV_11_11">
+          <Weight indices="33752321" values="124440" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="0.0" u="0.5454545454545454" v="0.5" name="UV_12_11">
+          <Weight indices="33752321" values="124440" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="0.0" u="0.5909090909090909" v="0.5" name="UV_13_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="0.0" u="0.6363636363636364" v="0.5" name="UV_14_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="0.0" u="0.6818181818181818" v="0.5" name="UV_15_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="0.0" u="0.7272727272727273" v="0.5" name="UV_16_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="0.0" u="0.7727272727272727" v="0.5" name="UV_17_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="0.0" u="0.8181818181818182" v="0.5" name="UV_18_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="0.0" u="0.8636363636363636" v="0.5" name="UV_19_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="0.0" u="0.9090909090909091" v="0.5" name="UV_20_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="0.0" u="0.9545454545454546" v="0.5" name="UV_21_11">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="57.0" u="0.045454545454545456" v="0.5454545454545454" name="UV_1_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="57.0" u="0.09090909090909091" v="0.5454545454545454" name="UV_2_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="57.0" u="0.13636363636363635" v="0.5454545454545454" name="UV_3_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="57.0" u="0.18181818181818182" v="0.5454545454545454" name="UV_4_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="57.0" u="0.22727272727272727" v="0.5454545454545454" name="UV_5_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="57.0" u="0.2727272727272727" v="0.5454545454545454" name="UV_6_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="57.0" u="0.3181818181818182" v="0.5454545454545454" name="UV_7_12">
+          <Weight indices="33752321" values="124440" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="57.0" u="0.36363636363636365" v="0.5454545454545454" name="UV_8_12">
+          <Weight indices="33752321" values="124440" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="57.0" u="0.4090909090909091" v="0.5454545454545454" name="UV_9_12">
+          <Weight indices="33752321" values="189975" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="57.0" u="0.45454545454545453" v="0.5454545454545454" name="UV_10_12">
+          <Weight indices="33752321" values="255510" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="57.0" u="0.5" v="0.5454545454545454" name="UV_11_12">
+          <Weight indices="33752321" values="255510" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="57.0" u="0.5454545454545454" v="0.5454545454545454" name="UV_12_12">
+          <Weight indices="33752321" values="255510" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="57.0" u="0.5909090909090909" v="0.5454545454545454" name="UV_13_12">
+          <Weight indices="33752321" values="189975" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="57.0" u="0.6363636363636364" v="0.5454545454545454" name="UV_14_12">
+          <Weight indices="33752321" values="124440" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="57.0" u="0.6818181818181818" v="0.5454545454545454" name="UV_15_12">
+          <Weight indices="33752321" values="124440" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="57.0" u="0.7272727272727273" v="0.5454545454545454" name="UV_16_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="57.0" u="0.7727272727272727" v="0.5454545454545454" name="UV_17_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="57.0" u="0.8181818181818182" v="0.5454545454545454" name="UV_18_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="57.0" u="0.8636363636363636" v="0.5454545454545454" name="UV_19_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="57.0" u="0.9090909090909091" v="0.5454545454545454" name="UV_20_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="57.0" u="0.9545454545454546" v="0.5454545454545454" name="UV_21_12">
+          <Weight indices="33752321" values="58905" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="114.0" u="0.045454545454545456" v="0.5909090909090909" name="UV_1_13">
+          <Weight indices="33752321" values="57630" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="114.0" u="0.09090909090909091" v="0.5909090909090909" name="UV_2_13">
+          <Weight indices="33752321" values="57630" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="114.0" u="0.13636363636363635" v="0.5909090909090909" name="UV_3_13">
+          <Weight indices="33752321" values="57630" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="114.0" u="0.18181818181818182" v="0.5909090909090909" name="UV_4_13">
+          <Weight indices="33752321" values="57630" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="114.0" u="0.22727272727272727" v="0.5909090909090909" name="UV_5_13">
+          <Weight indices="33752321" values="123165" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="114.0" u="0.2727272727272727" v="0.5909090909090909" name="UV_6_13">
+          <Weight indices="33752321" values="188700" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="114.0" u="0.3181818181818182" v="0.5909090909090909" name="UV_7_13">
+          <Weight indices="33752321" values="254235" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="114.0" u="0.36363636363636365" v="0.5909090909090909" name="UV_8_13">
+          <Weight indices="33752321" values="450840" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="114.0" u="0.4090909090909091" v="0.5909090909090909" name="UV_9_13">
+          <Weight indices="33752321" values="581910" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="114.0" u="0.45454545454545453" v="0.5909090909090909" name="UV_10_13">
+          <Weight indices="33752321" values="712980" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="114.0" u="0.5" v="0.5909090909090909" name="UV_11_13">
+          <Weight indices="33752321" values="778515" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="114.0" u="0.5454545454545454" v="0.5909090909090909" name="UV_12_13">
+          <Weight indices="33752321" values="712980" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="114.0" u="0.5909090909090909" v="0.5909090909090909" name="UV_13_13">
+          <Weight indices="33752321" values="581910" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="114.0" u="0.6363636363636364" v="0.5909090909090909" name="UV_14_13">
+          <Weight indices="33752321" values="450840" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="114.0" u="0.6818181818181818" v="0.5909090909090909" name="UV_15_13">
+          <Weight indices="33752321" values="254235" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="114.0" u="0.7272727272727273" v="0.5909090909090909" name="UV_16_13">
+          <Weight indices="33752321" values="188700" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="114.0" u="0.7727272727272727" v="0.5909090909090909" name="UV_17_13">
+          <Weight indices="33752321" values="123165" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="114.0" u="0.8181818181818182" v="0.5909090909090909" name="UV_18_13">
+          <Weight indices="33752321" values="57630" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="114.0" u="0.8636363636363636" v="0.5909090909090909" name="UV_19_13">
+          <Weight indices="33752321" values="57630" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="114.0" u="0.9090909090909091" v="0.5909090909090909" name="UV_20_13">
+          <Weight indices="33752321" values="57630" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="114.0" u="0.9545454545454546" v="0.5909090909090909" name="UV_21_13">
+          <Weight indices="33752321" values="57630" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="171.0" u="0.045454545454545456" v="0.6363636363636364" name="UV_1_14">
+          <Weight indices="33752321" values="27540" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="171.0" u="0.09090909090909091" v="0.6363636363636364" name="UV_2_14">
+          <Weight indices="33752321" values="27540" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="171.0" u="0.13636363636363635" v="0.6363636363636364" name="UV_3_14">
+          <Weight indices="33752321" values="27540" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="171.0" u="0.18181818181818182" v="0.6363636363636364" name="UV_4_14">
+          <Weight indices="33752321" values="93075" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="171.0" u="0.22727272727272727" v="0.6363636363636364" name="UV_5_14">
+          <Weight indices="33752321" values="158610" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="171.0" u="0.2727272727272727" v="0.6363636363636364" name="UV_6_14">
+          <Weight indices="33752321" values="355215" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="171.0" u="0.3181818181818182" v="0.6363636363636364" name="UV_7_14">
+          <Weight indices="33752321" values="682890" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="171.0" u="0.36363636363636365" v="0.6363636363636364" name="UV_8_14">
+          <Weight indices="33752321" values="1141635" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="171.0" u="0.4090909090909091" v="0.6363636363636364" name="UV_9_14">
+          <Weight indices="33752321" values="1665915" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="171.0" u="0.45454545454545453" v="0.6363636363636364" name="UV_10_14">
+          <Weight indices="33752321" values="2059125" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="171.0" u="0.5" v="0.6363636363636364" name="UV_11_14">
+          <Weight indices="33752321" values="2255730" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="171.0" u="0.5454545454545454" v="0.6363636363636364" name="UV_12_14">
+          <Weight indices="33752321" values="2059125" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="171.0" u="0.5909090909090909" v="0.6363636363636364" name="UV_13_14">
+          <Weight indices="33752321" values="1600380" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="171.0" u="0.6363636363636364" v="0.6363636363636364" name="UV_14_14">
+          <Weight indices="33752321" values="1076100" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="171.0" u="0.6818181818181818" v="0.6363636363636364" name="UV_15_14">
+          <Weight indices="33752321" values="682890" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="171.0" u="0.7272727272727273" v="0.6363636363636364" name="UV_16_14">
+          <Weight indices="33752321" values="355215" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="171.0" u="0.7727272727272727" v="0.6363636363636364" name="UV_17_14">
+          <Weight indices="33752321" values="158610" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="171.0" u="0.8181818181818182" v="0.6363636363636364" name="UV_18_14">
+          <Weight indices="33752321" values="93075" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="171.0" u="0.8636363636363636" v="0.6363636363636364" name="UV_19_14">
+          <Weight indices="33752321" values="27540" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="171.0" u="0.9090909090909091" v="0.6363636363636364" name="UV_20_14">
+          <Weight indices="33752321" values="27540" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="171.0" u="0.9545454545454546" v="0.6363636363636364" name="UV_21_14">
+          <Weight indices="33752321" values="27540" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="227.9999999999999" u="0.045454545454545456" v="0.6818181818181818" name="UV_1_15">
+          <Weight indices="33752321" values="510" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="227.9999999999999" u="0.09090909090909091" v="0.6818181818181818" name="UV_2_15">
+          <Weight indices="33752321" values="510" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="227.9999999999999" u="0.13636363636363635" v="0.6818181818181818" name="UV_3_15">
+          <Weight indices="33752321" values="66045" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="227.9999999999999" u="0.18181818181818182" v="0.6818181818181818" name="UV_4_15">
+          <Weight indices="33882881" values="66300" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="227.9999999999999" u="0.22727272727272727" v="0.6818181818181818" name="UV_5_15">
+          <Weight indices="33882881" values="67065" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="227.9999999999999" u="0.2727272727272727" v="0.6818181818181818" name="UV_6_15">
+          <Weight indices="33882881" values="68595" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="227.9999999999999" u="0.3181818181818182" v="0.6818181818181818" name="UV_7_15">
+          <Weight indices="33882881" values="71655" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="227.9999999999999" u="0.36363636363636365" v="0.6818181818181818" name="UV_8_15">
+          <Weight indices="33882881" values="75735" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="227.9999999999999" u="0.4090909090909091" v="0.6818181818181818" name="UV_9_15">
+          <Weight indices="33882881" values="80325" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="227.9999999999999" u="0.45454545454545453" v="0.6818181818181818" name="UV_10_15">
+          <Weight indices="33882881" values="83895" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="227.9999999999999" u="0.5" v="0.6818181818181818" name="UV_11_15">
+          <Weight indices="33882881" values="85425" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="227.9999999999999" u="0.5454545454545454" v="0.6818181818181818" name="UV_12_15">
+          <Weight indices="33882881" values="83640" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="227.9999999999999" u="0.5909090909090909" v="0.6818181818181818" name="UV_13_15">
+          <Weight indices="33882881" values="80070" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="227.9999999999999" u="0.6363636363636364" v="0.6818181818181818" name="UV_14_15">
+          <Weight indices="33882881" values="75480" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="227.9999999999999" u="0.6818181818181818" v="0.6818181818181818" name="UV_15_15">
+          <Weight indices="33882881" values="71400" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="227.9999999999999" u="0.7272727272727273" v="0.6818181818181818" name="UV_16_15">
+          <Weight indices="33882881" values="68595" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="227.9999999999999" u="0.7727272727272727" v="0.6818181818181818" name="UV_17_15">
+          <Weight indices="33882881" values="67065" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="227.9999999999999" u="0.8181818181818182" v="0.6818181818181818" name="UV_18_15">
+          <Weight indices="33882881" values="66300" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="227.9999999999999" u="0.8636363636363636" v="0.6818181818181818" name="UV_19_15">
+          <Weight indices="33752321" values="66045" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="227.9999999999999" u="0.9090909090909091" v="0.6818181818181818" name="UV_20_15">
+          <Weight indices="33752321" values="510" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="227.9999999999999" u="0.9545454545454546" v="0.6818181818181818" name="UV_21_15">
+          <Weight indices="33752321" values="510" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="285.0" u="0.045454545454545456" v="0.7272727272727273" name="UV_1_16">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="285.0" u="0.09090909090909091" v="0.7272727272727273" name="UV_2_16">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="285.0" u="0.13636363636363635" v="0.7272727272727273" name="UV_3_16">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="285.0" u="0.18181818181818182" v="0.7272727272727273" name="UV_4_16">
+          <Weight indices="33817345" values="1020" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="285.0" u="0.22727272727272727" v="0.7272727272727273" name="UV_5_16">
+          <Weight indices="33817345" values="2295" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="285.0" u="0.2727272727272727" v="0.7272727272727273" name="UV_6_16">
+          <Weight indices="33817345" values="5355" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="285.0" u="0.3181818181818182" v="0.7272727272727273" name="UV_7_16">
+          <Weight indices="33817345" values="10200" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="285.0" u="0.36363636363636365" v="0.7272727272727273" name="UV_8_16">
+          <Weight indices="33817345" values="17340" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="285.0" u="0.4090909090909091" v="0.7272727272727273" name="UV_9_16">
+          <Weight indices="33817345" values="25500" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="285.0" u="0.45454545454545453" v="0.7272727272727273" name="UV_10_16">
+          <Weight indices="33817345" values="97410" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="285.0" u="0.5" v="0.7272727272727273" name="UV_11_16">
+          <Weight indices="33817345" values="623985" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="285.0" u="0.5454545454545454" v="0.7272727272727273" name="UV_12_16">
+          <Weight indices="33817345" values="1800810" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="285.0" u="0.5909090909090909" v="0.7272727272727273" name="UV_13_16">
+          <Weight indices="33817345" values="2384250" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="285.0" u="0.6363636363636364" v="0.7272727272727273" name="UV_14_16">
+          <Weight indices="33817345" values="1524135" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="285.0" u="0.6818181818181818" v="0.7272727272727273" name="UV_15_16">
+          <Weight indices="33817345" values="468690" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="285.0" u="0.7272727272727273" v="0.7272727272727273" name="UV_16_16">
+          <Weight indices="33817345" values="70635" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="285.0" u="0.7727272727272727" v="0.7272727272727273" name="UV_17_16">
+          <Weight indices="33817345" values="2295" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="285.0" u="0.8181818181818182" v="0.7272727272727273" name="UV_18_16">
+          <Weight indices="33817345" values="1020" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="285.0" u="0.8636363636363636" v="0.7272727272727273" name="UV_19_16">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="285.0" u="0.9090909090909091" v="0.7272727272727273" name="UV_20_16">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="285.0" u="0.9545454545454546" v="0.7272727272727273" name="UV_21_16">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="342.0" u="0.045454545454545456" v="0.7727272727272727" name="UV_1_17">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="342.0" u="0.09090909090909091" v="0.7727272727272727" name="UV_2_17">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="342.0" u="0.13636363636363635" v="0.7727272727272727" name="UV_3_17">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="342.0" u="0.18181818181818182" v="0.7727272727272727" name="UV_4_17">
+          <Weight indices="33817345" values="1275" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="342.0" u="0.22727272727272727" v="0.7727272727272727" name="UV_5_17">
+          <Weight indices="33817345" values="3060" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="342.0" u="0.2727272727272727" v="0.7727272727272727" name="UV_6_17">
+          <Weight indices="33817345" values="6885" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="342.0" u="0.3181818181818182" v="0.7727272727272727" name="UV_7_17">
+          <Weight indices="33817345" values="13515" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="342.0" u="0.36363636363636365" v="0.7727272727272727" name="UV_8_17">
+          <Weight indices="33817345" values="22950" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="342.0" u="0.4090909090909091" v="0.7727272727272727" name="UV_9_17">
+          <Weight indices="33817345" values="33660" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="342.0" u="0.45454545454545453" v="0.7727272727272727" name="UV_10_17">
+          <Weight indices="33817345" values="435285" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="342.0" u="0.5" v="0.7727272727272727" name="UV_11_17">
+          <Weight indices="33817345" values="2535465" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="342.0" u="0.5454545454545454" v="0.7727272727272727" name="UV_12_17">
+          <Weight indices="33817345" values="6657285" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="342.0" u="0.5909090909090909" v="0.7727272727272727" name="UV_13_17">
+          <Weight indices="33752065" values="7570950" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="342.0" u="0.6363636363636364" v="0.7727272727272727" name="UV_14_17">
+          <Weight indices="33752065" values="5725515" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="342.0" u="0.6818181818181818" v="0.7727272727272727" name="UV_15_17">
+          <Weight indices="33817345" values="1782450" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="342.0" u="0.7272727272727273" v="0.7727272727272727" name="UV_16_17">
+          <Weight indices="33817345" values="268770" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="342.0" u="0.7727272727272727" v="0.7727272727272727" name="UV_17_17">
+          <Weight indices="33817345" values="3060" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="342.0" u="0.8181818181818182" v="0.7727272727272727" name="UV_18_17">
+          <Weight indices="33817345" values="1275" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="342.0" u="0.8636363636363636" v="0.7727272727272727" name="UV_19_17">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="342.0" u="0.9090909090909091" v="0.7727272727272727" name="UV_20_17">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="342.0" u="0.9545454545454546" v="0.7727272727272727" name="UV_21_17">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="399.0" u="0.045454545454545456" v="0.8181818181818182" name="UV_1_18">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="399.0" u="0.09090909090909091" v="0.8181818181818182" name="UV_2_18">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="399.0" u="0.13636363636363635" v="0.8181818181818182" name="UV_3_18">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="399.0" u="0.18181818181818182" v="0.8181818181818182" name="UV_4_18">
+          <Weight indices="33817345" values="1275" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="399.0" u="0.22727272727272727" v="0.8181818181818182" name="UV_5_18">
+          <Weight indices="33817345" values="3060" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="399.0" u="0.2727272727272727" v="0.8181818181818182" name="UV_6_18">
+          <Weight indices="33817345" values="7140" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="399.0" u="0.3181818181818182" v="0.8181818181818182" name="UV_7_18">
+          <Weight indices="33817345" values="13770" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="399.0" u="0.36363636363636365" v="0.8181818181818182" name="UV_8_18">
+          <Weight indices="33817345" values="23205" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="399.0" u="0.4090909090909091" v="0.8181818181818182" name="UV_9_18">
+          <Weight indices="33817345" values="99450" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="399.0" u="0.45454545454545453" v="0.8181818181818182" name="UV_10_18">
+          <Weight indices="33817345" values="501330" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="399.0" u="0.5" v="0.8181818181818182" name="UV_11_18">
+          <Weight indices="33817345" values="2994720" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="399.0" u="0.5454545454545454" v="0.8181818181818182" name="UV_12_18">
+          <Weight indices="33817345" values="7310085" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="399.0" u="0.5909090909090909" v="0.8181818181818182" name="UV_13_18">
+          <Weight indices="33752065" values="6983685" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="399.0" u="0.6363636363636364" v="0.8181818181818182" name="UV_14_18">
+          <Weight indices="33752065" values="5795640" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="399.0" u="0.6818181818181818" v="0.8181818181818182" name="UV_15_18">
+          <Weight indices="33817345" values="2110380" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="399.0" u="0.7272727272727273" v="0.8181818181818182" name="UV_16_18">
+          <Weight indices="33817345" values="268770" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="399.0" u="0.7727272727272727" v="0.8181818181818182" name="UV_17_18">
+          <Weight indices="33817345" values="3060" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="399.0" u="0.8181818181818182" v="0.8181818181818182" name="UV_18_18">
+          <Weight indices="33817345" values="1275" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="399.0" u="0.8636363636363636" v="0.8181818181818182" name="UV_19_18">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="399.0" u="0.9090909090909091" v="0.8181818181818182" name="UV_20_18">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="399.0" u="0.9545454545454546" v="0.8181818181818182" name="UV_21_18">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="456.0" u="0.045454545454545456" v="0.8636363636363636" name="UV_1_19">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="456.0" u="0.09090909090909091" v="0.8636363636363636" name="UV_2_19">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="456.0" u="0.13636363636363635" v="0.8636363636363636" name="UV_3_19">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="456.0" u="0.18181818181818182" v="0.8636363636363636" name="UV_4_19">
+          <Weight indices="33817345" values="1020" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="456.0" u="0.22727272727272727" v="0.8636363636363636" name="UV_5_19">
+          <Weight indices="33817345" values="2550" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="456.0" u="0.2727272727272727" v="0.8636363636363636" name="UV_6_19">
+          <Weight indices="33817345" values="5355" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="456.0" u="0.3181818181818182" v="0.8636363636363636" name="UV_7_19">
+          <Weight indices="33817345" values="10710" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="456.0" u="0.36363636363636365" v="0.8636363636363636" name="UV_8_19">
+          <Weight indices="33817345" values="18105" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="456.0" u="0.4090909090909091" v="0.8636363636363636" name="UV_9_19">
+          <Weight indices="33817345" values="26265" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="456.0" u="0.45454545454545453" v="0.8636363636363636" name="UV_10_19">
+          <Weight indices="33817345" values="426105" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="456.0" u="0.5" v="0.8636363636363636" name="UV_11_19">
+          <Weight indices="33817345" values="2394705" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="456.0" u="0.5454545454545454" v="0.8636363636363636" name="UV_12_19">
+          <Weight indices="33817345" values="6848280" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="456.0" u="0.5909090909090909" v="0.8636363636363636" name="UV_13_19">
+          <Weight indices="33752065" values="6589710" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="456.0" u="0.6363636363636364" v="0.8636363636363636" name="UV_14_19">
+          <Weight indices="33752065" values="4479330" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="456.0" u="0.6818181818181818" v="0.8636363636363636" name="UV_15_19">
+          <Weight indices="33817345" values="1714110" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="456.0" u="0.7272727272727273" v="0.8636363636363636" name="UV_16_19">
+          <Weight indices="33817345" values="201705" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="456.0" u="0.7727272727272727" v="0.8636363636363636" name="UV_17_19">
+          <Weight indices="33817345" values="2295" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="456.0" u="0.8181818181818182" v="0.8636363636363636" name="UV_18_19">
+          <Weight indices="33817345" values="1020" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="456.0" u="0.8636363636363636" v="0.8636363636363636" name="UV_19_19">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="456.0" u="0.9090909090909091" v="0.8636363636363636" name="UV_20_19">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="456.0" u="0.9545454545454546" v="0.8636363636363636" name="UV_21_19">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="513.0" u="0.045454545454545456" v="0.9090909090909091" name="UV_1_20">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="513.0" u="0.09090909090909091" v="0.9090909090909091" name="UV_2_20">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="513.0" u="0.13636363636363635" v="0.9090909090909091" name="UV_3_20">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="513.0" u="0.18181818181818182" v="0.9090909090909091" name="UV_4_20">
+          <Weight indices="33817345" values="765" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="513.0" u="0.22727272727272727" v="0.9090909090909091" name="UV_5_20">
+          <Weight indices="33817345" values="1530" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="513.0" u="0.2727272727272727" v="0.9090909090909091" name="UV_6_20">
+          <Weight indices="33817345" values="3315" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="513.0" u="0.3181818181818182" v="0.9090909090909091" name="UV_7_20">
+          <Weight indices="33817345" values="6375" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="513.0" u="0.36363636363636365" v="0.9090909090909091" name="UV_8_20">
+          <Weight indices="33817345" values="10710" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="513.0" u="0.4090909090909091" v="0.9090909090909091" name="UV_9_20">
+          <Weight indices="33817345" values="15555" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="513.0" u="0.45454545454545453" v="0.9090909090909091" name="UV_10_20">
+          <Weight indices="33817345" values="216240" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="513.0" u="0.5" v="0.9090909090909091" name="UV_11_20">
+          <Weight indices="33817345" values="1331610" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="513.0" u="0.5454545454545454" v="0.9090909090909091" name="UV_12_20">
+          <Weight indices="33817345" values="3820410" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="513.0" u="0.5909090909090909" v="0.9090909090909091" name="UV_13_20">
+          <Weight indices="33752065" values="3886965" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="513.0" u="0.6363636363636364" v="0.9090909090909091" name="UV_14_20">
+          <Weight indices="33752065" values="2634150" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="513.0" u="0.6818181818181818" v="0.9090909090909091" name="UV_15_20">
+          <Weight indices="33817345" values="923610" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="513.0" u="0.7272727272727273" v="0.9090909090909091" name="UV_16_20">
+          <Weight indices="33817345" values="134130" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="513.0" u="0.7727272727272727" v="0.9090909090909091" name="UV_17_20">
+          <Weight indices="33817345" values="1530" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="513.0" u="0.8181818181818182" v="0.9090909090909091" name="UV_18_20">
+          <Weight indices="33817345" values="765" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="513.0" u="0.8636363636363636" v="0.9090909090909091" name="UV_19_20">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="513.0" u="0.9090909090909091" v="0.9090909090909091" name="UV_20_20">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="513.0" u="0.9545454545454546" v="0.9090909090909091" name="UV_21_20">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-570.0" y="570.0" u="0.045454545454545456" v="0.9545454545454546" name="UV_1_21">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-513.0" y="570.0" u="0.09090909090909091" v="0.9545454545454546" name="UV_2_21">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-456.0" y="570.0" u="0.13636363636363635" v="0.9545454545454546" name="UV_3_21">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="-399.0" y="570.0" u="0.18181818181818182" v="0.9545454545454546" name="UV_4_21">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="-342.0" y="570.0" u="0.22727272727272727" v="0.9545454545454546" name="UV_5_21">
+          <Weight indices="33817345" values="765" />
+        </MeshVertex>
+        <MeshVertex x="-285.0" y="570.0" u="0.2727272727272727" v="0.9545454545454546" name="UV_6_21">
+          <Weight indices="33817345" values="1530" />
+        </MeshVertex>
+        <MeshVertex x="-228.0" y="570.0" u="0.3181818181818182" v="0.9545454545454546" name="UV_7_21">
+          <Weight indices="33817345" values="3060" />
+        </MeshVertex>
+        <MeshVertex x="-171.0" y="570.0" u="0.36363636363636365" v="0.9545454545454546" name="UV_8_21">
+          <Weight indices="33817345" values="5100" />
+        </MeshVertex>
+        <MeshVertex x="-114.0" y="570.0" u="0.4090909090909091" v="0.9545454545454546" name="UV_9_21">
+          <Weight indices="33817345" values="7140" />
+        </MeshVertex>
+        <MeshVertex x="-57.0" y="570.0" u="0.45454545454545453" v="0.9545454545454546" name="UV_10_21">
+          <Weight indices="33817345" values="74460" />
+        </MeshVertex>
+        <MeshVertex x="0.0" y="570.0" u="0.5" v="0.9545454545454546" name="UV_11_21">
+          <Weight indices="33817345" values="533715" />
+        </MeshVertex>
+        <MeshVertex x="57.0" y="570.0" u="0.5454545454545454" v="0.9545454545454546" name="UV_12_21">
+          <Weight indices="33817345" values="1516230" />
+        </MeshVertex>
+        <MeshVertex x="114.0" y="570.0" u="0.5909090909090909" v="0.9545454545454546" name="UV_13_21">
+          <Weight indices="33752065" values="1777605" />
+        </MeshVertex>
+        <MeshVertex x="171.0" y="570.0" u="0.6363636363636364" v="0.9545454545454546" name="UV_14_21">
+          <Weight indices="33752065" values="1184730" />
+        </MeshVertex>
+        <MeshVertex x="227.9999999999999" y="570.0" u="0.6818181818181818" v="0.9545454545454546" name="UV_15_21">
+          <Weight indices="33817345" values="396015" />
+        </MeshVertex>
+        <MeshVertex x="285.0" y="570.0" u="0.7272727272727273" v="0.9545454545454546" name="UV_16_21">
+          <Weight indices="33817345" values="67065" />
+        </MeshVertex>
+        <MeshVertex x="342.0" y="570.0" u="0.7727272727272727" v="0.9545454545454546" name="UV_17_21">
+          <Weight indices="33817345" values="765" />
+        </MeshVertex>
+        <MeshVertex x="399.0" y="570.0" u="0.8181818181818182" v="0.9545454545454546" name="UV_18_21">
+          <Weight indices="33817345" values="510" />
+        </MeshVertex>
+        <MeshVertex x="456.0" y="570.0" u="0.8636363636363636" v="0.9545454545454546" name="UV_19_21">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="513.0" y="570.0" u="0.9090909090909091" v="0.9545454545454546" name="UV_20_21">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <MeshVertex x="570.0" y="570.0" u="0.9545454545454546" v="0.9545454545454546" name="UV_21_21">
+          <Weight indices="33817345" values="255" />
+        </MeshVertex>
+        <Skin tx="627.0" ty="627.0" name="Original image bind transform">
+          <Tendon boneId="0:40" tx="0" ty="0" name="Anchor bind" />
+          <Tendon boneId="0:41" tx="440" ty="440" name="Ear bind" />
+          <Tendon boneId="0:42" tx="625" ty="1000" name="Chest bind" />
+          <Tendon boneId="0:43" tx="770" ty="900" name="Arm bind" />
+          <Tendon boneId="0:44" tx="635" ty="770" name="Head bind" />
+        </Skin>
+      </Mesh>
+    </Image>
+    <RootBone x="0" y="0" length="30" id="0:40" name="Anchor" />
+    <RootBone x="440" y="440" length="30" id="0:41" name="Ear" />
+    <RootBone x="625" y="1000" length="30" id="0:42" name="Chest" />
+    <RootBone x="770" y="900" length="30" id="0:43" name="Arm" />
+    <RootBone x="635" y="770" length="30" id="0:44" name="Head" />
+    <StateMachine name="OriginalCompanionActions" id="0:7">
+      <StateMachineLayer name="Gentle original-material actions" id="0:8">
+        <EntryState x="0" y="0">
+          <StateTransition stateToId="0:20" />
+        </EntryState>
+        <AnyState x="400" y="-160" />
+        <ExitState x="600" y="-160" />
+        <AnimationState animationId="0:60" id="0:20" x="200" y="0" reset="true">
+          <StateTransition stateToId="0:21" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="1" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:22" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="2" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:23" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="3" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+        </AnimationState>
+        <AnimationState animationId="0:61" id="0:21" x="400" y="200" reset="true">
+          <StateTransition stateToId="0:20" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="0" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:22" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="2" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:23" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="3" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+        </AnimationState>
+        <AnimationState animationId="0:62" id="0:22" x="600" y="0" reset="true">
+          <StateTransition stateToId="0:20" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="0" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:21" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="1" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:23" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="3" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+        </AnimationState>
+        <AnimationState animationId="0:63" id="0:23" x="800" y="200" reset="true">
+          <StateTransition stateToId="0:20" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="0" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:21" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="1" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:22" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="2" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+        </AnimationState>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation name="Idle" fps="60" duration="240" loopValue="loop" id="0:60">
+      <KeyedObject objectId="0:41">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="0.014" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:42">
+        <KeyedProperty propertyKey="16">
+          <KeyFrameDouble frame="0" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="1.006" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:42">
+        <KeyedProperty propertyKey="17">
+          <KeyFrameDouble frame="0" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="1.006" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:43">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="0.008" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:44">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="0.005" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Breathe" fps="60" duration="360" loopValue="loop" id="0:61">
+      <KeyedObject objectId="0:41">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="180.0" value="0.025" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="360" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:42">
+        <KeyedProperty propertyKey="16">
+          <KeyFrameDouble frame="0" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="180.0" value="1.021" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="360" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:42">
+        <KeyedProperty propertyKey="17">
+          <KeyFrameDouble frame="0" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="180.0" value="1.025" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="360" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:43">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="180.0" value="0.012" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="360" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:44">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="180.0" value="0.009" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="360" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="Listen" fps="60" duration="240" loopValue="loop" id="0:62">
+      <KeyedObject objectId="0:41">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="0.045" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:42">
+        <KeyedProperty propertyKey="16">
+          <KeyFrameDouble frame="0" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="1.008" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:42">
+        <KeyedProperty propertyKey="17">
+          <KeyFrameDouble frame="0" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="1.008" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:43">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="0.016" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:44">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="-0.024" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+    <LinearAnimation name="SmallReach" fps="60" duration="240" loopValue="loop" id="0:63">
+      <KeyedObject objectId="0:41">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="0.022" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:42">
+        <KeyedProperty propertyKey="16">
+          <KeyFrameDouble frame="0" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="1.012" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:42">
+        <KeyedProperty propertyKey="17">
+          <KeyFrameDouble frame="0" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="1.01" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="1" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:43">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="0.065" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:44">
+        <KeyedProperty propertyKey="15">
+          <KeyFrameDouble frame="0" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="120.0" value="0.014" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+          <KeyFrameDouble frame="240" value="0" interpolationType="cubic">
+            <CubicEaseInterpolator x1=".23" y1="1" x2=".32" y2="1" />
+          </KeyFrameDouble>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+  <ViewModel name="OriginalCompanion" id="0:140" defaultInstanceId="0:141">
+    <ViewModelPropertyNumber name="action" id="0:145" />
+    <ViewModelInstance name="Default" id="0:141" exports="true">
+      <ViewModelInstanceNumber viewModelPropertyId="0:145" propertyValue="0" />
+    </ViewModelInstance>
+  </ViewModel>
+  <ImageAsset name="LunaOriginalMaterial" id="0:70" file="../../../../../assets/pets/luna-bunny.png" />
+</Rive>

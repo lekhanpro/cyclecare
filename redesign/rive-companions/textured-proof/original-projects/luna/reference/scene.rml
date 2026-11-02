@@ -1,0 +1,154 @@
+<Rive version="1" kind="fragment">
+  <Artboard name="LunaOriginal" width="1254" height="1254" id="0:2" styleId="0:5" defaultStateMachineId="0:7" viewModelId="0:140" viewModelInstanceId="0:141">
+    <LayoutComponentStyle name="Original clay material" id="0:5" />
+    <Image x="627.0" y="627.0" assetId="0:70" name="Original unmodified PNG texture" id="0:30" />
+    <StateMachine name="OriginalCompanionActions" id="0:7">
+      <StateMachineLayer name="Gentle original-material actions" id="0:8">
+        <EntryState x="0" y="0">
+          <StateTransition stateToId="0:20" />
+        </EntryState>
+        <AnyState x="400" y="-160" />
+        <ExitState x="600" y="-160" />
+        <AnimationState animationId="0:60" id="0:20" x="200" y="0" reset="true">
+          <StateTransition stateToId="0:21" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="1" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:22" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="2" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:23" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="3" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+        </AnimationState>
+        <AnimationState animationId="0:61" id="0:21" x="400" y="200" reset="true">
+          <StateTransition stateToId="0:20" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="0" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:22" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="2" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:23" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="3" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+        </AnimationState>
+        <AnimationState animationId="0:62" id="0:22" x="600" y="0" reset="true">
+          <StateTransition stateToId="0:20" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="0" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:21" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="1" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:23" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="3" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+        </AnimationState>
+        <AnimationState animationId="0:63" id="0:23" x="800" y="200" reset="true">
+          <StateTransition stateToId="0:20" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="0" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:21" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="1" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+          <StateTransition stateToId="0:22" duration="180">
+            <TransitionViewModelCondition opValue="equal">
+              <TransitionPropertyViewModelComparator>
+                <BindablePropertyNumber>
+                  <DataBindContext sourcePathIds="0:140-0:145" propertyKey="636" />
+                </BindablePropertyNumber>
+              </TransitionPropertyViewModelComparator>
+              <TransitionValueNumberComparator value="2" />
+            </TransitionViewModelCondition>
+          </StateTransition>
+        </AnimationState>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation name="Idle" fps="60" duration="240" loopValue="loop" id="0:60" />
+    <LinearAnimation name="Breathe" fps="60" duration="360" loopValue="loop" id="0:61" />
+    <LinearAnimation name="Listen" fps="60" duration="240" loopValue="loop" id="0:62" />
+    <LinearAnimation name="SmallReach" fps="60" duration="240" loopValue="loop" id="0:63" />
+  </Artboard>
+  <ViewModel name="OriginalCompanion" id="0:140" defaultInstanceId="0:141">
+    <ViewModelPropertyNumber name="action" id="0:145" />
+    <ViewModelInstance name="Default" id="0:141" exports="true">
+      <ViewModelInstanceNumber viewModelPropertyId="0:145" propertyValue="0" />
+    </ViewModelInstance>
+  </ViewModel>
+  <ImageAsset name="LunaOriginalMaterial" id="0:70" file="../../../../../assets/pets/luna-bunny.png" />
+</Rive>

@@ -1,0 +1,10 @@
+{
+  "release": "r183",
+  "source": "https://github.com/mrdoob/three.js/tree/r183",
+  "license": "MIT",
+  "files": {
+    "three-core.min.js": "0a9c2f0672c7b8d993ba7639e71919db181ca50c9dff99c78476d3e19057ca9c",
+    "three-module.min.js": "f8b2a3a067e1d8f19105f9541221b06e6e8b6ad5be8b584ff90d4b460004f326"
+  },
+  "modification": "module import points at locally named three-core.min.js"
+}

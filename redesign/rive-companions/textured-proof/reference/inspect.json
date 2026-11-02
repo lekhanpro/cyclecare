@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "summary": true,
+  "problems": [],
+  "artboards": [
+    {"name": "OriginalClayLuna", "objects": 11, "types": {"AnimationState": 1, "AnyState": 1, "Artboard": 1, "EntryState": 1, "ExitState": 1, "Image": 1, "LayoutComponentStyle": 1, "LinearAnimation": 1, "StateMachine": 1, "StateMachineLayer": 1, "StateTransition": 1}}
+  ],
+  "events": [],
+  "roots": {"objects": 2, "types": {"Backboard": 1, "ImageAsset": 1}}
+}

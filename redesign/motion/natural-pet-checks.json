@@ -1,0 +1,87 @@
+{
+  "passed": [
+    "All 36 H.264 MP4s decode completely and match their SHA256 manifest",
+    "All nine button states play their actual local MP4, muted and inline",
+    "Pause freezes MP4 playback; Play resumes from the same moment",
+    "Ear, head, paw and stroke have distinct live responses; contact interrupts video; keyboard greeting works",
+    "Actual touch input strokes the head; pan-y preserves vertical scrolling",
+    "Hydration, check-in, pain diary and reminders still navigate; leaving disposes video and WebGL resources",
+    "System reduced motion leaves mesh static, video stopped and care controls available",
+    "All four original-art companions play their own films in the motion board"
+  ],
+  "errors": [],
+  "clips": [
+    {
+      "action": "water",
+      "src": "http://127.0.0.1:4178/assets/pets/films/luna/water.mp4",
+      "time": 0.2712,
+      "width": 480,
+      "height": 510,
+      "paused": false
+    },
+    {
+      "action": "checkin",
+      "src": "http://127.0.0.1:4178/assets/pets/films/luna/checkin.mp4",
+      "time": 0.2701,
+      "width": 480,
+      "height": 510,
+      "paused": false
+    },
+    {
+      "action": "comfort",
+      "src": "http://127.0.0.1:4178/assets/pets/films/luna/comfort.mp4",
+      "time": 0.2577,
+      "width": 480,
+      "height": 510,
+      "paused": false
+    },
+    {
+      "action": "stretch",
+      "src": "http://127.0.0.1:4178/assets/pets/films/luna/stretch.mp4",
+      "time": 0.2531,
+      "width": 480,
+      "height": 510,
+      "paused": false
+    },
+    {
+      "action": "rest",
+      "src": "http://127.0.0.1:4178/assets/pets/films/luna/rest.mp4",
+      "time": 0.2697,
+      "width": 480,
+      "height": 510,
+      "paused": false
+    },
+    {
+      "action": "feed",
+      "src": "http://127.0.0.1:4178/assets/pets/films/luna/feed.mp4",
+      "time": 0.2645,
+      "width": 480,
+      "height": 510,
+      "paused": false
+    },
+    {
+      "action": "cuddle",
+      "src": "http://127.0.0.1:4178/assets/pets/films/luna/cuddle.mp4",
+      "time": 0.2709,
+      "width": 480,
+      "height": 510,
+      "paused": false
+    },
+    {
+      "action": "celebrate",
+      "src": "http://127.0.0.1:4178/assets/pets/films/luna/celebrate.mp4",
+      "time": 0.2503,
+      "width": 480,
+      "height": 510,
+      "paused": false
+    },
+    {
+      "action": "breathe",
+      "src": "http://127.0.0.1:4178/assets/pets/films/luna/breathe.mp4",
+      "time": 0.2608,
+      "width": 480,
+      "height": 510,
+      "paused": false
+    }
+  ]
+}

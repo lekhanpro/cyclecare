@@ -1,0 +1,367 @@
+{
+  "cli_version": "1.8.0",
+  "original_pngs_unmodified": true,
+  "physics_note": "authored conservative bone motion, not mass-spring simulation",
+  "pets": [
+    {
+      "id": "luna",
+      "name": "Luna",
+      "source": "luna-bunny.png",
+      "source_sha256": "be8b80f3af45aa213f4fa51b6465f5e28232907b29f9b41e15656be87dd9a8d8",
+      "riv": "luna-original.riv",
+      "bytes": 1244740,
+      "riv_sha256": "a167c3d1478438914f34e0b54117b061ab553b1f3fb0144879cfcb101ae1a249",
+      "mesh_vertices": 529,
+      "mesh_triangles": 968,
+      "root_bones": 5,
+      "scripts": 0,
+      "inspect_problems": [],
+      "rest_comparison": {
+        "bounds": [
+          79,
+          10,
+          395,
+          468
+        ],
+        "max_channel_delta": 2,
+        "changed_pixels": 2286
+      },
+      "states": [
+        {
+          "state": "idle",
+          "action": 0,
+          "frame": 90,
+          "render": "original-projects/luna/renders/idle.png",
+          "difference_vs_rest": {
+            "bounds": [
+              77,
+              0,
+              455,
+              468
+            ],
+            "max_channel_delta": 221,
+            "changed_pixels": 82505
+          }
+        },
+        {
+          "state": "breathe",
+          "action": 1,
+          "frame": 90,
+          "render": "original-projects/luna/renders/breathe.png",
+          "difference_vs_rest": {
+            "bounds": [
+              77,
+              0,
+              442,
+              469
+            ],
+            "max_channel_delta": 225,
+            "changed_pixels": 94437
+          }
+        },
+        {
+          "state": "listen",
+          "action": 2,
+          "frame": 90,
+          "render": "original-projects/luna/renders/listen.png",
+          "difference_vs_rest": {
+            "bounds": [
+              75,
+              0,
+              455,
+              468
+            ],
+            "max_channel_delta": 224,
+            "changed_pixels": 91711
+          }
+        },
+        {
+          "state": "reach",
+          "action": 3,
+          "frame": 90,
+          "render": "original-projects/luna/renders/reach.png",
+          "difference_vs_rest": {
+            "bounds": [
+              77,
+              0,
+              457,
+              469
+            ],
+            "max_channel_delta": 224,
+            "changed_pixels": 94831
+          }
+        }
+      ]
+    },
+    {
+      "id": "miso",
+      "name": "Miso",
+      "source": "miso-cat.png",
+      "source_sha256": "1de2c8f7231b4f74cb0bb9d70c9d95873c5e2167d498f16312b897a0900a8257",
+      "riv": "miso-original.riv",
+      "bytes": 1574899,
+      "riv_sha256": "d1ddf4cfe1c34f6b361737306c66516f85b167465c59578e2559863da8970df5",
+      "mesh_vertices": 529,
+      "mesh_triangles": 968,
+      "root_bones": 5,
+      "scripts": 0,
+      "inspect_problems": [],
+      "rest_comparison": {
+        "bounds": [
+          75,
+          34,
+          454,
+          453
+        ],
+        "max_channel_delta": 1,
+        "changed_pixels": 3043
+      },
+      "states": [
+        {
+          "state": "idle",
+          "action": 0,
+          "frame": 90,
+          "render": "original-projects/miso/renders/idle.png",
+          "difference_vs_rest": {
+            "bounds": [
+              0,
+              30,
+              456,
+              462
+            ],
+            "max_channel_delta": 189,
+            "changed_pixels": 92688
+          }
+        },
+        {
+          "state": "breathe",
+          "action": 1,
+          "frame": 90,
+          "render": "original-projects/miso/renders/breathe.png",
+          "difference_vs_rest": {
+            "bounds": [
+              0,
+              26,
+              456,
+              460
+            ],
+            "max_channel_delta": 204,
+            "changed_pixels": 106326
+          }
+        },
+        {
+          "state": "listen",
+          "action": 2,
+          "frame": 90,
+          "render": "original-projects/miso/renders/listen.png",
+          "difference_vs_rest": {
+            "bounds": [
+              0,
+              25,
+              456,
+              473
+            ],
+            "max_channel_delta": 205,
+            "changed_pixels": 103246
+          }
+        },
+        {
+          "state": "reach",
+          "action": 3,
+          "frame": 90,
+          "render": "original-projects/miso/renders/reach.png",
+          "difference_vs_rest": {
+            "bounds": [
+              0,
+              28,
+              456,
+              474
+            ],
+            "max_channel_delta": 202,
+            "changed_pixels": 105520
+          }
+        }
+      ]
+    },
+    {
+      "id": "maple",
+      "name": "Maple",
+      "source": "maple-bear.png",
+      "source_sha256": "22c7f18d2c3f4d31d37a0dcfb8903bdb68f1ba8c30f7cc1df932da230baeb2f1",
+      "riv": "maple-original.riv",
+      "bytes": 1735321,
+      "riv_sha256": "80d17f05d4a3516f64a9bf141a52fdfff90242fed97053464e90ab42fd714f24",
+      "mesh_vertices": 529,
+      "mesh_triangles": 968,
+      "root_bones": 5,
+      "scripts": 0,
+      "inspect_problems": [],
+      "rest_comparison": {
+        "bounds": [
+          70,
+          20,
+          409,
+          460
+        ],
+        "max_channel_delta": 1,
+        "changed_pixels": 3485
+      },
+      "states": [
+        {
+          "state": "idle",
+          "action": 0,
+          "frame": 90,
+          "render": "original-projects/maple/renders/idle.png",
+          "difference_vs_rest": {
+            "bounds": [
+              0,
+              10,
+              413,
+              461
+            ],
+            "max_channel_delta": 211,
+            "changed_pixels": 100682
+          }
+        },
+        {
+          "state": "breathe",
+          "action": 1,
+          "frame": 90,
+          "render": "original-projects/maple/renders/breathe.png",
+          "difference_vs_rest": {
+            "bounds": [
+              0,
+              10,
+              414,
+              461
+            ],
+            "max_channel_delta": 216,
+            "changed_pixels": 116647
+          }
+        },
+        {
+          "state": "listen",
+          "action": 2,
+          "frame": 90,
+          "render": "original-projects/maple/renders/listen.png",
+          "difference_vs_rest": {
+            "bounds": [
+              0,
+              10,
+              476,
+              461
+            ],
+            "max_channel_delta": 219,
+            "changed_pixels": 109751
+          }
+        },
+        {
+          "state": "reach",
+          "action": 3,
+          "frame": 90,
+          "render": "original-projects/maple/renders/reach.png",
+          "difference_vs_rest": {
+            "bounds": [
+              0,
+              10,
+              480,
+              461
+            ],
+            "max_channel_delta": 217,
+            "changed_pixels": 114489
+          }
+        }
+      ]
+    },
+    {
+      "id": "pip",
+      "name": "Pip",
+      "source": "pip-fox.png",
+      "source_sha256": "bb90781128a1702254824b67ce200ff23f91f440de6de4c42d5a97f1830b9d5c",
+      "riv": "pip-original.riv",
+      "bytes": 1564788,
+      "riv_sha256": "46d9ffe341164e0f147187cca598565a3bf3f44a186edea6acfc11a21ccf3b61",
+      "mesh_vertices": 529,
+      "mesh_triangles": 968,
+      "root_bones": 5,
+      "scripts": 0,
+      "inspect_problems": [],
+      "rest_comparison": {
+        "bounds": [
+          67,
+          19,
+          438,
+          458
+        ],
+        "max_channel_delta": 1,
+        "changed_pixels": 2889
+      },
+      "states": [
+        {
+          "state": "idle",
+          "action": 0,
+          "frame": 90,
+          "render": "original-projects/pip/renders/idle.png",
+          "difference_vs_rest": {
+            "bounds": [
+              0,
+              12,
+              442,
+              458
+            ],
+            "max_channel_delta": 215,
+            "changed_pixels": 93574
+          }
+        },
+        {
+          "state": "breathe",
+          "action": 1,
+          "frame": 90,
+          "render": "original-projects/pip/renders/breathe.png",
+          "difference_vs_rest": {
+            "bounds": [
+              29,
+              12,
+              467,
+              461
+            ],
+            "max_channel_delta": 224,
+            "changed_pixels": 106875
+          }
+        },
+        {
+          "state": "listen",
+          "action": 2,
+          "frame": 90,
+          "render": "original-projects/pip/renders/listen.png",
+          "difference_vs_rest": {
+            "bounds": [
+              42,
+              10,
+              456,
+              459
+            ],
+            "max_channel_delta": 226,
+            "changed_pixels": 103280
+          }
+        },
+        {
+          "state": "reach",
+          "action": 3,
+          "frame": 90,
+          "render": "original-projects/pip/renders/reach.png",
+          "difference_vs_rest": {
+            "bounds": [
+              3,
+              11,
+              456,
+              470
+            ],
+            "max_channel_delta": 225,
+            "changed_pixels": 104979
+          }
+        }
+      ]
+    }
+  ]
+}

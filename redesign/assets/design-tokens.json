@@ -1,0 +1,12 @@
+{
+  "name": "CycleCare Redesign",
+  "version": "2026-10-30",
+  "light": {"canvas":"#faf8f5","paper":"#fffdfa","ink":"#332d31","muted":"#766c70","line":"#e9e1df","plum":"#793f58","plumSoft":"#f0e4e9","rose":"#cc758d","roseSoft":"#f8e2e7","sage":"#4b7868","sageSoft":"#e3ece5","violet":"#8371b0","violetSoft":"#ece7f5","peach":"#f5e6d5"},
+  "dark": {"canvas":"#231f25","paper":"#2d2830","ink":"#f3e9ec","muted":"#b6a7b0","line":"#433842","plum":"#e2a7bf","plumSoft":"#47323f","rose":"#d88da6","roseSoft":"#422b38","sage":"#acd1b9","sageSoft":"#2e4037","violet":"#baacdf","violetSoft":"#373044","peach":"#47382f"},
+  "semanticPhases": {"period":"rose","fertile":"sage","ovulation":"violet","recorded":"filled","forecast":"dashed outline"},
+  "typography": {"heading":"Fraunces","body":"DM Sans","pageTitle":32,"sectionTitle":17,"control":14,"body":14,"productionCaptionMinimum":11},
+  "layout": {"referenceWidth":390,"referenceHeight":844,"gutter":24,"baseUnit":4,"productionMinimumTouchTarget":48,"bottomNavigationHeight":84},
+  "radii": {"small":10,"button":16,"card":22,"hero":27},
+  "icons": {"viewBox":[0,0,24,24],"strokeWidth":1.7,"linecap":"round","linejoin":"round","color":"currentColor"},
+  "motion": {"uiMilliseconds":180,"feedbackMilliseconds":150,"breathingMilliseconds":3200,"reducedMotion":"static resting pose, no translation or scaling"}
+}

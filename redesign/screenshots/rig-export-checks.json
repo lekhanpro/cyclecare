@@ -1,0 +1,18 @@
+{
+  "refreshed_screens": [
+    "home",
+    "pet",
+    "welcome",
+    "companions",
+    "lock",
+    "empty",
+    "success",
+    "late",
+    "badges",
+    "renamePet",
+    "signIn",
+    "onboardingReview"
+  ],
+  "exports": 24,
+  "errors": []
+}

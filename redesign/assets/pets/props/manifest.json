@@ -1,0 +1,26 @@
+[
+  {
+    "name": "water",
+    "file": "assets/pets/props/water.svg"
+  },
+  {
+    "name": "notebook",
+    "file": "assets/pets/props/notebook.svg"
+  },
+  {
+    "name": "pencil",
+    "file": "assets/pets/props/pencil.svg"
+  },
+  {
+    "name": "pack",
+    "file": "assets/pets/props/pack.svg"
+  },
+  {
+    "name": "cookie",
+    "file": "assets/pets/props/cookie.svg"
+  },
+  {
+    "name": "blanket",
+    "file": "assets/pets/props/blanket.svg"
+  }
+]

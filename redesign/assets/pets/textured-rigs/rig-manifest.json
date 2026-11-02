@@ -1,0 +1,342 @@
+[
+  {
+    "id": "luna",
+    "name": "Luna",
+    "species": "bunny",
+    "file": "luna-bunny.svg",
+    "viewBox": [
+      0,
+      0,
+      320,
+      340
+    ],
+    "ground": 330,
+    "joints": {
+      "root": [
+        160,
+        285
+      ],
+      "body": [
+        160,
+        270
+      ],
+      "head": [
+        163,
+        171
+      ],
+      "ear-left": [
+        124,
+        116
+      ],
+      "ear-right": [
+        202,
+        116
+      ],
+      "arm-left": [
+        116,
+        230
+      ],
+      "arm-right": [
+        204,
+        230
+      ],
+      "hand-left": [
+        144,
+        284
+      ],
+      "hand-right": [
+        177,
+        284
+      ],
+      "foot-left": [
+        110,
+        295
+      ],
+      "foot-right": [
+        215,
+        295
+      ],
+      "tail": [
+        235,
+        270
+      ],
+      "scarf": [
+        160,
+        230
+      ],
+      "eyes": [
+        162.5,
+        174.5
+      ],
+      "pupils": [
+        163,
+        171
+      ],
+      "mouth": [
+        163,
+        171
+      ]
+    },
+    "artwork": "original-clay-textures",
+    "source_png": "assets/pets/luna-bunny.png",
+    "source_sha256": "be8b80f3af45aa213f4fa51b6465f5e28232907b29f9b41e15656be87dd9a8d8",
+    "cleanplate": "assets/pets/cleanplates/luna-bunny.png",
+    "limb_texture": "assets/pets/limbs/luna-bunny.png",
+    "note": "Original PNG face/material in clipped layers; generated torso pixels appear behind moving front limbs only. Relative image dependencies must be bundled."
+  },
+  {
+    "id": "miso",
+    "name": "Miso",
+    "species": "cat",
+    "file": "miso-cat.svg",
+    "viewBox": [
+      0,
+      0,
+      320,
+      340
+    ],
+    "ground": 330,
+    "joints": {
+      "root": [
+        160,
+        285
+      ],
+      "body": [
+        160,
+        270
+      ],
+      "head": [
+        157,
+        146
+      ],
+      "ear-left": [
+        98,
+        91
+      ],
+      "ear-right": [
+        219,
+        89
+      ],
+      "arm-left": [
+        106,
+        222
+      ],
+      "arm-right": [
+        207,
+        221
+      ],
+      "hand-left": [
+        132,
+        295
+      ],
+      "hand-right": [
+        176,
+        295
+      ],
+      "foot-left": [
+        110,
+        295
+      ],
+      "foot-right": [
+        215,
+        295
+      ],
+      "tail": [
+        235,
+        270
+      ],
+      "scarf": [
+        160,
+        213
+      ],
+      "eyes": [
+        157.5,
+        136.0
+      ],
+      "pupils": [
+        157,
+        146
+      ],
+      "mouth": [
+        157,
+        146
+      ]
+    },
+    "artwork": "original-clay-textures",
+    "source_png": "assets/pets/miso-cat.png",
+    "source_sha256": "1de2c8f7231b4f74cb0bb9d70c9d95873c5e2167d498f16312b897a0900a8257",
+    "cleanplate": "assets/pets/cleanplates/miso-cat.png",
+    "limb_texture": "assets/pets/limbs/miso-cat.png",
+    "note": "Original PNG face/material in clipped layers; generated torso pixels appear behind moving front limbs only. Relative image dependencies must be bundled."
+  },
+  {
+    "id": "maple",
+    "name": "Maple",
+    "species": "bear",
+    "file": "maple-bear.svg",
+    "viewBox": [
+      0,
+      0,
+      320,
+      340
+    ],
+    "ground": 330,
+    "joints": {
+      "root": [
+        160,
+        285
+      ],
+      "body": [
+        160,
+        270
+      ],
+      "head": [
+        158,
+        139
+      ],
+      "ear-left": [
+        89,
+        70
+      ],
+      "ear-right": [
+        228,
+        68
+      ],
+      "arm-left": [
+        84,
+        206
+      ],
+      "arm-right": [
+        218,
+        205
+      ],
+      "hand-left": [
+        119,
+        247
+      ],
+      "hand-right": [
+        185,
+        247
+      ],
+      "foot-left": [
+        110,
+        295
+      ],
+      "foot-right": [
+        215,
+        295
+      ],
+      "tail": [
+        235,
+        270
+      ],
+      "scarf": [
+        160,
+        202
+      ],
+      "eyes": [
+        157.0,
+        128.0
+      ],
+      "pupils": [
+        158,
+        139
+      ],
+      "mouth": [
+        158,
+        139
+      ]
+    },
+    "artwork": "original-clay-textures",
+    "source_png": "assets/pets/maple-bear.png",
+    "source_sha256": "22c7f18d2c3f4d31d37a0dcfb8903bdb68f1ba8c30f7cc1df932da230baeb2f1",
+    "cleanplate": "assets/pets/cleanplates/maple-bear.png",
+    "limb_texture": "assets/pets/limbs/maple-bear.png",
+    "note": "Original PNG face/material in clipped layers; generated torso pixels appear behind moving front limbs only. Relative image dependencies must be bundled."
+  },
+  {
+    "id": "pip",
+    "name": "Pip",
+    "species": "fox",
+    "file": "pip-fox.svg",
+    "viewBox": [
+      0,
+      0,
+      320,
+      340
+    ],
+    "ground": 330,
+    "joints": {
+      "root": [
+        160,
+        285
+      ],
+      "body": [
+        160,
+        270
+      ],
+      "head": [
+        150,
+        149
+      ],
+      "ear-left": [
+        94,
+        113
+      ],
+      "ear-right": [
+        213,
+        111
+      ],
+      "arm-left": [
+        103,
+        225
+      ],
+      "arm-right": [
+        196,
+        225
+      ],
+      "hand-left": [
+        132,
+        299
+      ],
+      "hand-right": [
+        174,
+        299
+      ],
+      "foot-left": [
+        110,
+        295
+      ],
+      "foot-right": [
+        215,
+        295
+      ],
+      "tail": [
+        235,
+        270
+      ],
+      "scarf": [
+        160,
+        212
+      ],
+      "eyes": [
+        146.5,
+        157.0
+      ],
+      "pupils": [
+        150,
+        149
+      ],
+      "mouth": [
+        150,
+        149
+      ]
+    },
+    "artwork": "original-clay-textures",
+    "source_png": "assets/pets/pip-fox.png",
+    "source_sha256": "bb90781128a1702254824b67ce200ff23f91f440de6de4c42d5a97f1830b9d5c",
+    "cleanplate": "assets/pets/cleanplates/pip-fox.png",
+    "limb_texture": "assets/pets/limbs/pip-fox.png",
+    "note": "Original PNG face/material in clipped layers; generated torso pixels appear behind moving front limbs only. Relative image dependencies must be bundled."
+  }
+]

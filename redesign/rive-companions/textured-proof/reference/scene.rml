@@ -1,0 +1,18 @@
+<Rive version="1" kind="fragment">
+  <Artboard name="OriginalClayLuna" width="1254" height="1254" id="0:2" styleId="0:5" defaultStateMachineId="0:7">
+    <LayoutComponentStyle name="Original bitmap artboard" id="0:5" />
+    <Image assetId="0:60" x="627.0" y="627.0" name="Original clay PNG texture" id="0:20" />
+    <StateMachine name="TexturedCompanion" id="0:7">
+      <StateMachineLayer name="Material-preserving motion" id="0:8">
+        <EntryState x="0" y="0">
+          <StateTransition stateToId="0:12" />
+        </EntryState>
+        <AnimationState x="200" y="0" animationId="0:6" id="0:12" />
+        <AnyState x="400" y="-120" />
+        <ExitState x="600" y="-120" />
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation fps="60" duration="240" loopValue="loop" name="Weighted breathing and helpful reach" id="0:6" />
+  </Artboard>
+  <ImageAsset file="../../../assets/pets/luna-bunny.png" name="Original unmodified Luna" id="0:60" />
+</Rive>

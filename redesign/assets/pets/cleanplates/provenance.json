@@ -1,0 +1,34 @@
+[
+  {
+    "name": "luna-bunny",
+    "source_reference": "../luna-bunny.png",
+    "generated_cleanplate": "luna-bunny.png",
+    "tool": "built-in image_gen edit",
+    "purpose": "hidden torso pixels revealed when front limbs move; not a replacement face",
+    "sha256": "531f94a61d2fbacc9df794916c462ffe547bc21b81124e5a5c9e7d45141b4fd0"
+  },
+  {
+    "name": "miso-cat",
+    "source_reference": "../miso-cat.png",
+    "generated_cleanplate": "miso-cat.png",
+    "tool": "built-in image_gen edit",
+    "purpose": "hidden torso pixels revealed when front limbs move; not a replacement face",
+    "sha256": "0183c5efddf17bdfa6e920601b877e620536b35edcbf4c03d62a4cd8b2779d47"
+  },
+  {
+    "name": "maple-bear",
+    "source_reference": "../maple-bear.png",
+    "generated_cleanplate": "maple-bear.png",
+    "tool": "built-in image_gen edit",
+    "purpose": "hidden torso pixels revealed when front limbs move; not a replacement face",
+    "sha256": "e1ca15fbce7c1ff127e825441f4fbb9b08c80f8153dd4b5924a424b19dbb48fb"
+  },
+  {
+    "name": "pip-fox",
+    "source_reference": "../pip-fox.png",
+    "generated_cleanplate": "pip-fox.png",
+    "tool": "built-in image_gen edit",
+    "purpose": "hidden torso pixels revealed when front limbs move; not a replacement face",
+    "sha256": "d9a3156baab2d437dc9fd7ee8f148e78d2fcde716fba86ad91207e8fba5f2b5b"
+  }
+]

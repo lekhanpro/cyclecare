@@ -1,0 +1,178 @@
+{"action": "capture", "name": "01-launch", "image": "01-launch.png", "xml": "01-launch.xml", "timestamp": 1793395439.3240983}
+{"action": "tap", "target": "Get started", "bounds": "[32,1264][688,1360]", "timestamp": 1793395472.8206875}
+{"action": "capture", "name": "02-goal", "image": "02-goal.png", "xml": "02-goal.xml", "timestamp": 1793395475.7013674}
+{"action": "capture", "name": "03-privacy-selected", "image": "03-privacy-selected.png", "xml": "03-privacy-selected.xml", "timestamp": 1793395666.9528923}
+{"action": "tap", "target": "Get started", "bounds": "[32,1424][688,1520]", "timestamp": 1793395669.3644443}
+{"action": "capture", "name": "04-onboarding-next", "image": "04-onboarding-next.png", "xml": "04-onboarding-next.xml", "timestamp": 1793395672.8047698}
+{"action": "capture", "name": "05-name-entered", "image": "05-name-entered.png", "xml": "05-name-entered.xml", "timestamp": 1793395767.8744152}
+{"action": "tap", "target": "onboarding_next", "bounds": "[368,1424][688,1520]", "timestamp": 1793395771.4426916}
+{"action": "capture", "name": "06-goal", "image": "06-goal.png", "xml": "06-goal.xml", "timestamp": 1793395773.9906087}
+{"action": "recording", "file": "onboarding-01.mp4", "timestamp": 1793395822.9241948}
+{"action": "tap", "target": "onboarding_role_owner", "bounds": "[32,470][688,614]", "timestamp": 1793395864.9093251}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1424][688,1520]", "timestamp": 1793395867.264038}
+{"action": "capture", "name": "07-tracking-goal", "image": "07-tracking-goal.png", "xml": "07-tracking-goal.xml", "timestamp": 1793395869.993552}
+{"action": "tap", "target": "onboarding_goal_mode_tracking", "bounds": "[32,442][688,658]", "timestamp": 1793395904.4451768}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1424][688,1520]", "timestamp": 1793395906.9170706}
+{"action": "capture", "name": "08-age", "image": "08-age.png", "xml": "08-age.xml", "timestamp": 1793395909.8773415}
+{"action": "tap", "target": "8", "bounds": "[411,526][514,570]", "timestamp": 1793395936.2266715}
+{"action": "tap", "target": "onboarding_next", "bounds": "[368,1424][688,1520]", "timestamp": 1793395939.0217574}
+{"action": "capture", "name": "09-cycle-length", "image": "09-cycle-length.png", "xml": "09-cycle-length.xml", "timestamp": 1793395941.7246199}
+{"action": "tap", "target": "onboarding_symptom_chip_bloating", "bounds": "[264,756][456,996]", "timestamp": 1793395965.9890954}
+{"action": "capture", "name": "10-symptom-selection", "image": "10-symptom-selection.png", "xml": "10-symptom-selection.xml", "timestamp": 1793395968.7712402}
+{"action": "tap", "target": "onboarding_next", "bounds": "[368,1424][688,1520]", "timestamp": 1793395971.14448}
+{"action": "capture", "name": "11-onboarding-stage6", "image": "11-onboarding-stage6.png", "xml": "11-onboarding-stage6.xml", "timestamp": 1793395973.7824326}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1424][688,1520]", "timestamp": 1793396028.760218}
+{"action": "capture", "name": "12-reminder-onboarding", "image": "12-reminder-onboarding.png", "xml": "12-reminder-onboarding.xml", "timestamp": 1793396031.4237196}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1424][688,1520]", "timestamp": 1793396056.82545}
+{"action": "capture", "name": "13-onboarding-stage8", "image": "13-onboarding-stage8.png", "xml": "13-onboarding-stage8.xml", "timestamp": 1793396059.4954443}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1424][688,1520]", "timestamp": 1793396086.7704394}
+{"action": "capture", "name": "14-after-onboarding", "image": "14-after-onboarding.png", "xml": "14-after-onboarding.xml", "timestamp": 1793396091.3645368}
+{"action": "tap", "target": "first_session_reminder_option_discreet", "bounds": "[40,1230][680,1352]", "timestamp": 1793396142.6556613}
+{"action": "tap", "target": "first_session_reminder_save", "bounds": "[40,1416][680,1512]", "timestamp": 1793396145.0944443}
+{"action": "capture", "name": "15-reminder-permission", "image": "15-reminder-permission.png", "xml": "15-reminder-permission.xml", "timestamp": 1793396148.618375}
+{"action": "tap", "target": "com.android.permissioncontroller:id/permission_deny_button", "bounds": "[98,918][622,1030]", "timestamp": 1793396170.9131978}
+{"action": "capture", "name": "16-first-home", "image": "16-first-home.png", "xml": "16-first-home.xml", "timestamp": 1793396174.3536792}
+{"action": "tap", "target": "tutorial_overlay_close", "bounds": "[0,0][720,1552]", "timestamp": 1793396208.8092513}
+{"action": "capture", "name": "17-calendar-home", "image": "17-calendar-home.png", "xml": "17-calendar-home.xml", "timestamp": 1793396211.8193693}
+{"action": "tap", "target": "main_tab_stats", "bounds": "[160,1440][320,1552]", "timestamp": 1793396214.4864118}
+{"action": "capture", "name": "18-statistics", "image": "18-statistics.png", "xml": "18-statistics.xml", "timestamp": 1793396217.429586}
+{"action": "recording", "file": "onboarding-02.mp4", "timestamp": 1793396241.3525922}
+{"action": "tap", "target": "main_tab_stats", "bounds": "[160,1440][320,1552]", "timestamp": 1793396244.059367}
+{"action": "capture", "name": "19-statistics", "image": "19-statistics.png", "xml": "19-statistics.xml", "timestamp": 1793396246.8934658}
+{"action": "tap", "target": "main_tab_more", "bounds": "[560,1440][720,1552]", "timestamp": 1793396249.354968}
+{"action": "capture", "name": "20-settings", "image": "20-settings.png", "xml": "20-settings.xml", "timestamp": 1793396252.2688375}
+{"action": "capture", "name": "20-settings", "image": "20-settings.png", "xml": "20-settings.xml", "timestamp": 1793396272.1277099}
+{"action": "capture", "name": "21-settings-reminders", "image": "21-settings-reminders.png", "xml": "21-settings-reminders.xml", "timestamp": 1793396304.5849814}
+{"action": "tap", "target": "Cycle reminder", "bounds": "[0,324][720,422]", "timestamp": 1793396334.3555222}
+{"action": "capture", "name": "22-cycle-reminder", "image": "22-cycle-reminder.png", "xml": "22-cycle-reminder.xml", "timestamp": 1793396337.1106029}
+{"action": "tap", "target": "Medication reminder", "bounds": "[0,422][720,520]", "timestamp": 1793396339.7925365}
+{"action": "capture", "name": "23-medication-reminder", "image": "23-medication-reminder.png", "xml": "23-medication-reminder.xml", "timestamp": 1793396342.4138312}
+{"action": "tap", "target": "Contraception reminder", "bounds": "[0,520][720,618]", "timestamp": 1793396345.1921988}
+{"action": "capture", "name": "24-contraception-reminder", "image": "24-contraception-reminder.png", "xml": "24-contraception-reminder.xml", "timestamp": 1793396347.9123812}
+{"action": "capture", "name": "25-contraception-settings", "image": "25-contraception-settings.png", "xml": "25-contraception-settings.xml", "timestamp": 1793396458.9425669}
+{"action": "recording", "file": "main-pages-01.mp4", "timestamp": 1793396528.2688384}
+{"action": "tap", "target": "Method of contraception\nBirth control pills", "bounds": "[0,362][720,482]", "timestamp": 1793396530.9601007}
+{"action": "capture", "name": "26-contraception-method-picker", "image": "26-contraception-method-picker.png", "xml": "26-contraception-method-picker.xml", "timestamp": 1793396533.784833}
+{"action": "tap", "target": "Reminders\nContraception reminder\nRemind me to take my birth control pill on time", "bounds": "[0,482][720,752]", "timestamp": 1793396559.8767467}
+{"action": "capture", "name": "27-contraception-schedule", "image": "27-contraception-schedule.png", "xml": "27-contraception-schedule.xml", "timestamp": 1793396562.7865548}
+{"action": "tap", "target": "Settings\nSettings", "bounds": "[368,873][640,957]", "timestamp": 1793396597.433465}
+{"action": "capture", "name": "28-android-notification-permission", "image": "28-android-notification-permission.png", "xml": "28-android-notification-permission.xml", "timestamp": 1793396602.3575099}
+{"action": "tap", "target": "All My Period Calendar notifications", "bounds": "[88,816][488,917]", "timestamp": 1793396642.0304825}
+{"action": "capture", "name": "29-contraception-reminder-editor", "image": "29-contraception-reminder-editor.png", "xml": "29-contraception-reminder-editor.xml", "timestamp": 1793396647.3791332}
+{"action": "tap", "target": "Time\n9:00 AM", "bounds": "[0,754][720,850]", "timestamp": 1793396674.6089354}
+{"action": "capture", "name": "30-reminder-time-picker", "image": "30-reminder-time-picker.png", "xml": "30-reminder-time-picker.xml", "timestamp": 1793396677.895349}
+{"action": "capture", "name": "31-reminders-list", "image": "31-reminders-list.png", "xml": "31-reminders-list.xml", "timestamp": 1793396681.6235769}
+{"action": "tap", "target": "Meditation reminder", "bounds": "[0,618][720,716]", "timestamp": 1793396746.5823548}
+{"action": "capture", "name": "32-meditation-reminder", "image": "32-meditation-reminder.png", "xml": "32-meditation-reminder.xml", "timestamp": 1793396749.840364}
+{"action": "tap", "target": "Daily logging reminder", "bounds": "[0,716][720,814]", "timestamp": 1793396754.4861941}
+{"action": "capture", "name": "33-daily-logging-reminder", "image": "33-daily-logging-reminder.png", "xml": "33-daily-logging-reminder.xml", "timestamp": 1793396757.35601}
+{"action": "capture", "name": "34-tracking-reminder", "image": "34-tracking-reminder.png", "xml": "34-tracking-reminder.xml", "timestamp": 1793396767.3890116}
+{"action": "tap", "target": "Close", "bounds": "[108,1430][190,1496]", "timestamp": 1793397899.4473827}
+{"action": "capture", "name": "35-settings-after-ad", "image": "35-settings-after-ad.png", "xml": "35-settings-after-ad.xml", "timestamp": 1793397903.6376052}
+{"action": "tap", "target": "Tracking reminder", "bounds": "[0,814][720,912]", "timestamp": 1793397907.8187182}
+{"action": "capture", "name": "36-tracking-reminder", "image": "36-tracking-reminder.png", "xml": "36-tracking-reminder.xml", "timestamp": 1793397911.6068268}
+{"action": "tap", "target": "Secret reminders", "bounds": "[0,912][720,1010]", "timestamp": 1793397965.057202}
+{"action": "capture", "name": "37-secret-reminders", "image": "37-secret-reminders.png", "xml": "37-secret-reminders.xml", "timestamp": 1793397967.7109244}
+{"action": "tap", "target": "Possible pregnancy notification", "bounds": "[0,1010][720,1106]", "timestamp": 1793397970.6366966}
+{"action": "capture", "name": "38-possible-pregnancy-reminder", "image": "38-possible-pregnancy-reminder.png", "xml": "38-possible-pregnancy-reminder.xml", "timestamp": 1793397973.5463705}
+{"action": "recording", "file": "settings-and-reminders-02.mp4", "timestamp": 1793397974.9870167}
+{"action": "tap", "target": "main_tab_calendar", "bounds": "[0,1324][160,1436]", "timestamp": 1793398142.783242}
+{"action": "capture", "name": "39-calendar-main", "image": "39-calendar-main.png", "xml": "39-calendar-main.xml", "timestamp": 1793398146.5717883}
+{"action": "tap", "target": "calendar_day_20261030", "bounds": "[514,1124][617,1186]", "timestamp": 1793398215.974782}
+{"action": "capture", "name": "40-selected-day-details", "image": "40-selected-day-details.png", "xml": "40-selected-day-details.xml", "timestamp": 1793398220.0034492}
+{"action": "tap", "target": "Show all", "bounds": "[520,1206][688,1260]", "timestamp": 1793398259.493512}
+{"action": "capture", "name": "41-all-symptoms-top", "image": "41-all-symptoms-top.png", "xml": "41-all-symptoms-top.xml", "timestamp": 1793398263.2063687}
+{"action": "capture", "name": "42-all-symptoms-middle", "image": "42-all-symptoms-middle.png", "xml": "42-all-symptoms-middle.xml", "timestamp": 1793398271.042343}
+{"action": "capture", "name": "43-all-symptoms-bottom", "image": "43-all-symptoms-bottom.png", "xml": "43-all-symptoms-bottom.xml", "timestamp": 1793398279.2078643}
+{"action": "capture", "name": "44-all-symptoms-general", "image": "44-all-symptoms-general.png", "xml": "44-all-symptoms-general.xml", "timestamp": 1793398301.270639}
+{"action": "capture", "name": "45-all-symptoms-emotions", "image": "45-all-symptoms-emotions.png", "xml": "45-all-symptoms-emotions.xml", "timestamp": 1793398309.6586936}
+{"action": "capture", "name": "46-all-symptoms-sexual-activity", "image": "46-all-symptoms-sexual-activity.png", "xml": "46-all-symptoms-sexual-activity.xml", "timestamp": 1793398348.0927022}
+{"action": "capture", "name": "47-all-symptoms-cervix", "image": "47-all-symptoms-cervix.png", "xml": "47-all-symptoms-cervix.xml", "timestamp": 1793398355.7903411}
+{"action": "capture", "name": "48-all-symptoms-discharge", "image": "48-all-symptoms-discharge.png", "xml": "48-all-symptoms-discharge.xml", "timestamp": 1793398363.556539}
+{"action": "tap", "target": "Cervical firmness", "bounds": "[58,624][209,820]", "timestamp": 1793398397.0031075}
+{"action": "capture", "name": "49-cervical-firmness-options", "image": "49-cervical-firmness-options.png", "xml": "49-cervical-firmness-options.xml", "timestamp": 1793398400.4558053}
+{"action": "capture", "name": "50-daily-log-middle", "image": "50-daily-log-middle.png", "xml": "50-daily-log-middle.xml", "timestamp": 1793398409.320983}
+{"action": "recording", "file": "settings-and-reminders-03.mp4", "timestamp": 1793398410.9345067}
+{"action": "tap", "target": "calendar_day_20261030", "bounds": "[514,1124][617,1186]", "timestamp": 1793398527.3605645}
+{"action": "capture", "name": "51-day-log-symptoms-mood", "image": "51-day-log-symptoms-mood.png", "xml": "51-day-log-symptoms-mood.xml", "timestamp": 1793398535.9819925}
+{"action": "capture", "name": "52-day-log-body-measurements", "image": "52-day-log-body-measurements.png", "xml": "52-day-log-body-measurements.xml", "timestamp": 1793398544.201971}
+{"action": "capture", "name": "53-day-log-notes-medication", "image": "53-day-log-notes-medication.png", "xml": "53-day-log-notes-medication.xml", "timestamp": 1793398552.6934552}
+{"action": "tap", "target": "Notes", "bounds": "[0,932][720,1024]", "timestamp": 1793398614.5013108}
+{"action": "capture", "name": "54-note-editor", "image": "54-note-editor.png", "xml": "54-note-editor.xml", "timestamp": 1793398618.0648012}
+{"action": "capture", "name": "55-medicine-editor", "image": "55-medicine-editor.png", "xml": "55-medicine-editor.xml", "timestamp": 1793398623.6940598}
+{"action": "tap", "target": "Temperature", "bounds": "[0,1120][720,1212]", "timestamp": 1793398626.6905522}
+{"action": "capture", "name": "56-temperature-editor", "image": "56-temperature-editor.png", "xml": "56-temperature-editor.xml", "timestamp": 1793398630.404677}
+{"action": "capture", "name": "57-current-log-editor", "image": "57-current-log-editor.png", "xml": "57-current-log-editor.xml", "timestamp": 1793398663.3320422}
+{"action": "tap", "target": "Close\nClose", "bounds": "[32,1308][352,1404]", "timestamp": 1793398764.9707663}
+{"action": "tap", "target": "Medicine", "bounds": "[0,1026][720,1118]", "timestamp": 1793398768.7813046}
+{"action": "capture", "name": "58-medicine-editor", "image": "58-medicine-editor.png", "xml": "58-medicine-editor.xml", "timestamp": 1793398772.382432}
+{"action": "capture", "name": "59-day-log-return", "image": "59-day-log-return.png", "xml": "59-day-log-return.xml", "timestamp": 1793398776.5232086}
+{"action": "capture", "name": "60-stats-cycles", "image": "60-stats-cycles.png", "xml": "60-stats-cycles.xml", "timestamp": 1793398801.9593523}
+{"action": "tap", "target": "Weight", "bounds": "[0,1214][720,1306]", "timestamp": 1793398834.1092365}
+{"action": "capture", "name": "61-weight-editor", "image": "61-weight-editor.png", "xml": "61-weight-editor.xml", "timestamp": 1793398837.790559}
+{"action": "tap", "target": "Close\nClose", "bounds": "[32,1308][352,1404]", "timestamp": 1793398840.9711127}
+{"action": "tap", "target": "main_tab_stats", "bounds": "[160,1324][320,1436]", "timestamp": 1793398844.910077}
+{"action": "capture", "name": "62-stats-cycles", "image": "62-stats-cycles.png", "xml": "62-stats-cycles.xml", "timestamp": 1793398848.8490825}
+{"action": "tap", "target": "Logs", "bounds": "[240,160][480,236]", "timestamp": 1793398896.579207}
+{"action": "capture", "name": "63-stats-logs", "image": "63-stats-logs.png", "xml": "63-stats-logs.xml", "timestamp": 1793398900.6295807}
+{"action": "tap", "target": "Timeline", "bounds": "[480,160][720,236]", "timestamp": 1793398903.6158366}
+{"action": "capture", "name": "64-stats-timeline", "image": "64-stats-timeline.png", "xml": "64-stats-timeline.xml", "timestamp": 1793398907.790852}
+{"action": "recording", "file": "logging-and-stats-04.mp4", "timestamp": 1793398909.231967}
+{"action": "tap", "target": "main_tab_calendar", "bounds": "[0,1324][160,1436]", "timestamp": 1793399322.6581237}
+{"action": "tap", "target": "calendar_day_20261030", "bounds": "[514,1124][617,1186]", "timestamp": 1793399330.7319071}
+{"action": "tap", "target": "Show all", "bounds": "[520,720][688,774]", "timestamp": 1793399338.7046115}
+{"action": "capture", "name": "65-mood-editor-top", "image": "65-mood-editor-top.png", "xml": "65-mood-editor-top.xml", "timestamp": 1793399342.5160632}
+{"action": "capture", "name": "66-mood-editor-bottom", "image": "66-mood-editor-bottom.png", "xml": "66-mood-editor-bottom.xml", "timestamp": 1793399349.0905044}
+{"action": "capture", "name": "67-moods-negative", "image": "67-moods-negative.png", "xml": "67-moods-negative.xml", "timestamp": 1793399406.3099928}
+{"action": "capture", "name": "68-moods-negative-bottom", "image": "68-moods-negative-bottom.png", "xml": "68-moods-negative-bottom.xml", "timestamp": 1793399412.7580745}
+{"action": "tap", "target": "main_tab_more", "bounds": "[560,1324][720,1436]", "timestamp": 1793399416.3440301}
+{"action": "capture", "name": "69-settings-personal", "image": "69-settings-personal.png", "xml": "69-settings-personal.xml", "timestamp": 1793399422.7189963}
+{"action": "capture", "name": "70-settings-personal-bottom", "image": "70-settings-personal-bottom.png", "xml": "70-settings-personal-bottom.xml", "timestamp": 1793399512.5407486}
+{"action": "tap", "target": "Secure access (PIN)", "bounds": "[0,297][720,395]", "timestamp": 1793399532.0145576}
+{"action": "capture", "name": "71-pin-settings", "image": "71-pin-settings.png", "xml": "71-pin-settings.xml", "timestamp": 1793399534.9314797}
+{"action": "tap", "target": "Themes", "bounds": "[0,395][720,493]", "timestamp": 1793399537.8665042}
+{"action": "capture", "name": "72-theme-selector", "image": "72-theme-selector.png", "xml": "72-theme-selector.xml", "timestamp": 1793399541.0548553}
+{"action": "tap", "target": "Regional settings", "bounds": "[0,591][720,689]", "timestamp": 1793399544.0877924}
+{"action": "capture", "name": "73-regional-settings", "image": "73-regional-settings.png", "xml": "73-regional-settings.xml", "timestamp": 1793399547.0165899}
+{"action": "tap", "target": "Back up data", "bounds": "[0,1091][720,1189]", "timestamp": 1793399592.5047}
+{"action": "capture", "name": "74-backup-landing", "image": "74-backup-landing.png", "xml": "74-backup-landing.xml", "timestamp": 1793399596.1981697}
+{"action": "tap", "target": "Secure access (PIN)", "bounds": "[0,297][720,395]", "timestamp": 1793399599.9393983}
+{"action": "tap", "target": "PIN\nChoose a PIN for your calendar", "bounds": "[0,264][720,386]", "timestamp": 1793399602.747181}
+{"action": "capture", "name": "75-pin-entry-form", "image": "75-pin-entry-form.png", "xml": "75-pin-entry-form.xml", "timestamp": 1793399605.4602566}
+{"action": "capture", "name": "76-settings-top-mode", "image": "76-settings-top-mode.png", "xml": "76-settings-top-mode.xml", "timestamp": 1793399615.6105633}
+{"action": "tap", "target": "Change mode", "bounds": "[0,546][720,642]", "timestamp": 1793399640.055352}
+{"action": "capture", "name": "77-change-mode-picker", "image": "77-change-mode-picker.png", "xml": "77-change-mode-picker.xml", "timestamp": 1793399643.8397205}
+{"action": "recording", "file": "remaining-free-pages-05.mp4", "timestamp": 1793399645.389407}
+{"action": "tap", "target": "onboarding_goal_mode_pregnancy", "bounds": "[32,728][688,944]", "timestamp": 1793399669.1781096}
+{"action": "tap", "target": "Change mode", "bounds": "[32,1308][688,1404]", "timestamp": 1793399672.1102037}
+{"action": "capture", "name": "78-pregnancy-mode-setup", "image": "78-pregnancy-mode-setup.png", "xml": "78-pregnancy-mode-setup.xml", "timestamp": 1793399676.3732712}
+{"action": "tap", "target": "Yes\nYes", "bounds": "[368,838][640,922]", "timestamp": 1793399742.2602656}
+{"action": "capture", "name": "79-pregnancy-due-date-onboarding", "image": "79-pregnancy-due-date-onboarding.png", "xml": "79-pregnancy-due-date-onboarding.xml", "timestamp": 1793399745.9679947}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1308][688,1404]", "timestamp": 1793399766.0398374}
+{"action": "capture", "name": "80-pregnancy-starting-point", "image": "80-pregnancy-starting-point.png", "xml": "80-pregnancy-starting-point.xml", "timestamp": 1793399769.348082}
+{"action": "tap", "target": "I already know my due date", "bounds": "[32,538][688,678]", "timestamp": 1793399788.5673847}
+{"action": "capture", "name": "81-pregnancy-date-picker", "image": "81-pregnancy-date-picker.png", "xml": "81-pregnancy-date-picker.xml", "timestamp": 1793399792.0870602}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1308][688,1404]", "timestamp": 1793399795.2455447}
+{"action": "capture", "name": "82-pregnancy-stage3", "image": "82-pregnancy-stage3.png", "xml": "82-pregnancy-stage3.xml", "timestamp": 1793399799.5657778}
+{"action": "tap", "target": "1", "bounds": "[411,510][514,554]", "timestamp": 1793399856.505925}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1308][688,1404]", "timestamp": 1793399860.0693488}
+{"action": "capture", "name": "83-pregnancy-stage4", "image": "83-pregnancy-stage4.png", "xml": "83-pregnancy-stage4.xml", "timestamp": 1793399863.8244457}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1308][688,1404]", "timestamp": 1793399867.4932742}
+{"action": "capture", "name": "84-pregnancy-stage5", "image": "84-pregnancy-stage5.png", "xml": "84-pregnancy-stage5.xml", "timestamp": 1793399871.3612344}
+{"action": "tap", "target": "15", "bounds": "[411,710][514,754]", "timestamp": 1793399963.0409596}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1308][688,1404]", "timestamp": 1793399966.621128}
+{"action": "capture", "name": "85-pregnancy-overview-stage4", "image": "85-pregnancy-overview-stage4.png", "xml": "85-pregnancy-overview-stage4.xml", "timestamp": 1793399969.6356032}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1308][688,1404]", "timestamp": 1793399972.3743389}
+{"action": "capture", "name": "86-pregnancy-overview-stage5", "image": "86-pregnancy-overview-stage5.png", "xml": "86-pregnancy-overview-stage5.xml", "timestamp": 1793399975.521935}
+{"action": "tap", "target": "onboarding_next", "bounds": "[368,1308][688,1404]", "timestamp": 1793399993.550883}
+{"action": "capture", "name": "87-pregnancy-onboarding-stage6", "image": "87-pregnancy-onboarding-stage6.png", "xml": "87-pregnancy-onboarding-stage6.xml", "timestamp": 1793399997.074218}
+{"action": "tap", "target": "onboarding_next", "bounds": "[368,1308][688,1404]", "timestamp": 1793400000.2436724}
+{"action": "capture", "name": "88-pregnancy-onboarding-stage7", "image": "88-pregnancy-onboarding-stage7.png", "xml": "88-pregnancy-onboarding-stage7.xml", "timestamp": 1793400003.6760657}
+{"action": "tap", "target": "onboarding_skip", "bounds": "[32,1308][352,1404]", "timestamp": 1793400021.7588205}
+{"action": "capture", "name": "89-pregnancy-reminders-stage6", "image": "89-pregnancy-reminders-stage6.png", "xml": "89-pregnancy-reminders-stage6.xml", "timestamp": 1793400024.5666509}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1308][688,1404]", "timestamp": 1793400051.0338736}
+{"action": "capture", "name": "90-pregnancy-reminder-preferences", "image": "90-pregnancy-reminder-preferences.png", "xml": "90-pregnancy-reminder-preferences.xml", "timestamp": 1793400054.543367}
+{"action": "tap", "target": "onboarding_next", "bounds": "[32,1308][688,1404]", "timestamp": 1793400057.7984846}
+{"action": "capture", "name": "91-pregnancy-home", "image": "91-pregnancy-home.png", "xml": "91-pregnancy-home.xml", "timestamp": 1793400061.0607948}
+{"action": "tap", "target": "OK", "bounds": "[114,975][606,1059]", "timestamp": 1793400141.2176108}
+{"action": "capture", "name": "92-pregnancy-after-error", "image": "92-pregnancy-after-error.png", "xml": "92-pregnancy-after-error.xml", "timestamp": 1793400147.0230534}

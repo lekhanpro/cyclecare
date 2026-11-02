@@ -1,0 +1,38 @@
+{
+  "icons": 168,
+  "existing_glyphs_mapped": 190,
+  "pets": [
+    {
+      "file": "assets\\pets\\luna-bunny.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "alpha": true
+    },
+    {
+      "file": "assets\\pets\\maple-bear.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "alpha": true
+    },
+    {
+      "file": "assets\\pets\\miso-cat.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "alpha": true
+    },
+    {
+      "file": "assets\\pets\\pip-fox.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "alpha": true
+    }
+  ]
+}

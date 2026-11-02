@@ -1,0 +1,42 @@
+{
+  "cli": "Rive 1.8.0",
+  "source": "D:\\cyclecare\\redesign\\assets\\pets\\luna-bunny.png",
+  "source_sha256": "be8b80f3af45aa213f4fa51b6465f5e28232907b29f9b41e15656be87dd9a8d8",
+  "source_dimensions": [
+    1254,
+    1254
+  ],
+  "mesh_vertices": 441,
+  "mesh_triangles": 800,
+  "bones": 4,
+  "scripts": 0,
+  "reference.png": {
+    "log": "[09:36:58.485] rive  deferred replay: inline\n[09:36:58.514] rive  built D:/cyclecare/redesign/rive-companions/textured-proof/reference/build/reference.riv (1211373 bytes, 26ms, 0 errors, 0 warnings)\n[09:36:58.515] rive  showing OriginalClayLuna [1/1]\n[09:36:58.516] rive  viewport 480x480 @1x\n[09:36:58.811] rive  wrote D:\\cyclecare\\redesign\\rive-companions\\textured-proof\\reference.png\n",
+    "sha256": "980708fbc2b7a411b1b12ed2351a131d605f791cb630df8d354a715dad69be18"
+  },
+  "mesh-rest.png": {
+    "log": "[09:36:59.313] rive  deferred replay: inline\n[09:36:59.430] rive  built D:/cyclecare/redesign/rive-companions/textured-proof/mesh/build/textured-luna.riv (1236587 bytes, 114ms, 0 errors, 0 warnings)\n[09:36:59.432] rive  showing OriginalClayLuna [1/1]\n[09:36:59.432] rive  viewport 480x480 @1x\n[09:36:59.595] rive  wrote D:\\cyclecare\\redesign\\rive-companions\\textured-proof\\mesh-rest.png\n",
+    "sha256": "d2dc3099eb07e2eede4894e0c7330bb301d1501c834a74473b706fca3717936c"
+  },
+  "mesh-motion.png": {
+    "log": "[09:37:00.158] rive  deferred replay: inline\n[09:37:00.249] rive  built D:/cyclecare/redesign/rive-companions/textured-proof/mesh/build/textured-luna.riv (1236587 bytes, 89ms, 0 errors, 0 warnings)\n[09:37:00.251] rive  showing OriginalClayLuna [1/1]\n[09:37:00.251] rive  viewport 480x480 @1x\n[09:37:00.393] rive  wrote D:\\cyclecare\\redesign\\rive-companions\\textured-proof\\mesh-motion.png\n",
+    "sha256": "b1b7da46f1d81defa9b05fe95d5fe1800bc11181614dd1dc71af71dcb9ea1ddc"
+  },
+  "rest_vs_original_native_bounds": [
+    148,
+    384,
+    366,
+    460
+  ],
+  "motion_vs_rest_native_bounds": [
+    72,
+    4,
+    382,
+    480
+  ],
+  "rest_max_channel_delta": 1,
+  "rest_changed_pixels": 21,
+  "motion_changed_pixels": 56184,
+  "exported_riv_bytes": 1236587,
+  "exported_riv_sha256": "0415091ff7b8a9513eefad60f3fb71c4b3d178a81ba5f82589b0183407cef5c7"
+}

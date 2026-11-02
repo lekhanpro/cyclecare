@@ -1,0 +1,330 @@
+[
+  {
+    "pet": "luna",
+    "riv_file": "exports/luna.riv",
+    "riv_bytes": 12030,
+    "riv_sha256": "6b2d0599c94649c14b66526681b15797bbff6c50ee5644bada104c1e3b0c5c53",
+    "inspect_problems": [],
+    "states": [
+      {
+        "state": "idle",
+        "action": 0,
+        "advance_frames": 1,
+        "file": "luna/renders/idle.png",
+        "sha256": "41e158c5bc61a474e69bc4cd81fa27def872f52fcf986838257d066e067f777f"
+      },
+      {
+        "state": "blink",
+        "action": 0,
+        "advance_frames": 173,
+        "file": "luna/renders/blink.png",
+        "sha256": "c58340660e599529a8b76ba640266671255117c4033101847b009412d6a3bcba"
+      },
+      {
+        "state": "breathe",
+        "action": 1,
+        "advance_frames": 180,
+        "file": "luna/renders/breathe.png",
+        "sha256": "70446101f33fc7f3df4ff68071b9ac859629b9244174ed37f46ef3f67c394da5"
+      },
+      {
+        "state": "water",
+        "action": 2,
+        "advance_frames": 70,
+        "file": "luna/renders/water.png",
+        "sha256": "9eb15f97e90095d9eb54c5a35ec703327a263a0c97b5fde0149fa5c0f357e199"
+      },
+      {
+        "state": "checkin",
+        "action": 3,
+        "advance_frames": 70,
+        "file": "luna/renders/checkin.png",
+        "sha256": "a0cb71b0b067017683fb9b3327874477cf22f65bda596d8127322ecdd7c3ec9d"
+      }
+    ],
+    "visible_differences": {
+      "blink": {
+        "changed_bounds": [
+          87,
+          19,
+          221,
+          308
+        ],
+        "changed_pixels": 2111
+      },
+      "breathe": {
+        "changed_bounds": [
+          85,
+          19,
+          222,
+          310
+        ],
+        "changed_pixels": 6002
+      },
+      "water": {
+        "changed_bounds": [
+          80,
+          18,
+          240,
+          269
+        ],
+        "changed_pixels": 13423
+      },
+      "checkin": {
+        "changed_bounds": [
+          80,
+          18,
+          240,
+          275
+        ],
+        "changed_pixels": 14231
+      }
+    }
+  },
+  {
+    "pet": "miso",
+    "riv_file": "exports/miso.riv",
+    "riv_bytes": 12689,
+    "riv_sha256": "c771f4241cb7e04b3969356221690421e051bcf7ff937cc2e5e079aa4fa85112",
+    "inspect_problems": [],
+    "states": [
+      {
+        "state": "idle",
+        "action": 0,
+        "advance_frames": 1,
+        "file": "miso/renders/idle.png",
+        "sha256": "89b3e119e3c73c92e4b20a048b6323ef4a27c83118b1336ee725561802f8b7c0"
+      },
+      {
+        "state": "blink",
+        "action": 0,
+        "advance_frames": 173,
+        "file": "miso/renders/blink.png",
+        "sha256": "1bf9c1d252c20a54fdf5e9d7efb413f4b7e2d6c08d975243df542e9d0de4f863"
+      },
+      {
+        "state": "breathe",
+        "action": 1,
+        "advance_frames": 180,
+        "file": "miso/renders/breathe.png",
+        "sha256": "f2e89e29da10c4843e98f31ad9f69618f87daddc4dce3037076798a8cbdd147c"
+      },
+      {
+        "state": "water",
+        "action": 2,
+        "advance_frames": 70,
+        "file": "miso/renders/water.png",
+        "sha256": "fc8c4822f9a23b6a29f00b298600b912d76c8219788d280a3f1c0bf6d695eaac"
+      },
+      {
+        "state": "checkin",
+        "action": 3,
+        "advance_frames": 70,
+        "file": "miso/renders/checkin.png",
+        "sha256": "601d617625baaa418aa428f4ec1d03a8b6aea8c50b76634a2ab9e9a93bec41f8"
+      }
+    ],
+    "visible_differences": {
+      "blink": {
+        "changed_bounds": [
+          79,
+          64,
+          235,
+          308
+        ],
+        "changed_pixels": 1395
+      },
+      "breathe": {
+        "changed_bounds": [
+          78,
+          64,
+          235,
+          310
+        ],
+        "changed_pixels": 4144
+      },
+      "water": {
+        "changed_bounds": [
+          72,
+          64,
+          248,
+          269
+        ],
+        "changed_pixels": 13729
+      },
+      "checkin": {
+        "changed_bounds": [
+          72,
+          64,
+          248,
+          275
+        ],
+        "changed_pixels": 14550
+      }
+    }
+  },
+  {
+    "pet": "maple",
+    "riv_file": "exports/maple.riv",
+    "riv_bytes": 11881,
+    "riv_sha256": "ca71d8d96d08774df9fbadf80a97ae4379a801bf726502b5cafc6bda2fe8b0fd",
+    "inspect_problems": [],
+    "states": [
+      {
+        "state": "idle",
+        "action": 0,
+        "advance_frames": 1,
+        "file": "maple/renders/idle.png",
+        "sha256": "7bc2eee72ceba188fdd62ba443c344567c86fcc290f7fd88498b906c489e193c"
+      },
+      {
+        "state": "blink",
+        "action": 0,
+        "advance_frames": 173,
+        "file": "maple/renders/blink.png",
+        "sha256": "592099d6ffe306f292ce5804733513b7a96015e7bd9f5dd2f3e34fd25aba9090"
+      },
+      {
+        "state": "breathe",
+        "action": 1,
+        "advance_frames": 180,
+        "file": "maple/renders/breathe.png",
+        "sha256": "79bf9ab8e93fcdee4af36a037a5c2e63984120491a7799182bd7aae350011811"
+      },
+      {
+        "state": "water",
+        "action": 2,
+        "advance_frames": 70,
+        "file": "maple/renders/water.png",
+        "sha256": "440fb1b590ecf57dd0ebbd4d2423bca21cc9e8503f6a4cb8d3420e2ce3e529e1"
+      },
+      {
+        "state": "checkin",
+        "action": 3,
+        "advance_frames": 70,
+        "file": "maple/renders/checkin.png",
+        "sha256": "d48c9415c4ed20165c9ce00af24acb81ee86ba8121e036b47911659cfa1e4072"
+      }
+    ],
+    "visible_differences": {
+      "blink": {
+        "changed_bounds": [
+          84,
+          77,
+          236,
+          308
+        ],
+        "changed_pixels": 1183
+      },
+      "breathe": {
+        "changed_bounds": [
+          84,
+          77,
+          236,
+          310
+        ],
+        "changed_pixels": 3715
+      },
+      "water": {
+        "changed_bounds": [
+          78,
+          77,
+          242,
+          269
+        ],
+        "changed_pixels": 13358
+      },
+      "checkin": {
+        "changed_bounds": [
+          78,
+          77,
+          242,
+          275
+        ],
+        "changed_pixels": 14183
+      }
+    }
+  },
+  {
+    "pet": "pip",
+    "riv_file": "exports/pip.riv",
+    "riv_bytes": 13100,
+    "riv_sha256": "c8905dee685ee145d45ac9952cebe80aaa68c2bdcc15b16e4ae1f4ea130a00c8",
+    "inspect_problems": [],
+    "states": [
+      {
+        "state": "idle",
+        "action": 0,
+        "advance_frames": 1,
+        "file": "pip/renders/idle.png",
+        "sha256": "872a66b756e801d0a0fc71e88d8e4ccec941bc92ef1ab262f282f80ba392eef1"
+      },
+      {
+        "state": "blink",
+        "action": 0,
+        "advance_frames": 173,
+        "file": "pip/renders/blink.png",
+        "sha256": "7a386df9346288b2896d324f0e7ae431493b298a1a2eb5bf58726e7c0c71a297"
+      },
+      {
+        "state": "breathe",
+        "action": 1,
+        "advance_frames": 180,
+        "file": "pip/renders/breathe.png",
+        "sha256": "8294cf505d3693c682b724aeba4561ff1a44ea511f17d617fa1eca3151a9a900"
+      },
+      {
+        "state": "water",
+        "action": 2,
+        "advance_frames": 70,
+        "file": "pip/renders/water.png",
+        "sha256": "a16995168e003bcbb2d6fbb02c9692d316aca2938511be4158cf0e71aed01ad9"
+      },
+      {
+        "state": "checkin",
+        "action": 3,
+        "advance_frames": 70,
+        "file": "pip/renders/checkin.png",
+        "sha256": "2cee8eaa4fcf3d193858de32a059b50481f04ae49bd819973ada28c0cde61ff3"
+      }
+    ],
+    "visible_differences": {
+      "blink": {
+        "changed_bounds": [
+          77,
+          45,
+          235,
+          308
+        ],
+        "changed_pixels": 1791
+      },
+      "breathe": {
+        "changed_bounds": [
+          76,
+          45,
+          235,
+          310
+        ],
+        "changed_pixels": 5193
+      },
+      "water": {
+        "changed_bounds": [
+          70,
+          45,
+          250,
+          269
+        ],
+        "changed_pixels": 13488
+      },
+      "checkin": {
+        "changed_bounds": [
+          70,
+          45,
+          250,
+          275
+        ],
+        "changed_pixels": 14304
+      }
+    }
+  }
+]

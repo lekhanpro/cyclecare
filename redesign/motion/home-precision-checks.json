@@ -1,0 +1,10 @@
+{
+  "passed": [
+    "Pet removed from ring; hover, pointer drag and linked ring/chart selection keep the forecast stable",
+    "Keyboard scrubbing, four distinct smooth cubic curves, hormone focus and All reset work",
+    "Phase zoom changes the time domain and dates; expansion increases plotting room",
+    "Day-by-day readouts refresh; no horizontal overflow at 360/390/430 px",
+    "Browser touch events scrub the chart on a mobile viewport"
+  ],
+  "errors": []
+}

@@ -1,0 +1,454 @@
+[
+  {
+    "file": "luna-bunny.svg",
+    "name": "Luna",
+    "id": "luna",
+    "species": "bunny",
+    "viewBox": [
+      0,
+      0,
+      320,
+      340
+    ],
+    "ground": 302,
+    "joints": {
+      "root": [
+        160,
+        275
+      ],
+      "body": [
+        160,
+        240
+      ],
+      "head": [
+        160,
+        155
+      ],
+      "ear-left": [
+        124,
+        108
+      ],
+      "ear-right": [
+        196,
+        108
+      ],
+      "arm-left": [
+        112,
+        218
+      ],
+      "arm-right": [
+        208,
+        218
+      ],
+      "hand-left": [
+        116,
+        256
+      ],
+      "hand-right": [
+        204,
+        256
+      ],
+      "foot-left": [
+        129,
+        286
+      ],
+      "foot-right": [
+        191,
+        286
+      ],
+      "tail": [
+        209,
+        264
+      ],
+      "scarf": [
+        160,
+        210
+      ],
+      "eyes": [
+        160,
+        153
+      ],
+      "pupils": [
+        160,
+        153
+      ],
+      "blink-lines": [
+        160,
+        153
+      ],
+      "mouth": [
+        160,
+        179
+      ]
+    },
+    "parts": [
+      "shadow",
+      "root",
+      "tail",
+      "body",
+      "foot-left",
+      "foot-right",
+      "arm-left",
+      "hand-left",
+      "arm-right",
+      "hand-right",
+      "scarf",
+      "head",
+      "ear-left",
+      "ear-right",
+      "eyes",
+      "pupils",
+      "blink-lines",
+      "mouth"
+    ],
+    "palette": {
+      "fur": "#f5e8d5",
+      "light": "#fff9ef",
+      "shade": "#d8bda0",
+      "belly": "#fff4e4",
+      "scarf": "#929c76",
+      "scarfLight": "#b9bd98",
+      "scarfDark": "#727f5e"
+    },
+    "notes": "All groups use full-artboard coordinates. Rotate/translate around the joint with transform-box:view-box. Head contains ears/eyes/mouth; arms contain hands. Source scarf colors retained."
+  },
+  {
+    "file": "miso-cat.svg",
+    "name": "Miso",
+    "id": "miso",
+    "species": "cat",
+    "viewBox": [
+      0,
+      0,
+      320,
+      340
+    ],
+    "ground": 302,
+    "joints": {
+      "root": [
+        160,
+        275
+      ],
+      "body": [
+        160,
+        240
+      ],
+      "head": [
+        160,
+        155
+      ],
+      "ear-left": [
+        111,
+        108
+      ],
+      "ear-right": [
+        209,
+        108
+      ],
+      "arm-left": [
+        112,
+        218
+      ],
+      "arm-right": [
+        208,
+        218
+      ],
+      "hand-left": [
+        116,
+        256
+      ],
+      "hand-right": [
+        204,
+        256
+      ],
+      "foot-left": [
+        129,
+        286
+      ],
+      "foot-right": [
+        191,
+        286
+      ],
+      "tail": [
+        209,
+        264
+      ],
+      "scarf": [
+        160,
+        210
+      ],
+      "eyes": [
+        160,
+        153
+      ],
+      "pupils": [
+        160,
+        153
+      ],
+      "blink-lines": [
+        160,
+        153
+      ],
+      "mouth": [
+        160,
+        179
+      ]
+    },
+    "parts": [
+      "shadow",
+      "root",
+      "tail",
+      "body",
+      "foot-left",
+      "foot-right",
+      "arm-left",
+      "hand-left",
+      "arm-right",
+      "hand-right",
+      "scarf",
+      "head",
+      "ear-left",
+      "ear-right",
+      "eyes",
+      "pupils",
+      "blink-lines",
+      "mouth"
+    ],
+    "palette": {
+      "fur": "#a5b4c9",
+      "light": "#dce3eb",
+      "shade": "#7e90a9",
+      "belly": "#f8ecdc",
+      "scarf": "#cc8f89",
+      "scarfLight": "#e8b4aa",
+      "scarfDark": "#b37273"
+    },
+    "notes": "All groups use full-artboard coordinates. Rotate/translate around the joint with transform-box:view-box. Head contains ears/eyes/mouth; arms contain hands. Source scarf colors retained."
+  },
+  {
+    "file": "maple-bear.svg",
+    "name": "Maple",
+    "id": "maple",
+    "species": "bear",
+    "viewBox": [
+      0,
+      0,
+      320,
+      340
+    ],
+    "ground": 302,
+    "joints": {
+      "root": [
+        160,
+        275
+      ],
+      "body": [
+        160,
+        240
+      ],
+      "head": [
+        160,
+        155
+      ],
+      "ear-left": [
+        110,
+        111
+      ],
+      "ear-right": [
+        210,
+        111
+      ],
+      "arm-left": [
+        112,
+        218
+      ],
+      "arm-right": [
+        208,
+        218
+      ],
+      "hand-left": [
+        116,
+        256
+      ],
+      "hand-right": [
+        204,
+        256
+      ],
+      "foot-left": [
+        129,
+        286
+      ],
+      "foot-right": [
+        191,
+        286
+      ],
+      "tail": [
+        209,
+        264
+      ],
+      "scarf": [
+        160,
+        210
+      ],
+      "eyes": [
+        160,
+        153
+      ],
+      "pupils": [
+        160,
+        153
+      ],
+      "blink-lines": [
+        160,
+        153
+      ],
+      "mouth": [
+        160,
+        179
+      ]
+    },
+    "parts": [
+      "shadow",
+      "root",
+      "tail",
+      "body",
+      "foot-left",
+      "foot-right",
+      "arm-left",
+      "hand-left",
+      "arm-right",
+      "hand-right",
+      "scarf",
+      "head",
+      "ear-left",
+      "ear-right",
+      "eyes",
+      "pupils",
+      "blink-lines",
+      "mouth"
+    ],
+    "palette": {
+      "fur": "#c58b58",
+      "light": "#e6b681",
+      "shade": "#a66c40",
+      "belly": "#f3dabb",
+      "scarf": "#8d9871",
+      "scarfLight": "#b0ba90",
+      "scarfDark": "#6b795a"
+    },
+    "notes": "All groups use full-artboard coordinates. Rotate/translate around the joint with transform-box:view-box. Head contains ears/eyes/mouth; arms contain hands. Source scarf colors retained."
+  },
+  {
+    "file": "pip-fox.svg",
+    "name": "Pip",
+    "id": "pip",
+    "species": "fox",
+    "viewBox": [
+      0,
+      0,
+      320,
+      340
+    ],
+    "ground": 302,
+    "joints": {
+      "root": [
+        160,
+        275
+      ],
+      "body": [
+        160,
+        240
+      ],
+      "head": [
+        160,
+        155
+      ],
+      "ear-left": [
+        111,
+        108
+      ],
+      "ear-right": [
+        209,
+        108
+      ],
+      "arm-left": [
+        112,
+        218
+      ],
+      "arm-right": [
+        208,
+        218
+      ],
+      "hand-left": [
+        116,
+        256
+      ],
+      "hand-right": [
+        204,
+        256
+      ],
+      "foot-left": [
+        129,
+        286
+      ],
+      "foot-right": [
+        191,
+        286
+      ],
+      "tail": [
+        209,
+        264
+      ],
+      "scarf": [
+        160,
+        210
+      ],
+      "eyes": [
+        160,
+        153
+      ],
+      "pupils": [
+        160,
+        153
+      ],
+      "blink-lines": [
+        160,
+        153
+      ],
+      "mouth": [
+        160,
+        179
+      ]
+    },
+    "parts": [
+      "shadow",
+      "root",
+      "tail",
+      "body",
+      "foot-left",
+      "foot-right",
+      "arm-left",
+      "hand-left",
+      "arm-right",
+      "hand-right",
+      "scarf",
+      "head",
+      "ear-left",
+      "ear-right",
+      "eyes",
+      "pupils",
+      "blink-lines",
+      "mouth"
+    ],
+    "palette": {
+      "fur": "#dc8b59",
+      "light": "#f6b27e",
+      "shade": "#bd6845",
+      "belly": "#fff0d9",
+      "scarf": "#b57a79",
+      "scarfLight": "#d49a92",
+      "scarfDark": "#965f64"
+    },
+    "notes": "All groups use full-artboard coordinates. Rotate/translate around the joint with transform-box:view-box. Head contains ears/eyes/mouth; arms contain hands. Source scarf colors retained."
+  }
+]

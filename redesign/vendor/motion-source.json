@@ -1,0 +1,20 @@
+{
+  "name": "motion",
+  "version": "14.9.0",
+  "license": "MIT",
+  "source": "https://motion.dev/docs/animate",
+  "files": [
+    {
+      "file": "motion-14.9.0.js",
+      "url": "https://cdn.jsdelivr.net/npm/motion@14.9.0/dist/motion.js",
+      "sha256": "08423884b313dacbd12fdaff2d002a5b862c8009c17da285a8460efad98d63c3",
+      "bytes": 179011
+    },
+    {
+      "file": "motion-LICENSE.md",
+      "url": "https://cdn.jsdelivr.net/npm/motion@14.9.0/LICENSE.md",
+      "sha256": "1bf0dc3f7727723e5a032ed12164a47cf92c05204cb1a3485f123c24e2833ed1",
+      "bytes": 1100
+    }
+  ]
+}

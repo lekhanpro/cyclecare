@@ -1,0 +1,16 @@
+/* Match the baked MP4 stage colour in both themes; surrounding UI retains theme tokens. */
+.support-stage.habitat:has(.natural-pet-canvas){background:#edf1e9!important}
+.support-stage[data-natural-pet="ready"] svg.rig-character{visibility:hidden!important;pointer-events:none}
+.natural-pet-canvas,.natural-pet-film{position:absolute;top:27px;left:50%;width:284px;height:302px;transform:translateX(-50%);z-index:2;object-fit:fill;border:0;border-radius:0;max-width:100%}
+.natural-pet-canvas{touch-action:pan-y;cursor:pointer;outline-offset:-3px}
+.natural-pet-canvas:focus-visible{outline:2px solid var(--plum);border-radius:18px}
+.natural-pet-film{pointer-events:none;opacity:0}
+.support-stage[data-film="on"] .natural-pet-film{opacity:1}
+.support-stage[data-film="on"] .natural-pet-canvas{opacity:0}
+.natural-pet-hint{position:absolute;left:10px;right:10px;bottom:9px;text-align:center;font-size:9px;color:#596753;z-index:4;pointer-events:none}
+.support-stage:has(.natural-pet-canvas) .support-time{display:none}
+.support-stage:has(.natural-pet-canvas):after{display:none}
+.support-stage:has(.natural-pet-canvas):before{display:none}
+.support-stage:has(.natural-pet-canvas) .support-breath-halo{z-index:3;pointer-events:none}
+.support-lab-card .natural-pet-canvas,.support-lab-card .natural-pet-film{top:17px;height:292px;width:275px}
+@media(prefers-reduced-motion:reduce){.natural-pet-canvas,.natural-pet-film{transition:none}}

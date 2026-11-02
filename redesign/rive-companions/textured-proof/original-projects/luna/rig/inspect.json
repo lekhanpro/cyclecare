@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "summary": true,
+  "problems": [],
+  "artboards": [
+    {"name": "LunaOriginal", "objects": 1315, "types": {"AnimationState": 4, "AnyState": 1, "Artboard": 1, "BindablePropertyNumber": 12, "ContourMeshVertex": 88, "CubicEaseInterpolator": 60, "DataBindContext": 12, "EntryState": 1, "ExitState": 1, "Image": 1, "KeyFrameDouble": 60, "KeyedObject": 16, "KeyedProperty": 20, "LayoutComponentStyle": 1, "LinearAnimation": 4, "Mesh": 1, "MeshVertex": 441, "RootBone": 5, "Skin": 1, "StateMachine": 1, "StateMachineLayer": 1, "StateTransition": 13, "Tendon": 5, "TransitionPropertyViewModelComparator": 12, "TransitionValueNumberComparator": 12, "TransitionViewModelCondition": 12, "Weight": 529}}
+  ],
+  "events": [],
+  "roots": {"objects": 6, "types": {"Backboard": 1, "ImageAsset": 1, "ViewModel": 1, "ViewModelInstance": 1, "ViewModelInstanceNumber": 1, "ViewModelPropertyNumber": 1}}
+}

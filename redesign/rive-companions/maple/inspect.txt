@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "summary": true,
+  "problems": [],
+  "artboards": [
+    {"name": "Maple", "objects": 882, "types": {"AnimationState": 4, "AnyState": 1, "Artboard": 1, "BindablePropertyNumber": 12, "CubicDetachedVertex": 58, "CubicEaseInterpolator": 128, "DataBindContext": 12, "ElasticInterpolator": 16, "Ellipse": 31, "EntryState": 1, "ExitState": 1, "Fill": 45, "GradientStop": 67, "KeyFrameDouble": 144, "KeyedObject": 48, "KeyedProperty": 52, "LayoutComponentStyle": 1, "LinearAnimation": 4, "Node": 42, "PointsPath": 20, "RadialGradient": 23, "Rectangle": 6, "Shape": 52, "SolidColor": 42, "StateMachine": 1, "StateMachineLayer": 1, "StateTransition": 13, "Stroke": 20, "TransitionPropertyViewModelComparator": 12, "TransitionValueNumberComparator": 12, "TransitionViewModelCondition": 12}}
+  ],
+  "events": [],
+  "roots": {"objects": 5, "types": {"Backboard": 1, "ViewModel": 1, "ViewModelInstance": 1, "ViewModelInstanceNumber": 1, "ViewModelPropertyNumber": 1}}
+}

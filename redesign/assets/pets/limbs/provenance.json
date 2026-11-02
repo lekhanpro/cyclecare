@@ -1,0 +1,26 @@
+{
+  "tool": "built-in image_gen edit",
+  "purpose": "source-matched 3D clay limb mattes with transparent edges; not vector redraws",
+  "assets": [
+    {
+      "file": "luna-bunny.png",
+      "reference": "../luna-bunny.png",
+      "sha256": "b604227b9bc355eb6adb499121c8ed1248c31fbbf83e206bf08ac18aa724af7b"
+    },
+    {
+      "file": "maple-bear.png",
+      "reference": "../maple-bear.png",
+      "sha256": "3f058e49903b75351108e661d57731096b7cf38d59312c39adbeafbfc794aeac"
+    },
+    {
+      "file": "miso-cat.png",
+      "reference": "../miso-cat.png",
+      "sha256": "a500c071f86e2aa7a451c2da269301ba95b3784da54dc26f6f1ff33c60cf4377"
+    },
+    {
+      "file": "pip-fox.png",
+      "reference": "../pip-fox.png",
+      "sha256": "975bbd8a9d5a7bd9029500d30fb62756ee646abcca643cf73dc7165a4bfbb359"
+    }
+  ]
+}

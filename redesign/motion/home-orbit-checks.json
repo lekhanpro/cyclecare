@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "Ring pointer drag, keyboard, both linked sliders and Today reset update coherent day/phase/date",
+    "All four illustrative curves toggle, selected-day state keeps the actual forecast stable, educational disclosure visible",
+    "Default reduced motion respected; explicit Play overrides OS suppression, Pause stops CSS and active reactions",
+    "All four companion species move; pet screen receives the same motion control and cuddle feedback",
+    "Home has no horizontal overflow at 360, 390 and 430 pixels"
+  ],
+  "errors": []
+}
