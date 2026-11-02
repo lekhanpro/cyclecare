@@ -219,11 +219,12 @@ void _configureView(
   WidgetTester tester, {
   required bool dark,
   required double height,
+  required double width,
   required double textScale,
   required bool reducedMotion,
 }) {
   tester.view.devicePixelRatio = 2;
-  tester.view.physicalSize = Size(reviewSize.width * 2, height * 2);
+  tester.view.physicalSize = Size(width * 2, height * 2);
   tester.view.padding = const FakeViewPadding(top: statusBarInset * 2);
   tester.view.viewPadding = const FakeViewPadding(top: statusBarInset * 2);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
@@ -248,6 +249,7 @@ Future<void> pumpShotApp(
   Map<String, Object>? prefs,
   List<Override> overrides = const [],
   double? height,
+  double width = 390,
   double textScale = 1,
   bool reducedMotion = true,
 }) async {
@@ -256,6 +258,7 @@ Future<void> pumpShotApp(
     tester,
     dark: dark,
     height: height ?? reviewSize.height,
+    width: width,
     textScale: textScale,
     reducedMotion: reducedMotion,
   );
@@ -278,6 +281,7 @@ Future<void> pumpShotScreen(
   Map<String, Object>? prefs,
   List<Override> overrides = const [],
   double? height,
+  double width = 390,
   double textScale = 1,
   bool reducedMotion = true,
 }) async {
@@ -286,6 +290,7 @@ Future<void> pumpShotScreen(
     tester,
     dark: dark,
     height: height ?? reviewSize.height,
+    width: width,
     textScale: textScale,
     reducedMotion: reducedMotion,
   );
