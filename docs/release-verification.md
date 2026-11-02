@@ -25,11 +25,29 @@ silently merged or removed. Report date boundaries and private defaults have tes
 
 ## Verification commands
 
-Local verification on 3 November 2026 passed 391 behavior/unit/widget tests;
+Local verification on 3 November 2026 passed 397 behavior/unit/widget tests;
 65 opt-in screenshot tests were skipped in that ordinary run. The explicit final
 release matrix passed all 54 cases. Static analysis reported no errors, with
 13 existing warnings and deprecation/style notices retained. Actionlint accepted
 all three GitHub workflows. See [capture provenance](screenshots/README.md).
+
+Installed Android 14 emulator testing exposed a legacy timezone alias missing
+from the compact database. Reminder scheduling now uses the complete IANA
+database; regression coverage checks Asia/Calcutta and US/Pacific offsets and
+daylight-saving changes. This is separate from the mocked scheduling tests.
+
+Android 14 emulator smoke tests covered account-free onboarding with an unknown
+last-period date, a retained period record across APK replacement, notification
+denial and recovery through Android settings, approximate-schedule acceptance,
+and a visible test notification. The report preview opened Android's share sheet
+with `cyclecare-health-report.txt`; no destination was selected or sent to.
+See [device evidence](screenshots/device/README.md).
+
+Start-only records from Home and onboarding now retain an unknown period end.
+Calendar editing can explicitly record or clear the end; exclusions preserve it.
+The calendar no longer colors guessed following days as recorded bleeding.
+Existing records remain unchanged. Reports flag future ends as unconfirmed and
+explain that older app versions could have filled ends from usual duration.
 
 ```sh
 flutter pub get --enforce-lockfile
