@@ -28,6 +28,7 @@ String buildCycleHealthReport({
   required HealthReportOptions options,
   CyclePrediction? prediction,
   List<String> painDiaryRows = const [],
+  DateTime? referenceDate,
 }) {
   if (options.start.isAfter(options.end))
     throw ArgumentError('Invalid report dates');
@@ -41,12 +42,14 @@ String buildCycleHealthReport({
     ..sort((a, b) => a.startDate.compareTo(b.startDate));
   final entries = logs.where((l) => contains(l.date)).toList()
     ..sort((a, b) => a.date.compareTo(b.date));
+  final today = day(referenceDate ?? DateTime.now());
   final report = StringBuffer(
     'CycleCare cycle-health report\n'
     '${day(options.start)} to ${day(options.end)} (inclusive)\n\n'
     'OBSERVATIONS — self-reported, not diagnoses\n'
     'Missing means not logged; it never means no symptoms or no bleeding.\n'
     'Period end missing means duration is unknown, not the configured average.\n\n'
+    'Earlier app versions could fill period ends from settings. Verify saved dates with your care team.\n\n'
     'RECORDED PERIODS\n',
   );
   final inRange = sorted
@@ -60,10 +63,15 @@ String buildCycleHealthReport({
       .toList();
   if (inRange.isEmpty) report.writeln('No period records in this range.');
   for (final p in inRange) {
+    final futureEnd = p.endDate != null && day(p.endDate!).compareTo(today) > 0;
     report.writeln(
       '${day(p.startDate)} to ${p.endDate == null ? 'end not logged' : day(p.endDate!)}; '
-      'duration ${p.endDate == null ? 'unknown' : '${calendarDays(p.startDate, p.endDate!) + 1} days'}; '
-      'flow ${p.flow.label}; forecast learning ${p.excludeFromPredictions ? 'excluded' : 'included when eligible'}',
+      'duration ${futureEnd
+          ? 'unconfirmed (end date is in the future)'
+          : p.endDate == null
+          ? 'unknown'
+          : '${calendarDays(p.startDate, p.endDate!) + 1} days'}; '
+      'period flow category ${p.flow.label} (may use saved default); forecast learning ${p.excludeFromPredictions ? 'excluded' : 'included when eligible'}',
     );
   }
   final lengths = <int>[];

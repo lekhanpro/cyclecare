@@ -1124,11 +1124,7 @@ Future<void> _openPeriodEditor(
 ) async {
   final controller = ref.read(cycleTrackerControllerProvider.notifier);
   final defaultStart = existing?.startDate ?? data.selectedDate;
-  final defaultEnd =
-      existing?.endDate ??
-      data.selectedDate.add(
-        Duration(days: data.preferences.averagePeriodLength - 1),
-      );
+  final defaultEnd = existing?.endDate;
 
   final result = await showAppSheet<_PeriodRange>(
     context: context,
@@ -1169,7 +1165,7 @@ class _PeriodRange {
   );
 
   final DateTime start;
-  final DateTime end;
+  final DateTime? end;
   final FlowIntensity flow;
   final bool excluded;
   final String? reason;
@@ -1184,7 +1180,7 @@ class _PeriodEditor extends StatefulWidget {
   const _PeriodEditor({required this.start, required this.end, this.existing});
 
   final DateTime start;
-  final DateTime end;
+  final DateTime? end;
   final CycleEvent? existing;
 
   @override
@@ -1194,6 +1190,7 @@ class _PeriodEditor extends StatefulWidget {
 class _PeriodEditorState extends State<_PeriodEditor> {
   late DateTime _start;
   late DateTime _end;
+  late bool _endRecorded;
   FlowIntensity _flow = FlowIntensity.medium;
   bool _excluded = false;
   late final TextEditingController _reason;
@@ -1202,7 +1199,8 @@ class _PeriodEditorState extends State<_PeriodEditor> {
   void initState() {
     super.initState();
     _start = dateOnly(widget.start);
-    _end = dateOnly(widget.end);
+    _end = dateOnly(widget.end ?? widget.start);
+    _endRecorded = widget.end != null;
     _flow = widget.existing?.flow ?? FlowIntensity.medium;
     _excluded = widget.existing?.excludeFromPredictions ?? false;
     _reason = TextEditingController(
@@ -1254,6 +1252,7 @@ class _PeriodEditorState extends State<_PeriodEditor> {
               value: _start,
               onTap: () => _pick(isStart: true),
             );
+            if (!_endRecorded) return started;
             final ended = _DateField(
               label: 'Ended',
               value: _end,
@@ -1278,9 +1277,22 @@ class _PeriodEditorState extends State<_PeriodEditor> {
             );
           },
         ),
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('End date recorded'),
+          subtitle: const Text(
+            'Switch on only when you know when bleeding ended.',
+          ),
+          value: _endRecorded,
+          onChanged: (value) => setState(() => _endRecorded = value),
+        ),
         const SizedBox(height: AppSpacing.md),
         Text(
-          days == 1 ? '1 day' : '$days days',
+          !_endRecorded
+              ? 'Duration unknown — end not recorded'
+              : days == 1
+              ? '1 day'
+              : '$days days',
           style: textTheme.bodySmall?.copyWith(
             fontWeight: FontWeight.w700,
             color: context.mutedColor,
@@ -1335,7 +1347,7 @@ class _PeriodEditorState extends State<_PeriodEditor> {
           onPressed: () => Navigator.of(context).pop(
             _PeriodRange(
               _start,
-              _end,
+              _endRecorded ? _end : null,
               _flow,
               _excluded,
               _excluded && _reason.text.trim().isNotEmpty
