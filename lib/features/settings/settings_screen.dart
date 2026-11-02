@@ -56,7 +56,7 @@ import 'application/backup_service.dart';
 // they end up disagreeing.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const String _appVersion = '1.0.0';
+const String _appVersion = '2.2.0';
 
 /// Nominal body size, used only as a probe for the platform's text scaling.
 const double _scaleProbe = 14;
@@ -1099,6 +1099,12 @@ class _DataSectionState extends ConsumerState<_DataSection> {
       title: 'Data',
       subtitle: 'Everything is stored on this device only',
       children: [
+        _NavRow(
+          icon: AppIcons.chart,
+          title: 'Cycle-health report',
+          subtitle: 'Choose records, preview, then share with your care team',
+          onTap: () => context.push(AppRoutes.healthReport),
+        ),
         _NavRow(
           icon: Icons.ios_share_rounded,
           title: 'Export my data',

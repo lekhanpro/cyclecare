@@ -213,7 +213,8 @@ void main() {
         periods: [period(14)],
         logs: [
           for (final entry in temperatures.entries)
-            log(entry.key, temperature: entry.value),
+            log(entry.key, temperature: entry.value)
+                .copyWith(temperatureContext: const ['Usual conditions']),
         ],
         preferences: prefs,
       );
@@ -245,7 +246,8 @@ void main() {
         periods: [period(14)],
         logs: [
           for (final entry in temperatures.entries)
-            log(entry.key, temperature: entry.value),
+            log(entry.key, temperature: entry.value)
+                .copyWith(temperatureContext: const ['Usual conditions']),
         ],
         preferences: prefs,
       );

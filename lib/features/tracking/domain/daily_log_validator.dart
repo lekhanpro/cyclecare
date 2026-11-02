@@ -11,7 +11,9 @@ class DailyLogIssue {
 
   @override
   bool operator ==(Object other) =>
-      other is DailyLogIssue && other.field == field && other.message == message;
+      other is DailyLogIssue &&
+      other.field == field &&
+      other.message == message;
 
   @override
   int get hashCode => Object.hash(field, message);
@@ -92,6 +94,12 @@ class DailyLogValidator {
     length('notes', log.notes, notesMaxLength);
 
     option('sleepQuality', log.sleepQuality, sleepQualityOptions);
+    option('painInterference', log.painInterference, painInterferenceOptions);
+    options(
+      'temperatureContext',
+      log.temperatureContext,
+      temperatureContextOptions,
+    );
     option('energy', log.energy, energyOptions);
     option('appetite', log.appetite, appetiteOptions);
     option('intimacy', log.intimacy, intimacyOptions);

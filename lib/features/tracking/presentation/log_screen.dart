@@ -16,6 +16,7 @@ import '../domain/daily_log_validator.dart';
 import '../domain/logging_catalog.dart';
 import 'log_fields.dart';
 import 'log_tiles.dart';
+import 'record_summary_card.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Daily log ("A moment for you.")
@@ -49,6 +50,20 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
   /// Fields whose "See all N choices" is expanded.
   final _showAll = <String>{};
+
+  BuildContext? findGroupContext(String id) {
+    BuildContext? found;
+    void visit(Element element) {
+      if (element.widget.key == ValueKey('log-group-$id')) {
+        found = element;
+      } else if (found == null) {
+        element.visitChildren(visit);
+      }
+    }
+
+    (context as Element).visitChildren(visit);
+    return found;
+  }
 
   /// Number fields keep the text as typed, so "36." or an out-of-range value
   /// is never rewritten under the cursor.
@@ -122,12 +137,12 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   }
 
   String _example(LogField field) => switch (field.id) {
-        'temperatureCelsius' => '36.5',
-        'weightKg' => '62.5',
-        'heightCm' => '165',
-        'sleepHours' => '7.5',
-        _ => '${field.min ?? 0}',
-      };
+    'temperatureCelsius' => '36.5',
+    'weightKg' => '62.5',
+    'heightCm' => '165',
+    'sleepHours' => '7.5',
+    _ => '${field.min ?? 0}',
+  };
 
   Map<String, String> _errors() {
     final draft = _draft;
@@ -207,15 +222,15 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   }
 
   Widget _padded(List<Widget> children) => LayoutBuilder(
-        builder: (context, constraints) {
-          final side = _sidePadding(constraints.maxWidth);
-          return ListView(
-            padding: EdgeInsets.fromLTRB(side, AppSpacing.md, side, 40),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            children: children,
-          );
-        },
+    builder: (context, constraints) {
+      final side = _sidePadding(constraints.maxWidth);
+      return ListView(
+        padding: EdgeInsets.fromLTRB(side, AppSpacing.md, side, 40),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        children: children,
       );
+    },
+  );
 
   Widget _form(
     BuildContext context,
@@ -231,12 +246,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     );
     // The model is anchored on the current cycle; a day outside it gets no
     // badge rather than a clamped, wrong "Day 1".
-    final offset =
-        model == null ? null : selected.difference(model.cycleStart).inDays + 1;
+    final offset = model == null
+        ? null
+        : selected.difference(model.cycleStart).inDays + 1;
     final cycleDay =
         offset != null && offset >= 1 && offset <= model!.cycleLength
-            ? offset
-            : null;
+        ? offset
+        : null;
 
     return _padded([
       PageHeader(
@@ -264,11 +280,38 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       const SizedBox(height: 13),
       Text(
         'Only what you want to share with yourself.',
-        style: AppTextStyles.body(fontSize: 13, height: 1.5)
-            .copyWith(color: context.mutedColor),
+        style: AppTextStyles.body(
+          fontSize: 13,
+          height: 1.5,
+        ).copyWith(color: context.mutedColor),
       ),
       const SizedBox(height: 10),
       const _Reassurance(),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final item in const [
+            ('flow', 'Bleeding'),
+            ('pain', 'Pain & activities'),
+          ])
+            TextButton(
+              onPressed: () {
+                setState(() => _open.add(item.$1));
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  final target = findGroupContext(item.$1);
+                  if (target != null)
+                    Scrollable.ensureVisible(
+                      target,
+                      duration: Motion.of(context).reduced
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                    );
+                });
+              },
+              child: Text(item.$2),
+            ),
+        ],
+      ),
       const SizedBox(height: 17),
       for (final group in LoggingCatalog.groups) ...[
         _GroupCard(
@@ -294,8 +337,10 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           Expanded(
             child: Text(
               'A little detail is enough. You don’t need to fill everything.',
-              style: AppTextStyles.body(fontSize: 12, height: 1.5)
-                  .copyWith(color: context.mutedColor),
+              style: AppTextStyles.body(
+                fontSize: 12,
+                height: 1.5,
+              ).copyWith(color: context.mutedColor),
             ),
           ),
         ],
@@ -307,8 +352,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           child: TextButton.icon(
             onPressed: _busy ? null : _delete,
             style: TextButton.styleFrom(
-              foregroundColor:
-                  AccentRoles.dangerText(Theme.of(context).brightness),
+              foregroundColor: AccentRoles.dangerText(
+                Theme.of(context).brightness,
+              ),
             ),
             icon: const Icon(AppIcons.trash, size: 16),
             label: const Text('Delete this day’s entry'),
@@ -326,13 +372,20 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   ) {
     final multiField = group.fields.length > 1;
     final children = <Widget>[
+      if (group.id == 'pain')
+        const Padding(
+          padding: EdgeInsets.only(bottom: AppSpacing.md),
+          child: RecordCareGuidance(),
+        ),
       if (group.description != null)
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
           child: Text(
             group.description!,
-            style: AppTextStyles.body(fontSize: 12, height: 1.5)
-                .copyWith(color: context.mutedColor),
+            style: AppTextStyles.body(
+              fontSize: 12,
+              height: 1.5,
+            ).copyWith(color: context.mutedColor),
           ),
         ),
     ];
@@ -343,49 +396,50 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       final Widget control = switch (field.kind) {
         LogFieldKind.single ||
         LogFieldKind.multi ||
-        LogFieldKind.scale =>
-          LogChoiceField(
-            key: key,
-            field: field,
-            log: draft,
-            showHeading: multiField || field.kind == LogFieldKind.scale,
-            showAll: _showAll.contains(field.id),
-            onToggleShowAll: () => setState(() {
-              if (!_showAll.remove(field.id)) _showAll.add(field.id);
-            }),
-            onChanged: _update,
-            error: error,
-          ),
+        LogFieldKind.scale => LogChoiceField(
+          key: key,
+          field: field,
+          log: draft,
+          showHeading: multiField || field.kind == LogFieldKind.scale,
+          showAll: _showAll.contains(field.id),
+          onToggleShowAll: () => setState(() {
+            if (!_showAll.remove(field.id)) _showAll.add(field.id);
+          }),
+          onChanged: _update,
+          error: error,
+        ),
         LogFieldKind.number => LogNumberField(
-            key: key,
-            field: field,
-            initial: _numberText[field.id] ?? _numberInitial(field, draft),
-            onChanged: (text) => _onNumberChanged(field, text),
-            error: error,
-          ),
+          key: key,
+          field: field,
+          initial: _numberText[field.id] ?? _numberInitial(field, draft),
+          onChanged: (text) => _onNumberChanged(field, text),
+          error: error,
+        ),
         LogFieldKind.text || LogFieldKind.textarea => LogTextField(
-            key: key,
-            field: field,
-            initial: (field.binding.read(draft) as String?) ?? '',
-            onChanged: (text) => _update(field.binding.write(_draft!, text)),
-            error: error,
-          ),
+          key: key,
+          field: field,
+          initial: (field.binding.read(draft) as String?) ?? '',
+          onChanged: (text) => _update(field.binding.write(_draft!, text)),
+          error: error,
+        ),
         LogFieldKind.custom => LogCustomTagsField(
-            key: key,
-            field: field,
-            library: library,
-            log: draft,
-            onChanged: _update,
-            onAddToLibrary: (tag) =>
-                ref.read(customTagsProvider.notifier).add(tag),
-            onRemoveFromLibrary: _removeTag,
-          ),
+          key: key,
+          field: field,
+          library: library,
+          log: draft,
+          onChanged: _update,
+          onAddToLibrary: (tag) =>
+              ref.read(customTagsProvider.notifier).add(tag),
+          onRemoveFromLibrary: _removeTag,
+        ),
         LogFieldKind.date => const SizedBox.shrink(),
       };
-      children.add(Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-        child: control,
-      ));
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: control,
+        ),
+      );
     }
 
     return Padding(
@@ -418,7 +472,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       ),
       ErrorRetryView(
         noteTitle: 'Your changes haven’t been saved.',
-        noteMessage: 'Keep this page open and try again. Your choices are '
+        noteMessage:
+            'Keep this page open and try again. Your choices are '
             'still here, so you don’t need to enter them again.',
         retryLabel: 'Try saving again',
         onRetry: _busy ? null : _save,
@@ -436,8 +491,10 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                     ListRow(
                       icon: AppIcons.named(group.icon),
                       iconColor: logToneFor(context, group.tone).foreground,
-                      iconBackground:
-                          logToneFor(context, group.tone).background,
+                      iconBackground: logToneFor(
+                        context,
+                        group.tone,
+                      ).background,
                       title: group.title,
                       subtitle: summary,
                     ),
@@ -520,7 +577,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final confirmed = await confirmAction(
       context,
       title: 'Delete this entry?',
-      message: 'Everything recorded for ${DateFormat.MMMMd().format(date)} '
+      message:
+          'Everything recorded for ${DateFormat.MMMMd().format(date)} '
           'will be removed from this phone.',
     );
     if (!confirmed || !mounted) return;
@@ -585,8 +643,11 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   Future<bool> _resolveUnsaved() async {
     if (!_dirty) return true;
     if (_saving) {
-      showAppToast(context, message: 'Still saving, one moment.',
-          kind: ToastKind.info);
+      showAppToast(
+        context,
+        message: 'Still saving, one moment.',
+        kind: ToastKind.info,
+      );
       return false;
     }
     final choice = await showUnsavedChangesDialog(context);
@@ -637,9 +698,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 String _things(int count) => count == 1 ? '1 thing' : '$count things';
 
 double _sidePadding(double width) => math.max(
-      AppLayout.pageGutterFor(width),
-      (width - AppLayout.maxContentWidth) / 2,
-    );
+  AppLayout.pageGutterFor(width),
+  (width - AppLayout.maxContentWidth) / 2,
+);
 
 // ─── Frame ───────────────────────────────────────────────────────────────────
 
@@ -692,7 +753,8 @@ class _DateStepper extends StatelessWidget {
           Expanded(
             child: Semantics(
               button: true,
-              label: '$_label${hasEntry ? ', has an entry' : ''}'
+              label:
+                  '$_label${hasEntry ? ', has an entry' : ''}'
                   '${cycleDay == null ? '' : ', cycle day $cycleDay'}',
               hint: 'Pick another day',
               excludeSemantics: true,
@@ -756,8 +818,10 @@ class _Reassurance extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTextStyles.body(fontSize: 11, height: 1.35)
-        .copyWith(color: context.mutedColor);
+    final style = AppTextStyles.body(
+      fontSize: 11,
+      height: 1.35,
+    ).copyWith(color: context.mutedColor);
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       spacing: AppSpacing.md,
@@ -770,8 +834,11 @@ class _Reassurance extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(AppIcons.shield,
-                  size: 13, color: PhaseColors.of(context).follicular.text),
+              Icon(
+                AppIcons.shield,
+                size: 13,
+                color: PhaseColors.of(context).follicular.text,
+              ),
               const SizedBox(width: AppSpacing.xs),
               Flexible(child: Text('Private on your phone', style: style)),
             ],
@@ -847,8 +914,11 @@ class _GroupCard extends StatelessWidget {
                         color: tone.background,
                         borderRadius: BorderRadius.circular(AppRadii.compact),
                       ),
-                      child: Icon(AppIcons.named(group.icon),
-                          size: 22, color: tone.foreground),
+                      child: Icon(
+                        AppIcons.named(group.icon),
+                        size: 22,
+                        color: tone.foreground,
+                      ),
                     ),
                     const SizedBox(width: 11),
                     Expanded(
@@ -870,7 +940,8 @@ class _GroupCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.body(fontSize: 12, height: 1.3)
                                 .copyWith(
-                                    color: hasError ? danger : context.mutedColor),
+                                  color: hasError ? danger : context.mutedColor,
+                                ),
                           ),
                         ],
                       ),
@@ -879,8 +950,10 @@ class _GroupCard extends StatelessWidget {
                     if (count > 0)
                       Container(
                         key: ValueKey('log-count-${group.id}'),
-                        constraints:
-                            const BoxConstraints(minWidth: 22, minHeight: 22),
+                        constraints: const BoxConstraints(
+                          minWidth: 22,
+                          minHeight: 22,
+                        ),
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
@@ -901,8 +974,11 @@ class _GroupCard extends StatelessWidget {
                       turns: open ? 0.5 : 0,
                       duration: motion(AppDurations.normal),
                       curve: AppCurves.out,
-                      child: Icon(AppIcons.down,
-                          size: 15, color: context.mutedColor),
+                      child: Icon(
+                        AppIcons.down,
+                        size: 15,
+                        color: context.mutedColor,
+                      ),
                     ),
                   ],
                 ),
@@ -940,15 +1016,17 @@ class _SaveBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AppTextStyles.body(fontSize: 11, height: 1.3)
-        .copyWith(color: context.mutedColor);
+    final style = AppTextStyles.body(
+      fontSize: 11,
+      height: 1.3,
+    ).copyWith(color: context.mutedColor);
     final status = saving
         ? 'Saving…'
         : dirty
-            ? 'Unsaved changes'
-            : existing
-                ? 'Saved on this phone'
-                : 'Your daily space';
+        ? 'Unsaved changes'
+        : existing
+        ? 'Saved on this phone'
+        : 'Your daily space';
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.canvasColor,
@@ -956,42 +1034,44 @@ class _SaveBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: LayoutBuilder(builder: (context, constraints) {
-          final side = _sidePadding(constraints.maxWidth);
-          return Padding(
-            padding: EdgeInsets.fromLTRB(side, AppSpacing.sm, side, 9),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: AppSpacing.md,
-                    children: [
-                      Text(
-                        count == 0
-                            ? 'Nothing recorded yet'
-                            : '${_things(count)} recorded',
-                        key: const ValueKey('log-save-count'),
-                        style: style,
-                      ),
-                      Text(status, style: style),
-                    ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final side = _sidePadding(constraints.maxWidth);
+            return Padding(
+              padding: EdgeInsets.fromLTRB(side, AppSpacing.sm, side, 9),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: AppSpacing.md,
+                      children: [
+                        Text(
+                          count == 0
+                              ? 'Nothing recorded yet'
+                              : '${_things(count)} recorded',
+                          key: const ValueKey('log-save-count'),
+                          style: style,
+                        ),
+                        Text(status, style: style),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                PrimaryButton(
-                  label: !dirty && existing ? 'Saved' : 'Save my check-in',
-                  icon: AppIcons.check,
-                  loading: saving,
-                  onPressed: onSave == null ? null : () => onSave!(),
-                ),
-              ],
-            ),
-          );
-        }),
+                  const SizedBox(height: AppSpacing.sm),
+                  PrimaryButton(
+                    label: !dirty && existing ? 'Saved' : 'Save my check-in',
+                    icon: AppIcons.check,
+                    loading: saving,
+                    onPressed: onSave == null ? null : () => onSave!(),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

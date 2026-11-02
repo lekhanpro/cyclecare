@@ -6,10 +6,10 @@
 /// into `logging_catalog_data.dart`; the bindings in this file are hand-written.
 ///
 /// The catalogue describes what can be stored and validated. An option or
-/// field with `implemented: false` is planned in the design: it now has a
-/// model, persistence and validation, but no production control offers it
-/// yet. Icon names are the catalogue's semantic icon strings, not Flutter
-/// icons.
+/// field with `implemented: false` was planned at the original design inspection.
+/// These historical provenance flags do not gate the current catalogue-driven
+/// production controls, model, persistence or validation. Icon names are the
+/// catalogue's semantic icon strings, not Flutter icons.
 library;
 
 import 'cycle_models.dart';
@@ -193,6 +193,14 @@ logFieldBindings = Map.unmodifiable(<String, LogFieldBinding>{
   'symptomsSkin': _symptomGroup(skinSymptomOptions),
   'symptomsRest': _symptomGroup(restSymptomOptions),
   'painLevel': _int((l) => l.painLevel, (l, v) => l.copyWith(painLevel: v)),
+  'painInterference': _text(
+    (l) => l.painInterference,
+    (l, v) => l.copyWith(painInterference: v),
+  ),
+  'temperatureContext': _list(
+    (l) => l.temperatureContext,
+    (l, v) => l.copyWith(temperatureContext: v),
+  ),
   'painLocation': _list(
     (l) => l.painLocations,
     (l, v) => l.copyWith(painLocations: v),
