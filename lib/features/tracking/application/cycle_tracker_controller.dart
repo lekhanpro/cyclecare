@@ -241,11 +241,15 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
     List<String> symptoms = const [],
     String notes = '',
     String? existingId,
+    bool? excludeFromPredictions,
+    String? predictionExclusionReason,
   }) async {
     final current = await future;
     final repository = await ref.read(cycleRepositoryProvider.future);
     final start = dateOnly(startDate);
     final end = dateOnly(endDate);
+    final previous = current.periods.where((event) => event.id == existingId)
+        .firstOrNull;
     final event = CycleEvent(
       id: existingId ?? DateTime.now().microsecondsSinceEpoch.toString(),
       startDate: start,
@@ -253,6 +257,11 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
       flow: flow,
       symptoms: symptoms,
       notes: notes,
+      excludeFromPredictions:
+          excludeFromPredictions ?? previous?.excludeFromPredictions ?? false,
+      predictionExclusionReason: excludeFromPredictions == false
+          ? null : excludeFromPredictions != null
+              ? predictionExclusionReason : previous?.predictionExclusionReason,
     );
     final periods = [
       for (final existing in current.periods)

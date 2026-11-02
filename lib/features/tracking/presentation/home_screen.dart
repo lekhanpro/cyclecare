@@ -203,20 +203,7 @@ IconData _phaseIcon(CyclePhase phase) => switch (phase) {
 
 /// How much history the estimate rests on, in plain words.
 String _confidenceCopy(CyclePrediction p) {
-  final n = p.cyclesTracked;
-  if (n < 2) {
-    return 'CycleCare is still learning your cycle. With fewer than two '
-        'complete cycles logged, these dates come mostly from the lengths you '
-        'entered, so expect them to move as you log.';
-  }
-  final shortest = p.shortestCycle;
-  final longest = p.longestCycle;
-  final spread = shortest != null && longest != null && shortest != longest
-      ? ' Your cycles have run $shortest to $longest days.'
-      : '';
-  return 'Based on $n logged cycles, with '
-      '${p.confidenceLabel.toLowerCase()} confidence.$spread Dates are '
-      'estimates and can shift with stress, travel, illness and sleep.';
+  return p.estimateExplanation;
 }
 
 // ─── Body ────────────────────────────────────────────────────────────────────
@@ -372,10 +359,7 @@ class _Greeting extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = data.preferences.profileName.trim();
 
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
+    final heading = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -392,9 +376,8 @@ class _Greeting extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
+          );
+    final actions = Row(mainAxisSize: MainAxisSize.min, children: [
         HeaderIconButton(
           icon: AppIcons.ai,
           semanticLabel: 'Ask the CycleCare assistant',
@@ -414,8 +397,16 @@ class _Greeting extends StatelessWidget {
             semanticLabel: 'Your space and settings',
             onTap: () => context.push(AppRoutes.settings),
           ),
-      ],
-    );
+    ]);
+    if (MediaQuery.textScalerOf(context).scale(14) > 18) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Align(alignment: Alignment.centerRight, child: actions),
+        const SizedBox(height: AppSpacing.sm),
+        heading,
+      ]);
+    }
+    return Row(children: [Expanded(child: heading),
+      const SizedBox(width: AppSpacing.md), actions]);
   }
 }
 
@@ -625,10 +616,14 @@ class _DialCard extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        Row(
+        Flex(
+          direction: MediaQuery.textScalerOf(context).scale(14) > 18
+              ? Axis.vertical : Axis.horizontal,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: MediaQuery.textScalerOf(context).scale(14) > 18
+              ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
           children: [
-            Expanded(
-              flex: 2,
+            Flexible(
               child: FilledButton.icon(
                 onPressed: () {
                   controller.selectDate(model.today);
@@ -637,13 +632,11 @@ class _DialCard extends ConsumerWidget {
                 icon: const Icon(AppIcons.plus, size: 18),
                 label: const Text(
                   'Log today',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
+            const SizedBox(width: AppSpacing.sm, height: AppSpacing.sm),
+            Flexible(
               child: loggedToday
                   ? const _QuietNote(
                       icon: AppIcons.check,
@@ -661,8 +654,6 @@ class _DialCard extends ConsumerWidget {
                       icon: const Icon(AppIcons.period, size: 18),
                       label: const Text(
                         'Log period',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
             ),
@@ -702,24 +693,28 @@ class _ReferenceStripState extends State<_ReferenceStrip> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        Flex(
+          direction: MediaQuery.textScalerOf(context).scale(14) > 18
+              ? Axis.vertical : Axis.horizontal,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: MediaQuery.textScalerOf(context).scale(14) > 18
+              ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
           children: [
-            Expanded(
+            Flexible(
               child: _RefStat(
                 value: '${p.averageCycleLength}',
                 unit: 'days',
-                label: learning ? 'Cycle, from settings' : 'Average cycle',
+                label: cycles == 0 ? 'Cycle, from settings' : 'Average cycle',
               ),
             ),
-            Expanded(
+            Flexible(
               child: _RefStat(
                 value: '${p.averagePeriodLength}',
                 unit: 'days',
-                label: learning ? 'Period, from settings' : 'Average period',
+                label: 'Average period',
               ),
             ),
-            Expanded(
+            Flexible(
               flex: 1,
               child: Pressable(
                 onTap: () => setState(() => _open = !_open),
@@ -727,7 +722,7 @@ class _ReferenceStripState extends State<_ReferenceStrip> {
                     'behind this estimate',
                 semanticHint: _open
                     ? 'Hide the explanation'
-                    : 'Show how confident this estimate is',
+                    : 'Show how this estimate was calculated',
                 excludeChildSemantics: true,
                 borderRadius: BorderRadius.circular(AppRadii.compact),
                 child: Container(
@@ -747,6 +742,9 @@ class _ReferenceStripState extends State<_ReferenceStrip> {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(p.variationSummary, style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: context.mutedColor)),
         AnimatedSize(
           duration: motion(AppDurations.normal),
           curve: AppCurves.out,

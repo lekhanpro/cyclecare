@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/cycle_analytics.dart';
-import '../domain/cycle_models.dart';
 import '../domain/insights_extras.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -44,40 +43,50 @@ class InsightCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: context.accentColor
-                    .withOpacity(context.isDark ? 0.2 : 0.1),
-                borderRadius: BorderRadius.circular(AppRadii.compact),
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: context.accentColor.withOpacity(
+                    context.isDark ? 0.2 : 0.1,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadii.compact),
+                ),
+                child: Icon(icon, size: 18, color: context.accentColor),
               ),
-              child: Icon(icon, size: 18, color: context.accentColor),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title,
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
                       style: text.titleSmall?.copyWith(
                         color: context.inkColor,
                         fontWeight: FontWeight.w800,
-                      )),
-                  if (basis != null && emptyMessage == null)
-                    Text(basis!,
-                        style: text.labelSmall
-                            ?.copyWith(color: context.mutedColor)),
-                ],
+                      ),
+                    ),
+                    if (basis != null && emptyMessage == null)
+                      Text(
+                        basis!,
+                        style: text.labelSmall?.copyWith(
+                          color: context.mutedColor,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ]),
+            ],
+          ),
           const SizedBox(height: AppSpacing.md),
           if (emptyMessage != null)
-            Text(emptyMessage!,
-                style: text.bodySmall?.copyWith(color: context.mutedColor))
+            Text(
+              emptyMessage!,
+              style: text.bodySmall?.copyWith(color: context.mutedColor),
+            )
           else
             child,
         ],
@@ -107,11 +116,13 @@ class RegularityCard extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(r.bucket.label,
-                    style: text.headlineSmall?.copyWith(
-                      color: context.inkColor,
-                      fontWeight: FontWeight.w900,
-                    )),
+                Text(
+                  r.bucket.label,
+                  style: text.headlineSmall?.copyWith(
+                    color: context.inkColor,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   'Your cycles ran ${r.shortest}–${r.longest} days, usually '
@@ -157,28 +168,41 @@ class PredictionAccuracyCard extends StatelessWidget {
                   style: text.bodySmall?.copyWith(color: context.mutedColor),
                 ),
                 const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Retrospective replay of the current predictor using only '
+                  'earlier period starts, with current settings and exclusions. '
+                  'This is not clinical validation or a guarantee of future accuracy.',
+                  style: text.bodySmall?.copyWith(color: context.mutedColor),
+                ),
+                const SizedBox(height: AppSpacing.sm),
                 for (final c in p.checks.reversed.take(4))
                   Padding(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
-                    child: Row(children: [
-                      Expanded(
-                        child: Text('Cycle from ${f.format(c.cycleStart)}',
-                            style: text.bodySmall
-                                ?.copyWith(color: context.inkColor)),
-                      ),
-                      Text(
-                        c.errorDays == 0
-                            ? 'On the day'
-                            : '${c.errorDays.abs()} '
-                                '${c.errorDays.abs() == 1 ? 'day' : 'days'} '
-                                '${c.errorDays > 0 ? 'later' : 'earlier'}',
-                        style: text.labelMedium?.copyWith(
-                          color: context.mutedColor,
-                          fontWeight: FontWeight.w700,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xxs,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Cycle from ${f.format(c.cycleStart)}',
+                            style: text.bodySmall?.copyWith(
+                              color: context.inkColor,
+                            ),
+                          ),
                         ),
-                      ),
-                    ]),
+                        Text(
+                          c.errorDays == 0
+                              ? 'On the day'
+                              : '${c.errorDays.abs()} '
+                                    '${c.errorDays.abs() == 1 ? 'day' : 'days'} '
+                                    '${c.errorDays > 0 ? 'later' : 'earlier'}',
+                          style: text.labelMedium?.copyWith(
+                            color: context.mutedColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),

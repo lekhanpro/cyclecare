@@ -19,6 +19,7 @@ import '../../features/partner/partner_screen.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/education/education_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
+import '../../features/tracking/presentation/health_report_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/tracking/application/cycle_tracker_controller.dart';
 import '../theme/cyclecare_theme.dart';
@@ -44,6 +45,7 @@ class AppRoutes {
   static const health = '/health';
   static const education = '/education';
   static const reminders = '/reminders';
+  static const healthReport = '/health-report';
 }
 
 // ─── Router notifier — drives GoRouter refresh ────────────────────────────────
@@ -184,6 +186,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.reminders,
         pageBuilder: (_, __) => pushPage(child: const RemindersScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.healthReport,
+        pageBuilder: (_, __) => pushPage(child: const HealthReportScreen()),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

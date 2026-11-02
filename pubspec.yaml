@@ -1,7 +1,7 @@
 name: cyclecare
 description: CycleCare – privacy-first menstrual health, fertility, wellness & AI companion app.
 publish_to: 'none'
-version: 2.1.0+2
+version: 2.2.0+3
 
 environment:
   # Floors match the resolved lockfile. Flutter 3.38+ is required for the
@@ -49,6 +49,7 @@ dependencies:
   # ── Notifications ─────────────────────────────────────────────────────────
   flutter_local_notifications: ^18.0.1
   timezone: ^0.9.4
+  flutter_timezone: ^5.0.1
 
   # ── Security ──────────────────────────────────────────────────────────────
   local_auth: ^2.3.0

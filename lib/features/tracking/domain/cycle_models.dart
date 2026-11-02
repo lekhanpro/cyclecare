@@ -106,6 +106,8 @@ class CycleEvent {
     this.flow = FlowIntensity.medium,
     this.symptoms = const [],
     this.notes = '',
+    this.excludeFromPredictions = false,
+    this.predictionExclusionReason,
   });
 
   final String id;
@@ -114,6 +116,9 @@ class CycleEvent {
   final FlowIntensity flow;
   final List<String> symptoms;
   final String notes;
+  /// Excludes the cycle beginning here, retaining this start as a boundary.
+  final bool excludeFromPredictions;
+  final String? predictionExclusionReason;
 
   CycleEvent copyWith({
     String? id,
@@ -122,6 +127,8 @@ class CycleEvent {
     FlowIntensity? flow,
     List<String>? symptoms,
     String? notes,
+    bool? excludeFromPredictions,
+    Object? predictionExclusionReason = _keep,
   }) {
     return CycleEvent(
       id: id ?? this.id,
@@ -130,6 +137,10 @@ class CycleEvent {
       flow: flow ?? this.flow,
       symptoms: symptoms ?? this.symptoms,
       notes: notes ?? this.notes,
+      excludeFromPredictions:
+          excludeFromPredictions ?? this.excludeFromPredictions,
+      predictionExclusionReason:
+          _pick<String>(predictionExclusionReason, this.predictionExclusionReason),
     );
   }
 
@@ -141,6 +152,8 @@ class CycleEvent {
       'flow': flow.name,
       'symptoms': symptoms,
       'notes': notes,
+      'excludeFromPredictions': excludeFromPredictions,
+      'predictionExclusionReason': predictionExclusionReason,
     };
   }
 
@@ -154,6 +167,8 @@ class CycleEvent {
       flow: FlowIntensity.values.byName(json['flow'] as String? ?? 'medium'),
       symptoms: (json['symptoms'] as List<dynamic>? ?? const []).cast<String>(),
       notes: json['notes'] as String? ?? '',
+      excludeFromPredictions: json['excludeFromPredictions'] as bool? ?? false,
+      predictionExclusionReason: json['predictionExclusionReason'] as String?,
     );
   }
 }
@@ -201,12 +216,14 @@ class DailyLog {
     this.symptoms = const [],
     this.painLevel,
     this.painLocations = const [],
+    this.painInterference,
     this.discharge,
     this.cervicalMucus,
     this.cervicalPosition,
     this.cervicalFirmness,
     this.cervicalOpening,
     this.temperatureCelsius,
+    this.temperatureContext = const [],
     this.weightKg,
     this.heightCm,
     this.sleepHours,
@@ -251,6 +268,9 @@ class DailyLog {
   /// JSON `painLocation`. Options: `painLocationOptions`.
   final List<String> painLocations;
 
+  /// Optional effect on everyday activities; null is not assessed.
+  final String? painInterference;
+
   final String? discharge;
   final String? cervicalMucus;
   final String? cervicalPosition;
@@ -259,6 +279,9 @@ class DailyLog {
 
   /// Basal body temperature in degrees Celsius.
   final double? temperatureCelsius;
+
+  /// Measurement context, preserved without changing the recorded temperature.
+  final List<String> temperatureContext;
 
   /// Body weight in kilograms.
   final double? weightKg;
@@ -334,12 +357,14 @@ class DailyLog {
     List<String>? symptoms,
     Object? painLevel = _keep,
     List<String>? painLocations,
+    Object? painInterference = _keep,
     Object? discharge = _keep,
     Object? cervicalMucus = _keep,
     Object? cervicalPosition = _keep,
     Object? cervicalFirmness = _keep,
     Object? cervicalOpening = _keep,
     Object? temperatureCelsius = _keep,
+    List<String>? temperatureContext,
     Object? weightKg = _keep,
     Object? heightCm = _keep,
     Object? sleepHours = _keep,
@@ -368,6 +393,7 @@ class DailyLog {
       symptoms: symptoms ?? this.symptoms,
       painLevel: _pick<int>(painLevel, this.painLevel),
       painLocations: painLocations ?? this.painLocations,
+      painInterference: _pick<String>(painInterference, this.painInterference),
       discharge: _pick<String>(discharge, this.discharge),
       cervicalMucus: _pick<String>(cervicalMucus, this.cervicalMucus),
       cervicalPosition: _pick<String>(cervicalPosition, this.cervicalPosition),
@@ -375,6 +401,7 @@ class DailyLog {
       cervicalOpening: _pick<String>(cervicalOpening, this.cervicalOpening),
       temperatureCelsius:
           _pick<double>(temperatureCelsius, this.temperatureCelsius),
+      temperatureContext: temperatureContext ?? this.temperatureContext,
       weightKg: _pick<double>(weightKg, this.weightKg),
       heightCm: _pick<double>(heightCm, this.heightCm),
       sleepHours: _pick<double>(sleepHours, this.sleepHours),
@@ -406,7 +433,7 @@ class DailyLog {
   /// counts 1, and non-blank [notes] counts 1. Explicit none, zero and
   /// unknown answers count, because they were recorded.
   int get observationCount {
-    var count = symptoms.length +
+    var count = temperatureContext.length + symptoms.length +
         painLocations.length +
         exerciseTypes.length +
         careActions.length;
@@ -414,6 +441,7 @@ class DailyLog {
       flow,
       mood,
       painLevel,
+      painInterference,
       discharge,
       cervicalMucus,
       cervicalPosition,
@@ -455,12 +483,14 @@ class DailyLog {
       'symptoms': symptoms,
       'painLevel': painLevel,
       'painLocation': painLocations,
+      'painInterference': painInterference,
       'discharge': discharge,
       'cervicalMucus': cervicalMucus,
       'cervicalPosition': cervicalPosition,
       'cervicalFirmness': cervicalFirmness,
       'cervicalOpening': cervicalOpening,
       'temperatureCelsius': temperatureCelsius,
+      'temperatureContext': temperatureContext,
       'weightKg': weightKg,
       'heightCm': heightCm,
       'sleepHours': sleepHours,
@@ -537,12 +567,14 @@ class DailyLog {
       symptoms: _readStrings(json, 'symptoms'),
       painLevel: painLevel,
       painLocations: _readStrings(json, 'painLocation'),
+      painInterference: _readString(json, 'painInterference'),
       discharge: _readString(json, 'discharge'),
       cervicalMucus: _readString(json, 'cervicalMucus'),
       cervicalPosition: _readString(json, 'cervicalPosition'),
       cervicalFirmness: _readString(json, 'cervicalFirmness'),
       cervicalOpening: _readString(json, 'cervicalOpening'),
       temperatureCelsius: _readDouble(json, 'temperatureCelsius'),
+      temperatureContext: _readStrings(json, 'temperatureContext'),
       weightKg: _readDouble(json, 'weightKg'),
       heightCm: _readDouble(json, 'heightCm'),
       sleepHours: _readDouble(json, 'sleepHours'),
@@ -765,6 +797,7 @@ class CyclePrediction {
     this.pmsWindowEnd,
     this.cycleLengthVariation = 0,
     this.cyclesTracked = 0,
+    this.excludedCycles = 0,
     this.shortestCycle,
     this.longestCycle,
     this.upcomingCycles = const [],
@@ -799,6 +832,23 @@ class CyclePrediction {
 
   /// How many complete cycles the prediction is based on.
   final int cyclesTracked;
+  final int excludedCycles;
+
+  String get estimateBasis => cyclesTracked == 0
+      ? 'Based on your cycle-length setting; no completed cycles used.'
+      : 'Based on $cyclesTracked completed '
+          '${cyclesTracked == 1 ? 'cycle' : 'cycles'} from your recorded history.';
+
+  String get variationSummary => cyclesTracked < 2
+      ? 'Variation needs at least two included completed cycles.'
+      : 'Observed variation: ${cycleLengthVariation.toStringAsFixed(1)} days '
+          '(standard deviation); recorded range $shortestCycle–$longestCycle days.';
+
+  String get estimateExplanation => '$estimateBasis $variationSummary '
+      '${excludedCycles == 0 ? '' : '$excludedCycles excluded cycles were not used. '}'
+      'Dates are estimates. The internal confidence score is a history heuristic, '
+      'not a clinically validated probability. A late estimate stays anchored '
+      'to your last recorded period until another period is logged.';
 
   final int? shortestCycle;
   final int? longestCycle;

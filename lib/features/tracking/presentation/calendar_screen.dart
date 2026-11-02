@@ -86,7 +86,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   void _goToMonth(DateTime month) {
     final motion = Motion.of(context);
-    final delta = (month.year - _originMonth.year) * 12 +
+    final delta =
+        (month.year - _originMonth.year) * 12 +
         (month.month - _originMonth.month);
     final page = _originPage + delta;
 
@@ -149,7 +150,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
     // "Today" is only an action when it would actually move something.
     final today = DateTime.now();
-    final alreadyOnToday = data != null &&
+    final alreadyOnToday =
+        data != null &&
         isSameDate(data.selectedDate, today) &&
         _month.year == today.year &&
         _month.month == today.month;
@@ -218,19 +220,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         ),
                       )
                     else ...[
-                    Reveal(
-                      child: _MonthSummaryStrip(
-                        summary: MonthSummary.of(
-                          _month,
-                          statusFor: data.statusFor,
-                          hasLogFor: data.hasLogFor,
+                      Reveal(
+                        child: _MonthSummaryStrip(
+                          summary: MonthSummary.of(
+                            _month,
+                            statusFor: data.statusFor,
+                            hasLogFor: data.hasLogFor,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(child: _monthPager(data, weekStart, contentWidth)),
-                    const SizedBox(height: AppSpacing.lg),
-                    Reveal(index: 1, child: _DayDetail(data: data)),
+                      const SizedBox(height: AppSpacing.md),
+                      Reveal(child: _monthPager(data, weekStart, contentWidth)),
+                      const SizedBox(height: AppSpacing.lg),
+                      Reveal(index: 1, child: _DayDetail(data: data)),
                     ],
                     if (data.periods.isEmpty) ...[
                       const SizedBox(height: AppSpacing.md),
@@ -283,15 +285,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             // The key lives below the grid instead, where it can explain each
             // state in words without crowding the dates.
             showLegend: false,
-            onSelected:
-                ref.read(cycleTrackerControllerProvider.notifier).selectDate,
+            onSelected: ref
+                .read(cycleTrackerControllerProvider.notifier)
+                .selectDate,
             onMonthChanged: _goToMonth,
           );
         },
       ),
     );
   }
-
 }
 
 // ─── Loading and error ───────────────────────────────────────────────────────
@@ -314,10 +316,9 @@ class _CalendarLoading extends StatelessWidget {
             liveRegion: true,
             child: Text(
               'Opening your calendar',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: context.mutedColor),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: context.mutedColor),
             ),
           ),
         ],
@@ -342,7 +343,8 @@ class _CalendarError extends StatelessWidget {
           child: EmptyState(
             icon: Icons.event_busy_rounded,
             title: 'Could not open your calendar',
-            message: 'Your saved cycles could not be read just now. Nothing '
+            message:
+                'Your saved cycles could not be read just now. Nothing '
                 'has been lost — try loading them again.',
             actionLabel: 'Try again',
             onAction: onRetry,
@@ -427,11 +429,7 @@ class _CalendarKey extends StatelessWidget {
         outlined: true,
         swatch: phases.luteal(),
       ),
-      const _KeyEntry(
-        label: 'Logged',
-        shape: _KeyShape.dot,
-        outlined: true,
-      ),
+      const _KeyEntry(label: 'Logged', shape: _KeyShape.dot, outlined: true),
     ];
 
     return Padding(
@@ -510,19 +508,19 @@ class _KeySwatch extends StatelessWidget {
       child: Container(
         // A capsule reads as "these days run together"; a tile reads as one
         // day on its own. That difference survives without colour.
-        width: entry.shape == _KeyShape.range ? _height + AppSpacing.sm : _height,
+        width: entry.shape == _KeyShape.range
+            ? _height + AppSpacing.sm
+            : _height,
         height: _height,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: entry.shape == _KeyShape.dot
               ? Colors.transparent
               : entry.outlined
-                  ? swatch?.surface
-                  : tone,
+              ? swatch?.surface
+              : tone,
           borderRadius: BorderRadius.circular(
-            entry.shape == _KeyShape.range
-                ? AppRadii.pill
-                : AppRadii.connected,
+            entry.shape == _KeyShape.range ? AppRadii.pill : AppRadii.connected,
           ),
           border: entry.outlined && entry.shape != _KeyShape.dot
               ? Border.all(color: border, width: AppStrokes.hairline)
@@ -578,49 +576,49 @@ class _DayMarker {
   static _DayMarker of(DayStatus status, PhaseColors phases) =>
       switch (status) {
         DayStatus.period => _DayMarker(
-            title: 'Period day',
-            note: 'Recorded by you, and shown filled on the calendar.',
-            icon: AppIcons.period,
-            outlined: false,
-            swatch: phases.period,
-          ),
+          title: 'Period day',
+          note: 'Recorded by you, and shown filled on the calendar.',
+          icon: AppIcons.period,
+          outlined: false,
+          swatch: phases.period,
+        ),
         // Same glyph as a recorded period on purpose: the forecast is the same
         // event, and what separates it is the outlined treatment the grid and
         // this badge both use. A second glyph would imply a second thing.
         DayStatus.predictedPeriod => _DayMarker(
-            title: 'Period expected',
-            note: 'Predicted, not recorded — outlined on the calendar.',
-            icon: AppIcons.period,
-            outlined: true,
-            swatch: phases.predicted,
-          ),
+          title: 'Period expected',
+          note: 'Predicted, not recorded — outlined on the calendar.',
+          icon: AppIcons.period,
+          outlined: true,
+          swatch: phases.predicted,
+        ),
         DayStatus.fertile => _DayMarker(
-            title: 'Fertile window',
-            note: 'Estimated from your average cycle length.',
-            icon: AppIcons.fertile,
-            outlined: false,
-            swatch: phases.fertile,
-          ),
+          title: 'Fertile window',
+          note: 'Estimated from your average cycle length.',
+          icon: AppIcons.fertile,
+          outlined: false,
+          swatch: phases.fertile,
+        ),
         DayStatus.ovulation => _DayMarker(
-            title: 'Ovulation estimate',
-            note: 'A single estimated day, marked on its own in the grid.',
-            icon: AppIcons.ovulation,
-            outlined: false,
-            swatch: phases.ovulation,
-          ),
+          title: 'Ovulation estimate',
+          note: 'A single estimated day, marked on its own in the grid.',
+          icon: AppIcons.ovulation,
+          outlined: false,
+          swatch: phases.ovulation,
+        ),
         DayStatus.pms => _DayMarker(
-            title: 'PMS window',
-            note: 'Predicted premenstrual days before your next period.',
-            icon: AppIcons.pms,
-            outlined: true,
-            swatch: phases.luteal(),
-          ),
+          title: 'PMS window',
+          note: 'Predicted premenstrual days before your next period.',
+          icon: AppIcons.pms,
+          outlined: true,
+          swatch: phases.luteal(),
+        ),
         DayStatus.normal => const _DayMarker(
-            title: 'No markers',
-            note: 'Nothing recorded or predicted for this day.',
-            icon: AppIcons.methodNone,
-            outlined: true,
-          ),
+          title: 'No markers',
+          note: 'Nothing recorded or predicted for this day.',
+          icon: AppIcons.methodNone,
+          outlined: true,
+        ),
       };
 }
 
@@ -664,6 +662,22 @@ class _DayDetail extends ConsumerWidget {
           marker.note,
           style: textTheme.bodySmall?.copyWith(color: context.mutedColor),
         ),
+        if (period == null && data.prediction != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '${data.prediction!.estimateBasis} '
+            '${data.prediction!.variationSummary}',
+            style: textTheme.bodySmall?.copyWith(color: context.mutedColor),
+          ),
+        ],
+        if (period?.excludeFromPredictions == true) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Cycle excluded from estimates. Record retained.'
+            '${period!.predictionExclusionReason == null ? '' : ' ${period.predictionExclusionReason}'}',
+            style: textTheme.bodySmall,
+          ),
+        ],
         const SizedBox(height: AppSpacing.lg),
         if (log == null)
           Row(
@@ -678,8 +692,9 @@ class _DayDetail extends ConsumerWidget {
               Expanded(
                 child: Text(
                   'Nothing logged for this day yet.',
-                  style:
-                      textTheme.bodyMedium?.copyWith(color: context.mutedColor),
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: context.mutedColor,
+                  ),
                 ),
               ),
             ],
@@ -765,8 +780,7 @@ class _DayDetail extends ConsumerWidget {
     final target = dateOnly(date);
     final starts = <DateTime>{
       for (final period in data.periods) dateOnly(period.startDate),
-    }.toList()
-      ..sort((a, b) => b.compareTo(a));
+    }.toList()..sort((a, b) => b.compareTo(a));
 
     for (final start in starts) {
       if (!start.isAfter(target)) {
@@ -785,7 +799,8 @@ class _DayDetail extends ConsumerWidget {
     final confirmed = await confirmAction(
       context,
       title: 'Remove this period?',
-      message: 'The recorded dates will be deleted and your predictions '
+      message:
+          'The recorded dates will be deleted and your predictions '
           'will be recalculated without them.',
       confirmLabel: 'Remove',
     );
@@ -793,11 +808,7 @@ class _DayDetail extends ConsumerWidget {
 
     await controller.deletePeriod(period.id);
     if (!context.mounted) return;
-    showAppToast(
-      context,
-      message: 'Period removed',
-      kind: ToastKind.info,
-    );
+    showAppToast(context, message: 'Period removed', kind: ToastKind.info);
   }
 }
 
@@ -1022,6 +1033,7 @@ class _MarkerBadge extends StatelessWidget {
     );
   }
 }
+
 class _LogSummary extends StatelessWidget {
   const _LogSummary({required this.log});
 
@@ -1046,10 +1058,7 @@ class _LogSummary extends StatelessWidget {
           text: '${log.temperatureCelsius!.toStringAsFixed(2)} °C',
         ),
       if (log.weightKg != null)
-        (
-          icon: AppIcons.weight,
-          text: '${log.weightKg!.toStringAsFixed(1)} kg',
-        ),
+        (icon: AppIcons.weight, text: '${log.weightKg!.toStringAsFixed(1)} kg'),
       if (log.sleepHours != null)
         (icon: AppIcons.sleep, text: '${log.sleepHours}h sleep'),
       if ((log.waterMl ?? 0) > 0)
@@ -1115,7 +1124,8 @@ Future<void> _openPeriodEditor(
 ) async {
   final controller = ref.read(cycleTrackerControllerProvider.notifier);
   final defaultStart = existing?.startDate ?? data.selectedDate;
-  final defaultEnd = existing?.endDate ??
+  final defaultEnd =
+      existing?.endDate ??
       data.selectedDate.add(
         Duration(days: data.preferences.averagePeriodLength - 1),
       );
@@ -1123,7 +1133,11 @@ Future<void> _openPeriodEditor(
   final result = await showAppSheet<_PeriodRange>(
     context: context,
     title: existing == null ? 'Mark period' : 'Edit period dates',
-    child: _PeriodEditor(start: defaultStart, end: defaultEnd),
+    child: _PeriodEditor(
+      start: defaultStart,
+      end: defaultEnd,
+      existing: existing,
+    ),
   );
   if (result == null) return;
 
@@ -1132,6 +1146,10 @@ Future<void> _openPeriodEditor(
     startDate: result.start,
     endDate: result.end,
     flow: result.flow,
+    symptoms: existing?.symptoms ?? const [],
+    notes: existing?.notes ?? '',
+    excludeFromPredictions: result.excluded,
+    predictionExclusionReason: result.reason,
   );
 
   if (!context.mounted) return;
@@ -1142,11 +1160,19 @@ Future<void> _openPeriodEditor(
 }
 
 class _PeriodRange {
-  const _PeriodRange(this.start, this.end, this.flow);
+  const _PeriodRange(
+    this.start,
+    this.end,
+    this.flow,
+    this.excluded,
+    this.reason,
+  );
 
   final DateTime start;
   final DateTime end;
   final FlowIntensity flow;
+  final bool excluded;
+  final String? reason;
 }
 
 /// Start/end/flow editor for a period.
@@ -1155,10 +1181,11 @@ class _PeriodRange {
 /// from the average. Guessing is fine for a prediction; it is not fine for a
 /// record the predictions are then computed from.
 class _PeriodEditor extends StatefulWidget {
-  const _PeriodEditor({required this.start, required this.end});
+  const _PeriodEditor({required this.start, required this.end, this.existing});
 
   final DateTime start;
   final DateTime end;
+  final CycleEvent? existing;
 
   @override
   State<_PeriodEditor> createState() => _PeriodEditorState();
@@ -1168,12 +1195,25 @@ class _PeriodEditorState extends State<_PeriodEditor> {
   late DateTime _start;
   late DateTime _end;
   FlowIntensity _flow = FlowIntensity.medium;
+  bool _excluded = false;
+  late final TextEditingController _reason;
 
   @override
   void initState() {
     super.initState();
     _start = dateOnly(widget.start);
     _end = dateOnly(widget.end);
+    _flow = widget.existing?.flow ?? FlowIntensity.medium;
+    _excluded = widget.existing?.excludeFromPredictions ?? false;
+    _reason = TextEditingController(
+      text: widget.existing?.predictionExclusionReason ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
   }
 
   Future<void> _pick({required bool isStart}) async {
@@ -1262,8 +1302,7 @@ class _PeriodEditorState extends State<_PeriodEditor> {
             for (final flow in FlowIntensity.values)
               // Very heavy is stored and shown, but has no control until the
               // redesigned flow picker ships.
-              if (flow != FlowIntensity.none &&
-                  flow != FlowIntensity.veryHeavy)
+              if (flow != FlowIntensity.none && flow != FlowIntensity.veryHeavy)
                 SelectableChip(
                   label: flow.label,
                   selected: _flow == flow,
@@ -1272,12 +1311,38 @@ class _PeriodEditorState extends State<_PeriodEditor> {
                 ),
           ],
         ),
+        const SizedBox(height: AppSpacing.lg),
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Exclude this cycle from estimates'),
+          subtitle: const Text(
+            'From this period start to the next. Your record '
+            'stays visible; neighbouring cycles are never joined.',
+          ),
+          value: _excluded,
+          onChanged: (value) => setState(() => _excluded = value),
+        ),
+        if (_excluded)
+          TextField(
+            controller: _reason,
+            maxLength: 200,
+            decoration: const InputDecoration(labelText: 'Reason (optional)'),
+          ),
         const SizedBox(height: AppSpacing.xxl),
         PrimaryButton(
           label: 'Save period',
           icon: Icons.check_rounded,
-          onPressed: () =>
-              Navigator.of(context).pop(_PeriodRange(_start, _end, _flow)),
+          onPressed: () => Navigator.of(context).pop(
+            _PeriodRange(
+              _start,
+              _end,
+              _flow,
+              _excluded,
+              _excluded && _reason.text.trim().isNotEmpty
+                  ? _reason.text.trim()
+                  : null,
+            ),
+          ),
         ),
       ],
     );
@@ -1338,7 +1403,6 @@ class _DateField extends StatelessWidget {
   }
 }
 
-
 // ─── Month summary ───────────────────────────────────────────────────────────
 
 /// Three counts for the month on screen. Recorded and forecast period days are
@@ -1354,9 +1418,10 @@ class _MonthSummaryStrip extends StatelessWidget {
     final period = summary.periodDays > 0
         ? '${summary.periodDays}'
         : summary.predictedPeriodDays > 0
-            ? '~${summary.predictedPeriodDays}'
-            : '0';
-    final periodLabel = summary.periodDays > 0 || summary.predictedPeriodDays == 0
+        ? '~${summary.predictedPeriodDays}'
+        : '0';
+    final periodLabel =
+        summary.periodDays > 0 || summary.predictedPeriodDays == 0
         ? 'Period days'
         : 'Expected period';
 
@@ -1422,20 +1487,28 @@ class _SummaryTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Icon(icon, size: 16, color: swatch.text),
-                const SizedBox(width: AppSpacing.xs),
-                Text(value,
-                    style: text.titleLarge?.copyWith(
-                      color: context.inkColor,
-                      fontWeight: FontWeight.w900,
-                    )),
-              ]),
+              Row(
+                children: [
+                  Icon(icon, size: 16, color: swatch.text),
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      value,
+                      style: text.titleLarge?.copyWith(
+                        color: context.inkColor,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: AppSpacing.xxs),
-              Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.labelSmall?.copyWith(color: context.mutedColor)),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.labelSmall?.copyWith(color: context.mutedColor),
+              ),
             ],
           ),
         ),
@@ -1443,7 +1516,6 @@ class _SummaryTile extends StatelessWidget {
     );
   }
 }
-
 
 // ─── Month / Year toggle ─────────────────────────────────────────────────────
 

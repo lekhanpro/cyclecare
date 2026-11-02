@@ -6,6 +6,7 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../core/utils/date_helpers.dart';
 import '../../widgets/widgets.dart';
 import 'application/health_controller.dart';
+import '../tracking/domain/tracking_options.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Health
@@ -69,9 +70,9 @@ const double _readingLeading = 1.6;
 /// read at the same size and rhythm.
 TextStyle? _readingStyle(BuildContext context, {Color? color}) =>
     Theme.of(context).textTheme.bodyMedium?.copyWith(
-          height: _readingLeading,
-          color: color ?? _bodyColor(context),
-        );
+      height: _readingLeading,
+      color: color ?? _bodyColor(context),
+    );
 
 /// The first paragraph of a condition card.
 ///
@@ -81,11 +82,11 @@ TextStyle? _readingStyle(BuildContext context, {Color? color}) =>
 /// the expanded card used to read as a wall of prose.
 TextStyle? _leadStyle(BuildContext context) =>
     Theme.of(context).textTheme.bodyLarge?.copyWith(
-          height: _readingLeading,
-          color: context.isDark
-              ? context.inkColor.withOpacity(0.92)
-              : AppColors.inkLight,
-        );
+      height: _readingLeading,
+      color: context.isDark
+          ? context.inkColor.withOpacity(0.92)
+          : AppColors.inkLight,
+    );
 
 /// The palette accent, corrected for use as text or an icon.
 ///
@@ -525,10 +526,10 @@ class _SubHeading extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.9,
-              color: color,
-            ),
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.9,
+          color: color,
+        ),
       ),
     );
   }
@@ -769,7 +770,6 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     );
     if (entry == null || !mounted) return;
 
-    await ref.read(painEntriesProvider.notifier).add(entry);
     if (!mounted) return;
     showAppToast(context, message: 'Pain entry saved');
   }
@@ -785,7 +785,18 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     );
     if (!confirmed || !mounted) return false;
 
-    await ref.read(painEntriesProvider.notifier).remove(entry.id);
+    try {
+      await ref.read(painEntriesProvider.notifier).remove(entry.id);
+    } catch (_) {
+      if (mounted)
+        showAppToast(
+          context,
+          message:
+              'Could not delete the entry. It remains in your diary. Try again.',
+          kind: ToastKind.warning,
+        );
+      return false;
+    }
     if (mounted) {
       showAppToast(context, message: 'Entry deleted', kind: ToastKind.info);
     }
@@ -796,21 +807,21 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
   Widget build(BuildContext context) {
     final content = switch (_tab) {
       _HealthTab.conditions => _ConditionsTab(
-          expanded: _expandedConditions,
-          onToggle: _toggleCondition,
-          onOpenDiary: () => setState(() => _tab = _HealthTab.diary),
-        ),
+        expanded: _expandedConditions,
+        onToggle: _toggleCondition,
+        onOpenDiary: () => setState(() => _tab = _HealthTab.diary),
+      ),
       _HealthTab.diary => _PainDiaryTab(
-          onLogPain: _logPain,
-          onDelete: _deletePain,
-        ),
+        onLogPain: _logPain,
+        onDelete: _deletePain,
+      ),
       _HealthTab.screening => _ScreeningTab(
-          expanded: _expandedScreeners,
-          answers: _answers,
-          onToggle: _toggleScreener,
-          onAnswer: _answer,
-          onReset: _resetScreener,
-        ),
+        expanded: _expandedScreeners,
+        answers: _answers,
+        onToggle: _toggleScreener,
+        onAnswer: _answer,
+        onReset: _resetScreener,
+      ),
     };
 
     return Scaffold(
@@ -1007,10 +1018,10 @@ class _TabSegment extends StatelessWidget {
           curve: AppCurves.out,
           style: (Theme.of(context).textTheme.labelLarge ?? const TextStyle())
               .copyWith(
-            fontSize: 13.5,
-            fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
-            color: selected ? scheme.onPrimary : context.mutedColor,
-          ),
+                fontSize: 13.5,
+                fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                color: selected ? scheme.onPrimary : context.mutedColor,
+              ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             child: Text(
@@ -1295,9 +1306,9 @@ class _ConditionDetail extends StatelessWidget {
                 child: Text(
                   condition.tracking,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        height: _readingLeading,
-                        color: _bodyColor(context),
-                      ),
+                    height: _readingLeading,
+                    color: _bodyColor(context),
+                  ),
                 ),
               ),
             ],
@@ -1434,7 +1445,6 @@ class _PainDiaryTab extends ConsumerWidget {
       },
     );
   }
-
 }
 
 /// The header of the diary: what the record adds up to, and the one action that
@@ -1449,10 +1459,31 @@ class _DiarySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final average =
         entries.fold<int>(0, (sum, entry) => sum + entry.severity) /
-            entries.length;
-    final worst =
-        entries.map((entry) => entry.severity).reduce((a, b) => a > b ? a : b);
+        entries.length;
+    final worst = entries
+        .map((entry) => entry.severity)
+        .reduce((a, b) => a > b ? a : b);
     final topLocation = _mostCommonLocation(entries);
+    final assessed = entries
+        .where(
+          (entry) =>
+              entry.painInterference != null &&
+              entry.painInterference != 'Not sure',
+        )
+        .length;
+    final affected = entries
+        .where(
+          (entry) =>
+              entry.painInterference == 'Some activities harder' ||
+              entry.painInterference == 'Unable to do usual activities',
+        )
+        .length;
+    final unsure = entries
+        .where((entry) => entry.painInterference == 'Not sure')
+        .length;
+    final unlogged = entries
+        .where((entry) => entry.painInterference == null)
+        .length;
 
     // Two number cards side by side stop fitting somewhere past 130% text
     // scale — the value alone is 24pt before scaling. Stacking is the honest
@@ -1508,6 +1539,12 @@ class _DiarySummary extends StatelessWidget {
                     ],
                   ),
                 ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Activities affected in $affected of $assessed assessed entries. '
+                '$unsure not sure; $unlogged not logged.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               if (topLocation != null) ...[
                 const SizedBox(height: AppSpacing.md),
                 Align(
@@ -1657,6 +1694,11 @@ class _PainEntryCard extends StatelessWidget {
                 ],
               ),
             ],
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Activity impact: ${entry.painInterference ?? 'Not logged'}',
+              style: text.bodySmall?.copyWith(color: _bodyColor(context)),
+            ),
             if (entry.notes.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.md),
               Text(
@@ -1709,9 +1751,9 @@ class _DeleteBackground extends StatelessWidget {
             Text(
               'Delete',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.error,
-                  ),
+                fontWeight: FontWeight.w900,
+                color: AppColors.error,
+              ),
             ),
           ],
         ),
@@ -1724,15 +1766,18 @@ class _DeleteBackground extends StatelessWidget {
 ///
 /// Its own stateful widget rather than a builder closure so the controller gets
 /// disposed properly and the sheet can hold a draft while the user thinks.
-class _PainSheet extends StatefulWidget {
+class _PainSheet extends ConsumerStatefulWidget {
   const _PainSheet();
 
   @override
-  State<_PainSheet> createState() => _PainSheetState();
+  ConsumerState<_PainSheet> createState() => _PainSheetState();
 }
 
-class _PainSheetState extends State<_PainSheet> {
+class _PainSheetState extends ConsumerState<_PainSheet> {
   int _severity = 0;
+  String? _painInterference;
+  bool _saving = false;
+  String? _saveError;
   final Set<String> _locations = <String>{};
   final TextEditingController _notes = TextEditingController();
   DateTime _date = dateOnly(DateTime.now());
@@ -1755,18 +1800,30 @@ class _PainSheetState extends State<_PainSheet> {
     }
   }
 
-  void _save() {
-    Navigator.of(context).pop(
-      PainEntry(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        date: _date,
-        severity: _severity,
-        // Stored in the canonical order so two entries with the same locations
-        // always read the same way.
-        locations: _painLocations.where(_locations.contains).toList(),
-        notes: _notes.text.trim(),
-      ),
+  Future<void> _save() async {
+    final entry = PainEntry(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      date: _date,
+      severity: _severity,
+      locations: _painLocations.where(_locations.contains).toList(),
+      notes: _notes.text.trim(),
+      painInterference: _painInterference,
     );
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    try {
+      await ref.read(painEntriesProvider.notifier).add(entry);
+      if (mounted) Navigator.of(context).pop(entry);
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          _saving = false;
+          _saveError =
+              'Could not save this entry. Your draft is kept here. Try saving again.';
+        });
+    }
   }
 
   @override
@@ -1774,8 +1831,9 @@ class _PainSheetState extends State<_PainSheet> {
     final text = Theme.of(context).textTheme;
     final swatch = _severitySwatch(context, _severity);
     final isToday = isSameDate(_date, DateTime.now());
-    final dateLabel =
-        isToday ? 'Today' : DateFormat('EEEE, MMM d').format(_date);
+    final dateLabel = isToday
+        ? 'Today'
+        : DateFormat('EEEE, MMM d').format(_date);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1826,10 +1884,7 @@ class _PainSheetState extends State<_PainSheet> {
           onChanged: (value) => setState(() => _severity = value),
         ),
         const SizedBox(height: AppSpacing.xl),
-        const _SheetSection(
-          title: 'Where',
-          subtitle: 'Anything that applies',
-        ),
+        const _SheetSection(title: 'Where', subtitle: 'Anything that applies'),
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
@@ -1851,6 +1906,27 @@ class _PainSheetState extends State<_PainSheet> {
         ),
         const SizedBox(height: AppSpacing.xl),
         const _SheetSection(
+          title: 'Activity impact',
+          subtitle: 'Optional — how pain affected your usual activities',
+        ),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final choice in painInterferenceOptions)
+              SelectableChip(
+                label: choice,
+                icon: AppIcons.pain,
+                selected: _painInterference == choice,
+                accent: swatch.fill,
+                onSelected: (selected) => setState(
+                  () => _painInterference = selected ? choice : null,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        const _SheetSection(
           title: 'Notes',
           subtitle: 'Optional — what it felt like, what you were doing',
         ),
@@ -1863,11 +1939,21 @@ class _PainSheetState extends State<_PainSheet> {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
+        if (_saveError != null) ...[
+          Text(
+            _saveError!,
+            style: text.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         PrimaryButton(
           label: 'Save entry',
+          loading: _saving,
           icon: Icons.check_rounded,
           // A level is the one thing an entry cannot be summarised without.
-          onPressed: _severity == 0 ? null : _save,
+          onPressed: _severity == 0 || _saving ? null : _save,
         ),
       ],
     );
@@ -2040,82 +2126,83 @@ class _ScreenerCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (open) ...[
-                    for (var i = 0; i < total; i++)
-                      _QuestionRow(
-                        index: i,
-                        total: total,
-                        question: screener.questions[i],
-                        answer: answers[i],
-                        accent: swatch.fill,
-                        onAnswer: (value) => onAnswer(i, value),
-                      ),
-                    if (answered > 0)
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Pressable(
-                          onTap: onReset,
-                          scale: 0.96,
-                          semanticLabel: 'Clear answers',
-                          semanticHint: 'Removes all $answered answers',
-                          excludeChildSemantics: true,
-                          borderRadius:
-                              BorderRadius.circular(AppRadii.compact),
-                          minimumSize:
-                              const Size(0, AppLayout.minTouchTarget),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
+                      for (var i = 0; i < total; i++)
+                        _QuestionRow(
+                          index: i,
+                          total: total,
+                          question: screener.questions[i],
+                          answer: answers[i],
+                          accent: swatch.fill,
+                          onAnswer: (value) => onAnswer(i, value),
+                        ),
+                      if (answered > 0)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Pressable(
+                            onTap: onReset,
+                            scale: 0.96,
+                            semanticLabel: 'Clear answers',
+                            semanticHint: 'Removes all $answered answers',
+                            excludeChildSemantics: true,
+                            borderRadius: BorderRadius.circular(
+                              AppRadii.compact,
                             ),
-                            child: Text(
-                              'Clear answers',
-                              style: text.labelMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: context.mutedColor,
+                            minimumSize: const Size(
+                              0,
+                              AppLayout.minTouchTarget,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.sm,
+                              ),
+                              child: Text(
+                                'Clear answers',
+                                style: text.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: context.mutedColor,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
 
-                  // The result. Never a score and never a verdict — the copy
-                  // says what to do next, and both branches say in words that
-                  // this is not a diagnosis.
-                  if (complete)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.md),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: InfoBanner(
-                          icon: flagged
-                              ? Icons.flag_rounded
-                              : Icons.info_rounded,
-                          tone: flagged
-                              ? AppColors.warning
-                              : AppColors.info,
-                          title: flagged
-                              ? 'Worth raising with a clinician'
-                              : 'Not much overlap here',
-                          message: flagged
-                              ? screener.overlap
-                              : screener.noOverlap,
+                    // The result. Never a score and never a verdict — the copy
+                    // says what to do next, and both branches say in words that
+                    // this is not a diagnosis.
+                    if (complete)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.md),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: InfoBanner(
+                            icon: flagged
+                                ? Icons.flag_rounded
+                                : Icons.info_rounded,
+                            tone: flagged ? AppColors.warning : AppColors.info,
+                            title: flagged
+                                ? 'Worth raising with a clinician'
+                                : 'Not much overlap here',
+                            message: flagged
+                                ? screener.overlap
+                                : screener.noOverlap,
+                          ),
                         ),
-                      ),
-                    )
-                  else if (open && answered > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.md),
-                      child: Text(
-                        'Answer all $total to see what these patterns might be '
-                        'worth discussing.',
-                        style: _readingStyle(context),
-                      ),
-                    )
-                  else if (!open)
-                    const SizedBox.shrink(),
-                ],
+                      )
+                    else if (open && answered > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpacing.md),
+                        child: Text(
+                          'Answer all $total to see what these patterns might be '
+                          'worth discussing.',
+                          style: _readingStyle(context),
+                        ),
+                      )
+                    else if (!open)
+                      const SizedBox.shrink(),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -2236,9 +2323,7 @@ class _AnswerButton extends StatelessWidget {
       child: AnimatedContainer(
         duration: motion(AppDurations.fast),
         curve: AppCurves.out,
-        constraints: const BoxConstraints(
-          minHeight: AppLayout.minTouchTarget,
-        ),
+        constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         decoration: BoxDecoration(

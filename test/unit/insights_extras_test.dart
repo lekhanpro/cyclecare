@@ -47,7 +47,7 @@ void main() {
   });
 
   group('predictionAccuracy', () {
-    test('replays each cycle against the mean of the ones before it', () {
+    test('replays each cycle against the live predictor with earlier history', () {
       final p = predictionAccuracy(_analytics())!;
       // Cycle 3 predicted from mean(28, 30) = 29, actual 26: three days early.
       // Cycle 4 predicted from mean(28, 30, 26) = 28, actual 28: exact.

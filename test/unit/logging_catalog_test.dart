@@ -8,23 +8,23 @@ final _day = DateTime(2026, 10, 3);
 final _empty = DailyLog(date: _day);
 
 List<String> _labels(String fieldId) => [
-      for (final option in LoggingCatalog.field(fieldId)!.options) option.label,
-    ];
+  for (final option in LoggingCatalog.field(fieldId)!.options) option.label,
+];
 
 void main() {
   group('counts match redesign/logging-catalog.json', () {
-    test('12 groups, 36 fields including the date, 204 options', () {
+    test('12 groups, 38 fields including the date, 214 options', () {
       expect(LoggingCatalog.groups, hasLength(12));
-      expect(LoggingCatalog.fields, hasLength(36));
-      expect(LoggingCatalog.optionCount, 204);
+      expect(LoggingCatalog.fields, hasLength(38));
+      expect(LoggingCatalog.optionCount, 214);
       final implemented = LoggingCatalog.fields
           .expand((f) => f.options)
           .where((o) => o.implemented)
           .length;
-      expect(implemented, 64);
+      expect(implemented, 74);
       expect(LoggingCatalog.sourceCounts.groups, 12);
-      expect(LoggingCatalog.sourceCounts.fields, 36);
-      expect(LoggingCatalog.sourceCounts.options, 204);
+      expect(LoggingCatalog.sourceCounts.fields, 38);
+      expect(LoggingCatalog.sourceCounts.options, 214);
     });
 
     test('field ids are unique and the date comes first', () {
@@ -36,8 +36,18 @@ void main() {
 
     test('group order and titles', () {
       expect(LoggingCatalog.groups.map((g) => g.id), [
-        'flow', 'mood', 'symptoms', 'pain', 'fertility', 'body', 'rest',
-        'movement', 'intimacy', 'tests', 'medication', 'personal',
+        'flow',
+        'mood',
+        'symptoms',
+        'pain',
+        'fertility',
+        'body',
+        'rest',
+        'movement',
+        'intimacy',
+        'tests',
+        'medication',
+        'personal',
       ]);
       expect(LoggingCatalog.groups[1].title, 'How are you feeling?');
       expect(LoggingCatalog.groups[1].tone, 'sage');
@@ -73,10 +83,8 @@ void main() {
 
     test('only the options the current app offers are implemented', () {
       bool isImplemented(String field, String label) => LoggingCatalog.field(
-              field)!
-          .options
-          .firstWhere((o) => o.label == label)
-          .implemented;
+        field,
+      )!.options.firstWhere((o) => o.label == label).implemented;
       expect(isImplemented('flow', 'Very heavy'), isFalse);
       expect(isImplemented('flow', 'Heavy'), isTrue);
       expect(isImplemented('mood', 'Tension'), isFalse);
@@ -88,8 +96,10 @@ void main() {
 
   group('bindings', () {
     test('every catalogue field has a binding, and nothing else does', () {
-      expect(logFieldBindings.keys.toSet(),
-          LoggingCatalog.fields.map((f) => f.id).toSet());
+      expect(
+        logFieldBindings.keys.toSet(),
+        LoggingCatalog.fields.map((f) => f.id).toSet(),
+      );
       for (final field in LoggingCatalog.fields) {
         expect(field.binding, isNotNull, reason: field.id);
       }
@@ -110,30 +120,43 @@ void main() {
           final binding = field.binding;
           if (field.kind == LogFieldKind.multi) {
             final log = binding.write(_empty, [option.value]);
-            expect(binding.read(log), [option.value],
-                reason: '${field.id}/${option.label}');
+            expect(binding.read(log), [
+              option.value,
+            ], reason: '${field.id}/${option.label}');
           } else {
             final log = binding.write(_empty, option.value);
-            expect(binding.read(log), option.value,
-                reason: '${field.id}/${option.label}');
+            expect(
+              binding.read(log),
+              option.value,
+              reason: '${field.id}/${option.label}',
+            );
           }
           checked++;
         }
       }
-      expect(checked, 204);
+      expect(checked, 214);
     });
 
     test('options survive JSON persistence', () {
       for (final field in LoggingCatalog.fields) {
         for (final option in field.options) {
           final binding = field.binding;
-          final value =
-              field.kind == LogFieldKind.multi ? [option.value] : option.value;
-          final stored = DailyLog.fromJson(binding.write(_empty, value).toJson());
-          expect(binding.read(stored), value,
-              reason: '${field.id}/${option.label}');
-          expect(DailyLogValidator.validate(stored), isEmpty,
-              reason: '${field.id}/${option.label}');
+          final value = field.kind == LogFieldKind.multi
+              ? [option.value]
+              : option.value;
+          final stored = DailyLog.fromJson(
+            binding.write(_empty, value).toJson(),
+          );
+          expect(
+            binding.read(stored),
+            value,
+            reason: '${field.id}/${option.label}',
+          );
+          expect(
+            DailyLogValidator.validate(stored),
+            isEmpty,
+            reason: '${field.id}/${option.label}',
+          );
         }
       }
     });
@@ -156,8 +179,10 @@ void main() {
         expect(field.binding.read(log), isNull, reason: field.id);
       }
       expect(log.hasObservations, isFalse);
-      expect(() => LoggingCatalog.date.binding.clear(log),
-          throwsUnsupportedError);
+      expect(
+        () => LoggingCatalog.date.binding.clear(log),
+        throwsUnsupportedError,
+      );
     });
 
     test('explicit zero, none and false are values, not cleared', () {
@@ -168,8 +193,10 @@ void main() {
       expect(pain.read(pain.write(_empty, 0)), 0);
       expect(water.read(water.write(_empty, 0)), 0);
       expect(medicine.read(medicine.write(_empty, false)), isFalse);
-      expect(flow.read(flow.write(_empty, FlowIntensity.none)),
-          FlowIntensity.none);
+      expect(
+        flow.read(flow.write(_empty, FlowIntensity.none)),
+        FlowIntensity.none,
+      );
       expect(pain.read(pain.write(pain.write(_empty, 3), null)), isNull);
     });
 
@@ -180,8 +207,10 @@ void main() {
       expect(minutes.read(minutes.write(_empty, 30.0)), 30);
       expect(() => minutes.write(_empty, 30.5), throwsArgumentError);
       expect(() => temperature.write(_empty, '36.5'), throwsArgumentError);
-      expect(() => LoggingCatalog.field('mood')!.binding.write(_empty, 3),
-          throwsArgumentError);
+      expect(
+        () => LoggingCatalog.field('mood')!.binding.write(_empty, 3),
+        throwsArgumentError,
+      );
     });
 
     test('blank text is not an observation', () {
@@ -191,34 +220,38 @@ void main() {
       expect(notes.write(_empty, null).notes, '');
     });
 
-    test('symptom groups and custom tags share symptoms without clobbering',
-        () {
-      final body = LoggingCatalog.field('symptomsBody')!.binding;
-      final skin = LoggingCatalog.field('symptomsSkin')!.binding;
-      final custom = LoggingCatalog.field('customTags')!.binding;
+    test(
+      'symptom groups and custom tags share symptoms without clobbering',
+      () {
+        final body = LoggingCatalog.field('symptomsBody')!.binding;
+        final skin = LoggingCatalog.field('symptomsSkin')!.binding;
+        final custom = LoggingCatalog.field('customTags')!.binding;
 
-      var log = DailyLog(
-        date: _day,
-        symptoms: const ['Cramps', 'Acne', 'Jaw tension', 'Backache'],
-      );
-      expect(body.read(log), ['Cramps', 'Backache']);
-      expect(skin.read(log), ['Acne']);
-      expect(custom.read(log), ['Jaw tension']);
+        var log = DailyLog(
+          date: _day,
+          symptoms: const ['Cramps', 'Acne', 'Jaw tension', 'Backache'],
+        );
+        expect(body.read(log), ['Cramps', 'Backache']);
+        expect(skin.read(log), ['Acne']);
+        expect(custom.read(log), ['Jaw tension']);
 
-      log = body.write(log, ['Migraine']);
-      expect(log.symptoms.toSet(), {'Acne', 'Jaw tension', 'Migraine'});
+        log = body.write(log, ['Migraine']);
+        expect(log.symptoms.toSet(), {'Acne', 'Jaw tension', 'Migraine'});
 
-      log = custom.clear(log);
-      expect(log.symptoms.toSet(), {'Acne', 'Migraine'});
+        log = custom.clear(log);
+        expect(log.symptoms.toSet(), {'Acne', 'Migraine'});
 
-      expect(() => skin.write(log, ['Cramps']), throwsArgumentError);
-      expect(() => custom.write(log, ['Cramps']), throwsArgumentError);
-    });
+        expect(() => skin.write(log, ['Cramps']), throwsArgumentError);
+        expect(() => custom.write(log, ['Cramps']), throwsArgumentError);
+      },
+    );
 
     test('multi-select writes drop duplicates and keep order', () {
       final care = LoggingCatalog.field('careActions')!.binding;
-      expect(care.read(care.write(_empty, ['Rest', 'Heat pad', 'Rest'])),
-          ['Rest', 'Heat pad']);
+      expect(care.read(care.write(_empty, ['Rest', 'Heat pad', 'Rest'])), [
+        'Rest',
+        'Heat pad',
+      ]);
       expect(care.read(care.write(_empty, const <String>[])), isNull);
     });
   });
@@ -243,17 +276,21 @@ void main() {
         expect(field.min, isNotNull, reason: field.id);
         expect(field.max, isNotNull, reason: field.id);
         final binding = field.binding;
-        expect(DailyLogValidator.validate(binding.write(_empty, field.min)),
-            isEmpty,
-            reason: '${field.id} min');
-        expect(DailyLogValidator.validate(binding.write(_empty, field.max)),
-            isEmpty,
-            reason: '${field.id} max');
         expect(
-            DailyLogValidator.validate(
-                binding.write(_empty, field.max! + 1)),
-            isNotEmpty,
-            reason: '${field.id} above max');
+          DailyLogValidator.validate(binding.write(_empty, field.min)),
+          isEmpty,
+          reason: '${field.id} min',
+        );
+        expect(
+          DailyLogValidator.validate(binding.write(_empty, field.max)),
+          isEmpty,
+          reason: '${field.id} max',
+        );
+        expect(
+          DailyLogValidator.validate(binding.write(_empty, field.max! + 1)),
+          isNotEmpty,
+          reason: '${field.id} above max',
+        );
       }
     });
 
@@ -267,13 +304,14 @@ void main() {
     });
 
     test('private fields are flagged', () {
-      expect(
-        LoggingCatalog.fields.where((f) => f.private).map((f) => f.id),
-        [
-          'intimacy', 'protection', 'libido', 'pregnancyTest',
-          'ovulationTest', 'testNote',
-        ],
-      );
+      expect(LoggingCatalog.fields.where((f) => f.private).map((f) => f.id), [
+        'intimacy',
+        'protection',
+        'libido',
+        'pregnancyTest',
+        'ovulationTest',
+        'testNote',
+      ]);
     });
   });
 }

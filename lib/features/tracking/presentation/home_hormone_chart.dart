@@ -32,19 +32,19 @@ enum HormoneChartRange { cycle, phase }
 /// production token, so each curve borrows the phase hue it is most
 /// associated with; the label, not the colour, identifies it.
 Color hormoneColor(PhaseColors colors, HormoneKind kind) => switch (kind) {
-      HormoneKind.estrogen => colors.period.fill,
-      HormoneKind.progesterone => colors.luteal().fill,
-      HormoneKind.lh => colors.ovulation.fill,
-      HormoneKind.fsh => colors.follicular.fill,
-    };
+  HormoneKind.estrogen => colors.period.fill,
+  HormoneKind.progesterone => colors.luteal().fill,
+  HormoneKind.lh => colors.ovulation.fill,
+  HormoneKind.fsh => colors.follicular.fill,
+};
 
 /// Text-safe variant of [hormoneColor].
 Color hormoneTextColor(PhaseColors colors, HormoneKind kind) => switch (kind) {
-      HormoneKind.estrogen => colors.period.text,
-      HormoneKind.progesterone => colors.luteal().text,
-      HormoneKind.lh => colors.ovulation.text,
-      HormoneKind.fsh => colors.follicular.text,
-    };
+  HormoneKind.estrogen => colors.period.text,
+  HormoneKind.progesterone => colors.luteal().text,
+  HormoneKind.lh => colors.ovulation.text,
+  HormoneKind.fsh => colors.follicular.text,
+};
 
 class HormoneChart extends StatefulWidget {
   const HormoneChart({
@@ -111,7 +111,8 @@ class _HormoneChartState extends State<HormoneChart> {
   void _fromLocal(double dx, double width) {
     final (from, to) = _bounds(_day);
     final s = width / HormoneChartPainter.viewWidth;
-    final t = (dx / s - HormoneChartPainter.left) / HormoneChartPainter.plotWidth;
+    final t =
+        (dx / s - HormoneChartPainter.left) / HormoneChartPainter.plotWidth;
     _select((from + t * (to - from)).round().clamp(from, to));
   }
 
@@ -120,7 +121,8 @@ class _HormoneChartState extends State<HormoneChart> {
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.arrowRight || key == LogicalKeyboardKey.arrowUp) {
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.arrowUp) {
       _select(_day + 1);
     } else if (key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.arrowDown) {
@@ -148,7 +150,10 @@ class _HormoneChartState extends State<HormoneChart> {
       cycleLength: _length,
       ovulationDay: model.segmentOf(CyclePhase.ovulation).startDay,
     );
-    final small = AppTextStyles.body(fontSize: 11, height: 1.45).copyWith(color: muted);
+    final small = AppTextStyles.body(
+      fontSize: 11,
+      height: 1.45,
+    ).copyWith(color: muted);
 
     return Semantics(
       container: true,
@@ -158,7 +163,10 @@ class _HormoneChartState extends State<HormoneChart> {
         decoration: BoxDecoration(
           color: context.cardColor,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: context.lineColor, width: AppStrokes.hairline),
+          border: Border.all(
+            color: context.lineColor,
+            width: AppStrokes.hairline,
+          ),
           boxShadow: AppElevation.low(context.isDark),
         ),
         child: Column(
@@ -174,16 +182,20 @@ class _HormoneChartState extends State<HormoneChart> {
                     children: [
                       Text(
                         'UNDERSTAND YOUR CYCLE',
-                        style: AppTextStyles.overline
-                            .copyWith(color: muted, letterSpacing: 1),
+                        style: AppTextStyles.overline.copyWith(
+                          color: muted,
+                          letterSpacing: 1,
+                        ),
                       ),
                       const SizedBox(height: 5),
                       Semantics(
                         header: true,
                         child: Text(
                           'Hormone patterns',
-                          style: AppTextStyles.heading(fontSize: 25, letterSpacing: -0.7)
-                              .copyWith(color: ink),
+                          style: AppTextStyles.heading(
+                            fontSize: 25,
+                            letterSpacing: -0.7,
+                          ).copyWith(color: ink),
                         ),
                       ),
                     ],
@@ -193,8 +205,9 @@ class _HormoneChartState extends State<HormoneChart> {
                 HeaderIconButton(
                   key: const ValueKey('hormone-expand'),
                   icon: AppIcons.external,
-                  semanticLabel:
-                      _expanded ? 'Compact hormone chart' : 'Expand hormone chart',
+                  semanticLabel: _expanded
+                      ? 'Compact hormone chart'
+                      : 'Expand hormone chart',
                   onTap: () => setState(() => _expanded = !_expanded),
                 ),
               ],
@@ -202,38 +215,35 @@ class _HormoneChartState extends State<HormoneChart> {
             const SizedBox(height: 8),
             Text('An illustrative cycle. Explore what changes.', style: small),
             const SizedBox(height: 15),
-            // Toolbar.
-            Row(
-              children: [
-                Flexible(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 200),
-                    child: SegmentedTabs<HormoneChartRange>(
-                      key: const ValueKey('hormone-range'),
-                      semanticLabel: 'Chart time range',
-                      segments: const [
-                        SegmentOption(value: HormoneChartRange.cycle, label: 'Full cycle'),
-                        SegmentOption(value: HormoneChartRange.phase, label: 'This phase'),
-                      ],
-                      value: _range,
-                      onChanged: (v) => setState(() => _range = v),
-                    ),
-                  ),
-                ),
-                const Spacer(),
-                _AllButton(
+            // Large type needs the complete chart width for both range labels.
+            if (MediaQuery.textScalerOf(context).scale(14) > 18) ...[
+              _rangeControl(),
+              const SizedBox(height: AppSpacing.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _AllButton(
                   selected: _focus == null,
                   onTap: () => setState(() => _focus = null),
                 ),
-              ],
-            ),
+              ),
+            ] else
+              Row(
+                children: [
+                  Expanded(child: _rangeControl()),
+                  const SizedBox(width: AppSpacing.sm),
+                  _AllButton(
+                    selected: _focus == null,
+                    onTap: () => setState(() => _focus = null),
+                  ),
+                ],
+              ),
             const SizedBox(height: 12),
-            Row(
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              alignment: WrapAlignment.spaceBetween,
               children: [
-                Expanded(
-                  child: Text('Relative pattern · each curve normalized', style: small),
-                ),
-                const SizedBox(width: AppSpacing.xs),
+                Text('Relative pattern · each curve normalized', style: small),
                 Text('Cycle day', style: small),
               ],
             ),
@@ -317,9 +327,13 @@ class _HormoneChartState extends State<HormoneChart> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _focus != null ? _focus!.patternCopy : hormonePhaseCopy(phase),
-                          style: AppTextStyles.body(fontSize: 11, height: 1.55)
-                              .copyWith(color: muted),
+                          _focus != null
+                              ? _focus!.patternCopy
+                              : hormonePhaseCopy(phase),
+                          style: AppTextStyles.body(
+                            fontSize: 11,
+                            height: 1.55,
+                          ).copyWith(color: muted),
                         ),
                       ],
                     ),
@@ -373,111 +387,137 @@ class _HormoneChartState extends State<HormoneChart> {
     final (from, to) = _bounds(day);
     final colors = PhaseColors.of(context);
     final textScale =
-        MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3).scale(11) / 11;
-    return LayoutBuilder(builder: (context, constraints) {
-      final width = constraints.maxWidth;
-      final s = width / HormoneChartPainter.viewWidth;
-      final bottom = _expanded ? 270.0 : 185.0;
-      final height = (bottom + 45) * s + (textScale - 1) * 22;
-      final cursorX =
-          s * (HormoneChartPainter.left + (day - from) / math.max(1, to - from) * 280);
-      final tipX = cursorX.clamp(width * 0.18, width * 0.82);
+        MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3).scale(11) /
+        11;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final s = width / HormoneChartPainter.viewWidth;
+        final bottom = _expanded ? 270.0 : 185.0;
+        final height = (bottom + 45) * s + (textScale - 1) * 22;
+        final cursorX =
+            s *
+            (HormoneChartPainter.left +
+                (day - from) / math.max(1, to - from) * 280);
+        final tipX = cursorX.clamp(width * 0.18, width * 0.82);
 
-      return Semantics(
-        slider: true,
-        focusable: true,
-        label: 'Scrub hormone patterns by cycle day',
-        value: cycleDayValueText(model, day),
-        increasedValue: day < _length ? cycleDayValueText(model, day + 1) : null,
-        decreasedValue: day > 1 ? cycleDayValueText(model, day - 1) : null,
-        onIncrease: day < _length ? () => _select(day + 1) : null,
-        onDecrease: day > 1 ? () => _select(day - 1) : null,
-        child: Focus(
-          focusNode: _stageNode,
-          onKeyEvent: _onKey,
-          onFocusChange: (f) => setState(() => _stageFocused = f),
-          child: MouseRegion(
-            cursor: SystemMouseCursors.precise,
-            onHover: (e) => _fromLocal(e.localPosition.dx, width),
-            child: GestureDetector(
-              key: const ValueKey('hormone-chart-stage'),
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (d) {
-                _stageNode.requestFocus();
-                _fromLocal(d.localPosition.dx, width);
-              },
-              onHorizontalDragStart: (d) => _fromLocal(d.localPosition.dx, width),
-              onHorizontalDragUpdate: (d) => _fromLocal(d.localPosition.dx, width),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: _stageFocused ? colors.ovulation.fill : Colors.transparent,
-                    width: 2,
+        return Semantics(
+          slider: true,
+          focusable: true,
+          label: 'Scrub hormone patterns by cycle day',
+          value: cycleDayValueText(model, day),
+          increasedValue: day < _length
+              ? cycleDayValueText(model, day + 1)
+              : null,
+          decreasedValue: day > 1 ? cycleDayValueText(model, day - 1) : null,
+          onIncrease: day < _length ? () => _select(day + 1) : null,
+          onDecrease: day > 1 ? () => _select(day - 1) : null,
+          child: Focus(
+            focusNode: _stageNode,
+            onKeyEvent: _onKey,
+            onFocusChange: (f) => setState(() => _stageFocused = f),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.precise,
+              onHover: (e) => _fromLocal(e.localPosition.dx, width),
+              child: GestureDetector(
+                key: const ValueKey('hormone-chart-stage'),
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) {
+                  _stageNode.requestFocus();
+                  _fromLocal(d.localPosition.dx, width);
+                },
+                onHorizontalDragStart: (d) =>
+                    _fromLocal(d.localPosition.dx, width),
+                onHorizontalDragUpdate: (d) =>
+                    _fromLocal(d.localPosition.dx, width),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: _stageFocused
+                          ? colors.ovulation.fill
+                          : Colors.transparent,
+                      width: 2,
+                    ),
                   ),
-                ),
-                child: SizedBox(
-                  width: width,
-                  height: height,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned.fill(
-                        child: ExcludeSemantics(
-                          child: CustomPaint(
-                            key: const ValueKey('hormone-chart-paint'),
-                            painter: HormoneChartPainter(
-                              illustration: ill,
-                              from: from,
-                              to: to,
-                              day: day,
-                              bottom: bottom,
-                              focus: _focus,
-                              phaseBands: [
-                                for (final seg in model.segments)
-                                  (seg.startDay, seg.endDay, colors.phase(seg.phase).fill),
-                              ],
-                              curveColors: {
-                                for (final k in HormoneKind.values)
-                                  k: hormoneColor(colors, k),
-                              },
-                              dateLabels: {
-                                for (var d = from; d <= to; d++)
-                                  d: _short(cycleDayDate(model, d)),
-                              },
-                              line: context.lineColor,
-                              muted: context.mutedColor,
-                              paper: context.cardColor,
-                              cursor: context.accent.fill,
-                              textScale: textScale,
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Tooltip follows the crosshair with no transition.
-                      Positioned(
-                        top: -2,
-                        left: tipX,
-                        child: FractionalTranslation(
-                          translation: const Offset(-0.5, 0),
+                  child: SizedBox(
+                    width: width,
+                    height: height,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
                           child: ExcludeSemantics(
-                            child: _Tooltip(
-                              date: _short(cycleDayDate(model, day)),
-                              day: day,
+                            child: CustomPaint(
+                              key: const ValueKey('hormone-chart-paint'),
+                              painter: HormoneChartPainter(
+                                illustration: ill,
+                                from: from,
+                                to: to,
+                                day: day,
+                                bottom: bottom,
+                                focus: _focus,
+                                phaseBands: [
+                                  for (final seg in model.segments)
+                                    (
+                                      seg.startDay,
+                                      seg.endDay,
+                                      colors.phase(seg.phase).fill,
+                                    ),
+                                ],
+                                curveColors: {
+                                  for (final k in HormoneKind.values)
+                                    k: hormoneColor(colors, k),
+                                },
+                                dateLabels: {
+                                  for (var d = from; d <= to; d++)
+                                    d: _short(cycleDayDate(model, d)),
+                                },
+                                line: context.lineColor,
+                                muted: context.mutedColor,
+                                paper: context.cardColor,
+                                cursor: context.accent.fill,
+                                textScale: textScale,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                        // Tooltip follows the crosshair with no transition.
+                        Positioned(
+                          top: -2,
+                          left: tipX,
+                          child: FractionalTranslation(
+                            translation: const Offset(-0.5, 0),
+                            child: ExcludeSemantics(
+                              child: _Tooltip(
+                                date: _short(cycleDayDate(model, day)),
+                                day: day,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
+
+  Widget _rangeControl() => SegmentedTabs<HormoneChartRange>(
+    key: const ValueKey('hormone-range'),
+    semanticLabel: 'Chart time range',
+    segments: const [
+      SegmentOption(value: HormoneChartRange.cycle, label: 'Full cycle'),
+      SegmentOption(value: HormoneChartRange.phase, label: 'This phase'),
+    ],
+    value: _range,
+    onChanged: (value) => setState(() => _range = value),
+  );
 
   Widget _readouts(
     BuildContext context,
@@ -485,27 +525,37 @@ class _HormoneChartState extends State<HormoneChart> {
     int day,
     PhaseColors colors,
   ) {
-    Widget cell(HormoneKind k) => Expanded(
-          child: _Readout(
-            key: ValueKey('hormone-readout-${k.name}'),
-            kind: k,
-            trend: ill.trendAt(k, day),
-            selected: _focus == k,
-            focusNode: _readoutNodes[k]!,
-            dot: hormoneColor(colors, k),
-            text: hormoneTextColor(colors, k),
-            onTap: () => setState(() => _focus = _focus == k ? null : k),
-          ),
-        );
+    Widget cell(HormoneKind k) => _Readout(
+      key: ValueKey('hormone-readout-${k.name}'),
+      kind: k,
+      trend: ill.trendAt(k, day),
+      selected: _focus == k,
+      focusNode: _readoutNodes[k]!,
+      dot: hormoneColor(colors, k),
+      text: hormoneTextColor(colors, k),
+      onTap: () => setState(() => _focus = _focus == k ? null : k),
+    );
+    if (MediaQuery.textScalerOf(context).scale(14) > 18) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final kind in HormoneKind.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: cell(kind),
+            ),
+        ],
+      );
+    }
     return Column(
       children: [
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              cell(HormoneKind.estrogen),
+              Expanded(child: cell(HormoneKind.estrogen)),
               const SizedBox(width: 7),
-              cell(HormoneKind.progesterone),
+              Expanded(child: cell(HormoneKind.progesterone)),
             ],
           ),
         ),
@@ -514,9 +564,9 @@ class _HormoneChartState extends State<HormoneChart> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              cell(HormoneKind.lh),
+              Expanded(child: cell(HormoneKind.lh)),
               const SizedBox(width: 7),
-              cell(HormoneKind.fsh),
+              Expanded(child: cell(HormoneKind.fsh)),
             ],
           ),
         ),
@@ -601,13 +651,27 @@ class HormoneChartPainter extends CustomPainter {
     final grid = Paint()
       ..color = line
       ..strokeWidth = 0.8;
-    for (final (v, label) in const [(0.0, 'Low'), (0.5, 'Mid'), (1.0, 'High')]) {
+    for (final (v, label) in const [
+      (0.0, 'Low'),
+      (0.5, 'Mid'),
+      (1.0, 'High'),
+    ]) {
       final gy = y(v);
       for (var gx = plotLeft; gx < plotRight; gx += 6) {
-        canvas.drawLine(Offset(gx, gy), Offset(math.min(gx + 2, plotRight), gy), grid);
+        canvas.drawLine(
+          Offset(gx, gy),
+          Offset(math.min(gx + 2, plotRight), gy),
+          grid,
+        );
       }
-      _text(canvas, label, Offset(plotLeft - 4, gy), _Anchor.rightMiddle,
-          fontSize: 11, color: muted);
+      _text(
+        canvas,
+        label,
+        Offset(plotLeft - 4, gy),
+        _Anchor.rightMiddle,
+        fontSize: 11,
+        color: muted,
+      );
     }
 
     // Curves.
@@ -635,11 +699,14 @@ class HormoneChartPainter extends CustomPainter {
       canvas.drawPath(
         area,
         Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [c.withValues(alpha: 0.21), c.withValues(alpha: 0.01)],
-          ).createShader(Rect.fromLTRB(plotLeft, s * top, plotRight, s * bottom)),
+          ..shader =
+              LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [c.withValues(alpha: 0.21), c.withValues(alpha: 0.01)],
+              ).createShader(
+                Rect.fromLTRB(plotLeft, s * top, plotRight, s * bottom),
+              ),
       );
     }
     // Muted curves first so the focused one sits on top.
@@ -686,8 +753,15 @@ class HormoneChartPainter extends CustomPainter {
         (x(peakDay) + dx).clamp(plotLeft + 12, plotRight - 12),
         y(peak) - 3,
       );
-      _text(canvas, k.shortLabel, pos, anchor,
-          fontSize: 11, color: curveColors[k]!, weight: FontWeight.w600);
+      _text(
+        canvas,
+        k.shortLabel,
+        pos,
+        anchor,
+        fontSize: 11,
+        color: curveColors[k]!,
+        weight: FontWeight.w600,
+      );
     }
 
     // Crosshair and per-curve dots.
@@ -696,7 +770,11 @@ class HormoneChartPainter extends CustomPainter {
       ..color = cursor.withValues(alpha: 0.6)
       ..strokeWidth = 1;
     for (var dy = s * (top - 5); dy < s * bottom; dy += 5 * s) {
-      canvas.drawLine(Offset(cx, dy), Offset(cx, math.min(dy + 2 * s, s * bottom)), dash);
+      canvas.drawLine(
+        Offset(cx, dy),
+        Offset(cx, math.min(dy + 2 * s, s * bottom)),
+        dash,
+      );
     }
     for (final k in order) {
       final c = curveColors[k]!;
@@ -728,10 +806,23 @@ class HormoneChartPainter extends CustomPainter {
     for (final d in ticks) {
       final tx = x(d.toDouble());
       final anchorTop = s * (bottom + 6);
-      final h = _text(canvas, '$d', Offset(tx, anchorTop), _Anchor.topCenter,
-          fontSize: 11, color: muted, weight: FontWeight.w600);
-      _text(canvas, dateLabels[d] ?? '', Offset(tx, anchorTop + h + 1),
-          _Anchor.topCenter, fontSize: 11, color: muted);
+      final h = _text(
+        canvas,
+        '$d',
+        Offset(tx, anchorTop),
+        _Anchor.topCenter,
+        fontSize: 11,
+        color: muted,
+        weight: FontWeight.w600,
+      );
+      _text(
+        canvas,
+        dateLabels[d] ?? '',
+        Offset(tx, anchorTop + h + 1),
+        _Anchor.topCenter,
+        fontSize: 11,
+        color: muted,
+      );
     }
   }
 
@@ -805,7 +896,10 @@ class _Tooltip extends StatelessWidget {
         children: [
           Text(
             date,
-            style: AppTextStyles.body(fontSize: 11, height: 1.2).copyWith(color: paper),
+            style: AppTextStyles.body(
+              fontSize: 11,
+              height: 1.2,
+            ).copyWith(color: paper),
           ),
           const SizedBox(width: 6),
           Text(
@@ -842,7 +936,9 @@ class _AllButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.pill),
         child: AnimatedContainer(
           duration: Motion.of(context)(AppDurations.micro),
-          constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
+          constraints: const BoxConstraints(
+            minHeight: AppLayout.minTouchTarget,
+          ),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
@@ -853,8 +949,10 @@ class _AllButton extends StatelessWidget {
           ),
           child: Text(
             'All hormones',
-            style: AppTextStyles.body(fontSize: 11, height: 1.2)
-                .copyWith(color: selected ? accent.text : context.mutedColor),
+            style: AppTextStyles.body(
+              fontSize: 11,
+              height: 1.2,
+            ).copyWith(color: selected ? accent.text : context.mutedColor),
           ),
         ),
       ),
@@ -921,14 +1019,19 @@ class _Readout extends StatelessWidget {
                   Container(
                     width: 6,
                     height: 6,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: dot),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: dot,
+                    ),
                   ),
                   const SizedBox(width: 5),
                   Flexible(
                     child: Text(
                       kind.label,
-                      style: AppTextStyles.body(fontSize: 11, height: 1.2)
-                          .copyWith(color: muted),
+                      style: AppTextStyles.body(
+                        fontSize: 11,
+                        height: 1.2,
+                      ).copyWith(color: muted),
                     ),
                   ),
                 ],
@@ -956,8 +1059,10 @@ class _Readout extends StatelessWidget {
               const SizedBox(height: 7),
               Text(
                 trend.levelText,
-                style: AppTextStyles.body(fontSize: 11, height: 1.35)
-                    .copyWith(color: muted),
+                style: AppTextStyles.body(
+                  fontSize: 11,
+                  height: 1.35,
+                ).copyWith(color: muted),
               ),
             ],
           ),
@@ -997,8 +1102,10 @@ class _ChartTodayButton extends StatelessWidget {
               children: [
                 Text(
                   'Today',
-                  style: AppTextStyles.body(fontSize: 11, height: 1.2)
-                      .copyWith(color: color),
+                  style: AppTextStyles.body(
+                    fontSize: 11,
+                    height: 1.2,
+                  ).copyWith(color: color),
                 ),
                 const SizedBox(width: 5),
                 Icon(AppIcons.undo, size: 12, color: color),
@@ -1040,7 +1147,9 @@ class _SourceLink extends StatelessWidget {
         key: const ValueKey('hormone-source-link'),
         onTap: () => _open(context),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
+          constraints: const BoxConstraints(
+            minHeight: AppLayout.minTouchTarget,
+          ),
           child: Align(
             alignment: Alignment.centerLeft,
             widthFactor: 1,

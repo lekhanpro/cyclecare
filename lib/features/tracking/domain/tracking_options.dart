@@ -30,13 +30,7 @@ const moodOptions = [
   'Sensitive',
 ];
 
-const cervicalMucusOptions = [
-  'Dry',
-  'Sticky',
-  'Creamy',
-  'Watery',
-  'Egg-white',
-];
+const cervicalMucusOptions = ['Dry', 'Sticky', 'Creamy', 'Watery', 'Egg-white'];
 
 const cervicalPositionOptions = ['Low', 'Medium', 'High'];
 const cervicalFirmnessOptions = ['Firm', 'Medium', 'Soft'];
@@ -325,4 +319,21 @@ const careActionOptions = [
   'Breathing',
   'A little walk',
   'Other',
+];
+
+/// Optional observation context; absence is never interpreted as normal.
+const painInterferenceOptions = <String>[
+  'No interference',
+  'Some activities harder',
+  'Unable to do usual activities',
+  'Not sure',
+];
+
+const temperatureContextOptions = <String>[
+  'Usual conditions',
+  'Disrupted sleep',
+  'Illness or fever',
+  'Different measurement time',
+  'Alcohol',
+  'Other disturbance',
 ];

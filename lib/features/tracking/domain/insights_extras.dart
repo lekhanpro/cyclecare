@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../../core/utils/date_helpers.dart';
 import 'cycle_analytics.dart';
 import 'cycle_models.dart';
+import 'prediction_evaluation.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Extra insights
@@ -20,11 +21,11 @@ enum Regularity { veryRegular, regular, somewhatIrregular, irregular }
 
 extension RegularityLabel on Regularity {
   String get label => switch (this) {
-        Regularity.veryRegular => 'Very regular',
-        Regularity.regular => 'Regular',
-        Regularity.somewhatIrregular => 'Somewhat variable',
-        Regularity.irregular => 'Variable',
-      };
+    Regularity.veryRegular => 'Very regular',
+    Regularity.regular => 'Regular',
+    Regularity.somewhatIrregular => 'Somewhat variable',
+    Regularity.irregular => 'Variable',
+  };
 }
 
 class RegularityScore {
@@ -60,10 +61,10 @@ RegularityScore? regularityScore(CycleAnalytics a) {
   final bucket = range <= 3
       ? Regularity.veryRegular
       : range <= 7
-          ? Regularity.regular
-          : range <= 9
-              ? Regularity.somewhatIrregular
-              : Regularity.irregular;
+      ? Regularity.regular
+      : range <= 9
+      ? Regularity.somewhatIrregular
+      : Regularity.irregular;
   return RegularityScore(
     bucket: bucket,
     spreadDays: sd,
@@ -97,31 +98,28 @@ class PredictionAccuracy {
   double get averageAbsoluteError => checks.isEmpty
       ? 0
       : checks.map((c) => c.errorDays.abs()).reduce((a, b) => a + b) /
-          checks.length;
+            checks.length;
 
   int get withinTwoDays => checks.where((c) => c.errorDays.abs() <= 2).length;
 }
 
-/// Replays the past: for each cycle, predicts its end from the average of the
-/// cycles before it, and compares with what actually happened.
-///
-/// Uses a plain mean of earlier lengths rather than the live predictor's
-/// weighting. The point is to show how predictable this person's cycle is, and
-/// a simple, explainable baseline answers that more honestly.
+/// Replays the actual on-device predictor with only earlier available starts.
+/// Current preferences/exclusions are used because their edit history is not
+/// stored; this is a retrospective check, not a saved historical forecast.
 PredictionAccuracy? predictionAccuracy(CycleAnalytics a) {
-  final history = a.cycleHistory().reversed.toList(); // oldest first
-  if (history.length < minCyclesForInsight) return null;
-  final checks = <PredictionCheck>[];
-  for (var i = 2; i < history.length; i++) {
-    final earlier = history.sublist(0, i).map((c) => c.length);
-    final avg = (earlier.reduce((x, y) => x + y) / i).round();
-    final start = history[i].start;
-    checks.add(PredictionCheck(
-      cycleStart: start,
-      predictedNext: start.add(Duration(days: avg)),
-      actualNext: start.add(Duration(days: history[i].length)),
-    ));
-  }
+  final replay = PredictionEvaluation.run(
+    periods: a.periods,
+    preferences: a.preferences,
+  );
+  final checks = [
+    for (final point in replay.points)
+      if (point.trainingCycles >= 2)
+        PredictionCheck(
+          cycleStart: point.cycleStart,
+          predictedNext: point.predictedStart,
+          actualNext: point.actualStart,
+        ),
+  ];
   return checks.isEmpty ? null : PredictionAccuracy(checks);
 }
 

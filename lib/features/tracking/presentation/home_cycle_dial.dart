@@ -27,7 +27,8 @@ const _monthsLong = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-DateTime _addDays(DateTime d, int days) => DateTime(d.year, d.month, d.day + days);
+DateTime _addDays(DateTime d, int days) =>
+    DateTime(d.year, d.month, d.day + days);
 
 /// "November 5–9", "Oct 30–Nov 3" across months.
 String _rangeLabel(DateTime start, DateTime end) {
@@ -71,7 +72,8 @@ class CycleDial extends StatefulWidget {
   State<CycleDial> createState() => _CycleDialState();
 }
 
-class _CycleDialState extends State<CycleDial> with SingleTickerProviderStateMixin {
+class _CycleDialState extends State<CycleDial>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _cursor;
   late Animation<double> _angle;
   final FocusNode _focus = FocusNode(debugLabel: 'cycle-dial');
@@ -85,7 +87,10 @@ class _CycleDialState extends State<CycleDial> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    _cursor = AnimationController(vsync: this, duration: AppDurations.navigation);
+    _cursor = AnimationController(
+      vsync: this,
+      duration: AppDurations.navigation,
+    );
     final a = _targetAngle(_day);
     _angle = AlwaysStoppedAnimation(a);
   }
@@ -105,9 +110,10 @@ class _CycleDialState extends State<CycleDial> with SingleTickerProviderStateMix
     // Rotate the short way round.
     var delta = (target - from) % (2 * math.pi);
     if (delta > math.pi) delta -= 2 * math.pi;
-    _angle = Tween<double>(begin: from, end: from + delta)
-        .chain(CurveTween(curve: AppCurves.out))
-        .animate(_cursor);
+    _angle = Tween<double>(
+      begin: from,
+      end: from + delta,
+    ).chain(CurveTween(curve: AppCurves.out)).animate(_cursor);
     _cursor
       ..duration = Motion.of(context)(AppDurations.navigation)
       ..forward(from: 0);
@@ -130,7 +136,8 @@ class _CycleDialState extends State<CycleDial> with SingleTickerProviderStateMix
     final v = local - c;
     if (v.distance < 4) return;
     // 0 at 12 o'clock, clockwise.
-    final a = (math.atan2(v.dy, v.dx) + math.pi / 2 + 2 * math.pi) % (2 * math.pi);
+    final a =
+        (math.atan2(v.dy, v.dx) + math.pi / 2 + 2 * math.pi) % (2 * math.pi);
     _select((a / (2 * math.pi) * _length).floor() + 1);
   }
 
@@ -139,7 +146,8 @@ class _CycleDialState extends State<CycleDial> with SingleTickerProviderStateMix
       return KeyEventResult.ignored;
     }
     final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.arrowRight || key == LogicalKeyboardKey.arrowUp) {
+    if (key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.arrowUp) {
       _select(_day + 1);
     } else if (key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.arrowDown) {
@@ -166,7 +174,10 @@ class _CycleDialState extends State<CycleDial> with SingleTickerProviderStateMix
       decoration: BoxDecoration(
         color: context.cardColor,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: context.lineColor, width: AppStrokes.hairline),
+        border: Border.all(
+          color: context.lineColor,
+          width: AppStrokes.hairline,
+        ),
         boxShadow: AppElevation.low(context.isDark),
       ),
       child: Column(
@@ -182,8 +193,10 @@ class _CycleDialState extends State<CycleDial> with SingleTickerProviderStateMix
               Expanded(
                 child: Text(
                   'Drag the ring to explore',
-                  style: AppTextStyles.body(fontSize: 11, height: 1.3)
-                      .copyWith(color: muted),
+                  style: AppTextStyles.body(
+                    fontSize: 11,
+                    height: 1.3,
+                  ).copyWith(color: muted),
                 ),
               ),
               _TodayButton(
@@ -224,91 +237,104 @@ class _CycleDialState extends State<CycleDial> with SingleTickerProviderStateMix
     final model = widget.model;
     final colors = PhaseColors.of(context);
     final accent = context.accent;
-    return LayoutBuilder(builder: (context, constraints) {
-      final size = math.min(245.0, constraints.maxWidth);
-      return Semantics(
-        slider: true,
-        focusable: true,
-        label: 'Explore cycle day',
-        value: cycleDayValueText(model, day),
-        increasedValue: day < _length ? cycleDayValueText(model, day + 1) : null,
-        decreasedValue: day > 1 ? cycleDayValueText(model, day - 1) : null,
-        onIncrease: day < _length ? () => _select(day + 1) : null,
-        onDecrease: day > 1 ? () => _select(day - 1) : null,
-        child: Focus(
-          focusNode: _focus,
-          onKeyEvent: _onKey,
-          child: GestureDetector(
-            key: const ValueKey('cycle-dial-ring'),
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (d) {
-              _focus.requestFocus();
-              _fromPointer(d.localPosition, Size.square(size));
-            },
-            onPanStart: (d) {
-              _dragging = true;
-              _focus.requestFocus();
-              _fromPointer(d.localPosition, Size.square(size));
-            },
-            onPanUpdate: (d) => _fromPointer(d.localPosition, Size.square(size)),
-            onPanEnd: (_) => _dragging = false,
-            onPanCancel: () => _dragging = false,
-            child: SizedBox.square(
-              dimension: size,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Positioned.fill(
-                    child: AnimatedBuilder(
-                      animation: _cursor,
-                      builder: (context, _) => CustomPaint(
-                        key: const ValueKey('cycle-dial-paint'),
-                        painter: CycleDialPainter(
-                          segments: [
-                            for (final s in model.segments)
-                              (s.startDay, s.endDay, phaseArcColor(colors, s.phase)),
-                          ],
-                          cycleLength: _length,
-                          todayDay: model.cycleDay,
-                          cursorAngle: _angle.value,
-                          base: context.lineColor,
-                          tick: context.mutedColor,
-                          paper: context.cardColor,
-                          cursor: accent.fill,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = math.min(245.0, constraints.maxWidth);
+        return Semantics(
+          slider: true,
+          focusable: true,
+          label: 'Explore cycle day',
+          value: cycleDayValueText(model, day),
+          increasedValue: day < _length
+              ? cycleDayValueText(model, day + 1)
+              : null,
+          decreasedValue: day > 1 ? cycleDayValueText(model, day - 1) : null,
+          onIncrease: day < _length ? () => _select(day + 1) : null,
+          onDecrease: day > 1 ? () => _select(day - 1) : null,
+          child: Focus(
+            focusNode: _focus,
+            onKeyEvent: _onKey,
+            child: GestureDetector(
+              key: const ValueKey('cycle-dial-ring'),
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) {
+                _focus.requestFocus();
+                _fromPointer(d.localPosition, Size.square(size));
+              },
+              onPanStart: (d) {
+                _dragging = true;
+                _focus.requestFocus();
+                _fromPointer(d.localPosition, Size.square(size));
+              },
+              onPanUpdate: (d) =>
+                  _fromPointer(d.localPosition, Size.square(size)),
+              onPanEnd: (_) => _dragging = false,
+              onPanCancel: () => _dragging = false,
+              child: SizedBox.square(
+                dimension: size,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: AnimatedBuilder(
+                        animation: _cursor,
+                        builder: (context, _) => CustomPaint(
+                          key: const ValueKey('cycle-dial-paint'),
+                          painter: CycleDialPainter(
+                            segments: [
+                              for (final s in model.segments)
+                                (
+                                  s.startDay,
+                                  s.endDay,
+                                  phaseArcColor(colors, s.phase),
+                                ),
+                            ],
+                            cycleLength: _length,
+                            todayDay: model.cycleDay,
+                            cursorAngle: _angle.value,
+                            base: context.lineColor,
+                            tick: context.mutedColor,
+                            paper: context.cardColor,
+                            cursor: accent.fill,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  ExcludeSemantics(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: size * 34 / 245,
-                        vertical: size * 34 / 245,
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: _Centre(model: model, day: day, isToday: isToday),
+                    ExcludeSemantics(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: size * 34 / 245,
+                          vertical: size * 34 / 245,
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _Centre(
+                            model: model,
+                            day: day,
+                            isToday: isToday,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }
 
 /// Arc colour of [phase] on the dial: the full token, with luteal's softer
 /// band so the long luteal arc does not dominate.
 Color phaseArcColor(PhaseColors colors, CyclePhase phase) => switch (phase) {
-      CyclePhase.menstrual => colors.period.fill,
-      CyclePhase.follicular => colors.follicular.fill,
-      CyclePhase.ovulation => colors.ovulation.fill,
-      CyclePhase.luteal => colors.luteal().band,
-    };
+  CyclePhase.menstrual => colors.period.fill,
+  CyclePhase.follicular => colors.follicular.fill,
+  CyclePhase.ovulation => colors.ovulation.fill,
+  CyclePhase.luteal => colors.luteal().band,
+};
 
 /// Paints the ring in a 320 unit viewBox scaled to the widget.
 class CycleDialPainter extends CustomPainter {
@@ -439,51 +465,72 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = context.mutedColor;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${shortDateLabel(model.cycleStart)} — ${shortDateLabel(model.cycleEnd)}'
-                    .toUpperCase(),
-                style: AppTextStyles.overline.copyWith(color: muted, letterSpacing: 1),
-              ),
-              const SizedBox(height: 5),
-              Semantics(
-                header: true,
-                child: Text(
-                  'Your cycle',
-                  style: AppTextStyles.heading(fontSize: 26, letterSpacing: -0.8)
-                      .copyWith(color: context.inkColor),
-                ),
-              ),
-            ],
+        Text(
+          '${shortDateLabel(model.cycleStart)} — ${shortDateLabel(model.cycleEnd)}'
+              .toUpperCase(),
+          style: AppTextStyles.overline.copyWith(
+            color: muted,
+            letterSpacing: 1,
           ),
         ),
-        const SizedBox(width: AppSpacing.sm),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-          decoration: BoxDecoration(
-            color: context.canvasColor,
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(color: context.lineColor),
-          ),
+        const SizedBox(height: 5),
+        Semantics(
+          header: true,
           child: Text(
-            'Day $day of ${model.cycleLength}',
-            key: const ValueKey('cycle-dial-status'),
-            style: AppTextStyles.body(fontSize: 11, height: 1.2).copyWith(color: muted),
+            'Your cycle',
+            style: AppTextStyles.heading(
+              fontSize: 26,
+              letterSpacing: -0.8,
+            ).copyWith(color: context.inkColor),
           ),
         ),
+      ],
+    );
+    final status = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: context.canvasColor,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(color: context.lineColor),
+      ),
+      child: Text(
+        'Day $day of ${model.cycleLength}',
+        key: const ValueKey('cycle-dial-status'),
+        style: AppTextStyles.body(
+          fontSize: 11,
+          height: 1.2,
+        ).copyWith(color: muted),
+      ),
+    );
+    if (MediaQuery.textScalerOf(context).scale(14) > 18) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          title,
+          const SizedBox(height: AppSpacing.sm),
+          status,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: title),
+        const SizedBox(width: AppSpacing.sm),
+        status,
       ],
     );
   }
 }
 
 class _Centre extends StatelessWidget {
-  const _Centre({required this.model, required this.day, required this.isToday});
+  const _Centre({
+    required this.model,
+    required this.day,
+    required this.isToday,
+  });
 
   final CyclePhaseModel model;
   final int day;
@@ -495,21 +542,28 @@ class _Centre extends StatelessWidget {
     final ink = context.inkColor;
     final phase = model.segmentOnDay(day).phase;
     final swatch = PhaseColors.of(context).phase(phase);
-    final small = AppTextStyles.body(fontSize: 11, height: 1.3).copyWith(color: muted);
+    final small = AppTextStyles.body(
+      fontSize: 11,
+      height: 1.3,
+    ).copyWith(color: muted);
     final numeralStyle = AppTextStyles.heading(
       fontSize: 62,
       height: 1.02,
       letterSpacing: -3,
     ).copyWith(color: ink);
-    final unitStyle = AppTextStyles.body(fontSize: 16, height: 1.2).copyWith(color: muted);
+    final unitStyle = AppTextStyles.body(
+      fontSize: 16,
+      height: 1.2,
+    ).copyWith(color: muted);
 
     final String label;
     final String numeral;
     final String unit;
     final String dateLine;
     if (isToday) {
-      final daysUntil =
-          dateOnly(model.nextPeriodStart).difference(dateOnly(model.today)).inDays;
+      final daysUntil = dateOnly(
+        model.nextPeriodStart,
+      ).difference(dateOnly(model.today)).inDays;
       if (daysUntil > 0) {
         label = 'Period in about';
         numeral = '$daysUntil';
@@ -620,8 +674,10 @@ class _TodayButton extends StatelessWidget {
               children: [
                 Text(
                   'Today',
-                  style: AppTextStyles.body(fontSize: 11, height: 1.2)
-                      .copyWith(color: color),
+                  style: AppTextStyles.body(
+                    fontSize: 11,
+                    height: 1.2,
+                  ).copyWith(color: color),
                 ),
                 const SizedBox(width: 5),
                 Icon(AppIcons.undo, size: 12, color: color),
@@ -662,8 +718,10 @@ class _Forecast extends StatelessWidget {
               children: [
                 Text(
                   'Next period estimate',
-                  style: AppTextStyles.body(fontSize: 11, height: 1.3)
-                      .copyWith(color: context.mutedColor),
+                  style: AppTextStyles.body(
+                    fontSize: 11,
+                    height: 1.3,
+                  ).copyWith(color: context.mutedColor),
                 ),
                 const SizedBox(height: 4),
                 Text(
