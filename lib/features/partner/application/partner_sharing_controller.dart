@@ -9,12 +9,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// fertility windows to anyone who tapped Share without reading.
 class PartnerSharingOptions {
   const PartnerSharingOptions({
-    this.sharePhase = true,
-    this.shareNextPeriod = true,
+    this.sharePhase = false,
+    this.shareNextPeriod = false,
     this.shareMood = false,
     this.shareSymptoms = false,
     this.shareFertileWindow = false,
-    this.shareSupportTip = true,
+    this.shareSupportTip = false,
     this.shareOvulation = false,
     this.sharePms = false,
     this.sharePain = false,
@@ -99,12 +99,12 @@ class PartnerSharingNotifier extends Notifier<PartnerSharingOptions> {
     final prefs = await SharedPreferences.getInstance();
     _prefs = prefs;
     state = PartnerSharingOptions(
-      sharePhase: prefs.getBool(_phaseKey) ?? true,
-      shareNextPeriod: prefs.getBool(_nextPeriodKey) ?? true,
+      sharePhase: prefs.getBool(_phaseKey) ?? false,
+      shareNextPeriod: prefs.getBool(_nextPeriodKey) ?? false,
       shareMood: prefs.getBool(_moodKey) ?? false,
       shareSymptoms: prefs.getBool(_symptomsKey) ?? false,
       shareFertileWindow: prefs.getBool(_fertileKey) ?? false,
-      shareSupportTip: prefs.getBool(_tipKey) ?? true,
+      shareSupportTip: prefs.getBool(_tipKey) ?? false,
       shareOvulation: prefs.getBool(_ovulationKey) ?? false,
       sharePms: prefs.getBool(_pmsKey) ?? false,
       sharePain: prefs.getBool(_painKey) ?? false,
