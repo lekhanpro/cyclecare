@@ -3,16 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_motion.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'app_lock_screen.dart';
+import '../reminders/application/reminders_controller.dart';
 
 class CycleCareApp extends ConsumerWidget {
   const CycleCareApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(remindersControllerProvider);
     final router = ref.watch(appRouterProvider);
     final settingsState = ref.watch(appSettingsProvider);
     final settings = settingsState.settings;
@@ -30,7 +31,8 @@ class CycleCareApp extends ConsumerWidget {
       builder: (context, child) {
         final media = MediaQuery.maybeOf(context);
         final platformReduced = media?.disableAnimations ?? true;
-        final reduced = !startupReady ||
+        final reduced =
+            !startupReady ||
             switch (settings.motionPreference) {
               AppMotionPreference.system => platformReduced,
               AppMotionPreference.play => false,
