@@ -1,5 +1,12 @@
 # CycleCare UI/UX direction
 
+Current Flutter implementation status and test boundaries are documented in
+[`docs/release-verification.md`](docs/release-verification.md). The browser
+handoff below remains the visual contract; its original implementation-status
+notes are historical snapshots. In particular, expanded logging and interactive
+Home controls now have Flutter implementations, while natural-mesh/film companion
+integration remains pending.
+
 The approved redesign lives in [`redesign/`](redesign/). Migrate the Flutter application to this UI/UX with **all existing elements and the complete redesigned screen inventory**. This includes the Home phase bar and phase/window details, grouped logging, all secondary pages, reminders, and fluid motion.
 
 Home now also requires the interactive cycle circle and linked educational hormone-pattern graph in `redesign/home-precision.js`. Preserve the existing phase bar and every phase/window section alongside them. The graph must remain explicitly illustrative; never imply the app has measured a user's hormones. Keep the pet outside the cycle circle in its separate companion section. Provide visible pet play/pause controls, honor reduced motion by default, and allow an explicit motion preference. Support direct graph scrubbing, hormone focus, phase zoom and chart expansion.
