@@ -4,8 +4,20 @@ import 'package:flutter/foundation.dart' show immutable, kIsWeb;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart' as system;
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+
+bool _timeZonesInitialized = false;
+
+/// Android can return legacy IANA names such as Asia/Calcutta. The compact
+/// database omits some aliases, so scheduling must use the complete database.
+tz.Location notificationTimeZone(String identifier) {
+  if (!_timeZonesInitialized) {
+    tzdata.initializeTimeZones();
+    _timeZonesInitialized = true;
+  }
+  return tz.getLocation(identifier);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Notification access and delivery honesty
@@ -301,9 +313,8 @@ class PluginNotificationGateway implements NotificationGateway {
 
   @override
   Future<void> initialize() async {
-    tzdata.initializeTimeZones();
     final zone = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(zone.identifier));
+    tz.setLocalLocation(notificationTimeZone(zone.identifier));
     if (_initialized) return;
 
     // Every `request*Permission` flag is false on purpose. The Darwin
