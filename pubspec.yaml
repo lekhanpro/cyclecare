@@ -1,7 +1,7 @@
 name: cyclecare
 description: CycleCare – privacy-first menstrual health, fertility, wellness & AI companion app.
 publish_to: 'none'
-version: 2.3.0+5
+version: 2.4.0+6
 
 environment:
   # Floors match the resolved lockfile. Flutter 3.38+ is required for the
@@ -75,6 +75,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Liquid Glass edge lensing for floating chrome (lib/widgets/liquid_lens.dart).
+  # Runs only where ImageFilter.shader is supported (Impeller); elsewhere the
+  # glass falls back to blur + saturation.
+  shaders:
+    - shaders/liquid_glass.frag
 
   assets:
     - assets/

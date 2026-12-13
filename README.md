@@ -36,15 +36,16 @@ This app-first release includes the Flutter implementation, tests and design
 contracts. The bulky browser prototype and research-media archive, together with
 its original local commit history, remain queued for a separate upload.
 
-## 2.3.0 review preview
+## What's new in v2.4.0
 
-The unreleased preview adds adaptive safe-area layouts and a floating navigation
-bar, five tracking-mode dashboards, a ten-feature tour, record-based companion
-tasks, a separate partner dashboard and optional assistant connections. See the
-[preview scope and verification limits](docs/preview-2.3.0.md),
-[assistant model research](docs/assistant-models.md), and
-[partner setup](docs/partner/connection-setup.md). A final release awaits review;
-online partner sync requires backend setup and two-device verification.
+Liquid Glass across the app, one Lucide icon family, next-period estimates as
+ranges with a learned luteal phase, rebuilt consent-first partner sharing, a
+45-article library traced to its sources, cycle review, journal, self-care,
+contraction timer and CSV export. It also includes the unpublished 2.3.0
+preview. See the [release notes](docs/releases/2.4.0.md),
+[assistant model research](docs/assistant-models.md) and
+[partner setup](docs/partner/connection-setup.md). The glass refraction lens
+and online partner sync still need verification on physical devices.
 
 ## What ships in v2.2.0
 
