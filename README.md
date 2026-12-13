@@ -1,143 +1,261 @@
 <div align="center">
 
-<img src="assets/brand/cyclecare-wordmark.png" alt="CycleCare" width="380">
+<img src="assets/brand/cyclecare-wordmark.png" alt="CycleCare" width="360">
 
 ### Your cycle, your way.
 
-Period, symptom and wellbeing tracking on your device. Offline tracking needs no account.
+A private, offline-first period, fertility and wellbeing tracker for Android, built with Flutter.
 
+[![Latest release](https://img.shields.io/github/v/release/lekhanpro/cyclecare?label=release&color=7A3E5A)](https://github.com/lekhanpro/cyclecare/releases/latest)
 [![CI](https://github.com/lekhanpro/cyclecare/actions/workflows/ci.yml/badge.svg)](https://github.com/lekhanpro/cyclecare/actions/workflows/ci.yml)
-[![Release](https://github.com/lekhanpro/cyclecare/actions/workflows/build-release.yml/badge.svg)](https://github.com/lekhanpro/cyclecare/actions/workflows/build-release.yml)
-[![Flutter](https://img.shields.io/badge/Flutter-3.41.6-02569B?logo=flutter)](https://flutter.dev)
-[![License](https://img.shields.io/badge/License-MIT-9B7FE8)](LICENSE)
+[![Build & Release](https://github.com/lekhanpro/cyclecare/actions/workflows/build-release.yml/badge.svg)](https://github.com/lekhanpro/cyclecare/actions/workflows/build-release.yml)
+[![Flutter](https://img.shields.io/badge/Flutter-3.41.6-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)](#install)
+[![License: MIT](https://img.shields.io/badge/License-MIT-9B7FE8)](LICENSE)
 
-**[Download Android APK](https://github.com/lekhanpro/cyclecare/releases/latest)** ·
-[Release notes](docs/releases/2.2.0.md) ·
-[All changes since v2.1.0](https://github.com/lekhanpro/cyclecare/compare/v2.1.0...v2.2.0) ·
-[Commit history](https://github.com/lekhanpro/cyclecare/commits/main)
+[**Download for Android**](https://github.com/lekhanpro/cyclecare/releases/latest) ·
+[Release notes](docs/releases/2.4.0.md) ·
+[Website](https://cyclecare.lekhanhr.online) ·
+[Changelog](CHANGELOG.md) ·
+[Report a bug](https://github.com/lekhanpro/cyclecare/issues/new/choose)
+
+<br>
+
+<img src="docs/screenshots/home.png" width="200" alt="Today: cycle dial with the next-period estimate as a range">&nbsp;
+<img src="docs/screenshots/calendar.png" width="200" alt="Calendar with recorded periods and estimated fertile days">&nbsp;
+<img src="docs/screenshots/log.png" width="200" alt="Daily log with category bar">&nbsp;
+<img src="docs/screenshots/insights.png" width="200" alt="Insights with cycle statistics">
 
 </div>
 
-## Current Flutter interface
+## Contents
 
-<div align="center">
-<img src="docs/screenshots/home.png" width="205" alt="Flutter Home with cycle dial and estimated dates">
-<img src="docs/screenshots/calendar.png" width="205" alt="Flutter calendar">
-<img src="docs/screenshots/log.png" width="205" alt="Flutter daily logging">
-<img src="docs/screenshots/insights.png" width="205" alt="Flutter insights">
-</div>
+- [Why CycleCare](#why-cyclecare)
+- [Features](#features)
+- [Privacy](#privacy)
+- [How estimates work](#how-estimates-work)
+- [Screenshots](#screenshots)
+- [Install](#install)
+- [Build from source](#build-from-source)
+- [Architecture](#architecture)
+- [Documentation](#documentation)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License](#license)
 
-These are actual Flutter renders with fictional records. The separate
-[design handoff](redesign/README.md) documents the approved direction;
-its screenshots and controls do not prove Android behavior. See
-[implementation and verification details](docs/release-verification.md).
+## Why CycleCare
 
-This app-first release includes the Flutter implementation, tests and design
-contracts. The bulky browser prototype and research-media archive, together with
-its original local commit history, remain queued for a separate upload.
+- **Your records stay on your phone.** Tracking works offline with no account.
+  Nothing is uploaded unless you turn on a feature that needs it.
+- **Estimates are shown as estimates.** The next period is a date range with a
+  confidence level, never a single "guaranteed" day.
+- **Sharing is your decision.** Partner sharing starts with explicit consent,
+  shares the minimum by default and can be paused or stopped at any time.
+- **Sources you can check.** Every article in the library cites the
+  guidance it is based on.
 
-## What's new in v2.4.0
+## Features
 
-Liquid Glass across the app, one Lucide icon family, next-period estimates as
-ranges with a learned luteal phase, rebuilt consent-first partner sharing, a
-45-article library traced to its sources, cycle review, journal, self-care,
-contraction timer and CSV export. It also includes the unpublished 2.3.0
-preview. See the [release notes](docs/releases/2.4.0.md),
-[assistant model research](docs/assistant-models.md) and
-[partner setup](docs/partner/connection-setup.md). The glass refraction lens
-and online partner sync still need verification on physical devices.
+### Tracking
+- Periods with flow, start-only logging and reversible "exclude this cycle"
+  for unusual months.
+- Daily log across mood, symptoms, pain (with location and impact on your
+  day), discharge, sleep, water, weight, temperature, LH and pregnancy tests,
+  intimacy, medication, notes and custom tags. Hide or reorder categories
+  without ever hiding recorded data.
+- Journal: a searchable timeline of every logged day and period start.
+- CSV export and a plain-text cycle-health report for your clinician, with
+  sensitive fields left out unless you include them.
 
-## What ships in v2.2.0
+### Estimates and insights
+- Next-period range with a confidence level, from a recency-weighted model.
+- Fertile window and ovulation estimate that learns your luteal phase from LH
+  tests and temperature rises.
+- Cycle review over twelve months with four non-diagnostic pattern checks:
+  irregular, infrequent, prolonged bleeding and persistent spotting.
+- Symptom patterns by cycle day, and a retrospective accuracy check that
+  replays the estimator against your own history.
 
-| Area | Behavior |
+### Partner sharing
+- Guided setup with a consent step, privacy-first defaults (phase and period
+  estimate only) and per-category choices for mood, symptoms and fertility.
+- Choose how much history to share, preview exactly what your partner sees,
+  pause, or stop with one tap. Intimacy, tests and notes can never be shared.
+- Your partner gets a Today view with the estimated period range and
+  supportive tips.
+
+### Modes and wellbeing
+- Five tracking modes: track periods, trying to conceive, pregnancy,
+  perimenopause, and symptoms and wellbeing. Switching modes never deletes
+  records.
+- Pregnancy: week-by-week guide, kick counter, appointments and a contraction
+  timer.
+- Birth-control tracking, reminders, paced breathing and comfort ideas, a
+  water goal, and an optional companion that grows with real logging.
+
+### Learn
+- 45 offline articles on cycles, fertility, symptoms and conditions, each
+  with its sources, a review date, bookmarks and reading progress.
+- Optional assistant that answers from the article library, or from an AI
+  provider you configure yourself. No provider key is bundled.
+
+### Design
+- Liquid Glass throughout: clear, lit glass panels, a fluid tab bar, and
+  glass sheets and dialogs that blur the page behind them.
+- One icon family ([Lucide](https://lucide.dev)) with custom health glyphs.
+- Light and dark themes, large-text layouts, reduced motion and a Reduce
+  transparency setting.
+
+### Android
+- Home-screen widgets with a discreet mode, launcher shortcuts, local
+  reminders and a privacy mode that hides the app from the recent-apps
+  preview. App lock with PIN or biometrics.
+
+## Privacy
+
+| Data | Where it lives |
 | --- | --- |
-| Prediction transparency | Next-period estimates explain whether settings or completed history informed them, the completed-cycle count and observed variation. Late estimates remain anchored to actual recorded starts. The internal confidence heuristic is not a validated probability. |
-| Cycle exclusions | Calendar period editing can exclude an unusual cycle from forecast learning, with an optional reason. Reversing the choice restores eligibility; the original health record and cycle boundaries remain. Home, Calendar and Insights share the calculation rules. |
-| Historical evaluation | Insights replays the live predictor using records available before each target period. Date errors describe the available history only. [Evaluation criteria](docs/prediction-evaluation.md) gate future estimator replacements. |
-| Local reminders | Period, ovulation and fertile-window reminders use the relevant estimate minus advance notice. Daily log, pill and custom reminders repeat daily. Permission requests are contextual, denial has recovery, exact-alarm restrictions use an explained approximate fallback, and failures offer retry. A test reports system acceptance; delivery remains controlled by Android. |
-| Cycle-health report | Settings → Data → Cycle-health report. Choose dates and symptoms, preview, then copy or share a plain-text file. Recorded periods, intervals, variation, bleeding, pain, activity impact and existing pain-diary entries are included. Medication and reproductive observations require explicit selection; estimates have a separate optional section. |
-| Bleeding and pain | Quick access from Log; nullable flow/pain distinguish unlogged from explicit none/zero. Locations and optional impact on everyday activities persist in daily logs and the existing pain diary. Care prompts link to NHS sources. |
-| Symptom observations | Counts by cycle day, days before the next recorded period, and across recorded cycles expose observation counts. Blank symptom fields and unobserved cycles do not establish symptom absence. These are descriptions, not causal findings. |
-| Fertility observations | Actual LH/pregnancy test results, cervical observations, BBT and optional measurement context stay local. Disturbed or unassessed measurements remain readable; descriptive temperature-rise detection uses consecutive readings explicitly marked as usual conditions. No result confirms ovulation or contraceptive safe days. |
-| Offline education | All 26 existing articles and sources are preserved. The reader renders headings, lists, emphasis and callouts, with local bookmarks and reading progress. Sources show supported publisher/year metadata without inventing clinical review credentials. |
-| Responsive UI | Fraunces/DM Sans, bundled semantic icons, light/dark palettes and reduced-motion controls. Regression coverage includes the Home actions/chart labels, calendar layouts and compact screens with 200% text. |
+| Periods, daily logs, settings | On your device (SharedPreferences). Backup files only when you export them. |
+| App-lock PIN | Hashed in Android secure storage. |
+| Partner sharing | Only the categories you choose, and only after you consent. Live sync sends that filtered snapshot to the configured Supabase project; one-off codes stay on your devices. |
+| Assistant | The article helper runs offline. A remote AI provider is used only if you add your own. |
+| Sign-in | Optional. Signing in does not upload your records. |
 
-Existing features remain: the Home phase bar and all phase/window sections;
-calendar month/year views; expanded grouped daily logging and custom tags;
-health information and pain diary; pregnancy setup, kicks and appointments;
-birth-control tracking; pet care and achievements; explicit partner snapshots;
-optional PIN/biometric lock; tracking backup/restore and appearance settings.
+There are no ads and no analytics SDKs. See [SECURITY.md](SECURITY.md) to
+report a vulnerability.
 
-Tracking backups contain periods, daily logs and cycle preferences. They are
-separate from the scoped report and do not currently back up every auxiliary
-feature store. Keep that limit in mind before replacing a device.
+## How estimates work
 
-## Build and test
+CycleCare weights recent cycles more heavily and reports the next period as a
+range that should contain about 80% of starts, with a confidence level based
+on how much history you have and how variable it is. The fertile window runs
+from five days before the estimated ovulation day to that day. Ovulation is
+estimated from a 13-day luteal phase, which is learned from your positive LH
+tests or a sustained temperature rise. Pattern-check thresholds match Apple
+HealthKit's cycle-deviation definitions.
 
-Requires Flutter **3.41.6 / Dart 3.11.4**, Java 17 and an Android SDK.
-Android minimum is API 24 (Android 7.0). Compilation follows the Flutter SDK's
-recommended Android SDK and NDK. Configure your machine's SDK through Flutter;
-`android/local.properties` and generated plugin registration are not versioned.
+On synthetic replay data, mean error is 3.29 days and 60% of estimates fall
+within two days. These figures describe simulated cycles, not clinical
+accuracy. Method and criteria: [prediction evaluation](docs/prediction-evaluation.md).
+
+> [!IMPORTANT]
+> CycleCare is for tracking and education. It is not a contraceptive, does
+> not confirm ovulation and does not diagnose any condition. Talk to a
+> clinician about anything that worries you.
+
+## Screenshots
+
+Actual Flutter renders with fictional records, captured by the screenshot test
+suite. Dark and 200% text versions of every screen are in
+[docs/screenshots](docs/screenshots).
+
+| Today | Partner | Journal | Cycle review |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/home-dark.png" width="190" alt="Today in dark mode"> | <img src="docs/screenshots/partner.png" width="190" alt="Partner sharing hub"> | <img src="docs/screenshots/journal.png" width="190" alt="Journal timeline"> | <img src="docs/screenshots/cycle-review.png" width="190" alt="Cycle review with pattern checks"> |
+| **Learn** | **Self-care** | **Pregnancy** | **Settings** |
+| <img src="docs/screenshots/education.png" width="190" alt="Article library"> | <img src="docs/screenshots/self-care.png" width="190" alt="Paced breathing"> | <img src="docs/screenshots/pregnancy.png" width="190" alt="Pregnancy mode"> | <img src="docs/screenshots/settings-dark.png" width="190" alt="Settings in dark mode"> |
+
+## Install
+
+1. Download `cyclecare-v2.4.0.apk` from the
+   [latest release](https://github.com/lekhanpro/cyclecare/releases/latest).
+2. Optionally check it against `SHA256SUMS.txt` from the same release:
+   `sha256sum -c SHA256SUMS.txt`.
+3. Open the file on your phone and allow installs from your browser or file
+   manager when Android asks.
+
+Requires Android 7.0 (API 24) or later. Release builds are signed with the
+same key every version, so updates install over the previous version and
+keep your records.
+
+## Build from source
+
+Requires Flutter 3.41.6 (Dart 3.11.4), Java 17 and the Android SDK.
 
 ```sh
+git clone https://github.com/lekhanpro/cyclecare.git
+cd cyclecare
 flutter pub get --enforce-lockfile
+flutter run
+```
+
+Checks that CI runs on every pull request:
+
+```sh
 flutter analyze lib test --no-pub --no-fatal-infos --no-fatal-warnings
 flutter test --no-pub
 flutter test --no-pub --dart-define=SHOTS=true test/shots/release_screens_shots_test.dart
-npm ci --prefix test/backend/partner-db
-node test/backend/partner-db/validate.mjs
-flutter build apk --release --no-pub
+npm ci --prefix test/backend/partner-db && node test/backend/partner-db/validate.mjs
 ```
 
-Screenshot output goes to `build/shots/`. The opt-in screenshot suite is skipped
-in ordinary tests and runs explicitly in CI. Behavior tests cover persistence,
-exclusions, retrospective evaluation, report consent, reminders and article
-preservation. UI renders test layout; device notification delivery and assistive
-technology behavior require device testing too. Existing analyzer warnings and
-deprecation notices are reported; analyzer errors fail CI.
+The screenshot suite writes to `build/shots/` and is skipped in ordinary test
+runs. No `.env` file or backend account is needed for local tracking. Never
+commit service credentials or signing keys.
 
-No `.env` or backend account is required for local tracking. Remote AI remains
-unconfigured. Optional service credentials and signing keys must never be committed.
+**Releases.** Pushing a `vX.Y.Z` tag that matches `pubspec.yaml` runs
+[Build & Release](.github/workflows/build-release.yml): analysis, tests, layout
+checks, a signed APK and app bundle, signature verification and checksums,
+then a GitHub release using `docs/releases/X.Y.Z.md` as notes.
 
-## Releases and CI
+## Architecture
 
-[CI](https://github.com/lekhanpro/cyclecare/actions/workflows/ci.yml) analyzes and
-tests production code, renders the final Flutter screens and builds a debug APK.
-It runs for main/develop changes, Codex branches and pull requests into main.
+```mermaid
+flowchart LR
+  UI["Screens<br/>lib/features/*/presentation"] --> APP["Controllers<br/>Riverpod providers"]
+  APP --> DOMAIN["Domain<br/>models, validation, prediction, analytics"]
+  APP --> STORE["Local storage<br/>SharedPreferences, secure storage"]
+  APP -. opt-in .-> PARTNER["Partner sync<br/>Supabase with row-level security"]
+  APP -. opt-in .-> AI["Assistant provider<br/>user-configured"]
+  UI --> KIT["Design system<br/>lib/core/theme, lib/widgets"]
+```
 
-Pushing a version tag such as `v2.2.0` runs
-[Build & Release](https://github.com/lekhanpro/cyclecare/actions/workflows/build-release.yml).
-It checks that the tag matches `pubspec.yaml`, runs analysis/tests/layout checks,
-builds with the repository's existing signing secrets, verifies APK/AAB signatures,
-and publishes APK, AAB and `SHA256SUMS.txt` together. Manual dispatch accepts an
-existing version tag. Signing files are removed after the job.
+| Path | Contents |
+| --- | --- |
+| `lib/features/` | One folder per feature (`tracking`, `partner`, `education`, `pregnancy`, ...), split into `domain`, `application` and `presentation` |
+| `lib/core/` | Router, theme tokens, Liquid Glass materials, icons, platform bridges and services |
+| `lib/widgets/` | Shared components: glass panels, page scaffold, buttons, chips, sheets |
+| `shaders/` | The Liquid Glass refraction shader |
+| `supabase/migrations/` | Partner-sync schema and row-level security |
+| `test/` | Unit, widget and opt-in screenshot tests |
+| `tool/` | Icon-font and brand asset generators, device seeding |
 
-Release secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`.
-Local builds without a keystore use Android's development signing configuration;
-GitHub release assets use the repository's release key. Preserve that release key
-so upgrades continue to read the same installed app's records.
+Stack: Flutter, Riverpod, go_router, SharedPreferences, flutter_secure_storage,
+flutter_local_notifications, fl_chart and Supabase for partner sync.
 
-## Architecture and design
+## Documentation
 
-Flutter + Riverpod + GoRouter; local persistence through SharedPreferences and
-secure storage for app-lock material. The tracking domain is separated into
-models, validation, prediction, analytics and report generation. Feature screens
-reuse the theme, motion, icons and controls under `lib/core/theme` and `lib/widgets`.
-Fonts and production artwork are bundled for offline use.
+| Document | What it covers |
+| --- | --- |
+| [DESIGN.md](DESIGN.md) | Liquid Glass design system, tokens, icons and motion |
+| [Redesign plan](redesign/IMPLEMENTATION_PLAN.md) and [screen inventory](redesign/SCREEN_INVENTORY.md) | Scope every UI change must cover |
+| [Prediction evaluation](docs/prediction-evaluation.md) | Estimator method, metrics and replacement criteria |
+| [Article sources](docs/research/article-sources.md) | Bibliography behind the article library |
+| [Partner setup](docs/partner/connection-setup.md) | Configuring the Supabase backend for live sharing |
+| [Release verification](docs/release-verification.md) | What each release was checked against |
+| [Release notes](docs/releases) | Notes for every published version |
 
-Read [DESIGN.md](DESIGN.md), [the implementation plan](redesign/IMPLEMENTATION_PLAN.md)
-and [screen inventory](redesign/SCREEN_INVENTORY.md) before UI changes. Current
-production status is tracked in [release verification](docs/release-verification.md).
-The prototype's natural-mesh/film companion animation remains a design reference;
-it is not the Flutter pet renderer. There is no wearable integration, regulated
-contraceptive function, automatic partner sharing or working remote AI assistant.
+## Roadmap
 
-CycleCare provides tracking and educational information, not diagnosis or medical
-advice. Calendar dates and illustrative hormone curves are estimates/education,
-not measured personal hormone levels or confirmation of ovulation.
+- Verify the Liquid Glass refraction shader, privacy mode and widgets on
+  physical devices.
+- QR pairing and "last viewed" for partner sharing.
+- Full-feature backups (today's backup covers periods, daily logs and cycle
+  settings).
+- iOS release.
+
+Ideas and bug reports are welcome in
+[issues](https://github.com/lekhanpro/cyclecare/issues).
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. UI
+changes must follow [DESIGN.md](DESIGN.md) and keep every existing screen
+element. This project follows a [code of conduct](CODE_OF_CONDUCT.md).
+Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE). Bundled fonts retain their OFL licenses. Research references and
-competitor screenshots under `redesign/references` retain their original ownership
-and are not production app assets.
+[MIT](LICENSE). Icons are from [Lucide](https://lucide.dev) (ISC, see
+[tool/icons/LUCIDE_LICENSE](tool/icons/LUCIDE_LICENSE)). Bundled fonts keep
+their SIL Open Font Licenses. Reference material under `redesign/references`
+belongs to its original owners and is not shipped in the app.

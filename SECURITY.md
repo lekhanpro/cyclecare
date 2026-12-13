@@ -44,9 +44,8 @@ In scope:
 - The Flutter app in `lib/` (data storage, app lock, PIN/biometric auth,
   encryption in `lib/core/utils/encryption_util.dart`)
 - The GitHub Actions workflows in `.github/workflows/`
-- The Supabase Edge Functions in `supabase/functions/` (currently unused by
-  the client — see the README's [Project status](README.md#project-status) —
-  but still live code)
+- The Supabase Edge Functions in `supabase/functions/` (not called by the
+  current client, but still live code)
 
 Out of scope:
 - Denial of service against your own local device

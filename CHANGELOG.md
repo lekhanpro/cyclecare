@@ -77,12 +77,38 @@ Includes the unpublished 2.3.0 preview. Release notes:
 - One-off partner share codes containing "-" were rejected as malformed
   (about 197 of 200 codes in a probe).
 - Updated all GitHub Actions to their current major versions
-  (`actions/checkout@v5`, `actions/setup-java@v6`, `actions/upload-artifact@v6`,
-  `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`,
-  `actions/deploy-pages@v5`, `softprops/action-gh-release@v3`), clearing the
-  Node 20 deprecation warnings on every workflow run.
+  (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-java@v6`,
+  `actions/upload-artifact@v7`, `actions/configure-pages@v6`,
+  `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`); releases are
+  published with the GitHub CLI. Clears the Node 20 deprecation warnings.
 - Enabled secret scanning with push protection and Dependabot security updates
   on the repository.
+
+## [2.2.0] — 2026-11-03
+
+Release notes: [docs/releases/2.2.0.md](docs/releases/2.2.0.md).
+
+### Added
+- Reversible forecast exclusions with optional reasons, and a retrospective
+  accuracy check that replays the estimator on records available at the time.
+- Offline cycle-health report with date and symptom selection, preview, copy
+  and plain-text sharing; sensitive fields are off by default.
+- Pain activity impact, symptom counts across recorded cycles and NHS-linked
+  care prompts.
+- Temperature measurement context, and LH and cervical observations kept as
+  observations.
+
+### Changed
+- Reminders use estimated dates with advance notice, contextual permission
+  requests, retry, and an approximate fallback when exact alarms are
+  restricted.
+- Start-only period logging keeps the end date unknown until you record it.
+- Structured offline article reader with all 26 articles, bookmarks and
+  reading progress preserved.
+- Release builds verify signatures and publish checksums.
+
+### Fixed
+- Compact and large-text layouts for Home controls and the calendar.
 
 ## [2.1.0] — 2026-09-01
 
@@ -141,6 +167,8 @@ Native Android (Kotlin) releases prior to the Flutter rebuild. See
 and [flutter-v1.0.0](https://github.com/lekhanpro/cyclecare/releases/tag/flutter-v1.0.0)
 for details.
 
-[Unreleased]: https://github.com/lekhanpro/cyclecare/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/lekhanpro/cyclecare/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/lekhanpro/cyclecare/compare/v2.2.0...v2.4.0
+[2.2.0]: https://github.com/lekhanpro/cyclecare/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/lekhanpro/cyclecare/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/lekhanpro/cyclecare/compare/flutter-v1.0.3...v2.0.1
