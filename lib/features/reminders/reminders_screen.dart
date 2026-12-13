@@ -86,14 +86,14 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen>
     final remindersAsync = ref.watch(remindersControllerProvider);
 
     return Scaffold(
-      backgroundColor: context.canvasColor,
-      appBar: AppBar(
+      backgroundColor: Colors.transparent,
+      appBar: GlassAppBar(
         title: const Text('Reminders'),
         actions: [
           IconButton(
             tooltip: 'Send a test notification',
             onPressed: () => _sendTest(context, ref),
-            icon: const Icon(Icons.notifications_active_rounded),
+            icon: const Icon(AppIcons.bellRing),
           ),
         ],
       ),
@@ -226,7 +226,7 @@ class _LoadFailure extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           EmptyState(
-            icon: Icons.notifications_off_rounded,
+            icon: AppIcons.bellOff,
             title: 'We could not load your reminders',
             message:
                 'Nothing was lost — your reminders stay on this device. '
@@ -337,7 +337,7 @@ class _RemindersBody extends ConsumerWidget {
             offsetY: AppSpacing.md,
             child: PrimaryButton(
               label: 'Add a reminder',
-              icon: Icons.add_alert_rounded,
+              icon: AppIcons.bellAdd,
               outlined: true,
               onPressed: () => _openCustomSheet(context, ref),
             ),
@@ -432,11 +432,11 @@ class _DeliveryNote extends ConsumerWidget {
               ? 'Notifications are blocked'
               : '${report.accepted} of ${report.requested} accepted by the system',
           message: env.canRequest
-              ? 'Choose whether CycleCare may show notifications. Tracking works either way.'
+              ? 'Allow notifications to receive reminders. Tracking works either way.'
               : env.blocked
               ? 'Your reminder choices are saved. Allow notifications in system settings, then return here.'
-              : 'System acceptance does not confirm delivery. Battery restrictions and notification settings may delay or hide reminders.'
-                    '${report.approximate ? ' Exact alarms are unavailable; reminders may arrive later than the selected time.' : ''}',
+              : 'Acceptance does not confirm delivery. Android may delay or hide reminders.'
+                    '${report.approximate ? ' Timing is approximate: exact alarms are unavailable.' : ''}',
           actionLabel: env.canRequest
               ? 'Allow notifications'
               : env.blocked && env.canOpenSystemSettings
@@ -458,30 +458,66 @@ class _DeliveryNote extends ConsumerWidget {
                 }
               : onTest,
         ),
-        for (final failure in report.failures) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '${failure.reminderTitle}: ${failure.reason}',
-            style: Theme.of(context).textTheme.bodySmall,
+        // Scheduling problems sit in their own glass notice with the retry
+        // as its action, rather than as loose lines on the page.
+        if (report.hasFailures) ...[
+          const SizedBox(height: AppSpacing.md),
+          InfoBanner(
+            icon: AppIcons.warning,
+            tone: AppColors.warning,
+            title: report.failures.length == 1
+                ? 'A reminder could not be scheduled'
+                : '${report.failures.length} reminders could not be scheduled',
+            message: [
+              for (final failure in report.failures)
+                '${failure.reminderTitle}: ${failure.reason}',
+            ].join('\n'),
+            actionLabel: 'Retry scheduling',
+            onAction: () => _perform(context, controller.refreshSchedule),
           ),
         ],
-        for (final skip in report.skipped) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            '${skip.reminderTitle}: ${skip.reason}',
-            style: Theme.of(context).textTheme.bodySmall,
+        if (report.skipped.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          AppCard(
+            emphasis: CardEmphasis.outlined,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: ExpansionTile(
+              leading: Icon(AppIcons.info, size: 20, color: context.mutedColor),
+              title: Text(
+                '${report.skipped.length} not scheduled · details',
+                style: AppTextStyles.body(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ).copyWith(color: context.inkColor),
+              ),
+              children: [
+                for (final skip in report.skipped)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: Text(
+                      '${skip.reminderTitle}: ${skip.reason}',
+                      style: AppTextStyles.body(
+                        fontSize: 13,
+                        height: 1.45,
+                      ).copyWith(color: context.mutedColor),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
-        if (report.hasFailures)
-          TextButton(
-            onPressed: () => _perform(context, controller.refreshSchedule),
-            child: const Text('Retry scheduling'),
+        if (env.canOpenSystemSettings && !env.blocked) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            child: PrimaryButton(
+              label: 'Open system settings',
+              icon: AppIcons.settings,
+              outlined: true,
+              expand: false,
+              onPressed: () => controller.openSystemSettings(),
+            ),
           ),
-        if (env.canOpenSystemSettings && !env.blocked)
-          TextButton(
-            onPressed: () => controller.openSystemSettings(),
-            child: const Text('Open system settings'),
-          ),
+        ],
       ],
     );
   }
@@ -512,9 +548,7 @@ class _StatusCard extends StatelessWidget {
         : active == 1
         ? '1 reminder is on'
         : '$active reminders are on';
-    final detail = none
-        ? 'Nothing will be sent until you switch one on below.'
-        : 'Out of $total. Check system acceptance below.';
+    final detail = none ? 'Switch one on below.' : '$active of $total enabled';
 
     // The count carries its own tone, but the icon and the sentence both say
     // the same thing, so nothing here depends on reading the colour.
@@ -535,11 +569,7 @@ class _StatusCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: none
-                    ? Icon(
-                        Icons.notifications_off_rounded,
-                        size: AppSpacing.xxl,
-                        color: tone,
-                      )
+                    ? Icon(AppIcons.bellOff, size: AppSpacing.xxl, color: tone)
                     : AnimatedCount(
                         value: active,
                         style: text.headlineSmall?.copyWith(
@@ -768,7 +798,7 @@ class _ReminderRow extends ConsumerWidget {
                 ),
                 TextButton.icon(
                   onPressed: () => _confirmDelete(context, ref, reminder),
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  icon: const Icon(AppIcons.trash),
                   label: const Text('Delete reminder'),
                 ),
               ],
@@ -799,7 +829,7 @@ class _OffNote extends StatelessWidget {
         children: [
           ExcludeSemantics(
             child: Icon(
-              Icons.notifications_paused_rounded,
+              AppIcons.bellPause,
               size: AppSpacing.lg,
               color: context.subtleColor,
             ),
@@ -832,7 +862,7 @@ class _ReminderControls extends ConsumerWidget {
     final leadTime = _supportsLeadTime(reminder.type);
 
     final time = _TimingTile(
-      icon: Icons.schedule_rounded,
+      icon: AppIcons.clock,
       label: 'Time',
       value: _formatTime(context, reminder.hour, reminder.minute),
       semanticLabel: '${reminder.title} time',
@@ -842,7 +872,7 @@ class _ReminderControls extends ConsumerWidget {
 
     final notice = leadTime
         ? _TimingTile(
-            icon: Icons.event_rounded,
+            icon: AppIcons.calendarEvent,
             label: 'Notice',
             value: _noticeLabel(reminder.daysBefore),
             semanticLabel: '${reminder.title} notice period',
@@ -1298,7 +1328,7 @@ class _CustomReminderFormState extends ConsumerState<_CustomReminderForm> {
         ),
         const SizedBox(height: AppSpacing.lg),
         _TimingTile(
-          icon: Icons.schedule_rounded,
+          icon: AppIcons.clock,
           label: 'Repeats every day at',
           value: _formatTime(context, _time.hour, _time.minute),
           semanticLabel: 'Reminder time, every day',
@@ -1315,7 +1345,7 @@ class _CustomReminderFormState extends ConsumerState<_CustomReminderForm> {
         const SizedBox(height: AppSpacing.lg),
         PrimaryButton(
           label: widget.reminder == null ? 'Create reminder' : 'Save reminder',
-          icon: Icons.add_alert_rounded,
+          icon: AppIcons.bellAdd,
           loading: _saving,
           onPressed: _save,
         ),

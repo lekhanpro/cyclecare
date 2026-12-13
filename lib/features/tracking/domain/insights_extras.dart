@@ -4,6 +4,7 @@ import '../../../core/utils/date_helpers.dart';
 import 'cycle_analytics.dart';
 import 'cycle_models.dart';
 import 'prediction_evaluation.dart';
+import 'record_summaries.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Extra insights
@@ -135,15 +136,17 @@ List<(CyclePhase, DailyLog)> _logsByPhase(CycleAnalytics a) {
   ];
 }
 
-/// For each phase, the share of each mood among days with a mood logged.
-/// Phases with no mood logs are absent.
+/// For each phase, the share of each mood among the moods logged in that
+/// phase. A day with several moods adds one to each of them, so the shares of
+/// a phase still add up to 1 (for single-mood days this is the share of days,
+/// as before). Phases with no mood logs are absent.
 Map<CyclePhase, Map<String, double>> moodByPhase(CycleAnalytics a) {
   final counts = <CyclePhase, Map<String, int>>{};
   for (final (phase, log) in _logsByPhase(a)) {
-    final mood = log.mood;
-    if (mood == null || mood.isEmpty) continue;
-    final byMood = counts.putIfAbsent(phase, () => {});
-    byMood[mood] = (byMood[mood] ?? 0) + 1;
+    for (final mood in log.moods.toSet()) {
+      final byMood = counts.putIfAbsent(phase, () => {});
+      byMood[mood] = (byMood[mood] ?? 0) + 1;
+    }
   }
   return {
     for (final MapEntry(key: phase, value: byMood) in counts.entries)
@@ -187,6 +190,14 @@ Map<CyclePhase, PhaseAverage> sleepByPhase(CycleAnalytics a) =>
 /// `DailyLog.fromJson`).
 Map<CyclePhase, PhaseAverage> waterByPhase(CycleAnalytics a) =>
     _averageByPhase(a, (l) => l.waterMl?.toDouble());
+
+/// How often each mood was logged, most days first, counting every mood of
+/// a multi-mood day. The all-moods form of `CycleAnalytics.moodDistribution`.
+List<({String mood, int count})> moodCounts(CycleAnalytics a) =>
+    moodDayCounts(a.logs);
+
+/// Days with at least one mood logged: the denominator for [moodCounts].
+int moodLoggedDays(CycleAnalytics a) => daysWithMood(a.logs);
 
 // ── Symptom heatmap ──────────────────────────────────────────────────────────
 

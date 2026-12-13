@@ -1,62 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/liquid_backdrop.dart';
 import '../theme/app_motion.dart';
 
-// Material-forward transitions for routes outside the stable navigation shell.
-// Frequent branch changes remain unanimated inside StatefulNavigationShell.
+// Route transitions for pages outside the stable navigation shell. Frequent
+// branch changes remain unanimated inside StatefulNavigationShell.
+//
+// Every page here is wrapped in a `LiquidPage`, so it paints its own opaque
+// ambient backdrop: a transition never shows one page through another, and
+// glass on the page always has something luminous beneath it.
 
-/// A crisp Material depth transition for detail routes.
-CustomTransitionPage<T> pushPage<T>({
+/// A drill-down: the iOS push, with the parallax of the page beneath and the
+/// edge back-swipe. A [MaterialPage] whose route transition comes from the
+/// theme's `LiquidPageTransitionsBuilder`, so `pushPage` routes and plain
+/// `Navigator.push(MaterialPageRoute(...))` routes move identically. Reduced
+/// motion turns the slide into a crossfade.
+Page<T> pushPage<T>({
   required Widget child,
   String? name,
 }) {
-  return CustomTransitionPage<T>(
-    name: name,
-    child: child,
-    transitionDuration: AppDurations.navigation,
-    reverseTransitionDuration: AppDurations.exit,
-    transitionsBuilder: (context, animation, secondary, child) {
-      final motion = Motion.of(context);
-      final eased = CurvedAnimation(
-        parent: animation,
-        curve: AppCurves.out,
-        reverseCurve: AppCurves.out,
-      );
-
-      if (motion.reduced) {
-        return FadeTransition(opacity: eased, child: child);
-      }
-
-      return FadeTransition(
-        opacity: Tween<double>(begin: 0.18, end: 1).animate(eased),
-        child: ScaleTransition(
-          scale: Tween<double>(
-            begin: motion.scale(0.985),
-            end: 1,
-          ).animate(eased),
-          child: child,
-        ),
-      );
-    },
-  );
+  return MaterialPage<T>(name: name, child: child);
 }
 
-/// An interrupting task rises slightly from the bottom in Material fashion.
+/// An interrupting task rises from the bottom, like a sheet.
 CustomTransitionPage<T> modalPage<T>({
   required Widget child,
   String? name,
 }) {
   return CustomTransitionPage<T>(
     name: name,
-    child: child,
+    child: LiquidPage(force: true, child: child),
     transitionDuration: AppDurations.modal,
     reverseTransitionDuration: AppDurations.exit,
     transitionsBuilder: (context, animation, secondary, child) {
       final motion = Motion.of(context);
       final eased = CurvedAnimation(
         parent: animation,
-        curve: AppCurves.out,
+        curve: AppCurves.drawer,
         reverseCurve: AppCurves.out,
       );
 
@@ -66,23 +47,24 @@ CustomTransitionPage<T> modalPage<T>({
 
       return SlideTransition(
         position: Tween<Offset>(
-          begin: Offset(0, motion.offset(0.045)),
+          begin: Offset(0, motion.offset(1)),
           end: Offset.zero,
         ).animate(eased),
-        child: FadeTransition(opacity: eased, child: child),
+        child: child,
       );
     },
   );
 }
 
-/// Root-level swap with no spatial relationship to imply.
+/// Root-level swap with no spatial relationship to imply. Both pages are
+/// opaque, so this is a true crossfade.
 CustomTransitionPage<T> fadePage<T>({
   required Widget child,
   String? name,
 }) {
   return CustomTransitionPage<T>(
     name: name,
-    child: child,
+    child: LiquidPage(force: true, child: child),
     transitionDuration: AppDurations.normal,
     reverseTransitionDuration: AppDurations.exit,
     transitionsBuilder: (context, animation, secondary, child) {

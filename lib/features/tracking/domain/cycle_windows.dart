@@ -100,7 +100,9 @@ class CycleWindows {
   }
 
   static CycleWindows fromPrediction(CyclePrediction prediction) {
-    final length = prediction.averageCycleLength;
+    // The cycle in progress: its own expected length, which a logged LH
+    // test or temperature rise can move away from the average.
+    final length = prediction.expectedCurrentCycleLength;
     final nextStart = dateOnly(prediction.nextPeriodStart);
     final cycleStart = nextStart.subtract(Duration(days: length));
 

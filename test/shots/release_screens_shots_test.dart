@@ -20,6 +20,11 @@ void main() {
       'education',
       'health-report',
       'reminders',
+      'journal',
+      'self-care',
+      'cycle-review',
+      'export-csv',
+      'contractions',
     ]) {
       testShot('$route ${dark ? 'dark' : 'light'} compact large text', (
         tester,
@@ -37,6 +42,9 @@ void main() {
           'release-$route-${dark ? 'dark' : 'light'}-320-large',
         );
         if (route == 'home') {
+          await tester.ensureVisible(find.text('Explore hormone patterns'));
+          await tester.tap(find.text('Explore hormone patterns'));
+          await settleShot(tester);
           await tester.ensureVisible(
             find.byKey(const ValueKey('hormone-range')),
           );
@@ -64,7 +72,7 @@ void main() {
       await captureShot(tester, 'release-reader-${dark ? 'dark' : 'light'}');
       expect(tester.takeException(), isNull);
     });
-    for (final route in ['home', 'calendar', 'log', 'insights', 'pet', 'settings', 'birth-control', 'pregnancy', 'partner', 'health', 'education', 'health-report', 'reminders']) {
+    for (final route in ['home', 'calendar', 'log', 'insights', 'pet', 'settings', 'birth-control', 'pregnancy', 'partner', 'health', 'education', 'health-report', 'reminders', 'journal', 'self-care', 'cycle-review', 'export-csv', 'contractions']) {
       testShot('$route ${dark ? 'dark' : 'light'} normal', (tester) async {
         await pumpShotApp(tester, route: '/$route', dark: dark, height: 1400);
         await captureShot(tester, 'release-$route-${dark ? 'dark' : 'light'}');

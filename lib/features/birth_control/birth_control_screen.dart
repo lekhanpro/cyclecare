@@ -6,6 +6,7 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import 'application/birth_control_controller.dart';
 import 'domain/birth_control_method.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Birth control
@@ -34,22 +35,29 @@ class BirthControlScreen extends ConsumerWidget {
     final bcAsync = ref.watch(birthControlProvider);
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         title: const Text('Birth control'),
         actions: [
           IconButton(
             tooltip: 'About this screen',
             onPressed: () => _showAboutSheet(context),
-            icon: const Icon(Icons.info_outline_rounded),
+            icon: const Icon(AppIcons.info),
           ),
         ],
       ),
       body: bcAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(
+          padding: EdgeInsets.all(AppSpacing.xxl),
+          child: SkeletonListRows(),
+        ),
+        // The raw exception text is never the message: it means nothing to
+        // the person and buries what they can do.
         error: (error, _) => EmptyState(
-          icon: Icons.error_outline_rounded,
+          icon: AppIcons.error,
           title: 'Could not open birth control',
-          message: '$error',
+          message: 'Your check-ins are still saved on this phone. Try again.',
+          actionLabel: 'Try again',
+          onAction: () => ref.invalidate(birthControlProvider),
         ),
         data: (bc) => _Body(bc: bc),
       ),
@@ -72,10 +80,12 @@ class _Body extends ConsumerWidget {
     // The legacy store still owns "current streak" — it has been counting for
     // existing users since before the per-date log existed, and dropping to
     // whatever the new log can prove would read as data loss.
-    final currentStreak =
-        stats.currentStreak > bc.streak ? stats.currentStreak : bc.streak;
-    final longestStreak =
-        stats.longestStreak > currentStreak ? stats.longestStreak : currentStreak;
+    final currentStreak = stats.currentStreak > bc.streak
+        ? stats.currentStreak
+        : bc.streak;
+    final longestStreak = stats.longestStreak > currentStreak
+        ? stats.longestStreak
+        : currentStreak;
 
     var index = 0;
 
@@ -98,6 +108,7 @@ class _Body extends ConsumerWidget {
               onChoose: () => _openMethodPicker(context, ref, method),
             ),
           ),
+        if (method == BirthControlMethod.none) const SizedBox(height: 22),
 
         if (method.isDailyPill) ...[
           Reveal(
@@ -147,43 +158,47 @@ class _Body extends ConsumerWidget {
         ),
         Reveal(
           index: index++,
-          child: Row(
-            children: [
-              Expanded(
-                child: StatTile(
-                  label: 'Streak',
-                  value: '$currentStreak',
-                  unit: currentStreak == 1 ? 'day' : 'days',
-                  icon: Icons.local_fire_department_rounded,
-                  accent: AppColors.warning,
+          // One height for all three tiles, figures aligned along the bottom.
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: StatTile(
+                    label: 'Streak',
+                    value: '$currentStreak',
+                    unit: currentStreak == 1 ? 'day' : 'days',
+                    icon: AppIcons.streak,
+                    accent: AppColors.warning,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: StatTile(
-                  label: 'Longest',
-                  value: '$longestStreak',
-                  unit: longestStreak == 1 ? 'day' : 'days',
-                  icon: Icons.emoji_events_rounded,
-                  accent: AppColors.info,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: StatTile(
+                    label: 'Longest',
+                    value: '$longestStreak',
+                    unit: longestStreak == 1 ? 'day' : 'days',
+                    icon: AppIcons.trophy,
+                    accent: AppColors.info,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: StatTile(
-                  label: 'Adherence',
-                  value: stats.adherencePercent == null
-                      ? '—'
-                      : '${stats.adherencePercent}',
-                  unit: stats.adherencePercent == null ? null : '%',
-                  icon: Icons.donut_large_rounded,
-                  accent: AppColors.success,
-                  caption: stats.hasData
-                      ? '${stats.takenInWindow} of ${stats.trackedInWindow} recorded'
-                      : 'No records yet',
+                const SizedBox(width: 10),
+                Expanded(
+                  child: StatTile(
+                    label: 'Adherence',
+                    value: stats.adherencePercent == null
+                        ? '—'
+                        : '${stats.adherencePercent}',
+                    unit: stats.adherencePercent == null ? null : '%',
+                    icon: AppIcons.donut,
+                    accent: AppColors.success,
+                    caption: stats.hasData
+                        ? '${stats.takenInWindow} of ${stats.trackedInWindow} recorded'
+                        : 'No records yet',
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 22),
@@ -204,8 +219,11 @@ class _Body extends ConsumerWidget {
         const SizedBox(height: 22),
 
         if (method != BirthControlMethod.none) ...[
-          SectionHeader(title: 'About ${method.label.toLowerCase()}'),
-          Reveal(index: index++, child: _MethodDetailCard(method: method)),
+          ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: Text('About ${method.label.toLowerCase()}'),
+            children: [_MethodDetailCard(method: method)],
+          ),
           const SizedBox(height: 14),
         ],
 
@@ -223,14 +241,12 @@ class _Body extends ConsumerWidget {
         Reveal(
           index: index++,
           child: InfoBanner(
-            icon: Icons.health_and_safety_rounded,
+            icon: AppIcons.shield,
             title: 'Educational information only',
             message:
-                'CycleCare tracks what you record and describes methods in general '
-                'terms. It does not give medical advice, and nothing here replaces '
-                'the leaflet supplied with your medication or a conversation with a '
-                'pharmacist or clinician.',
-            actionLabel: 'What this screen will not do',
+                'For missed doses, follow your product leaflet or ask a pharmacist '
+                'or clinician. CycleCare does not give treatment advice.',
+            actionLabel: 'About this tracker',
             onAction: () => _showAboutSheet(context),
           ),
         ),
@@ -292,8 +308,9 @@ class _Body extends ConsumerWidget {
     // — the haptic confirms a state change, not that a finger landed.
     Haptics.selection();
 
-    final status =
-        await ref.read(birthControlCheckInsProvider.notifier).cycleStatus(date);
+    final status = await ref
+        .read(birthControlCheckInsProvider.notifier)
+        .cycleStatus(date);
 
     // Cycling *today* has to stay in step with the legacy streak store, or the
     // hero card and the grid would disagree about the same day.
@@ -367,13 +384,13 @@ class _Body extends ConsumerWidget {
           const SizedBox(height: 18),
           PrimaryButton(
             label: 'This pack started today',
-            icon: Icons.today_rounded,
+            icon: AppIcons.today,
             onPressed: () => Navigator.of(context).pop('today'),
           ),
           const SizedBox(height: 10),
           PrimaryButton(
             label: 'Pick a different date',
-            icon: Icons.calendar_month_rounded,
+            icon: AppIcons.calendarMonth,
             outlined: true,
             onPressed: () => Navigator.of(context).pop('pick'),
           ),
@@ -417,10 +434,7 @@ class _Body extends ConsumerWidget {
     showAppToast(context, message: 'Method set to ${picked.label}');
   }
 
-  Future<void> _showMissedPillSheet(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
+  Future<void> _showMissedPillSheet(BuildContext context, WidgetRef ref) async {
     final action = await showAppSheet<String>(
       context: context,
       title: 'Missed a pill or a dose?',
@@ -536,7 +550,7 @@ class _MethodHero extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.tune_rounded, size: 18, color: accent),
+              Icon(AppIcons.sliders, size: 18, color: accent),
               const SizedBox(height: 3),
               Text(
                 'Change',
@@ -614,7 +628,7 @@ class _NoMethodCard extends StatelessWidget {
           const SizedBox(height: 16),
           PrimaryButton(
             label: 'Choose a method',
-            icon: Icons.list_alt_rounded,
+            icon: AppIcons.list,
             onPressed: onChoose,
           ),
         ],
@@ -663,11 +677,7 @@ class _TodayCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: taken
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: 24,
-                        color: swatch.text,
-                      )
+                    ? Icon(AppIcons.check, size: 24, color: swatch.text)
                     : Icon(bc.method.icon, size: 21, color: swatch.text),
               ),
               const SizedBox(width: 13),
@@ -725,11 +735,7 @@ class _TodayCard extends StatelessWidget {
               ),
               const Spacer(),
               if (streak > 0)
-                const Icon(
-                  AppIcons.streak,
-                  size: 20,
-                  color: AppColors.luteal,
-                ),
+                const Icon(AppIcons.streak, size: 20, color: AppColors.luteal),
             ],
           ),
           const SizedBox(height: 16),
@@ -739,7 +745,7 @@ class _TodayCard extends StatelessWidget {
                 Expanded(
                   child: PrimaryButton(
                     label: 'Undo check-in',
-                    icon: Icons.undo_rounded,
+                    icon: AppIcons.undo,
                     outlined: true,
                     onPressed: onUndo,
                   ),
@@ -749,7 +755,7 @@ class _TodayCard extends StatelessWidget {
           else
             PrimaryButton(
               label: 'Mark as taken',
-              icon: Icons.check_rounded,
+              icon: AppIcons.check,
               onPressed: onCheckIn,
             ),
           const SizedBox(height: 6),
@@ -805,8 +811,7 @@ class _PackCard extends StatelessWidget {
         children: [
           SegmentedSelector<PillPackLayout>(
             segments: {
-              for (final layout in PillPackLayout.values)
-                layout: layout.label,
+              for (final layout in PillPackLayout.values) layout: layout.label,
             },
             value: settings.layout,
             onChanged: onLayoutChanged,
@@ -848,7 +853,7 @@ class _PackSetup extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const InfoBanner(
-          icon: Icons.grid_view_rounded,
+          icon: AppIcons.grid,
           message:
               'Set the first day of the pack you are on and CycleCare works out '
               'every pack after it. Nothing is sent anywhere.',
@@ -857,13 +862,13 @@ class _PackSetup extends StatelessWidget {
         const SizedBox(height: 12),
         PrimaryButton(
           label: 'Pack started today',
-          icon: Icons.today_rounded,
+          icon: AppIcons.today,
           onPressed: onStartToday,
         ),
         const SizedBox(height: 10),
         PrimaryButton(
           label: 'Pick the start date',
-          icon: Icons.calendar_month_rounded,
+          icon: AppIcons.calendarMonth,
           outlined: true,
           onPressed: onPickStart,
         ),
@@ -895,8 +900,7 @@ class _PackGrid extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.calendar_view_week_rounded,
-                size: 16, color: context.accentColor),
+            Icon(AppIcons.calendarWeek, size: 16, color: context.accentColor),
             const SizedBox(width: 7),
             Expanded(
               child: Text(
@@ -979,26 +983,27 @@ class _PackDayCell extends StatelessWidget {
     // and the rest is context.
     final (fill, border, foreground) = switch (status) {
       CheckInStatus.taken => (
-          AppColors.success.withOpacity(context.isDark ? 0.34 : 0.18),
-          AppColors.success,
-          AppColors.success,
-        ),
+        AppColors.success.withOpacity(context.isDark ? 0.34 : 0.18),
+        AppColors.success,
+        AppColors.success,
+      ),
       CheckInStatus.missed => (
-          AppColors.error.withOpacity(context.isDark ? 0.30 : 0.14),
-          AppColors.error,
-          AppColors.error,
-        ),
-      CheckInStatus.unrecorded => isBreakDay
-          ? (
-              context.lineColor.withOpacity(context.isDark ? 0.45 : 0.55),
-              Colors.transparent,
-              context.subtleColor,
-            )
-          : (
-              context.cardColor,
-              isToday ? context.accentColor : context.lineColor,
-              isFuture ? context.subtleColor : context.mutedColor,
-            ),
+        AppColors.error.withOpacity(context.isDark ? 0.30 : 0.14),
+        AppColors.error,
+        AppColors.error,
+      ),
+      CheckInStatus.unrecorded =>
+        isBreakDay
+            ? (
+                context.lineColor.withOpacity(context.isDark ? 0.45 : 0.55),
+                Colors.transparent,
+                context.subtleColor,
+              )
+            : (
+                context.cardColor,
+                isToday ? context.accentColor : context.lineColor,
+                isFuture ? context.subtleColor : context.mutedColor,
+              ),
     };
 
     return Pressable(
@@ -1012,18 +1017,15 @@ class _PackDayCell extends StatelessWidget {
         decoration: BoxDecoration(
           color: fill,
           shape: BoxShape.circle,
-          border: Border.all(
-            color: border,
-            width: isToday ? 2 : 1,
-          ),
+          border: Border.all(color: border, width: isToday ? 2 : 1),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (status == CheckInStatus.taken)
-              Icon(Icons.check_rounded, size: 15, color: foreground)
+              Icon(AppIcons.check, size: 15, color: foreground)
             else if (status == CheckInStatus.missed)
-              Icon(Icons.close_rounded, size: 15, color: foreground)
+              Icon(AppIcons.close, size: 15, color: foreground)
             else
               Text(
                 '$slot',
@@ -1173,13 +1175,13 @@ class _HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, tone, icon) = switch (status) {
-      CheckInStatus.taken => ('Taken', AppColors.success, Icons.check_rounded),
-      CheckInStatus.missed => ('Missed', AppColors.error, Icons.close_rounded),
+      CheckInStatus.taken => ('Taken', AppColors.success, AppIcons.check),
+      CheckInStatus.missed => ('Missed', AppColors.error, AppIcons.close),
       CheckInStatus.unrecorded => (
-          'Not recorded',
-          context.subtleColor,
-          Icons.remove_rounded,
-        ),
+        'Not recorded',
+        context.subtleColor,
+        AppIcons.minus,
+      ),
     };
 
     final title = switch (offset) {
@@ -1271,13 +1273,13 @@ class _MethodDetailCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _DetailRow(
-            icon: Icons.schedule_rounded,
+            icon: AppIcons.clock,
             label: 'How it is used',
             value: method.routine,
           ),
           const SizedBox(height: 12),
           _DetailRow(
-            icon: Icons.science_rounded,
+            icon: AppIcons.science,
             label: 'Type',
             value: '${method.hormoneTag} · ${method.cadence.toLowerCase()}',
           ),
@@ -1426,13 +1428,9 @@ class _MethodOption extends StatelessWidget {
                 ),
               ),
               if (selected)
-                Icon(Icons.check_circle_rounded, size: 19, color: accent)
+                Icon(AppIcons.checkCircle, size: 19, color: accent)
               else
-                Icon(
-                  Icons.radio_button_unchecked_rounded,
-                  size: 19,
-                  color: context.subtleColor,
-                ),
+                Icon(AppIcons.radioOff, size: 19, color: context.subtleColor),
             ],
           ),
           const SizedBox(height: 9),
@@ -1449,11 +1447,7 @@ class _MethodOption extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.autorenew_rounded,
-                size: 14,
-                color: context.subtleColor,
-              ),
+              Icon(AppIcons.autorenew, size: 14, color: context.subtleColor),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
@@ -1490,7 +1484,7 @@ class _MissedPillSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const InfoBanner(
-          icon: Icons.report_gmailerrorred_rounded,
+          icon: AppIcons.report,
           tone: AppColors.warning,
           title: 'CycleCare cannot tell you what to do',
           message:
@@ -1547,13 +1541,13 @@ class _MissedPillSheet extends StatelessWidget {
         const SizedBox(height: 14),
         PrimaryButton(
           label: 'Mark today as missed',
-          icon: Icons.event_busy_rounded,
+          icon: AppIcons.calendarOff,
           onPressed: () => Navigator.of(context).pop('today'),
         ),
         const SizedBox(height: 10),
         PrimaryButton(
           label: 'Choose another day',
-          icon: Icons.calendar_month_rounded,
+          icon: AppIcons.calendarMonth,
           outlined: true,
           onPressed: () => Navigator.of(context).pop('pick'),
         ),
@@ -1623,7 +1617,7 @@ class _AboutSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         InfoBanner(
-          icon: Icons.health_and_safety_rounded,
+          icon: AppIcons.shield,
           title: 'Educational information only',
           message:
               'Method descriptions here are general and are not tailored to any '

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/cyclecare_theme.dart';
+import 'app_feedback.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -539,7 +540,7 @@ Future<UnsavedChangesChoice> showUnsavedChangesDialog(
   String discardLabel = 'Discard my changes',
   IconData icon = AppIcons.notes,
 }) async {
-  final choice = await showDialog<UnsavedChangesChoice>(
+  final choice = await showGlassDialog<UnsavedChangesChoice>(
     context: context,
     barrierDismissible: false,
     builder: (context) => _UnsavedChangesDialog(

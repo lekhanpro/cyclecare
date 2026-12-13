@@ -36,6 +36,17 @@ This app-first release includes the Flutter implementation, tests and design
 contracts. The bulky browser prototype and research-media archive, together with
 its original local commit history, remain queued for a separate upload.
 
+## What's new in v2.4.0
+
+Liquid Glass across the app, one Lucide icon family, next-period estimates as
+ranges with a learned luteal phase, rebuilt consent-first partner sharing, a
+45-article library traced to its sources, cycle review, journal, self-care,
+contraction timer and CSV export. It also includes the unpublished 2.3.0
+preview. See the [release notes](docs/releases/2.4.0.md),
+[assistant model research](docs/assistant-models.md) and
+[partner setup](docs/partner/connection-setup.md). The glass refraction lens
+and online partner sync still need verification on physical devices.
+
 ## What ships in v2.2.0
 
 | Area | Behavior |
@@ -73,6 +84,8 @@ flutter pub get --enforce-lockfile
 flutter analyze lib test --no-pub --no-fatal-infos --no-fatal-warnings
 flutter test --no-pub
 flutter test --no-pub --dart-define=SHOTS=true test/shots/release_screens_shots_test.dart
+npm ci --prefix test/backend/partner-db
+node test/backend/partner-db/validate.mjs
 flutter build apk --release --no-pub
 ```
 

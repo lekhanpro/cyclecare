@@ -1,30 +1,33 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
+import 'glass.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Toggles
 //
-// The design's `.toggle` is measured rather than Material's Switch: a 43×25
-// track with 3px of inset and a 19px knob, the track hairline-grey when off
-// and sage when on (`appearance`, `appLockSettings` and five other specs all
-// agree on those values). Material's Switch is 52×32 with a 24px thumb and an
-// outline, so matching the boards means drawing the control.
+// The iOS switch, in the Liquid Glass direction: a 51×31 capsule track with a
+// 27pt white knob that carries a soft two-layer shadow. The track is a
+// recessed glass well when off and the palette's sage when on (sage, not the
+// accent, because "on" is a state, not a brand moment — and it is the colour
+// every settings spec in the redesign uses).
 //
-// Two places depart from the boards, both deliberately:
-//
-//  * The painted track is 25 tall; the *gesture* target is 48, because a 25pt
+//  * The painted track is 31 tall; the *gesture* target is 48, because a 31pt
 //    tap target fails the project's touch-target invariant. The extra height
-//    is transparent, so the design's spacing is unchanged.
+//    is transparent.
 //  * Dark mode's ON track is the pale sage token (#acd1b9). A white knob on it
-//    measures about 1.4:1 and disappears, so dark mode uses the same dark ink
-//    the design puts on its pale `.dark .primary` fill. Light mode keeps the
-//    design's white knob, where the soft shadow is what defines its edge.
+//    measures about 1.4:1 and disappears, so dark mode's knob is the dark ink
+//    the design puts on its pale `.dark .primary` fill.
+//  * The knob travels in 190ms on the strong ease-out; under reduced motion it
+//    moves instantly. Its position is the signal, so the state still reads
+//    with colour removed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The design's `.toggle`. A switch, not a checkbox: the knob's position is
-/// the signal, so it still reads with colour removed.
+/// The iOS-style switch. A switch, not a checkbox: the knob's position is the
+/// signal, so it still reads with colour removed.
 class AppToggle extends StatelessWidget {
   const AppToggle({
     super.key,
@@ -35,12 +38,11 @@ class AppToggle extends StatelessWidget {
     this.includeSemantics = true,
   });
 
-  /// `.toggle{width:43px;height:25px;padding:3px}`.
-  static const double trackWidth = 43;
-  static const double trackHeight = 25;
-  static const double trackInset = 3;
+  static const double trackWidth = 51;
+  static const double trackHeight = 31;
+  static const double trackInset = 2;
 
-  /// 19, from the track height less its inset on both edges.
+  /// 27, from the track height less its inset on both edges.
   static const double knobSize = trackHeight - trackInset * 2;
 
   final bool value;
@@ -68,38 +70,84 @@ class AppToggle extends StatelessWidget {
     final isDark = context.isDark;
     final motion = Motion.of(context);
 
-    final trackColor = value
-        ? (isDark ? AppColors.darkSage : AppColors.sage)
-        : context.lineColor;
-    final knobColor =
-        value && isDark ? AppColors.darkOnAccent : AppColors.white;
+    final trackOn = isDark ? AppColors.darkSage : AppColors.sage;
+    final trackOff = isDark
+        ? Colors.white.withValues(alpha: 0.18)
+        : AppColors.ink.withValues(alpha: 0.14);
+    final knobColor = value && isDark
+        ? AppColors.darkOnAccent
+        : AppColors.white;
 
-    Widget control = AnimatedContainer(
-      // The design's transition is 150ms; `micro` is the token nearest it and
-      // a token is what the rest of the app animates on.
-      duration: motion(AppDurations.micro),
-      curve: AppCurves.out,
-      width: trackWidth,
-      height: trackHeight,
-      padding: const EdgeInsets.all(trackInset),
-      decoration: BoxDecoration(
-        color: trackColor,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-      ),
-      child: AnimatedAlign(
-        duration: motion(AppDurations.micro),
-        curve: AppCurves.out,
-        alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-        child: Container(
-          width: knobSize,
-          height: knobSize,
-          decoration: BoxDecoration(
-            color: knobColor,
-            shape: BoxShape.circle,
-            boxShadow: AppElevation.low(isDark),
+    // The knob is a drop of glass: it stretches along the track while it
+    // travels and settles on the Liquid Glass spring. Under reduced motion it
+    // jumps; its position alone carries the state.
+    const travel = trackWidth - trackInset * 2 - knobSize;
+    Widget control = TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: value ? 1 : 0),
+      duration: motion(AppDurations.normal),
+      curve: AppCurves.liquid,
+      builder: (context, t, _) {
+        final p = t.clamp(0.0, 1.0);
+        final moving = !motion.reduced && p > 0.02 && p < 0.98;
+        final stretch = moving ? math.sin(math.pi * p) * 9 : 0.0;
+        final knobWidth = knobSize + stretch;
+        final left = (t * travel - stretch / 2).clamp(
+          0.0,
+          travel + knobSize - knobWidth,
+        );
+        final track = Color.lerp(trackOff, trackOn, p)!;
+        return Container(
+          width: trackWidth,
+          height: trackHeight,
+          padding: const EdgeInsets.all(trackInset),
+          decoration: ShapeDecoration(
+            color: track,
+            shape: const StadiumBorder(),
           ),
-        ),
-      ),
+          child: Stack(
+            children: [
+              Positioned(
+                left: left,
+                top: 0,
+                width: knobWidth,
+                height: knobSize,
+                child: DecoratedBox(
+                  decoration: GlassDecoration(
+                    // In flight the knob turns to clear glass, so the track
+                    // colour shows through it; at rest it is solid.
+                    fill: moving
+                        ? knobColor.withValues(alpha: isDark ? 0.78 : 0.72)
+                        : knobColor,
+                    borderRadius: BorderRadius.circular(AppRadii.pill),
+                    rimTop: Colors.white.withValues(alpha: isDark ? 0.5 : 1),
+                    rimBottom: Colors.white.withValues(
+                      alpha: isDark ? 0.1 : 0.6,
+                    ),
+                    rimWidth: 0.8,
+                    glow: moving ? (isDark ? 0.2 : 0.9) : 0,
+                    shadows: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.30 : 0.12,
+                        ),
+                        blurRadius: 1,
+                        offset: const Offset(0, 1),
+                      ),
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.30 : 0.14,
+                        ),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
 
     if (!enabled) {
@@ -139,7 +187,7 @@ class AppToggle extends StatelessWidget {
 ///
 /// The whole row is the control. That is both what the boards imply and the
 /// only way the description text is tappable, which matters more than it
-/// sounds — the toggle itself is 43pt wide on a 342pt row.
+/// sounds — the switch itself is 51pt wide on a 342pt row.
 class SwitchRow extends StatelessWidget {
   const SwitchRow({
     super.key,
@@ -152,10 +200,10 @@ class SwitchRow extends StatelessWidget {
     this.descriptionStyle,
   });
 
-  /// `.sp-switch-row{padding:17px 0}`.
-  static const double verticalPadding = 17;
+  /// Vertical padding of an inset-grouped row.
+  static const double verticalPadding = 12;
 
-  /// `gap:14px` between the copy and the toggle.
+  /// Gap between the copy and the switch.
   static const double gap = 14;
 
   final String title;
@@ -196,8 +244,10 @@ class SwitchRow extends StatelessWidget {
             border: showDivider
                 ? Border(
                     bottom: BorderSide(
-                      color: context.lineColor,
-                      width: AppStrokes.hairline,
+                      color: GlassTokens.separator(
+                        Theme.of(context).brightness,
+                      ),
+                      width: 0.5,
                     ),
                   )
                 : null,
@@ -213,11 +263,13 @@ class SwitchRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: titleStyle ??
+                        style:
+                            titleStyle ??
                             AppTextStyles.body(
-                              fontSize: 14,
+                              fontSize: 16,
                               height: 1.3,
-                              fontWeight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                              fontWeight: FontWeight.w500,
                             ).copyWith(
                               color: enabled
                                   ? context.inkColor
@@ -229,9 +281,12 @@ class SwitchRow extends StatelessWidget {
                           padding: const EdgeInsets.only(top: AppSpacing.xs),
                           child: Text(
                             description!,
-                            style: descriptionStyle ??
-                                AppTextStyles.body(fontSize: 11, height: 1.6)
-                                    .copyWith(color: muted),
+                            style:
+                                descriptionStyle ??
+                                AppTextStyles.body(
+                                  fontSize: 13,
+                                  height: 1.4,
+                                ).copyWith(color: muted),
                           ),
                         ),
                     ],

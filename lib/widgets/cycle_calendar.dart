@@ -12,6 +12,7 @@ import '../core/utils/date_helpers.dart';
 import '../features/tracking/domain/cycle_models.dart';
 import 'app_card.dart';
 import 'motion.dart';
+import '../core/theme/app_icons.dart';
 
 /// Shared date announcement used by both month and compact cycle selectors.
 String cycleDateSemanticLabel({
@@ -269,39 +270,46 @@ class _MonthHeader extends StatelessWidget {
             excludeSemantics: true,
             child: Padding(
               padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
-              child: Text.rich(
-                TextSpan(
-                  text: DateFormat.MMMM().format(month),
-                  children: [
-                    // The year is context, not the title. Holding it at label
-                    // weight keeps the month the one word the eye lands on
-                    // while paging.
-                    TextSpan(
-                      text: '  ${DateFormat.y().format(month)}',
-                      style: text.titleMedium?.copyWith(
-                        color: context.mutedColor,
+              // One line, scaled down if needed: "December 2026" at 200% on a
+              // 320pt phone otherwise broke as "Decem / ber".
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text.rich(
+                  TextSpan(
+                    text: DateFormat.MMMM().format(month),
+                    children: [
+                      // The year is context, not the title. Holding it at label
+                      // weight keeps the month the one word the eye lands on
+                      // while paging.
+                      TextSpan(
+                        text: '  ${DateFormat.y().format(month)}',
+                        style: text.titleMedium?.copyWith(
+                          color: context.mutedColor,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                maxLines: 2,
-                style: text.titleLarge?.copyWith(
-                  color: context.inkColor,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.3,
+                    ],
+                  ),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: text.titleLarge?.copyWith(
+                    color: context.inkColor,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                  ),
                 ),
               ),
             ),
           ),
         ),
         _NavButton(
-          icon: Icons.chevron_left_rounded,
+          icon: AppIcons.back,
           label: 'Previous month, ${monthLabel(previous)}',
           onTap: onPrevious,
         ),
         const SizedBox(width: AppSpacing.xs),
         _NavButton(
-          icon: Icons.chevron_right_rounded,
+          icon: AppIcons.forward,
           label: 'Next month, ${monthLabel(next)}',
           onTap: onNext,
         ),
@@ -457,8 +465,14 @@ class _DayCell extends StatelessWidget {
 
     /// Forecast states are the ones the app is guessing at, and they are drawn
     /// outlined everywhere in the app for exactly that reason.
+    /// Fertile and ovulation days are always estimates too, so they share
+    /// the tinted, outlined forecast treatment rather than a solid fill that
+    /// would read as a recorded fact.
     final isForecast =
-        status == DayStatus.predictedPeriod || status == DayStatus.pms;
+        status == DayStatus.predictedPeriod ||
+        status == DayStatus.pms ||
+        status == DayStatus.fertile ||
+        status == DayStatus.ovulation;
     final filled = swatch != null && !isForecast;
 
     const radius = Radius.circular(AppRadii.calendarDay);
@@ -507,6 +521,8 @@ class _DayCell extends StatelessWidget {
             color: filled ? swatch.onFill : context.accentColor,
             width: AppStrokes.selected,
           )
+        : isForecast && swatch != null && inMonth
+        ? Border.all(color: swatch.border, width: AppStrokes.hairline + 0.5)
         : null;
 
     Widget surface = AnimatedContainer(
@@ -638,8 +654,17 @@ class _Legend extends StatelessWidget {
           label: 'Expected',
           outlined: true,
         ),
-        _LegendItem(swatch: phases.fertile, label: 'Fertile'),
-        _LegendItem(swatch: phases.ovulation, label: 'Ovulation', single: true),
+        _LegendItem(
+          swatch: phases.fertile,
+          label: 'Fertile',
+          outlined: true,
+        ),
+        _LegendItem(
+          swatch: phases.ovulation,
+          label: 'Ovulation',
+          single: true,
+          outlined: true,
+        ),
         _LegendItem(swatch: phases.luteal(), label: 'PMS', outlined: true),
       ],
     );

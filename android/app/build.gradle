@@ -57,16 +57,30 @@ android {
 
     defaultConfig {
         applicationId "com.lekhanpro.cyclecare"
+        manifestPlaceholders.appLabel = 'CycleCare'
         minSdkVersion flutter.minSdkVersion
         targetSdk 35
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true
+        // Launcher shortcuts (res/xml/shortcuts.xml) must name the installed
+        // package, which changes with applicationIdSuffix. Build types below
+        // override this for every suffixed variant.
+        resValue "string", "cyclecare_package", "com.lekhanpro.cyclecare"
     }
 
     buildTypes {
         release {
             signingConfig keyPropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+            // Installable beside the public release for a review build. The
+            // default release keeps its production application ID and signing.
+            if (project.findProperty('cyclecareSideBySide') == 'true') {
+                applicationIdSuffix '.debug'
+                versionNameSuffix '-preview'
+                manifestPlaceholders.appLabel = 'CycleCare Preview'
+                signingConfig signingConfigs.debug
+                resValue "string", "cyclecare_package", "com.lekhanpro.cyclecare.debug"
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -74,6 +88,7 @@ android {
         debug {
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
+            resValue "string", "cyclecare_package", "com.lekhanpro.cyclecare.debug"
         }
     }
 }

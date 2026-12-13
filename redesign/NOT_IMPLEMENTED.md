@@ -1,75 +1,95 @@
-# Planned features — implement these before the UI is called functional
+# Logging catalogue and prototype status
 
-**Historical handoff snapshot:** expanded logging fields and interactive Home
-controls described below have since gained Flutter domain/storage/UI support.
-The [v2.2.0 implementation record](../docs/release-verification.md) describes
-current behavior and evidence. Natural companion mesh/film integration remains
-pending. Catalogue flags preserve the original source inspection and must not
-be used to infer current feature availability.
+**Status as of 2026-12-06.** Every logging field and choice in the catalogue is
+now implemented in the Flutter app: `DailyLog` (schema 2, additive) persists
+it, `DailyLogValidator` checks its ranges, lengths and (for schema-2 fields)
+its options, backup export/restore carries it and the
+Log screen offers it through `logging_catalog.dart`. Mood is multi-select
+(up to 8 moods a day, stored in `moods` with the first repeated in `mood` for
+older app versions). The [v2.2.0 implementation record](../docs/release-verification.md)
+describes earlier behaviour and evidence. Items that are still **not
+implemented** are the prototype interactions listed below (natural companion
+motion, the interactive Home dial and hormone readouts, articulated companion
+actions). Catalogue option flags record which choices existed before the
+catalogue expansion; they are provenance, not availability.
 
 The latest [natural pet motion](NATURAL_PET_MOTION.md)—MP4 playback, continuous-image mesh and live finger responses—is also **not implemented in Flutter**. The browser prototype includes these interactions and local assets; production needs platform playback/lifecycle, caching, touch/accessibility integration and real-device performance checks.
 
-The redesigned controls below include features that are **not yet implemented in the Flutter app**. Implement their data model, local persistence, validation, migration, export/restore and meaningful tests first. Then build and connect the approved UI/UX. Keep all future additions consistent with this design and its fluid/reduced-motion behaviour.
+Visual parity between the Flutter screens and the redesigned browser controls
+is tracked in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). A field being
+implemented here means its data model, persistence, validation, migration,
+export/restore and Log screen control exist; it does not mean every other
+screen (for example the calendar quick editor) offers every choice.
 
-“Existing” means the inspected current model or active UI supports that field/choice; it does not mean its new browser control is wired into Flutter. “Planned” means the field or choice needs actual product work. Do not confuse inactive legacy constants with implemented UI.
-
-Current active sources: `tracking_options.dart` (10 moods, 16 symptoms), `cycle_models.dart:DailyLog` (17 persisted fields including date), and the current log screen/custom-tag controller. The JSON catalogue contains precise per-option evidence.
+Current sources: `tracking_options.dart` (54 catalogue moods, 53 catalogue
+symptoms in four groups, plus the original 10 moods and 16 symptoms kept for
+older screens), `cycle_models.dart:DailyLog` (35 persisted keys including the
+date and `moods`), `logging_catalog.dart` and the custom-tag controller. The
+JSON catalogue keeps per-option provenance.
 
 The interactive Home cycle dial, direct graph scrubbing, hormone focus/readouts, phase zoom, chart expansion and separate companion Play/Pause controls are also browser prototype designs awaiting the Flutter port. The hormone graph requires source-reviewed educational content and accessible interaction; its synthetic curves must never become stored health records, measured levels or personal hormone predictions. These UI additions do not add logging fields or change the catalogue counts. See [the Home implementation requirements](IMPLEMENTATION_PLAN.md#interactive-home-circle-and-hormone-education).
 
 
 The articulated companion browser actions are also pending the Flutter port. Breathing guidance, held-prop feedback and helpful navigation are demonstrated in the prototype. Automatic reminders, saved hydration, real XP and production event triggers must be wired to their actual local domain behavior. The supplied native Rive assets have four verified states, fewer than the browser's complete action set; complete the remaining states and runtime integration before claiming parity. See [PET_ANIMATION.md](PET_ANIMATION.md).
 
-## Required foundations
+## Foundations (done for logging)
 
-- Preserve every old record and custom symptom tag when migrating. Do not invent observations for missing fields.
-- Make not logged/null, explicit none/zero, and unknown/not sure distinct. Address current default-value ambiguity in pain, water and medication records.
-- Add storage and validation for planned body/height, pain location, sleep quality/energy, exercise/nourishment, intimacy/protection/libido, reproductive tests and structured medication/care additions.
-- Add expanded options deliberately; preserve backward compatibility and exports. Do not claim expanded legacy lists are already wired.
-- Keep sensitive logging and future analyses local by default; implement consent before any explicit sharing.
-- Then connect the same accordion, selection summary, icon, date, save/error and reduced-motion patterns across all relevant screens.
+- Done: every old record and custom symptom tag is preserved on read; missing fields are never turned into observations.
+- Done: not logged/null, explicit none/zero and unknown/not sure are distinct. Legacy default values in pain, water and medication are read as not logged.
+- Done: storage and validation for body/height, pain location and interference, sleep quality/energy, exercise/nourishment, intimacy/protection/libido, reproductive tests, temperature context and structured medication/care.
+- Done: expanded options are append-only with aliases preserved; exports and restores stay backward compatible.
+- Ongoing: sensitive fields (intimacy, protection, libido, tests) stay local, are never sent to AI and are never shared with a partner; mood and symptoms are shared only when the person turns that switch on.
+- Ongoing: carry the same accordion, selection summary, icon, date, save/error and reduced-motion patterns across every screen that edits a log.
 
 ## Field status
 
-| Group | Field | Status | Existing / planned choices |
+"Original / added choices" counts the choices the app offered before the
+catalogue expansion and the ones the expansion added. All of them are now
+offered on the Log screen.
+
+| Group | Field | Status | Original / added choices |
 | --- | --- | --- | --- |
 | Flow | Flow (`flow`) | implemented | 5 / 1 |
-| How are you feeling? | Mood (`mood`) | implemented | 10 / 44 |
+| How are you feeling? | Mood (`mood`) | implemented, multi-select (up to 8 a day) | 10 / 44 |
 | Symptoms & little signals | Aches & body signals (`symptomsBody`) | implemented | 6 / 15 |
 | Symptoms & little signals | Digestion & appetite (`symptomsDigestion`) | implemented | 4 / 7 |
 | Symptoms & little signals | Skin & changes (`symptomsSkin`) | implemented | 1 / 8 |
 | Symptoms & little signals | Rest, energy & temperature (`symptomsRest`) | implemented | 5 / 7 |
 | Pain & comfort | Pain level (`painLevel`) | implemented | 11 / 0 |
-| Pain & comfort | Where you feel it (`painLocation`) | planned | 0 / 6 |
+| Pain & comfort | Where you feel it (`painLocation`) | implemented | 0 / 6 |
+| Pain & comfort | Effect on daily activities (`painInterference`) | implemented | 4 / 0 |
 | Discharge & fertility signs | Discharge (`discharge`) | implemented | 6 / 3 |
 | Discharge & fertility signs | Cervical mucus (`cervicalMucus`) | implemented | 5 / 0 |
 | Discharge & fertility signs | Cervical position (`cervicalPosition`) | implemented | 3 / 0 |
 | Discharge & fertility signs | Cervical firmness (`cervicalFirmness`) | implemented | 3 / 0 |
 | Discharge & fertility signs | Cervical opening (`cervicalOpening`) | implemented | 3 / 0 |
 | Body measurements | Basal body temperature (`temperatureCelsius`) | implemented | 0 / 0 |
+| Body measurements | Temperature measurement context (`temperatureContext`) | implemented | 6 / 0 |
 | Body measurements | Weight (`weightKg`) | implemented | 0 / 0 |
-| Body measurements | Height (`heightCm`) | planned | 0 / 0 |
+| Body measurements | Height (`heightCm`) | implemented | 0 / 0 |
 | Sleep, water & energy | Sleep (`sleepHours`) | implemented | 0 / 0 |
 | Sleep, water & energy | Water (`waterMl`) | implemented | 0 / 0 |
-| Sleep, water & energy | Sleep quality (`sleepQuality`) | planned | 0 / 4 |
-| Sleep, water & energy | Your energy (`energy`) | planned | 0 / 3 |
-| Movement & nourishment | Movement (`exerciseType`) | planned | 0 / 10 |
-| Movement & nourishment | Time moving (`exerciseMinutes`) | planned | 0 / 0 |
-| Movement & nourishment | Appetite (`appetite`) | planned | 0 / 4 |
-| Intimacy & protection | Intimacy (`intimacy`) | planned | 0 / 5 |
-| Intimacy & protection | Protection used (`protection`) | planned | 0 / 5 |
-| Intimacy & protection | Sex drive (`libido`) | planned | 0 / 4 |
-| Tests & observations | Pregnancy test (`pregnancyTest`) | planned | 0 / 4 |
-| Tests & observations | Ovulation test (`ovulationTest`) | planned | 0 / 4 |
-| Tests & observations | Test note (`testNote`) | planned | 0 / 0 |
+| Sleep, water & energy | Sleep quality (`sleepQuality`) | implemented | 0 / 4 |
+| Sleep, water & energy | Your energy (`energy`) | implemented | 0 / 3 |
+| Movement & nourishment | Movement (`exerciseType`) | implemented | 0 / 10 |
+| Movement & nourishment | Time moving (`exerciseMinutes`) | implemented | 0 / 0 |
+| Movement & nourishment | Appetite (`appetite`) | implemented | 0 / 4 |
+| Intimacy & protection | Intimacy (`intimacy`) | implemented | 0 / 5 |
+| Intimacy & protection | Protection used (`protection`) | implemented | 0 / 5 |
+| Intimacy & protection | Sex drive (`libido`) | implemented | 0 / 4 |
+| Tests & observations | Pregnancy test (`pregnancyTest`) | implemented | 0 / 4 |
+| Tests & observations | Ovulation test (`ovulationTest`) | implemented | 0 / 4 |
+| Tests & observations | Test note (`testNote`) | implemented | 0 / 0 |
 | Medication & care | Medication today (`medicineTaken`) | implemented | 2 / 0 |
 | Medication & care | Medication name (`medicineName`) | implemented | 0 / 0 |
-| Medication & care | Dose as prescribed (`medicineDose`) | planned | 0 / 0 |
-| Medication & care | Comfort & care (`careActions`) | planned | 0 / 6 |
+| Medication & care | Dose as prescribed (`medicineDose`) | implemented | 0 / 0 |
+| Medication & care | Comfort & care (`careActions`) | implemented | 0 / 6 |
 | Your words & custom tags | A little note (`notes`) | implemented | 0 / 0 |
 | Your words & custom tags | Your own symptoms (`customTags`) | implemented | 0 / 0 |
 
-## Every planned option
+## Every option added by the catalogue expansion
+
+All of these are now implemented (stored, validated, exported and offered on the Log screen). The list is kept as a record of what the expansion added.
 
 ### Flow
 

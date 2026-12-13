@@ -131,7 +131,8 @@ const catalogueSymptomOptions = [
 ];
 
 /// `mood`: all 54 catalogue moods in catalogue order. The first ten are the
-/// existing [moodOptions], in the redesign's display order. Single select.
+/// existing [moodOptions], in the redesign's display order. Multi select:
+/// a day holds up to `DailyLog.maxMoods` of them in `DailyLog.moods`.
 const catalogueMoodOptions = [
   'Happy',
   'Calm',

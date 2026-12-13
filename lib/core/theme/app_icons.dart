@@ -366,6 +366,146 @@ class AppIcons {
       IconData(0xe0a6, fontFamily: fontFamily);
   static const IconData insomnia =
       IconData(0xe0a7, fontFamily: fontFamily);
+  static const IconData edit =
+      IconData(0xe0a8, fontFamily: fontFamily);
+  static const IconData minus =
+      IconData(0xe0a9, fontFamily: fontFamily);
+  static const IconData refresh =
+      IconData(0xe0aa, fontFamily: fontFamily);
+  static const IconData restore =
+      IconData(0xe0ab, fontFamily: fontFamily);
+  static const IconData repeat =
+      IconData(0xe0ac, fontFamily: fontFamily);
+  static const IconData play =
+      IconData(0xe0ad, fontFamily: fontFamily);
+  static const IconData pause =
+      IconData(0xe0ae, fontFamily: fontFamily);
+  static const IconData pauseCircle =
+      IconData(0xe0af, fontFamily: fontFamily);
+  static const IconData radioOff =
+      IconData(0xe0b0, fontFamily: fontFamily);
+  static const IconData checkCircle =
+      IconData(0xe0b1, fontFamily: fontFamily);
+  static const IconData cancel =
+      IconData(0xe0b2, fontFamily: fontFamily);
+  static const IconData error =
+      IconData(0xe0b3, fontFamily: fontFamily);
+  static const IconData bellRing =
+      IconData(0xe0b4, fontFamily: fontFamily);
+  static const IconData bellAdd =
+      IconData(0xe0b5, fontFamily: fontFamily);
+  static const IconData today =
+      IconData(0xe0b6, fontFamily: fontFamily);
+  static const IconData calendarWeek =
+      IconData(0xe0b7, fontFamily: fontFamily);
+  static const IconData calendarMonth =
+      IconData(0xe0b8, fontFamily: fontFamily);
+  static const IconData calendarEvent =
+      IconData(0xe0b9, fontFamily: fontFamily);
+  static const IconData calendarRepeat =
+      IconData(0xe0ba, fontFamily: fontFamily);
+  static const IconData calendarAvailable =
+      IconData(0xe0bb, fontFamily: fontFamily);
+  static const IconData bookmarkAdd =
+      IconData(0xe0bc, fontFamily: fontFamily);
+  static const IconData bookmarkRemove =
+      IconData(0xe0bd, fontFamily: fontFamily);
+  static const IconData bookmarkFilled =
+      IconData(0xe0be, fontFamily: fontFamily);
+  static const IconData link =
+      IconData(0xe0bf, fontFamily: fontFamily);
+  static const IconData linkAdd =
+      IconData(0xe0c0, fontFamily: fontFamily);
+  static const IconData paste =
+      IconData(0xe0c1, fontFamily: fontFamily);
+  static const IconData heart =
+      IconData(0xe0c2, fontFamily: fontFamily);
+  static const IconData heartbeat =
+      IconData(0xe0c3, fontFamily: fontFamily);
+  static const IconData medicalInfo =
+      IconData(0xe0c4, fontFamily: fontFamily);
+  static const IconData lightbulb =
+      IconData(0xe0c5, fontFamily: fontFamily);
+  static const IconData timeline =
+      IconData(0xe0c6, fontFamily: fontFamily);
+  static const IconData trend =
+      IconData(0xe0c7, fontFamily: fontFamily);
+  static const IconData target =
+      IconData(0xe0c8, fontFamily: fontFamily);
+  static const IconData speed =
+      IconData(0xe0c9, fontFamily: fontFamily);
+  static const IconData grid =
+      IconData(0xe0ca, fontFamily: fontFamily);
+  static const IconData donut =
+      IconData(0xe0cb, fontFamily: fontFamily);
+  static const IconData stickyNote =
+      IconData(0xe0cc, fontFamily: fontFamily);
+  static const IconData inventory =
+      IconData(0xe0cd, fontFamily: fontFamily);
+  static const IconData location =
+      IconData(0xe0ce, fontFamily: fontFamily);
+  static const IconData child =
+      IconData(0xe0cf, fontFamily: fontFamily);
+  static const IconData baby =
+      IconData(0xe0d0, fontFamily: fontFamily);
+  static const IconData people =
+      IconData(0xe0d1, fontFamily: fontFamily);
+  static const IconData loop =
+      IconData(0xe0d2, fontFamily: fontFamily);
+  static const IconData autorenew =
+      IconData(0xe0d3, fontFamily: fontFamily);
+  static const IconData breath =
+      IconData(0xe0d4, fontFamily: fontFamily);
+  static const IconData book =
+      IconData(0xe0d5, fontFamily: fontFamily);
+  static const IconData description =
+      IconData(0xe0d6, fontFamily: fontFamily);
+  static const IconData deleteForever =
+      IconData(0xe0d7, fontFamily: fontFamily);
+  static const IconData expand =
+      IconData(0xe0d8, fontFamily: fontFamily);
+  static const IconData northEast =
+      IconData(0xe0d9, fontFamily: fontFamily);
+  static const IconData verified =
+      IconData(0xe0da, fontFamily: fontFamily);
+  static const IconData premium =
+      IconData(0xe0db, fontFamily: fontFamily);
+  static const IconData report =
+      IconData(0xe0dc, fontFamily: fontFamily);
+  static const IconData explore =
+      IconData(0xe0dd, fontFamily: fontFamily);
+  static const IconData exploreOff =
+      IconData(0xe0de, fontFamily: fontFamily);
+  static const IconData journal =
+      IconData(0xe0df, fontFamily: fontFamily);
+  static const IconData timer =
+      IconData(0xe0e0, fontFamily: fontFamily);
+  static const IconData stopwatch =
+      IconData(0xe0e1, fontFamily: fontFamily);
+  static const IconData glassFull =
+      IconData(0xe0e2, fontFamily: fontFamily);
+  static const IconData csv =
+      IconData(0xe0e3, fontFamily: fontFamily);
+  static const IconData widget =
+      IconData(0xe0e4, fontFamily: fontFamily);
+  static const IconData contrast =
+      IconData(0xe0e5, fontFamily: fontFamily);
+  static const IconData story =
+      IconData(0xe0e6, fontFamily: fontFamily);
+  static const IconData deviation =
+      IconData(0xe0e7, fontFamily: fontFamily);
+  static const IconData selfCare =
+      IconData(0xe0e8, fontFamily: fontFamily);
+  static const IconData stop =
+      IconData(0xe0e9, fontFamily: fontFamily);
+  static const IconData minusCircle =
+      IconData(0xe0ea, fontFamily: fontFamily);
+  static const IconData plusCircle =
+      IconData(0xe0eb, fontFamily: fontFamily);
+  static const IconData sortDown =
+      IconData(0xe0ec, fontFamily: fontFamily);
+  static const IconData eyeClosed =
+      IconData(0xe0ed, fontFamily: fontFamily);
 
   /// Every icon by its semantic name, for data-driven UI such as the logging
   /// catalogue, whose fields and options name their icon as a string.
@@ -538,6 +678,76 @@ class AppIcons {
     'nightSweat': nightSweat,
     'pelvis': pelvis,
     'insomnia': insomnia,
+    'edit': edit,
+    'minus': minus,
+    'refresh': refresh,
+    'restore': restore,
+    'repeat': repeat,
+    'play': play,
+    'pause': pause,
+    'pauseCircle': pauseCircle,
+    'radioOff': radioOff,
+    'checkCircle': checkCircle,
+    'cancel': cancel,
+    'error': error,
+    'bellRing': bellRing,
+    'bellAdd': bellAdd,
+    'today': today,
+    'calendarWeek': calendarWeek,
+    'calendarMonth': calendarMonth,
+    'calendarEvent': calendarEvent,
+    'calendarRepeat': calendarRepeat,
+    'calendarAvailable': calendarAvailable,
+    'bookmarkAdd': bookmarkAdd,
+    'bookmarkRemove': bookmarkRemove,
+    'bookmarkFilled': bookmarkFilled,
+    'link': link,
+    'linkAdd': linkAdd,
+    'paste': paste,
+    'heart': heart,
+    'heartbeat': heartbeat,
+    'medicalInfo': medicalInfo,
+    'lightbulb': lightbulb,
+    'timeline': timeline,
+    'trend': trend,
+    'target': target,
+    'speed': speed,
+    'grid': grid,
+    'donut': donut,
+    'stickyNote': stickyNote,
+    'inventory': inventory,
+    'location': location,
+    'child': child,
+    'baby': baby,
+    'people': people,
+    'loop': loop,
+    'autorenew': autorenew,
+    'breath': breath,
+    'book': book,
+    'description': description,
+    'deleteForever': deleteForever,
+    'expand': expand,
+    'northEast': northEast,
+    'verified': verified,
+    'premium': premium,
+    'report': report,
+    'explore': explore,
+    'exploreOff': exploreOff,
+    'journal': journal,
+    'timer': timer,
+    'stopwatch': stopwatch,
+    'glassFull': glassFull,
+    'csv': csv,
+    'widget': widget,
+    'contrast': contrast,
+    'story': story,
+    'deviation': deviation,
+    'selfCare': selfCare,
+    'stop': stop,
+    'minusCircle': minusCircle,
+    'plusCircle': plusCircle,
+    'sortDown': sortDown,
+    'eyeClosed': eyeClosed,
   };
 
   /// The icon for a catalogue name, or [help] for a name with no drawing.

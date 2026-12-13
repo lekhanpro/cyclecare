@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcut: Calendar (rounded-stroke calendar). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/shortcut_icon_fill"
+        android:pathData="M2,24 A22,22 0 1 1 46,24 A22,22 0 1 1 2,24 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M18,16 L30,16 A3,3 0 0 1 33,19 L33,30 A3,3 0 0 1 30,33 L18,33 A3,3 0 0 1 15,30 L15,19 A3,3 0 0 1 18,16 Z M15,21.5 L33,21.5 M19.5,13.5 L19.5,17.5 M28.5,13.5 L28.5,17.5"
+        android:strokeWidth="2.2"
+        android:strokeColor="@color/shortcut_icon_stroke"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

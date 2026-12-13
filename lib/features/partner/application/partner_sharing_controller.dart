@@ -1,5 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../domain/partner_share_settings.dart';
 
 /// Which fields the user has agreed to include in a partner summary.
 ///
@@ -18,8 +17,28 @@ class PartnerSharingOptions {
     this.shareOvulation = false,
     this.sharePms = false,
     this.sharePain = false,
+    this.shareHistory = false,
     this.note = '',
   });
+
+  /// The low-level switches for [settings]: everything off unless set up,
+  /// consented and not paused.
+  factory PartnerSharingOptions.fromSettings(PartnerShareSettings settings) {
+    bool on(PartnerCategory c) => settings.shares(c);
+    return PartnerSharingOptions(
+      sharePhase: on(PartnerCategory.phase),
+      shareNextPeriod: on(PartnerCategory.periodEstimate),
+      shareMood: on(PartnerCategory.mood),
+      shareSymptoms: on(PartnerCategory.symptoms),
+      shareFertileWindow: on(PartnerCategory.fertileWindow),
+      shareSupportTip: on(PartnerCategory.tips),
+      shareOvulation: on(PartnerCategory.ovulation),
+      sharePms: on(PartnerCategory.pms),
+      sharePain: on(PartnerCategory.pain),
+      shareHistory: on(PartnerCategory.history),
+      note: on(PartnerCategory.note) ? settings.note : '',
+    );
+  }
 
   /// Current phase and cycle day.
   final bool sharePhase;
@@ -45,6 +64,9 @@ class PartnerSharingOptions {
   /// Today's logged pain level, 0–10.
   final bool sharePain;
 
+  /// Recorded periods inside the owner's history window.
+  final bool shareHistory;
+
   /// A line from the owner, sent as written. Empty means none.
   final String note;
 
@@ -58,6 +80,7 @@ class PartnerSharingOptions {
     bool? shareOvulation,
     bool? sharePms,
     bool? sharePain,
+    bool? shareHistory,
     String? note,
   }) {
     return PartnerSharingOptions(
@@ -70,95 +93,8 @@ class PartnerSharingOptions {
       shareOvulation: shareOvulation ?? this.shareOvulation,
       sharePms: sharePms ?? this.sharePms,
       sharePain: sharePain ?? this.sharePain,
+      shareHistory: shareHistory ?? this.shareHistory,
       note: note ?? this.note,
     );
   }
 }
-
-class PartnerSharingNotifier extends Notifier<PartnerSharingOptions> {
-  static const _phaseKey = 'cyclecare.partner.phase';
-  static const _nextPeriodKey = 'cyclecare.partner.next_period';
-  static const _moodKey = 'cyclecare.partner.mood';
-  static const _symptomsKey = 'cyclecare.partner.symptoms';
-  static const _fertileKey = 'cyclecare.partner.fertile';
-  static const _tipKey = 'cyclecare.partner.tip';
-  static const _ovulationKey = 'cyclecare.partner.ovulation';
-  static const _pmsKey = 'cyclecare.partner.pms';
-  static const _painKey = 'cyclecare.partner.pain';
-  static const _noteKey = 'cyclecare.partner.note';
-
-  SharedPreferences? _prefs;
-
-  @override
-  PartnerSharingOptions build() {
-    _load();
-    return const PartnerSharingOptions();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    _prefs = prefs;
-    state = PartnerSharingOptions(
-      sharePhase: prefs.getBool(_phaseKey) ?? false,
-      shareNextPeriod: prefs.getBool(_nextPeriodKey) ?? false,
-      shareMood: prefs.getBool(_moodKey) ?? false,
-      shareSymptoms: prefs.getBool(_symptomsKey) ?? false,
-      shareFertileWindow: prefs.getBool(_fertileKey) ?? false,
-      shareSupportTip: prefs.getBool(_tipKey) ?? false,
-      shareOvulation: prefs.getBool(_ovulationKey) ?? false,
-      sharePms: prefs.getBool(_pmsKey) ?? false,
-      sharePain: prefs.getBool(_painKey) ?? false,
-      note: prefs.getString(_noteKey) ?? '',
-    );
-  }
-
-  Future<void> _set(
-    String key,
-    bool value,
-    PartnerSharingOptions next,
-  ) async {
-    state = next;
-    final prefs = _prefs ?? await SharedPreferences.getInstance();
-    _prefs = prefs;
-    await prefs.setBool(key, value);
-  }
-
-  Future<void> setSharePhase(bool value) =>
-      _set(_phaseKey, value, state.copyWith(sharePhase: value));
-
-  Future<void> setShareNextPeriod(bool value) =>
-      _set(_nextPeriodKey, value, state.copyWith(shareNextPeriod: value));
-
-  Future<void> setShareMood(bool value) =>
-      _set(_moodKey, value, state.copyWith(shareMood: value));
-
-  Future<void> setShareSymptoms(bool value) =>
-      _set(_symptomsKey, value, state.copyWith(shareSymptoms: value));
-
-  Future<void> setShareFertileWindow(bool value) =>
-      _set(_fertileKey, value, state.copyWith(shareFertileWindow: value));
-
-  Future<void> setShareSupportTip(bool value) =>
-      _set(_tipKey, value, state.copyWith(shareSupportTip: value));
-
-  Future<void> setShareOvulation(bool value) =>
-      _set(_ovulationKey, value, state.copyWith(shareOvulation: value));
-
-  Future<void> setSharePms(bool value) =>
-      _set(_pmsKey, value, state.copyWith(sharePms: value));
-
-  Future<void> setSharePain(bool value) =>
-      _set(_painKey, value, state.copyWith(sharePain: value));
-
-  Future<void> setNote(String value) async {
-    state = state.copyWith(note: value);
-    final prefs = _prefs ?? await SharedPreferences.getInstance();
-    _prefs = prefs;
-    await prefs.setString(_noteKey, value);
-  }
-}
-
-final partnerSharingProvider =
-    NotifierProvider<PartnerSharingNotifier, PartnerSharingOptions>(
-  PartnerSharingNotifier.new,
-);

@@ -10,10 +10,12 @@ import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../application/custom_tags_controller.dart';
 import '../application/cycle_tracker_controller.dart';
+import '../application/log_layout_controller.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_phase_model.dart';
 import '../domain/daily_log_validator.dart';
 import '../domain/logging_catalog.dart';
+import 'log_customise_sheet.dart';
 import 'log_fields.dart';
 import 'log_tiles.dart';
 import 'record_summary_card.dart';
@@ -172,6 +174,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(cycleTrackerControllerProvider);
     final library = ref.watch(customTagsProvider);
+    final layout = ref.watch(logLayoutProvider);
     final data = state.valueOrNull;
     if (data != null) _hydrate(data);
     final ready = data != null && _draft != null;
@@ -183,6 +186,10 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         _guardLeave();
       },
       child: Scaffold(
+        backgroundColor: Colors.transparent,
+        // The save bar floats as glass over the form, so the form scrolls
+        // under it instead of stopping at an opaque strip.
+        extendBody: true,
         body: SafeArea(
           bottom: false,
           child: state.when(
@@ -203,7 +210,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
             ]),
             data: (value) => _saveFailed
                 ? _saveErrorView(context)
-                : _form(context, value, library),
+                : _form(context, value, library, layout),
           ),
         ),
         // Docked: a Column sized to its content, never a Center, so the bar
@@ -225,7 +232,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     builder: (context, constraints) {
       final side = _sidePadding(constraints.maxWidth);
       return ListView(
-        padding: EdgeInsets.fromLTRB(side, AppSpacing.md, side, 40),
+        // Room for the floating save bar the form scrolls under.
+        padding: EdgeInsets.fromLTRB(side, AppSpacing.md, side, 176),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: children,
       );
@@ -236,9 +244,14 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     BuildContext context,
     CycleTrackerState data,
     List<String> library,
+    LogLayout layout,
   ) {
     final draft = _draft!;
     final errors = _errors();
+    // Hidden groups still show on a day that already records something in
+    // them: hiding is presentation only and must never strand a value.
+    final groups = layout.shownFor((group) => logGroupCount(group, draft) > 0);
+    final hiddenCount = layout.hiddenKnown().length;
     final selected = _loadedDate!;
     final model = CyclePhaseModel.maybeFromPrediction(
       data.prediction,
@@ -287,36 +300,22 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       ),
       const SizedBox(height: 10),
       const _Reassurance(),
-      Wrap(
-        spacing: 8,
-        children: [
-          for (final item in const [
-            ('flow', 'Bleeding'),
-            ('pain', 'Pain & activities'),
-          ])
-            TextButton(
-              onPressed: () {
-                setState(() => _open.add(item.$1));
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  final target = findGroupContext(item.$1);
-                  if (target != null)
-                    Scrollable.ensureVisible(
-                      target,
-                      duration: Motion.of(context).reduced
-                          ? Duration.zero
-                          : const Duration(milliseconds: 200),
-                    );
-                });
-              },
-              child: Text(item.$2),
-            ),
-        ],
+      const SizedBox(height: AppSpacing.md),
+      _JumpBar(
+        groups: groups,
+        open: _open,
+        counts: {
+          for (final group in groups) group.id: logGroupCount(group, draft),
+        },
+        onJump: _jumpTo,
+        onCustomise: () => showLogCustomiseSheet(context),
       ),
-      const SizedBox(height: 17),
-      for (final group in LoggingCatalog.groups) ...[
+      const SizedBox(height: AppSpacing.lg),
+      for (final group in groups) ...[
         _GroupCard(
           key: ValueKey('log-group-${group.id}'),
           group: group,
+          hiddenWithValues: layout.isHidden(group.id),
           count: logGroupCount(group, draft),
           summary: logGroupSummary(group, draft),
           hasError: group.fields.any((field) => errors.containsKey(field.id)),
@@ -327,6 +326,21 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           panel: () => _panel(group, draft, errors, library),
         ),
         const SizedBox(height: 11),
+      ],
+      if (hiddenCount > 0) ...[
+        Center(
+          child: TextButton.icon(
+            key: const ValueKey('log-hidden-note'),
+            onPressed: () => showLogCustomiseSheet(context),
+            icon: const Icon(AppIcons.eyeOff, size: 16),
+            label: Text(
+              hiddenCount == 1
+                  ? '1 category hidden · Customise'
+                  : '$hiddenCount categories hidden · Customise',
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
       ],
       const SizedBox(height: 9),
       Row(
@@ -449,6 +463,24 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         children: children,
       ),
     );
+  }
+
+  /// Opens [groupId] and brings it into view. An open group stays open.
+  void _jumpTo(String groupId) {
+    setState(() => _open.add(groupId));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final target = findGroupContext(groupId);
+      if (target == null) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: 0.04,
+        duration: Motion.of(context).reduced
+            ? Duration.zero
+            : AppDurations.normal,
+        curve: AppCurves.out,
+      );
+    });
   }
 
   String _numberInitial(LogField field, DailyLog draft) {
@@ -736,13 +768,12 @@ class _DateStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final period = PhaseColors.of(context).period;
     final muted = context.mutedColor;
-    return Container(
+    // At large text the badge would squeeze the date into a sliver; it moves
+    // under the stepper instead.
+    final large = MediaQuery.textScalerOf(context).scale(13) > 20;
+    final stepper = GlassPanel(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        border: Border.all(color: context.lineColor),
-      ),
+      borderRadius: BorderRadius.circular(AppRadii.pill),
       child: Row(
         children: [
           IconButton(
@@ -760,7 +791,7 @@ class _DateStepper extends StatelessWidget {
               excludeSemantics: true,
               child: InkWell(
                 onTap: onPick,
-                borderRadius: BorderRadius.circular(AppRadii.compact),
+                borderRadius: BorderRadius.circular(AppRadii.pill),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
                     minHeight: AppLayout.minTouchTarget,
@@ -774,7 +805,7 @@ class _DateStepper extends StatelessWidget {
                         Expanded(
                           child: Text(
                             _label,
-                            maxLines: 2,
+                            maxLines: large ? 3 : 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.body(
                               fontSize: 13,
@@ -783,7 +814,7 @@ class _DateStepper extends StatelessWidget {
                             ).copyWith(color: context.inkColor),
                           ),
                         ),
-                        if (cycleDay != null) ...[
+                        if (cycleDay != null && !large) ...[
                           const SizedBox(width: AppSpacing.sm),
                           ListRowBadge(
                             label: 'Day $cycleDay',
@@ -809,6 +840,19 @@ class _DateStepper extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (!large || cycleDay == null) return stepper;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        stepper,
+        const SizedBox(height: AppSpacing.sm),
+        ListRowBadge(
+          label: 'Cycle day $cycleDay',
+          color: period.text,
+          background: period.surface,
+        ),
+      ],
     );
   }
 }
@@ -865,9 +909,13 @@ class _GroupCard extends StatelessWidget {
     required this.open,
     required this.onToggle,
     required this.panel,
+    this.hiddenWithValues = false,
   });
 
   final LogGroup group;
+
+  /// Hidden in Customise logging but shown because this day has values in it.
+  final bool hiddenWithValues;
   final int count;
   final String summary;
   final bool hasError;
@@ -881,14 +929,15 @@ class _GroupCard extends StatelessWidget {
     final tone = logToneFor(context, group.tone);
     final accent = context.accent;
     final danger = AccentRoles.dangerText(Theme.of(context).brightness);
+    // At large text a 48pt tile leaves too little room and titles break
+    // mid-word; a smaller tile keeps whole words on a line.
+    final compactTile = MediaQuery.textScalerOf(context).scale(15) > 24;
 
-    return Container(
+    return GlassPanel(
+      padding: EdgeInsets.zero,
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      borderColor: hasError ? danger : null,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        border: Border.all(color: hasError ? danger : context.lineColor),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -898,9 +947,12 @@ class _GroupCard extends StatelessWidget {
               onTap: onToggle,
               scale: 0.99,
               semanticLabel: group.title,
-              semanticValue: count == 0
-                  ? 'Nothing recorded'
-                  : '${_things(count)} recorded: $summary',
+              semanticValue: [
+                count == 0
+                    ? 'Nothing recorded'
+                    : '${_things(count)} recorded: $summary',
+                if (hiddenWithValues) 'hidden category, shown for this day',
+              ].join(', '),
               semanticHint: open ? 'Tap to collapse' : 'Tap to expand',
               excludeChildSemantics: true,
               child: Padding(
@@ -908,8 +960,8 @@ class _GroupCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      width: 48,
-                      height: 48,
+                      width: compactTile ? 34 : 48,
+                      height: compactTile ? 34 : 48,
                       decoration: BoxDecoration(
                         color: tone.background,
                         borderRadius: BorderRadius.circular(AppRadii.compact),
@@ -943,6 +995,28 @@ class _GroupCard extends StatelessWidget {
                                   color: hasError ? danger : context.mutedColor,
                                 ),
                           ),
+                          if (hiddenWithValues) ...[
+                            const SizedBox(height: AppSpacing.xxs),
+                            Row(
+                              children: [
+                                Icon(
+                                  AppIcons.eyeOff,
+                                  size: 12,
+                                  color: context.subtleColor,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Flexible(
+                                  child: Text(
+                                    'Hidden category · shown for this day',
+                                    style: AppTextStyles.body(
+                                      fontSize: 11,
+                                      height: 1.3,
+                                    ).copyWith(color: context.subtleColor),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -1027,18 +1101,24 @@ class _SaveBar extends StatelessWidget {
         : existing
         ? 'Saved on this phone'
         : 'Your daily space';
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.canvasColor,
-        border: Border(top: BorderSide(color: context.lineColor)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final side = _sidePadding(constraints.maxWidth);
-            return Padding(
-              padding: EdgeInsets.fromLTRB(side, AppSpacing.sm, side, 9),
+    // A floating Liquid Glass shelf: the form scrolls under it and stays
+    // legible through the blur.
+    return SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final side = _sidePadding(constraints.maxWidth);
+          return Padding(
+            padding: EdgeInsets.fromLTRB(side, 0, side, AppSpacing.sm),
+            child: GlassSurface(
+              tone: GlassTone.chrome,
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm + 2,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1069,10 +1149,201 @@ class _SaveBar extends StatelessWidget {
                   ),
                 ],
               ),
-            );
-          },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ─── Jump bar ────────────────────────────────────────────────────────────────
+
+/// A glass capsule strip of every shown category. A category that is open on
+/// the form reads as selected; tapping one opens it and scrolls it into view.
+/// A small count shows how much is recorded in it today.
+class _JumpBar extends StatelessWidget {
+  const _JumpBar({
+    required this.groups,
+    required this.open,
+    required this.counts,
+    required this.onJump,
+    required this.onCustomise,
+  });
+
+  final VoidCallback onCustomise;
+  final List<LogGroup> groups;
+  final Set<String> open;
+  final Map<String, int> counts;
+  final ValueChanged<String> onJump;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: 'Jump to a category',
+      child: SizedBox(
+        height: math.max(44, MediaQuery.textScalerOf(context).scale(14) + 28),
+        // Twelve chips at most: built eagerly so every category is reachable
+        // by a screen reader, not only the ones scrolled into view.
+        child: SingleChildScrollView(
+          key: const ValueKey('log-jump-bar'),
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            children: [
+              // Customise sits first, where it is always in view.
+              GlassIconButton(
+                key: const ValueKey('log-customise'),
+                icon: AppIcons.sliders,
+                semanticLabel: 'Customise logging',
+                onTap: onCustomise,
+                size: 40,
+                iconSize: 18,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              for (var i = 0; i < groups.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.sm),
+                _JumpChip(
+                  key: ValueKey('log-jump-${groups[i].id}'),
+                  group: groups[i],
+                  selected: open.contains(groups[i].id),
+                  count: counts[groups[i].id] ?? 0,
+                  onTap: () => onJump(groups[i].id),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _JumpChip extends StatelessWidget {
+  const _JumpChip({
+    super.key,
+    required this.group,
+    required this.selected,
+    required this.count,
+    required this.onTap,
+  });
+
+  final LogGroup group;
+  final bool selected;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.accent;
+    final tone = logToneFor(context, group.tone);
+    final ink = selected ? accent.text : context.inkColor;
+    return Pressable(
+      onTap: onTap,
+      selected: selected,
+      semanticLabel: group.title,
+      semanticValue: count == 0 ? null : '${_things(count)} recorded',
+      semanticHint: selected
+          ? 'Scrolls to this open category'
+          : 'Opens this category',
+      excludeChildSemantics: true,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      minimumSize: const Size(AppLayout.minTouchTarget, 40),
+      // Selected reads like the kit's selected chip (accent wash, accent
+      // rim, accent ink); unselected is a thin glass capsule.
+      child: _ChipShell(
+        selected: selected,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              AppIcons.named(group.icon),
+              size: 16,
+              color: selected ? accent.text : tone.foreground,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              _shortTitle(group),
+              style: AppTextStyles.body(
+                fontSize: 13,
+                height: 1.2,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              ).copyWith(color: ink),
+            ),
+            if (count > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected ? accent.fill : accent.surface,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                ),
+                child: Text(
+                  '$count',
+                  style: AppTextStyles.body(
+                    fontSize: 10,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                  ).copyWith(color: selected ? accent.onFill : accent.text),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The catalogue's titles are sentences ("How are you feeling?"); the jump
+/// bar needs a word or two.
+String _shortTitle(LogGroup group) => switch (group.id) {
+  'flow' => 'Bleeding',
+  'mood' => 'Mood',
+  'symptoms' => 'Symptoms',
+  'pain' => 'Pain',
+  'fertility' => 'Fertility signs',
+  'body' => 'Body',
+  'rest' => 'Sleep & water',
+  'movement' => 'Movement',
+  'intimacy' => 'Intimacy',
+  'tests' => 'Tests',
+  'medication' => 'Medication',
+  'personal' => 'Notes & tags',
+  _ => group.title,
+};
+
+class _ChipShell extends StatelessWidget {
+  const _ChipShell({required this.selected, required this.child});
+  final bool selected;
+  final Widget child;
+
+  static const _padding = EdgeInsets.fromLTRB(10, 8, 14, 8);
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadii.pill);
+    if (!selected) {
+      return GlassPanel(
+        material: GlassMaterial.thin,
+        borderRadius: radius,
+        padding: _padding,
+        child: child,
+      );
+    }
+    final accent = context.accent;
+    return AnimatedContainer(
+      duration: Motion.of(context)(AppDurations.fast),
+      padding: _padding,
+      decoration: BoxDecoration(
+        color: accent.surface,
+        borderRadius: radius,
+        border: Border.all(color: accent.border, width: AppStrokes.selected),
+      ),
+      child: child,
     );
   }
 }

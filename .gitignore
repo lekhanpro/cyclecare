@@ -99,3 +99,8 @@ scripts/keystore_base64.txt
 android/local.properties
 android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
 android/.kotlin/
+
+# Local research reports and reference guides (keep local only)
+CYCLECARE_RESEARCH_REPORT.pdf
+CYCLECARE_RESEARCH_REPORT.tex
+Dots_Complete_Guide.pdf

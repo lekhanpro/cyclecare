@@ -1,12 +1,12 @@
 // GENERATED FILE. Do not edit by hand.
 //
-// Source: redesign/logging-catalog.json, version 2026-11-02.
+// Source: redesign/logging-catalog.json, version 2026-12-06.
 // Regenerate: node tool/logging_catalog/generate.js <logging-catalog.json>
 // then run dart format on this file.
 
 part of 'logging_catalog.dart';
 
-const String _catalogVersion = '2026-11-02';
+const String _catalogVersion = '2026-12-06';
 
 const _sourceCounts = (
   groups: 12,
@@ -31,7 +31,7 @@ const List<LogGroup> _groups = [
     id: 'flow',
     title: 'Flow',
     icon: 'flow',
-    modelNotes: 'None is an explicit observation; null is not logged. Very heavy is planned only.',
+    modelNotes: 'None is an explicit observation; null is not logged. Very heavy was added to FlowIntensity in DailyLog schema 2 and can be logged on the Log screen.',
     fields: [
       LogField(
         id: 'flow',
@@ -57,16 +57,16 @@ const List<LogGroup> _groups = [
     title: 'How are you feeling?',
     icon: 'moodCalm',
     tone: 'sage',
-    modelNotes: 'Current DailyLog persists one mood. Multiple simultaneous moods require a schema migration and are not implied by this preview.',
+    modelNotes: 'Multi-select, up to 8 moods a day. DailyLog writes every mood to \'moods\' and the first to \'mood\' (schema 2, additive), so older records and older app versions stay readable. Legacy and alias labels are kept as stored.',
     fields: [
       LogField(
         id: 'mood',
         label: 'Mood',
         icon: 'moodCalm',
-        kind: LogFieldKind.single,
+        kind: LogFieldKind.multi,
         implemented: true,
         jsonKey: 'mood',
-        note: 'Choose what fits. Tap again to leave it unlogged.',
+        note: 'Choose all that fit. Tap a mood again to remove it.',
         preview: 4,
         options: [
           LogOption(value: 'Happy', label: 'Happy', icon: 'moodHappy', implemented: true),
@@ -238,7 +238,7 @@ const List<LogGroup> _groups = [
     title: 'Pain & comfort',
     icon: 'pain',
     description: 'Optional. A number is only one way to describe your day.',
-    modelNotes: 'Existing painLevel defaults to 0. Introduce nullable painLevel before representing no pain and not logged as distinct persistent states.',
+    modelNotes: 'painLevel is nullable since DailyLog schema 2: 0 is explicitly no pain and null is not logged. A legacy record\'s default 0 is read as not logged.',
     fields: [
       LogField(
         id: 'painLevel',
@@ -270,7 +270,7 @@ const List<LogGroup> _groups = [
         label: 'Where you feel it',
         icon: 'pelvis',
         kind: LogFieldKind.multi,
-        implemented: false,
+        implemented: true,
         jsonKey: 'painLocation',
         options: [
           LogOption(value: 'Lower belly', label: 'Lower belly', icon: 'pelvis', implemented: false),
@@ -433,7 +433,7 @@ const List<LogGroup> _groups = [
         label: 'Height',
         icon: 'ruler',
         kind: LogFieldKind.number,
-        implemented: false,
+        implemented: true,
         jsonKey: 'heightCm',
         unit: 'cm',
         min: 50,
@@ -448,7 +448,7 @@ const List<LogGroup> _groups = [
     title: 'Sleep, water & energy',
     icon: 'sleep',
     tone: 'sage',
-    modelNotes: 'Existing waterMl defaults to 0. Add nullable/missing distinction in storage before representing explicit zero intake and unlogged separately.',
+    modelNotes: 'waterMl is nullable since DailyLog schema 2: 0 is explicitly nothing and null is not logged. A legacy record\'s default 0 is read as not logged.',
     fields: [
       LogField(
         id: 'sleepHours',
@@ -481,7 +481,7 @@ const List<LogGroup> _groups = [
         label: 'Sleep quality',
         icon: 'moonOff',
         kind: LogFieldKind.single,
-        implemented: false,
+        implemented: true,
         jsonKey: 'sleepQuality',
         options: [
           LogOption(value: 'Restful', label: 'Restful', icon: 'moodCalm', implemented: false),
@@ -495,7 +495,7 @@ const List<LogGroup> _groups = [
         label: 'Your energy',
         icon: 'energy',
         kind: LogFieldKind.single,
-        implemented: false,
+        implemented: true,
         jsonKey: 'energy',
         options: [
           LogOption(value: 'Low', label: 'Low', icon: 'battery', implemented: false),
@@ -516,7 +516,7 @@ const List<LogGroup> _groups = [
         label: 'Movement',
         icon: 'exercise',
         kind: LogFieldKind.multi,
-        implemented: false,
+        implemented: true,
         jsonKey: 'exerciseType',
         options: [
           LogOption(value: 'Walking', label: 'Walking', icon: 'person', implemented: false),
@@ -536,7 +536,7 @@ const List<LogGroup> _groups = [
         label: 'Time moving',
         icon: 'clock',
         kind: LogFieldKind.number,
-        implemented: false,
+        implemented: true,
         jsonKey: 'exerciseMinutes',
         unit: 'min',
         min: 0,
@@ -548,7 +548,7 @@ const List<LogGroup> _groups = [
         label: 'Appetite',
         icon: 'nutrition',
         kind: LogFieldKind.single,
-        implemented: false,
+        implemented: true,
         jsonKey: 'appetite',
         options: [
           LogOption(value: 'Less than usual', label: 'Less than usual', icon: 'methodNone', implemented: false),
@@ -570,7 +570,7 @@ const List<LogGroup> _groups = [
         label: 'Intimacy',
         icon: 'partner',
         kind: LogFieldKind.single,
-        implemented: false,
+        implemented: true,
         jsonKey: 'intimacy',
         private: true,
         options: [
@@ -586,7 +586,7 @@ const List<LogGroup> _groups = [
         label: 'Protection used',
         icon: 'condom',
         kind: LogFieldKind.single,
-        implemented: false,
+        implemented: true,
         jsonKey: 'protection',
         private: true,
         options: [
@@ -602,7 +602,7 @@ const List<LogGroup> _groups = [
         label: 'Sex drive',
         icon: 'cuddle',
         kind: LogFieldKind.single,
-        implemented: false,
+        implemented: true,
         jsonKey: 'libido',
         private: true,
         options: [
@@ -626,7 +626,7 @@ const List<LogGroup> _groups = [
         label: 'Pregnancy test',
         icon: 'pregnancy',
         kind: LogFieldKind.single,
-        implemented: false,
+        implemented: true,
         jsonKey: 'pregnancyTest',
         private: true,
         options: [
@@ -641,7 +641,7 @@ const List<LogGroup> _groups = [
         label: 'Ovulation test',
         icon: 'ovulation',
         kind: LogFieldKind.single,
-        implemented: false,
+        implemented: true,
         jsonKey: 'ovulationTest',
         private: true,
         options: [
@@ -656,7 +656,7 @@ const List<LogGroup> _groups = [
         label: 'Test note',
         icon: 'notes',
         kind: LogFieldKind.text,
-        implemented: false,
+        implemented: true,
         jsonKey: 'testNote',
         placeholder: 'Time, brand or anything useful to remember',
         private: true,
@@ -668,7 +668,7 @@ const List<LogGroup> _groups = [
     title: 'Medication & care',
     icon: 'medicine',
     tone: 'sage',
-    modelNotes: 'medicineTaken currently defaults false. Implement a nullable/timestamped status before presenting not taken and not logged as separate stored observations.',
+    modelNotes: 'medicineTaken is nullable since DailyLog schema 2: true is taken, false is explicitly not taken and null is not logged. A legacy record\'s default false is read as not logged.',
     fields: [
       LogField(
         id: 'medicineTaken',
@@ -697,7 +697,7 @@ const List<LogGroup> _groups = [
         label: 'Dose as prescribed',
         icon: 'medicine',
         kind: LogFieldKind.text,
-        implemented: false,
+        implemented: true,
         jsonKey: 'medicineDose',
         placeholder: 'Only as shown on your prescription',
       ),
@@ -706,7 +706,7 @@ const List<LogGroup> _groups = [
         label: 'Comfort & care',
         icon: 'wellbeing',
         kind: LogFieldKind.multi,
-        implemented: false,
+        implemented: true,
         jsonKey: 'careActions',
         options: [
           LogOption(value: 'Heat pad', label: 'Heat pad', icon: 'hotFlash', implemented: false),

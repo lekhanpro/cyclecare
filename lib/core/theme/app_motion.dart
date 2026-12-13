@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -43,6 +45,29 @@ class AppCurves {
   /// Plain ease, for colour and opacity crossfades where there is no
   /// spatial movement to accelerate.
   static const Curve fade = Curves.ease;
+
+  /// Liquid Glass motion: an underdamped spring (damping ratio 0.72) that
+  /// settles within the duration with a ~4% overshoot — glass that moves
+  /// arrives with a little give, the way iOS 26 controls do. For selection
+  /// lenses, thumbs and press swells; not for content.
+  static const Curve liquid = _SpringCurve();
+}
+
+/// A unit step response of a damped spring, normalised to finish at t = 1.
+class _SpringCurve extends Curve {
+  const _SpringCurve();
+
+  static const double _zeta = 0.72;
+  static const double _omega = 11;
+
+  @override
+  double transformInternal(double t) {
+    final wd = _omega * math.sqrt(1 - _zeta * _zeta);
+    final decay = math.exp(-_zeta * _omega * t);
+    return 1 -
+        decay *
+            (math.cos(wd * t) + (_zeta * _omega / wd) * math.sin(wd * t));
+  }
 }
 
 class AppDurations {

@@ -1,3 +1,4 @@
+import 'package:cyclecare/core/theme/app_icons.dart';
 import 'package:cyclecare/features/education/application/education_controller.dart';
 import 'package:cyclecare/features/education/education_screen.dart';
 import 'package:flutter/material.dart';
@@ -47,7 +48,7 @@ void main() {
         id: 'reader-test',
         title: 'Reading your own records',
         category: ArticleCategory.basics,
-        icon: Icons.article,
+        icon: AppIcons.article,
         readMinutes: 2,
         standfirst: 'Offline education',
         body:
@@ -66,7 +67,7 @@ void main() {
         'Recorded',
         'Estimated',
         'Note',
-        'Worth knowing',
+        'Important',
         'Remember',
       ]) {
         expect(find.text(label), findsOneWidget);

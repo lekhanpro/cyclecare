@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'ai_connection.dart';
 
 import '../../core/services/ai_service.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AI chat
@@ -55,7 +58,11 @@ class ChatMessage {
 // ─── AI service provider ──────────────────────────────────────────────────────
 final aiServiceProvider = Provider<AIService>((ref) {
   return AIService(
-    client: const UnavailableAIClient(),
+    client: switch (ref.watch(aiConnectionProvider).valueOrNull?.provider) {
+      AssistantProvider.gemini || AssistantProvider.compatible =>
+        ConnectedAIClient(ref.watch(aiConnectionProvider).requireValue),
+      _ => const LibraryAIClient(),
+    },
     contextBuilder: const AIContextBuilder(),
   );
 });
@@ -155,7 +162,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
       // Withheld at the call site, not just behind the service's own flag.
       // Cycle history and daily logs do not leave this widget unless the switch
       // above is on, so there is no path where a future refactor leaks them.
-      final sharing = _shareCycleData;
+      final sharing = _shareCycleData && aiService.client is! LibraryAIClient;
 
       final response = await aiService.ask(
         question: question,
@@ -218,8 +225,12 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
   Widget build(BuildContext context) {
     final accent = context.accentColor;
     final available = _isConfigured(ref.watch(aiServiceProvider));
+    final offline = ref.watch(aiServiceProvider).client is LibraryAIClient;
 
-    final header = _ChatHeader(
+    final header = offline ? const Padding(
+      padding: EdgeInsets.only(bottom: 16),
+      child: Text('Offline article excerpts · not generative AI. Your question and records stay on this phone.'),
+    ) : _ChatHeader(
       sharing: _shareCycleData,
       // A null callback is what switches the control off, so the card never has
       // to be told twice that the assistant is unavailable.
@@ -228,7 +239,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -241,21 +252,25 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.auto_awesome_rounded,
+                AppIcons.sparkle,
                 color: accent,
                 size: AppSpacing.lg,
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            const Flexible(
+            Flexible(
               child: Text(
-                'CycleCare AI',
+                ref.watch(aiServiceProvider).client is LibraryAIClient
+                    ? 'Learning helper' : 'CycleCare AI',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
+        actions: [IconButton(tooltip: 'Assistant connection',
+          onPressed: () => context.push('/ai-connection'),
+          icon: const Icon(AppIcons.settings))],
       ),
       // The bar overlays the conversation rather than sitting in a column
       // beside it, and that is what makes it glass rather than a grey strip.
@@ -283,6 +298,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                             header: header,
                             suggestions: _suggestions,
                             available: available,
+                            offline: offline,
                             gutter: gutter,
                             bottomInset: bottom,
                             onPick: _send,
@@ -463,7 +479,7 @@ class _DataSharingCardState extends State<_DataSharingCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  on ? Icons.lock_open_rounded : AppIcons.privacy,
+                  on ? AppIcons.unlock : AppIcons.privacy,
                   size: AppSpacing.xl,
                   color: on ? context.accentColor : context.mutedColor,
                 ),
@@ -492,7 +508,11 @@ class _DataSharingCardState extends State<_DataSharingCard> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Switch(value: on, onChanged: widget.onChanged),
+                AppToggle(
+                  value: on,
+                  semanticLabel: 'Share my records with each question',
+                  onChanged: widget.onChanged,
+                ),
               ],
             ),
           ),
@@ -572,7 +592,7 @@ class _DisclosureToggle extends StatelessWidget {
                 duration: motion(AppDurations.fast),
                 curve: AppCurves.out,
                 child: Icon(
-                  Icons.expand_more_rounded,
+                  AppIcons.expand,
                   size: AppSpacing.xl,
                   color: context.accentColor,
                 ),
@@ -595,11 +615,13 @@ class _ChatIntro extends StatelessWidget {
     required this.gutter,
     required this.bottomInset,
     required this.onPick,
+    this.offline = false,
   });
 
   final Widget header;
   final List<(IconData, String)> suggestions;
   final bool available;
+  final bool offline;
   final double gutter;
 
   /// Clearance for the floating input bar, which overlays this list.
@@ -619,11 +641,11 @@ class _ChatIntro extends StatelessWidget {
       children: [
         header,
         if (available)
-          const EmptyState(
+          EmptyState(
             icon: AppIcons.ai,
-            title: 'Ask me anything about your cycle',
-            message: 'Periods, hormones, fertility, symptoms, sleep — plain '
-                'answers, no jargon. I explain things; I do not diagnose them.',
+            title: offline ? 'Find an answer in Learn' : 'Ask about your cycle',
+            message: offline ? 'Search the sourced articles on your device, or connect your own AI provider in the toolbar.'
+              : 'Periods, fertility, symptoms and sleep — educational explanations, not diagnoses.',
           )
         else
           const _NotSetUpCard(),
@@ -817,7 +839,7 @@ class _Suggestion extends StatelessWidget {
       // it reading as "this arrow is off" instead of "this is forbidden".
       accent: available ? null : context.mutedColor,
       trailing: Icon(
-        available ? Icons.north_east_rounded : Icons.block_rounded,
+        available ? AppIcons.northEast : AppIcons.blocked,
         size: AppSpacing.lg,
         color: context.subtleColor,
       ),
@@ -969,7 +991,7 @@ class _AssistantAvatar extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       child: Icon(
-        error ? Icons.error_outline_rounded : Icons.auto_awesome_rounded,
+        error ? AppIcons.error : AppIcons.sparkle,
         color: tone,
         size: AppSpacing.lg,
       ),
@@ -1330,7 +1352,7 @@ class _InputBarState extends State<_InputBar> {
                         canSend ? AppElevation.glow(accent, dark) : null,
                   ),
                   child: Icon(
-                    Icons.arrow_upward_rounded,
+                    AppIcons.arrowUp,
                     size: AppSpacing.xl,
                     // The disabled fill used to be the accent at 24% with
                     // onPrimary ink on top — a near-white arrow on a pale

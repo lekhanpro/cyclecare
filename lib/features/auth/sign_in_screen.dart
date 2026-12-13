@@ -9,6 +9,7 @@ import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../tracking/domain/cycle_models.dart' show CyclePhase;
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Sign in
@@ -201,7 +202,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               validator: _validateEmail,
               decoration: const InputDecoration(
                 labelText: 'Email',
-                prefixIcon: Icon(Icons.mail_outline_rounded),
+                prefixIcon: Icon(AppIcons.mail),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -220,7 +221,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               decoration: InputDecoration(
                 labelText: 'Password',
                 helperText: _isRegister ? 'At least 6 characters.' : null,
-                prefixIcon: const Icon(Icons.lock_outline_rounded),
+                prefixIcon: const Icon(AppIcons.locked),
                 // Icon-only control, so the label lives in the tooltip, which
                 // is what assistive technology reads. The theme already gives
                 // IconButton a 48dp minimum target.
@@ -229,8 +230,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   onPressed: () => setState(() => _obscure = !_obscure),
                   icon: Icon(
                     _obscure
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
+                        ? AppIcons.eye
+                        : AppIcons.eyeOff,
                     size: AppSpacing.xl,
                     color: context.mutedColor,
                   ),
@@ -286,7 +287,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                Icons.lock_rounded,
+                AppIcons.locked,
                 size: AppSpacing.lg,
                 color: phases.fertile.text,
               ),
@@ -309,7 +310,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           const SizedBox(height: AppSpacing.lg),
           PrimaryButton(
             label: 'Continue without an account',
-            icon: Icons.arrow_forward_rounded,
+            icon: AppIcons.arrowForward,
             outlined: true,
             onPressed: locked ? null : () => context.go(AppRoutes.onboarding),
           ),

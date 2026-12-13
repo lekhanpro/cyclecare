@@ -147,7 +147,7 @@ class AIContextBuilder {
         final parts = <String>[
           if (log.flow != null && log.flow != FlowIntensity.none)
             'flow: ${log.flow!.name}',
-          if (log.mood != null) 'mood: ${log.mood}',
+          if (log.moods.isNotEmpty) 'mood: ${log.moods.join(", ")}',
           if (log.symptoms.isNotEmpty) 'symptoms: ${log.symptoms.join(", ")}',
           if ((log.painLevel ?? 0) > 0) 'pain level: ${log.painLevel}/10',
           // Privacy: intimacy, protection, libido, pregnancyTest,

@@ -1,6 +1,6 @@
 {
   "title": "CycleCare comprehensive daily logging redesign",
-  "version": "2026-11-02",
+  "version": "2026-12-06",
   "scope": "Design and interaction prototype only; not the Flutter implementation",
   "source_of_truth": {
     "live_options": "lib/features/tracking/domain/tracking_options.dart",
@@ -12,9 +12,15 @@
     "not_logged": "Missing/null/empty is no observation, never automatically a negative finding.",
     "none": "Explicit observation of none where an appropriate choice is present.",
     "unknown": "Not sure/unclear is an explicit uncertain observation; never converted to negative.",
-    "single_mood": "Current model stores one mood. Multi-mood persistence is future work.",
+    "multi_mood": "DailyLog stores up to 8 moods per day under 'moods' and repeats the first under 'mood' for older app versions. A record with only 'mood' reads as that one mood.",
     "optional": "Every health observation is optional. Do not silently save the example values in production.",
-    "legacy_migrations": "painLevel, waterMl and medicineTaken currently conflate default/absent values; implement proper optional states and migrations before shipping this UI."
+    "legacy_migrations": "Done in DailyLog schema 2: painLevel, waterMl and medicineTaken are nullable, so explicit 0/false and not logged are distinct. Legacy records (no schema or schema 1) read their old default 0/false as not logged; every other stored value is kept."
+  },
+  "implementation_status": {
+    "as_of": "2026-12-06",
+    "fields": "Every field in this catalogue is persisted by DailyLog (schema 2, additive), validated by DailyLogValidator, included in backup export/restore and offered on the Flutter Log screen through logging_catalog.dart. Field implementation flags state this current truth.",
+    "option_flags": "Option implementation flags are provenance, not availability: 'implemented' marks the 74 choices the app offered before the schema-2 catalogue expansion; 'planned' marks the 140 choices added by it. All 214 choices are now in tracking_options.dart (or FlowIntensity/medicineTaken), stored in DailyLog and offered on the Log screen. Other screens (for example the calendar quick editor) may offer fewer.",
+    "design_vs_app": "This file remains a design and interaction specification. Visual parity of the Flutter screens with the prototype is tracked separately in IMPLEMENTATION_PLAN.md and NOT_IMPLEMENTED.md."
   },
   "required_storage_first": [
     "Add nullable observation semantics and migrate existing data without inventing history.",
@@ -89,13 +95,13 @@
               "label": "Very heavy",
               "icon": "bloodTest",
               "implementation": "planned",
-              "source": "lib/core/constants/app_constants.dart",
-              "note": "Legacy constant only; not part of FlowIntensity enum. Extend serialization and migrate before implementation."
+              "source": "lib/features/tracking/domain/cycle_models.dart:FlowIntensity",
+              "note": "Originally a legacy constant only. Added to FlowIntensity (veryHeavy) in DailyLog schema 2 and offered on the Log screen; the calendar quick editor shows it but has no control for it."
             }
           ]
         }
       ],
-      "model_notes": "None is an explicit observation; null is not logged. Very heavy is planned only."
+      "model_notes": "None is an explicit observation; null is not logged. Very heavy was added to FlowIntensity in DailyLog schema 2 and can be logged on the Log screen."
     },
     {
       "id": "mood",
@@ -107,12 +113,12 @@
           "id": "mood",
           "label": "Mood",
           "icon": "moodCalm",
-          "type": "single",
+          "type": "multi",
           "implementation": "implemented",
           "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "showLabel": false,
           "preview": 4,
-          "note": "Choose what fits. Tap again to leave it unlogged.",
+          "note": "Choose all that fit. Tap a mood again to remove it.",
           "options": [
             {
               "label": "Happy",
@@ -207,7 +213,7 @@
               "icon": "moodSleepy",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Defined in legacy constants, not in the current tracking_options.dart UI.",
+              "note": "Originally a legacy constant only. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -215,7 +221,7 @@
               "icon": "compare",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Defined in legacy constants, not in the current tracking_options.dart UI.",
+              "note": "Originally a legacy constant only. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen.",
               "reference_sources": [
                 "references/my-calendar-emulator/44-all-symptoms-general.xml"
               ],
@@ -229,7 +235,7 @@
               "icon": "moodExcited",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Defined in legacy constants, not in the current tracking_options.dart UI.",
+              "note": "Originally a legacy constant only. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -237,7 +243,7 @@
               "icon": "moodNeutral",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/44-all-symptoms-general.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first.",
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -245,7 +251,7 @@
               "icon": "waves",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/44-all-symptoms-general.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first.",
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -253,7 +259,7 @@
               "icon": "moodSleepy",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/51-day-log-symptoms-mood.xml",
-              "note": "Observed competitor mood label; not a diagnosis. Add explicit local option support before shipping.",
+              "note": "Observed competitor mood label; not a diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -261,7 +267,7 @@
               "icon": "battery",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/51-day-log-symptoms-mood.xml",
-              "note": "Observed competitor mood label; not a diagnosis. Add explicit local option support before shipping.",
+              "note": "Observed competitor mood label; not a diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -269,7 +275,7 @@
               "icon": "moodNeutral",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/51-day-log-symptoms-mood.xml",
-              "note": "Observed competitor mood label; not a diagnosis. Add explicit local option support before shipping.",
+              "note": "Observed competitor mood label; not a diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -277,7 +283,7 @@
               "icon": "moodSad",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/51-day-log-symptoms-mood.xml",
-              "note": "Observed competitor mood label; not a diagnosis. Add explicit local option support before shipping.",
+              "note": "Observed competitor mood label; not a diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -285,7 +291,7 @@
               "icon": "moodExcited",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -293,7 +299,7 @@
               "icon": "moodAnxious",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -301,7 +307,7 @@
               "icon": "moodNeutral",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -309,7 +315,7 @@
               "icon": "trophy",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -317,7 +323,7 @@
               "icon": "moodCalm",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -325,7 +331,7 @@
               "icon": "moodNeutral",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -333,7 +339,7 @@
               "icon": "cuddle",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -341,7 +347,7 @@
               "icon": "goalTrack",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -349,7 +355,7 @@
               "icon": "clock",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -357,7 +363,7 @@
               "icon": "headache",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -365,7 +371,7 @@
               "icon": "dizzy",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "General"
             },
             {
@@ -373,7 +379,7 @@
               "icon": "moodExcited",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -381,7 +387,7 @@
               "icon": "ovulation",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -389,7 +395,7 @@
               "icon": "cuddle",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -397,7 +403,7 @@
               "icon": "partner",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -405,7 +411,7 @@
               "icon": "moodCalm",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -413,7 +419,7 @@
               "icon": "moodEnergetic",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -421,7 +427,7 @@
               "icon": "medal",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -429,7 +435,7 @@
               "icon": "sleep",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -437,7 +443,7 @@
               "icon": "moodHappy",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -445,7 +451,7 @@
               "icon": "moodExcited",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -453,7 +459,7 @@
               "icon": "moodEnergetic",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Positive"
             },
             {
@@ -461,7 +467,7 @@
               "icon": "moodIrritable",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -469,7 +475,7 @@
               "icon": "moodIrritable",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -477,7 +483,7 @@
               "icon": "moodIrritable",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -485,7 +491,7 @@
               "icon": "moodIrritable",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -493,7 +499,7 @@
               "icon": "moodIrritable",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -501,7 +507,7 @@
               "icon": "moodSad",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -509,7 +515,7 @@
               "icon": "moodAnxious",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -517,7 +523,7 @@
               "icon": "moodAnxious",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -525,7 +531,7 @@
               "icon": "moodNeutral",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -533,7 +539,7 @@
               "icon": "moodSad",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -541,7 +547,7 @@
               "icon": "moodAnxious",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -549,7 +555,7 @@
               "icon": "moodSad",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             },
             {
@@ -557,13 +563,13 @@
               "icon": "sick",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/68-moods-negative-bottom.xml",
-              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis; implement the local option before release.",
+              "note": "Observed competitor mood label. Subjective self-report, not a clinical diagnosis. Now in catalogueMoodOptions, stored in DailyLog.moods and offered on the Log screen.",
               "nativeMoodSection": "Negative"
             }
           ]
         }
       ],
-      "model_notes": "Current DailyLog persists one mood. Multiple simultaneous moods require a schema migration and are not implied by this preview."
+      "model_notes": "Multi-select, up to 8 moods a day. DailyLog writes every mood to 'moods' and the first to 'mood' (schema 2, additive), so older records and older app versions stay readable. Legacy and alias labels are kept as stored."
     },
     {
       "id": "symptoms",
@@ -671,70 +677,70 @@
               "icon": "weight",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/41-all-symptoms-top.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Body aches",
               "icon": "pain",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Breast sensitivity",
               "icon": "breast",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Neck pain",
               "icon": "backPain",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Shoulder pain",
               "icon": "exercise",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Ovulation pain",
               "icon": "pelvis",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Bleeding",
               "icon": "period",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Breast texture changes",
               "icon": "breast",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Vaginal dryness",
               "icon": "discharge",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Vaginal irritation",
               "icon": "pelvis",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             }
           ]
         },
@@ -807,21 +813,21 @@
               "icon": "waves",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/43-all-symptoms-bottom.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Hunger",
               "icon": "nutrition",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/43-all-symptoms-bottom.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Stomach pain",
               "icon": "bloating",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/43-all-symptoms-bottom.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             }
           ]
         },
@@ -876,21 +882,21 @@
               "icon": "face",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/41-all-symptoms-top.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Itchiness",
               "icon": "face",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Skin rash",
               "icon": "acne",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/42-all-symptoms-middle.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             }
           ]
         },
@@ -969,7 +975,7 @@
               "icon": "temperature",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/41-all-symptoms-top.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first.",
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen.",
               "aliases": [
                 "Hectic fever"
               ]
@@ -979,14 +985,14 @@
               "icon": "insomnia",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/43-all-symptoms-bottom.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Sickness",
               "icon": "sick",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/43-all-symptoms-bottom.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             }
           ]
         }
@@ -1081,8 +1087,8 @@
           "label": "Where you feel it",
           "icon": "pelvis",
           "type": "multi",
-          "implementation": "planned",
-          "source": "Redesign requirement: structured pain location",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Lower belly",
@@ -1153,7 +1159,7 @@
           ]
         }
       ],
-      "model_notes": "Existing painLevel defaults to 0. Introduce nullable painLevel before representing no pain and not logged as distinct persistent states."
+      "model_notes": "painLevel is nullable since DailyLog schema 2: 0 is explicitly no pain and null is not logged. A legacy record's default 0 is read as not logged."
     },
     {
       "id": "fertility",
@@ -1217,7 +1223,7 @@
               "icon": "egg",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/48-all-symptoms-discharge.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first.",
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen.",
               "aliases": [
                 "Egg white"
               ]
@@ -1227,14 +1233,14 @@
               "icon": "bloodTest",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/48-all-symptoms-discharge.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             },
             {
               "label": "Green",
               "icon": "discharge",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/48-all-symptoms-discharge.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             }
           ]
         },
@@ -1438,8 +1444,8 @@
           "label": "Height",
           "icon": "ruler",
           "type": "number",
-          "implementation": "planned",
-          "source": "Redesign requirement: optional body metrics",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "unit": "cm",
           "hint": "Optional profile measurement",
           "step": 0.1
@@ -1482,8 +1488,8 @@
           "label": "Sleep quality",
           "icon": "moonOff",
           "type": "single",
-          "implementation": "planned",
-          "source": "Redesign requirement: sleep quality",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Restful",
@@ -1516,8 +1522,8 @@
           "label": "Your energy",
           "icon": "energy",
           "type": "single",
-          "implementation": "planned",
-          "source": "Redesign requirement: energy rating",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Low",
@@ -1540,7 +1546,7 @@
           ]
         }
       ],
-      "model_notes": "Existing waterMl defaults to 0. Add nullable/missing distinction in storage before representing explicit zero intake and unlogged separately."
+      "model_notes": "waterMl is nullable since DailyLog schema 2: 0 is explicitly nothing and null is not logged. A legacy record's default 0 is read as not logged."
     },
     {
       "id": "movement",
@@ -1553,78 +1559,78 @@
           "label": "Movement",
           "icon": "exercise",
           "type": "multi",
-          "implementation": "planned",
-          "source": "lib/core/constants/app_constants.dart",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Walking",
               "icon": "person",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             },
             {
               "label": "Running",
               "icon": "energy",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             },
             {
               "label": "Yoga",
               "icon": "wellbeing",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             },
             {
               "label": "Swimming",
               "icon": "waves",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             },
             {
               "label": "Cycling",
               "icon": "cycle",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             },
             {
               "label": "Strength",
               "icon": "exercise",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             },
             {
               "label": "Pilates",
               "icon": "person",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             },
             {
               "label": "Dancing",
               "icon": "moodEnergetic",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             },
             {
               "label": "HIIT",
               "icon": "streak",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             },
             {
               "label": "Other",
               "icon": "tag",
               "implementation": "planned",
               "source": "lib/core/constants/app_constants.dart",
-              "note": "Exercise constants exist; no persisted DailyLog exercise field."
+              "note": "Stored in DailyLog.exerciseTypes (JSON exerciseType, schema 2) and offered on the Log screen."
             }
           ]
         },
@@ -1633,8 +1639,8 @@
           "label": "Time moving",
           "icon": "clock",
           "type": "number",
-          "implementation": "planned",
-          "source": "Redesign requirement: activity duration",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "unit": "min",
           "min": 0,
           "step": 5
@@ -1644,8 +1650,8 @@
           "label": "Appetite",
           "icon": "nutrition",
           "type": "single",
-          "implementation": "planned",
-          "source": "Redesign requirement: appetite observation",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Less than usual",
@@ -1693,8 +1699,8 @@
           "label": "Intimacy",
           "icon": "partner",
           "type": "single",
-          "implementation": "planned",
-          "source": "No current DailyLog intimacy field",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "None",
@@ -1725,7 +1731,7 @@
               "icon": "partner",
               "implementation": "planned",
               "source": "references/my-calendar-emulator/40-selected-day-details.xml",
-              "note": "Observed in the installed My Calendar reference. This option is not currently wired in CycleCare; implement storage and UI support first."
+              "note": "Observed in the installed My Calendar reference. Now in tracking_options.dart, stored in DailyLog and offered on the Log screen."
             }
           ]
         },
@@ -1734,8 +1740,8 @@
           "label": "Protection used",
           "icon": "condom",
           "type": "single",
-          "implementation": "planned",
-          "source": "No current DailyLog protection field",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Condom",
@@ -1774,8 +1780,8 @@
           "label": "Sex drive",
           "icon": "cuddle",
           "type": "single",
-          "implementation": "planned",
-          "source": "No current DailyLog libido field",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Low",
@@ -1835,8 +1841,8 @@
           "label": "Pregnancy test",
           "icon": "pregnancy",
           "type": "single",
-          "implementation": "planned",
-          "source": "No current persisted test-result field",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Positive",
@@ -1869,8 +1875,8 @@
           "label": "Ovulation test",
           "icon": "ovulation",
           "type": "single",
-          "implementation": "planned",
-          "source": "No current persisted ovulation test-result field",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Positive",
@@ -1903,8 +1909,8 @@
           "label": "Test note",
           "icon": "notes",
           "type": "text",
-          "implementation": "planned",
-          "source": "No current structured test-note field",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "placeholder": "Time, brand or anything useful to remember"
         }
       ]
@@ -1952,8 +1958,8 @@
           "label": "Dose as prescribed",
           "icon": "medicine",
           "type": "text",
-          "implementation": "planned",
-          "source": "Current DailyLog persists medicineName and medicineTaken only",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "placeholder": "Only as shown on your prescription"
         },
         {
@@ -1961,8 +1967,8 @@
           "label": "Comfort & care",
           "icon": "wellbeing",
           "type": "multi",
-          "implementation": "planned",
-          "source": "Redesign requirement: self-care observations",
+          "implementation": "implemented",
+          "source": "lib/features/tracking/domain/cycle_models.dart:DailyLog",
           "options": [
             {
               "label": "Heat pad",
@@ -2003,7 +2009,7 @@
           ]
         }
       ],
-      "model_notes": "medicineTaken currently defaults false. Implement a nullable/timestamped status before presenting not taken and not logged as separate stored observations."
+      "model_notes": "medicineTaken is nullable since DailyLog schema 2: true is taken, false is explicitly not taken and null is not logged. A legacy record's default false is read as not logged."
     },
     {
       "id": "personal",
@@ -2033,7 +2039,7 @@
     }
   ],
   "proposed_not_implemented": true,
-  "reference_note": "The original 140-choice catalogue was expanded after inspecting native emulator captures 40–48. Captured options and aliases have explicit provenance. Additional design proposals remain marked planned; no competitor observation is claimed as implemented in CycleCare.",
+  "reference_note": "The original 140-choice catalogue was expanded after inspecting native emulator captures 40–48. Captured options and aliases have explicit provenance. Option 'planned' flags keep that provenance; see implementation_status for what the Flutter app supports now. No competitor observation is a diagnosis.",
   "counts": {
     "groups": 12,
     "fields": 38,

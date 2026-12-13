@@ -3,46 +3,59 @@ import 'package:flutter/material.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // Typography
 //
-// Two families, bundled rather than fetched:
+// The Liquid Glass direction sets the whole interface in one family, the way
+// Apple's system UI does: DM Sans carries everything, and hierarchy comes from
+// size, weight and tight tracking rather than from a second typeface.
 //
-//   Fraunces  expressive page headings and the big numeric moments
-//   DM Sans   controls, body copy, values and navigation
+//   Large title   34 / 700 / -0.9     page titles, collapsing into the top bar
+//   Title 1       28 / 700 / -0.6
+//   Title 2       22 / 700 / -0.4
+//   Title 3       20 / 600 / -0.3
+//   Headline      17 / 600 / -0.3     row titles, card titles, buttons
+//   Body          17 / 400 / -0.2
+//   Callout       16 / 400 / -0.2
+//   Subheadline   15 / 400 / -0.1
+//   Footnote      13 / 400
+//   Caption       12 / 400
+//   Caption 2     11 / 500            the production floor; nothing is smaller
 //
-// Both ship in `assets/fonts` and are declared in pubspec. They are not loaded
-// through `google_fonts` any more, because that package downloads a family on
-// first use: a brand-new install with no network would render the whole app in
-// Roboto, and "core tracking remains useful offline" is a product invariant,
-// not a nice-to-have.
+// Both bundled families still ship in `assets/fonts` and are declared in
+// pubspec — they are not loaded through `google_fonts`, because that package
+// downloads a family on first use and "core tracking remains useful offline"
+// is a product invariant. Fraunces stays bundled and addressable through
+// `AppFonts.serif` for a deliberate editorial moment (the article reader), but
+// no shared component or theme style uses it any more.
 //
-// Only the cuts the design uses are bundled — DM Sans 400/500/600/700 and
-// Fraunces 400/500. Flutter resolves a request for an undeclared weight to the
-// nearest declared one, so the ~160 call sites that still ask for w800/w900
-// land on DM Sans Bold rather than silently falling back to another family.
-// Those sites are being lightened screen by screen as each one is migrated;
-// the redesign's headings are Fraunces at 400, and weight is not how this type
-// system creates emphasis.
+// `AppTextStyles.heading` is the old Fraunces entry point, kept because about
+// two hundred call sites use it. It now returns DM Sans: the serif's 400/500
+// weights are mapped to bold, since weight is how this system makes a heading.
 //
-// Sizes follow `redesign/assets/design-tokens.json`: body 14, page title 32,
-// section title 17, control 14. The review board's 8–10px labels are a 390pt
-// artboard convention, and the same token file sets
-// `productionCaptionMinimum: 11`, so nothing here goes below 11.
+// Every style is a logical size. Text scaling is applied by the framework, so
+// nothing here clamps it; the one exception is the page's large title, which
+// `PageHeader` caps so a 34pt bold word still fits a 320pt screen at 200%.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class AppFonts {
   AppFonts._();
 
-  /// Expressive headings and major numerals.
-  static const String heading = 'Fraunces';
+  /// Headings and major numerals. DM Sans since the Liquid Glass direction.
+  static const String heading = 'DM Sans';
 
   /// Everything else: body, controls, values, navigation.
   static const String body = 'DM Sans';
+
+  /// The bundled serif, for a deliberate editorial moment only.
+  static const String serif = 'Fraunces';
 }
 
 class AppTextStyles {
   AppTextStyles._();
 
-  /// A Fraunces heading. Tight line height and negative tracking are part of
-  /// the face's character at display sizes; both relax as the size drops.
+  /// A heading. DM Sans, bold, tightly tracked.
+  ///
+  /// Call sites written for the old serif pass 400 or 500; those become 700,
+  /// because a regular-weight DM Sans heading does not read as a heading. An
+  /// explicit 600 or heavier is respected.
   static TextStyle heading({
     required double fontSize,
     double height = 1.12,
@@ -52,10 +65,19 @@ class AppTextStyles {
       TextStyle(
         fontFamily: AppFonts.heading,
         fontSize: fontSize,
-        height: height,
-        letterSpacing: letterSpacing,
-        fontWeight: fontWeight,
+        height: height < 1.16 ? 1.16 : height,
+        // The serif's display tracking is too tight for a bold grotesque at
+        // text sizes, so it is limited in proportion to the size.
+        letterSpacing: _headingTracking(fontSize, letterSpacing),
+        fontWeight: fontWeight.index < FontWeight.w600.index
+            ? FontWeight.w700
+            : fontWeight,
       );
+
+  static double _headingTracking(double fontSize, double requested) {
+    final floor = -fontSize * 0.028;
+    return requested < floor ? floor : requested;
+  }
 
   /// A DM Sans style. Default 400 for copy; 500/600 for values and controls.
   static TextStyle body({
@@ -74,65 +96,110 @@ class AppTextStyles {
 
   /// Small uppercase eyebrow above a page title or section.
   ///
-  /// 11px rather than the board's 10, per the token file's production floor,
-  /// and the wide tracking is what keeps it legible at that size.
+  /// 11px is the production floor, and the wide tracking is what keeps it
+  /// legible at that size.
   static TextStyle get overline => body(
         fontSize: 11,
         height: 1.4,
-        letterSpacing: 1.6,
+        letterSpacing: 1.4,
         fontWeight: FontWeight.w700,
       );
 
+  // ── The Apple-like scale ─────────────────────────────────────────────────
+
+  static TextStyle get largeTitle => body(
+        fontSize: 34,
+        height: 1.18,
+        letterSpacing: -0.9,
+        fontWeight: FontWeight.w700,
+      );
+
+  static TextStyle get title1 => body(
+        fontSize: 28,
+        height: 1.2,
+        letterSpacing: -0.6,
+        fontWeight: FontWeight.w700,
+      );
+
+  static TextStyle get title2 => body(
+        fontSize: 22,
+        height: 1.25,
+        letterSpacing: -0.4,
+        fontWeight: FontWeight.w700,
+      );
+
+  static TextStyle get title3 => body(
+        fontSize: 20,
+        height: 1.25,
+        letterSpacing: -0.3,
+        fontWeight: FontWeight.w600,
+      );
+
+  static TextStyle get headline => body(
+        fontSize: 17,
+        height: 1.3,
+        letterSpacing: -0.3,
+        fontWeight: FontWeight.w600,
+      );
+
+  static TextStyle get bodyText =>
+      body(fontSize: 17, height: 1.4, letterSpacing: -0.2);
+
+  static TextStyle get callout =>
+      body(fontSize: 16, height: 1.4, letterSpacing: -0.2);
+
+  static TextStyle get subheadline =>
+      body(fontSize: 15, height: 1.4, letterSpacing: -0.1);
+
+  static TextStyle get footnote => body(fontSize: 13, height: 1.4);
+
+  static TextStyle get caption => body(fontSize: 12, height: 1.35);
+
+  static TextStyle get caption2 =>
+      body(fontSize: 11, height: 1.3, fontWeight: FontWeight.w500);
+
   static TextTheme get textTheme => TextTheme(
-        // ── Display: Fraunces, for welcome and celebration moments ──────────
-        displayLarge: heading(fontSize: 54, height: 1.08, letterSpacing: -2),
-        displayMedium: heading(fontSize: 38, height: 1.1, letterSpacing: -1.2),
-        displaySmall: heading(fontSize: 32, height: 1.12),
+        // ── Display: welcome and celebration moments ────────────────────────
+        displayLarge: heading(fontSize: 48, height: 1.1, letterSpacing: -1.6),
+        displayMedium: heading(fontSize: 38, height: 1.12, letterSpacing: -1.1),
+        displaySmall: largeTitle,
 
-        // ── Headline: Fraunces, page titles and the big number ──────────────
-        headlineLarge: heading(fontSize: 32, height: 1.12),
-        headlineMedium: heading(fontSize: 28, height: 1.15, letterSpacing: -0.7),
-        headlineSmall: heading(fontSize: 24, height: 1.2, letterSpacing: -0.5),
+        // ── Headline: page titles and the big number ────────────────────────
+        headlineLarge: largeTitle,
+        headlineMedium: title1,
+        headlineSmall: title2,
 
-        // ── Title: DM Sans, section headers and card titles ─────────────────
-        //
-        // The jump from Fraunces to DM Sans happens here on purpose. A section
-        // label is a signpost, not a statement, and setting it in the serif
-        // would make every card compete with the page title.
-        titleLarge: heading(fontSize: 20, height: 1.25, letterSpacing: -0.4),
-        titleMedium: body(
-          fontSize: 17,
-          height: 1.3,
-          letterSpacing: -0.2,
-          fontWeight: FontWeight.w600,
-        ),
+        // ── Title: section headers and card titles ──────────────────────────
+        titleLarge: title3,
+        titleMedium: headline,
         titleSmall: body(
-          fontSize: 14,
+          fontSize: 15,
           height: 1.35,
+          letterSpacing: -0.1,
           fontWeight: FontWeight.w600,
         ),
 
-        // ── Body: DM Sans ───────────────────────────────────────────────────
-        bodyLarge: body(fontSize: 16, height: 1.5),
-        bodyMedium: body(fontSize: 14, height: 1.5),
-        bodySmall: body(fontSize: 12.5, height: 1.45),
+        // ── Body ────────────────────────────────────────────────────────────
+        bodyLarge: bodyText,
+        bodyMedium: subheadline,
+        bodySmall: footnote,
 
-        // ── Label: DM Sans, controls and values ─────────────────────────────
+        // ── Label: controls and values ──────────────────────────────────────
         labelLarge: body(
-          fontSize: 14,
+          fontSize: 15,
           height: 1.25,
+          letterSpacing: -0.1,
           fontWeight: FontWeight.w600,
         ),
         labelMedium: body(
-          fontSize: 12,
+          fontSize: 13,
           height: 1.3,
-          letterSpacing: 0.1,
           fontWeight: FontWeight.w600,
         ),
         labelSmall: body(
-          fontSize: 11,
+          fontSize: 12,
           height: 1.3,
-          letterSpacing: 0.2,
+          letterSpacing: 0.1,
           fontWeight: FontWeight.w600,
         ),
       );

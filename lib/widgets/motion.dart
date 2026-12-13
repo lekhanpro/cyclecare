@@ -36,6 +36,7 @@ class Pressable extends StatefulWidget {
     this.autofocus = false,
     this.mouseCursor,
     this.minimumSize = const Size.square(AppLayout.minTouchTarget),
+    this.bloom = false,
   });
 
   final Widget child;
@@ -65,6 +66,11 @@ class Pressable extends StatefulWidget {
   final MouseCursor? mouseCursor;
   final Size minimumSize;
 
+  /// Liquid Glass press: while held, a soft white highlight blooms from the
+  /// touch point across the control, as light does through a pressed pane.
+  /// Pair it with a [scale] just above 1 for the iOS 26 swell.
+  final bool bloom;
+
   @override
   State<Pressable> createState() => _PressableState();
 }
@@ -72,6 +78,19 @@ class Pressable extends StatefulWidget {
 class _PressableState extends State<Pressable> {
   bool _down = false;
   bool _focused = false;
+  Alignment _bloomAt = Alignment.center;
+  final GlobalKey _boxKey = GlobalKey();
+
+  void _trackPointer(PointerDownEvent event) {
+    if (!widget.bloom) return;
+    final box = _boxKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.isEmpty) return;
+    final local = box.globalToLocal(event.position);
+    _bloomAt = Alignment(
+      (local.dx / box.size.width * 2 - 1).clamp(-1.0, 1.0),
+      (local.dy / box.size.height * 2 - 1).clamp(-1.0, 1.0),
+    );
+  }
 
   bool get _hasAction => widget.onTap != null || widget.onLongPress != null;
   bool get _enabled => (widget.enabled ?? true) && _hasAction;
@@ -98,6 +117,27 @@ class _PressableState extends State<Pressable> {
     if (!_enabled || widget.onLongPress == null) return;
     if (widget.haptic) Haptics.longPress();
     widget.onLongPress!();
+  }
+
+  Decoration? _foreground(BorderRadius radius, AccentRoles roles, bool dark) {
+    final bloom = widget.bloom && _down && _enabled;
+    if (!_focused && !bloom) return null;
+    return BoxDecoration(
+      borderRadius: radius,
+      border: _focused
+          ? Border.all(color: roles.border, width: AppStrokes.focus)
+          : null,
+      gradient: bloom
+          ? RadialGradient(
+              center: _bloomAt,
+              radius: 1.1,
+              colors: <Color>[
+                Colors.white.withValues(alpha: dark ? 0.18 : 0.38),
+                Colors.white.withValues(alpha: 0),
+              ],
+            )
+          : null,
+    );
   }
 
   @override
@@ -148,20 +188,16 @@ class _PressableState extends State<Pressable> {
           child: AnimatedScale(
             scale: _down ? motion.scale(widget.scale) : 1,
             duration: motion(AppDurations.press),
-            curve: AppCurves.out,
-            child: AnimatedContainer(
-              duration: motion(AppDurations.press),
-              curve: AppCurves.out,
-              foregroundDecoration: _focused
-                  ? BoxDecoration(
-                      borderRadius: radius,
-                      border: Border.all(
-                        color: roles.border,
-                        width: AppStrokes.focus,
-                      ),
-                    )
-                  : null,
-              child: widget.child,
+            curve: widget.scale > 1 ? AppCurves.liquid : AppCurves.out,
+            child: Listener(
+              onPointerDown: _trackPointer,
+              child: AnimatedContainer(
+                key: _boxKey,
+                duration: motion(AppDurations.press),
+                curve: AppCurves.out,
+                foregroundDecoration: _foreground(radius, roles, dark),
+                child: widget.child,
+              ),
             ),
           ),
         ),

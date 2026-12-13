@@ -145,167 +145,219 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
     if (selected != null && mounted) setState(() => _range = selected);
   }
 
+  Widget _toggleRow({
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) => ListRow(
+    icon: icon,
+    title: title,
+    subtitle: subtitle,
+    showDivider: false,
+    trailing: AppToggle(
+      value: value,
+      semanticLabel: title,
+      onChanged: _busy ? null : onChanged,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(cycleTrackerControllerProvider);
-    return Scaffold(
-      backgroundColor: context.canvasColor,
-      appBar: AppBar(title: const Text('Cycle-health report')),
-      body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(cycleTrackerControllerProvider),
-            child: const Text('Try loading records again'),
+    final range =
+        '${DateFormat.yMMMd().format(_range.start)} – ${DateFormat.yMMMd().format(_range.end)}';
+    final previewing = _preview != null;
+    return GlassPageScaffold(
+      title: 'Cycle-health report',
+      bottomBar: state.hasValue
+          ? (previewing
+                ? PrimaryButton(
+                    label: 'Share report file',
+                    icon: AppIcons.share,
+                    loading: _busy,
+                    onPressed: _busy ? null : _share,
+                  )
+                : PrimaryButton(
+                    label: 'Preview report',
+                    icon: AppIcons.eye,
+                    loading: _busy,
+                    onPressed: _busy ? null : _prepare,
+                  ))
+          : null,
+      children: [
+        state.when(
+          loading: () => const SkeletonListRows(),
+          error: (_, __) => ErrorRetryView(
+            noteTitle: 'Could not load your records',
+            noteMessage: 'Nothing was changed. Try again.',
+            retryLabel: 'Try loading records again',
+            onRetry: () => ref.invalidate(cycleTrackerControllerProvider),
           ),
-        ),
-        data: (data) {
-          final available = data.logs.expand((l) => l.symptoms).toSet().toList()
-            ..sort();
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppLayout.maxContentWidth,
-              ),
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                children: [
-                  if (_preview == null) ...[
-                    Text(
-                      'Choose what your report includes.',
-                      style: AppTextStyles.heading(fontSize: 24),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    const Text(
-                      'An offline summary for a conversation with your care team. '
-                      'Medication and reproductive observations are off by default. Preview before sharing.',
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    OutlinedButton.icon(
-                      icon: const Icon(AppIcons.calendar),
-                      label: Text(
-                        '${DateFormat.yMMMd().format(_range.start)} – ${DateFormat.yMMMd().format(_range.end)}',
+          data: (data) {
+            final available =
+                data.logs.expand((l) => l.symptoms).toSet().toList()..sort();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: previewing
+                  ? [
+                      Text(
+                        'Report preview',
+                        style: AppTextStyles.heading(fontSize: 30),
                       ),
-                      onPressed: _busy ? null : _chooseDates,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      'Selected symptoms',
-                      style: AppTextStyles.body(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Only this preview is copied or shared. The report is '
+                        'separate from your backup.',
+                        style: AppTextStyles.body(
+                          fontSize: 15,
+                          height: 1.45,
+                        ).copyWith(color: context.mutedColor),
                       ),
-                    ),
-                    if (available.isEmpty)
-                      const Text('No symptoms recorded yet.'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final s in available)
-                          FilterChip(
-                            label: Text(s),
-                            selected: _symptoms.contains(s),
-                            onSelected: _busy
-                                ? null
-                                : (selected) => setState(() {
-                                    if (selected) {
-                                      _symptoms.add(s);
-                                    } else {
-                                      _symptoms.remove(s);
-                                    }
-                                  }),
+                      const SizedBox(height: AppSpacing.lg),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: PrimaryButton(
+                              label: 'Edit selection',
+                              icon: AppIcons.sliders,
+                              outlined: true,
+                              onPressed: _busy
+                                  ? null
+                                  : () => setState(() => _preview = null),
+                            ),
                           ),
-                      ],
-                    ),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Include medication'),
-                      value: _medication,
-                      onChanged: _busy
-                          ? null
-                          : (v) => setState(() => _medication = v!),
-                    ),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Include reproductive observations'),
-                      subtitle: const Text(
-                        'LH and pregnancy tests, BBT, measurement context, mucus and test notes',
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: PrimaryButton(
+                              label: 'Copy report',
+                              icon: AppIcons.copy,
+                              outlined: true,
+                              onPressed: _busy ? null : _copy,
+                            ),
+                          ),
+                        ],
                       ),
-                      value: _tests,
-                      onChanged: _busy
-                          ? null
-                          : (v) => setState(() => _tests = v!),
-                    ),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Include calendar estimate'),
-                      subtitle: const Text('In a separate estimates section'),
-                      value: _estimates,
-                      onChanged: _busy
-                          ? null
-                          : (v) => setState(() => _estimates = v!),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    PrimaryButton(
-                      label: 'Preview report',
-                      loading: _busy,
-                      onPressed: _busy ? null : _prepare,
-                    ),
-                  ] else ...[
-                    Text(
-                      'Report preview',
-                      style: AppTextStyles.heading(fontSize: 24),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    const Text(
-                      'Only this preview is copied or shared. The report is separate from your backup.',
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton.icon(
-                          icon: const Icon(AppIcons.sliders),
-                          label: const Text('Edit selection'),
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() => _preview = null),
+                      const SizedBox(height: AppSpacing.lg),
+                      AppCard(
+                        child: SelectableText(
+                          _preview!,
+                          style: AppTextStyles.body(
+                            fontSize: 14,
+                            height: 1.6,
+                          ).copyWith(color: context.inkColor),
                         ),
-                        OutlinedButton.icon(
-                          icon: const Icon(AppIcons.copy),
-                          label: const Text('Copy report'),
-                          onPressed: _busy ? null : _copy,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    PrimaryButton(
-                      label: 'Share report file',
-                      icon: AppIcons.share,
-                      loading: _busy,
-                      onPressed: _busy ? null : _share,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    AppCard(
-                      child: SelectableText(
-                        _preview!,
-                        style: AppTextStyles.body(fontSize: 14, height: 1.6),
                       ),
-                    ),
-                  ],
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Text(_error!),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                      ..._errorLine(context),
+                    ]
+                  : [
+                      Text(
+                        'Build your report',
+                        style: AppTextStyles.heading(fontSize: 30),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Made offline, with a preview before anything is '
+                        'shared. Sensitive details start off.',
+                        style: AppTextStyles.body(
+                          fontSize: 15,
+                          height: 1.45,
+                        ).copyWith(color: context.mutedColor),
+                      ),
+                      const SectionGap(),
+                      GlassGroup(
+                        children: [
+                          ListRow(
+                            icon: AppIcons.calendarRange,
+                            title: 'Dates',
+                            subtitle: range,
+                            value: 'Change',
+                            showDivider: false,
+                            onTap: _busy ? null : _chooseDates,
+                          ),
+                        ],
+                      ),
+                      const SectionGap(),
+                      Semantics(
+                        header: true,
+                        child: const SectionHeader(
+                          title: 'Symptoms to include',
+                          subtitle: 'Counted by day in the report',
+                        ),
+                      ),
+                      if (available.isEmpty)
+                        Text(
+                          'No symptoms recorded yet.',
+                          style: AppTextStyles.body(
+                            fontSize: 14,
+                          ).copyWith(color: context.mutedColor),
+                        )
+                      else
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            for (final symptom in available)
+                              SelectableChip(
+                                label: symptom,
+                                selected: _symptoms.contains(symptom),
+                                onSelected: _busy
+                                    ? (_) {}
+                                    : (selected) => setState(() {
+                                        if (selected) {
+                                          _symptoms.add(symptom);
+                                        } else {
+                                          _symptoms.remove(symptom);
+                                        }
+                                      }),
+                              ),
+                          ],
+                        ),
+                      const SectionGap(),
+                      GlassGroup(
+                        title: 'Also include',
+                        subtitle: 'Off unless you choose them',
+                        children: [
+                          _toggleRow(
+                            icon: AppIcons.medicine,
+                            title: 'Medication',
+                            value: _medication,
+                            onChanged: (v) => setState(() => _medication = v),
+                          ),
+                          _toggleRow(
+                            icon: AppIcons.bloodTest,
+                            title: 'Reproductive observations',
+                            subtitle:
+                                'LH and pregnancy tests, BBT and its '
+                                'context, mucus and test notes',
+                            value: _tests,
+                            onChanged: (v) => setState(() => _tests = v),
+                          ),
+                          _toggleRow(
+                            icon: AppIcons.calendar,
+                            title: 'Calendar estimate',
+                            subtitle:
+                                'In a separate, labelled estimates '
+                                'section',
+                            value: _estimates,
+                            onChanged: (v) => setState(() => _estimates = v),
+                          ),
+                        ],
+                      ),
+                      ..._errorLine(context),
+                    ],
+            );
+          },
+        ),
+      ],
     );
   }
+
+  List<Widget> _errorLine(BuildContext context) => [
+    if (_error != null) ...[
+      const SizedBox(height: AppSpacing.lg),
+      InfoBanner(icon: AppIcons.error, tone: AppColors.error, message: _error!),
+    ],
+  ];
 }

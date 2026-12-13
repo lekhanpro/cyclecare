@@ -6,7 +6,48 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.4.0] — 2026-12-13
+
+Includes the unpublished 2.3.0 preview. Release notes:
+[docs/releases/2.4.0.md](docs/releases/2.4.0.md).
+
 ### Added
+- One professional icon family across the app: Lucide (ISC) compiled into the
+  bundled `CycleCareIcons` font with semantic `AppIcons` names, replacing 147
+  mixed Material icons and the hand-drawn set. Emoji removed from the
+  companion models. A guard test keeps `Icons.*` and emoji out of `lib/`.
+- Journal: a searchable timeline of every logged day and period start
+  (notes, symptoms, moods, tags; private details only when switched on).
+- Self-care: paced breathing (box, 4-7-8, calm; reduced-motion aware) and
+  NHS-sourced comfort ideas.
+- Contraction timer in pregnancy mode, with last-hour averages, history,
+  copy-to-clipboard and care-team guidance (not medical advice).
+- Cycle review: twelve months of records plus four non-diagnostic pattern
+  checks (irregular, infrequent, prolonged, persistent spotting), paused in
+  pregnancy and on hormonal contraception.
+- CSV export of daily logs and periods; notes and private observations are
+  opt-in per export.
+- Water card on Today with one-tap amounts and undo; optional daily goal.
+- Settings: Reduce transparency, discreet home-screen widgets, pattern-check
+  visibility, water goal, and links to the new screens.
+- The "Period started" launcher shortcut now asks for confirmation and records
+  today's start; widget, shortcut and notification taps open their screens.
+- Liquid Glass engine: a fragment-shader refraction lens (edge lensing,
+  dispersion, specular rim) on floating chrome when Impeller supports shader
+  filters, falling back to frosted blur; a fluid, stretching selection for the
+  tab bar and segmented controls; lit content panes; a drifting backdrop that
+  stops under reduced motion. Not yet verified on a physical device.
+- Partner sharing rebuilt: guided setup with explicit consent, privacy-first
+  per-category defaults, history window, preview of what the partner sees,
+  pause and one-tap stop, and a partner Today view with an estimated period
+  range and supportive tips. Private fields cannot be shared at all.
+- Predictions as honest ranges: recency-weighted estimate with an 80% range
+  and confidence, luteal default 13 days that learns from LH tests and BBT
+  rises, and a fertile window derived from the ovulation estimate.
+- Education library: 45 articles (26 corrected, 19 new) traced to 63 fetched
+  sources, with review dates and tappable source cards.
+- Customise logging: hide and reorder categories without ever hiding recorded
+  data.
 - New brand identity: an open-ring mark with a "today" position marker and a
   heart in the counter, generated from one set of geometry constants in
   `tool/brand/`. Ships as launcher icons, favicons, PWA icons and a social
@@ -18,6 +59,23 @@ follows [Semantic Versioning](https://semver.org/).
   configuration for both pub and GitHub Actions.
 
 ### Changed
+- Sheets and alerts are real Liquid Glass: the page behind is blurred through
+  the pane (`showAppSheet`, `showGlassDialog`); top bars across 18 screens use
+  the glass app bar.
+- Privacy mode now sets FLAG_SECURE to keep the app out of the app-switcher
+  preview (verified through the platform channel in tests; not yet checked on
+  a device); Reduce transparency is applied app-wide.
+- Today: the dial no longer repeats the cycle day over the ring, the two
+  actions share the row, and the reference figures and hormone explorer sit
+  on one glass card.
+- Cycle-health report rebuilt on the design system.
+- Home reorganised around the next-period range; Log, Calendar, Insights and
+  the remaining secondary screens moved fully onto the glass components.
+  Calendar fertile and ovulation days are drawn as estimates, not facts.
+
+### Fixed
+- One-off partner share codes containing "-" were rejected as malformed
+  (about 197 of 200 codes in a probe).
 - Updated all GitHub Actions to their current major versions
   (`actions/checkout@v5`, `actions/setup-java@v6`, `actions/upload-artifact@v6`,
   `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`,

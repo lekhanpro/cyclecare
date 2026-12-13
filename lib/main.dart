@@ -9,6 +9,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
+import 'core/platform/launch_route_bridge.dart';
 import 'core/services/notification_service.dart';
 import 'features/app/cyclecare_app.dart';
 import 'firebase_options.dart';
@@ -45,6 +46,11 @@ Future<void> main() async {
       statusBarIconBrightness: Brightness.dark,
     ),
   );
+
+  // Registers the native route handler and reads the widget/shortcut intent
+  // that launched the app. Routes only wait here; LaunchRouteListener opens
+  // them after the app lock and onboarding.
+  unawaited(LaunchRouteBridge.instance.start());
 
   runApp(
     const ProviderScope(
@@ -89,16 +95,16 @@ Future<void> _initMessaging() async {
       }
     });
 
-    // App opened from notification tap
+    // App opened from a push tap. `data['route']` is untrusted: only an
+    // allow-listed `cyclecare://` launch URI is accepted (launch_routes.dart).
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint('Notification tapped: ${message.data}');
-      // TODO: navigate based on message.data['route'] when deep linking is added
+      LaunchRouteBridge.instance.offerUri(_pushRoute(message));
     });
 
     // Check if app was launched from a terminated-state notification
     final initial = await FirebaseMessaging.instance.getInitialMessage();
     if (initial != null) {
-      debugPrint('Launched from notification: ${initial.data}');
+      LaunchRouteBridge.instance.offerUri(_pushRoute(initial));
     }
 
     // Get + save FCM token
@@ -116,9 +122,20 @@ Future<void> _initMessaging() async {
 }
 
 Future<void> _initLocalNotifications() async {
+  final notifications = NotificationService();
   try {
-    await NotificationService().initialize();
+    await notifications.initialize();
   } catch (_) {}
+  // A reminder tapped while the app was closed launches it; open the screen
+  // the reminder is about once the app is unlocked. Never throws.
+  LaunchRouteBridge.instance.offerUri(
+    await notifications.launchUriFromAppLaunch(),
+  );
+}
+
+String? _pushRoute(RemoteMessage message) {
+  final route = message.data['route'];
+  return route is String ? route : null;
 }
 
 /// Persist FCM token locally so it can be synced to Supabase when signed in

@@ -11,6 +11,7 @@ class HealthReportOptions {
     this.includeMedication = false,
     this.includeTests = false,
     this.includeEstimates = false,
+    this.includeMoods = false,
   });
   final DateTime start;
   final DateTime end;
@@ -18,6 +19,11 @@ class HealthReportOptions {
   final bool includeMedication;
   final bool includeTests;
   final bool includeEstimates;
+
+  /// Adds every mood of each day and a descriptive mood count. Off by
+  /// default, like the other optional sections, so moods only appear in a
+  /// report the person chose to include them in.
+  final bool includeMoods;
 }
 
 /// A readable report, separate from a complete restorable backup.
@@ -113,6 +119,11 @@ String buildCycleHealthReport({
       'activities: ${l.painInterference ?? 'not logged'} | '
       'selected symptoms: ${selected.isEmpty ? 'not recorded (absence not established)' : selected.join(', ')}',
     );
+    if (options.includeMoods) {
+      report.writeln(
+        '  Moods: ${l.moods.isEmpty ? 'not logged' : l.moods.join(', ')}',
+      );
+    }
     if (options.includeMedication)
       report.writeln(
         '  Medication: '
@@ -155,6 +166,17 @@ String buildCycleHealthReport({
       '${s.daysWithSymptom} days with this symptom among ${s.observedDays} days with symptom entries. '
       'Blank symptom fields excluded.',
     );
+  }
+  if (options.includeMoods) {
+    final moodDays = daysWithMood(entries);
+    report.writeln('\nMOOD COUNTS — descriptive, no cause inferred');
+    if (moodDays == 0) report.writeln('No moods logged in this range.');
+    for (final m in moodDayCounts(entries)) {
+      report.writeln(
+        '${m.mood}: ${m.count} of $moodDays days with a mood entry. '
+        'A day can hold several moods; days without a mood are excluded.',
+      );
+    }
   }
   if (options.includeEstimates) {
     report.writeln('\nESTIMATES — calendar calculations, not recorded events');

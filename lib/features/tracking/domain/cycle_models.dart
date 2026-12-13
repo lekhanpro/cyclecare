@@ -1,3 +1,5 @@
+import 'ovulation_signals.dart';
+
 /// Identifies the JSON envelope written by CycleCare backups.
 ///
 /// Exports without these fields predate the envelope and remain readable as
@@ -208,11 +210,20 @@ T? _pick<T>(Object? value, T? current) =>
 /// custom tags all share the `symptoms` key. Records carry `'schema': 2`; a
 /// record without `schema` (or with `schema: 1`) is a legacy record and is
 /// migrated on read, see [DailyLog.fromJson].
+///
+/// The catalogue `mood` field is multi-select and is written under two keys:
+/// `moods` (every mood, in the order chosen) and `mood` (the first of them),
+/// so an older app version that only knows `mood` still reads the primary
+/// mood. See [moods].
 class DailyLog {
+  /// [mood] and [moods] describe the same observation. Pass either one:
+  /// `mood: 'Calm'` is the same as `moods: ['Calm']`. When both are given,
+  /// nothing is dropped: [mood] comes first, followed by the other [moods].
   const DailyLog({
     required this.date,
     this.flow,
-    this.mood,
+    String? mood,
+    List<String> moods = const [],
     this.symptoms = const [],
     this.painLevel,
     this.painLocations = const [],
@@ -244,10 +255,14 @@ class DailyLog {
     this.medicineDose,
     this.careActions = const [],
     this.notes = '',
-  });
+  }) : _mood = mood,
+       _moods = moods;
 
   /// Schema version written by [toJson].
   static const int schemaVersion = 2;
+
+  /// The most moods one day can hold. Enforced by `DailyLogValidator`.
+  static const int maxMoods = 8;
 
   /// The day this log describes (local date, time ignored).
   final DateTime date;
@@ -255,9 +270,45 @@ class DailyLog {
   /// Null = not logged; [FlowIntensity.none] = explicitly no flow.
   final FlowIntensity? flow;
 
-  /// One mood label (single select; multi-mood is future work). Legacy and
-  /// alias labels such as 'Tense' are kept as stored.
-  final String? mood;
+  final String? _mood;
+  final List<String> _moods;
+
+  /// Every mood recorded for the day, in the order chosen (multi select, up
+  /// to [maxMoods]). Empty = not logged. Legacy and alias labels such as
+  /// 'Tense' are kept as stored, and blank entries are never observations.
+  ///
+  /// A record that holds only the older single `mood` reads as a one-item
+  /// list. Options: `catalogueMoodOptions`.
+  List<String> get moods {
+    final primary = _mood;
+    final hasPrimary = primary != null && primary.trim().isNotEmpty;
+    if (_moods.isEmpty) {
+      return hasPrimary ? List<String>.unmodifiable([primary]) : const [];
+    }
+    final listed = [
+      for (final mood in _moods)
+        if (mood.trim().isNotEmpty) mood,
+    ];
+    if (!hasPrimary || (listed.isNotEmpty && listed.first == primary)) {
+      return List<String>.unmodifiable(listed);
+    }
+    // The primary mood leads and is not repeated; nothing else is touched,
+    // so a stored duplicate stays visible to the validator.
+    return List<String>.unmodifiable([
+      primary,
+      for (final mood in listed)
+        if (mood != primary) mood,
+    ]);
+  }
+
+  /// The primary mood: the first of [moods], or null when none is logged.
+  /// Kept so single-mood readers, older exports and older app versions keep
+  /// working. (A legacy blank value is returned as stored; it is not an
+  /// observation.)
+  String? get mood {
+    final all = moods;
+    return all.isEmpty ? _mood : all.first;
+  }
 
   /// Built-in and custom symptom labels, all four catalogue symptom groups.
   final List<String> symptoms;
@@ -350,10 +401,16 @@ class DailyLog {
   /// `log.copyWith(painLevel: null)`; omitting an argument keeps the value.
   /// List fields are cleared with an empty list. Passing a value of the wrong
   /// type throws a [TypeError].
+  ///
+  /// Moods: `moods: [...]` replaces every mood (an empty list clears them).
+  /// `mood: 'Calm'` is the single-select form and replaces every mood with
+  /// that one; `mood: null` clears all moods. When both are passed, [moods]
+  /// wins and [mood] is ignored.
   DailyLog copyWith({
     DateTime? date,
     Object? flow = _keep,
     Object? mood = _keep,
+    List<String>? moods,
     List<String>? symptoms,
     Object? painLevel = _keep,
     List<String>? painLocations,
@@ -386,10 +443,23 @@ class DailyLog {
     List<String>? careActions,
     String? notes,
   }) {
+    final String? nextMood;
+    final List<String> nextMoods;
+    if (moods != null) {
+      nextMood = null;
+      nextMoods = moods;
+    } else if (!identical(mood, _keep)) {
+      nextMood = mood as String?;
+      nextMoods = const [];
+    } else {
+      nextMood = _mood;
+      nextMoods = _moods;
+    }
     return DailyLog(
       date: date ?? this.date,
       flow: _pick<FlowIntensity>(flow, this.flow),
-      mood: _pick<String>(mood, this.mood),
+      mood: nextMood,
+      moods: nextMoods,
       symptoms: symptoms ?? this.symptoms,
       painLevel: _pick<int>(painLevel, this.painLevel),
       painLocations: painLocations ?? this.painLocations,
@@ -431,15 +501,16 @@ class DailyLog {
   /// Number of recorded observations: each non-null single, number or
   /// non-blank text field counts 1, each selected item of a multi-select
   /// counts 1, and non-blank [notes] counts 1. Explicit none, zero and
-  /// unknown answers count, because they were recorded.
+  /// unknown answers count, because they were recorded. Each of [moods]
+  /// counts once; the primary [mood] is one of them and is not counted again.
   int get observationCount {
     var count = temperatureContext.length + symptoms.length +
+        moods.length +
         painLocations.length +
         exerciseTypes.length +
         careActions.length;
     for (final value in <Object?>[
       flow,
-      mood,
       painLevel,
       painInterference,
       discharge,
@@ -479,7 +550,9 @@ class DailyLog {
       'schema': schemaVersion,
       'date': date.toIso8601String(),
       'flow': flow?.name,
+      // The primary mood, written for app versions that predate `moods`.
       'mood': mood,
+      'moods': moods,
       'symptoms': symptoms,
       'painLevel': painLevel,
       'painLocation': painLocations,
@@ -521,6 +594,9 @@ class DailyLog {
   /// `medicineTaken: false` whether or not the person recorded them. Those
   /// defaults are not observations, so they are read as not logged (`null`).
   /// Every other legacy value is kept. Schema-2 records are read as stored.
+  /// A record with `mood` but no `moods` (any record written before
+  /// multi-mood) reads as that one mood; if both are present and disagree,
+  /// both are kept with `mood` first.
   /// Unknown keys are ignored. Throws [FormatException] (or [ArgumentError]
   /// for an unknown flow) when a known key holds the wrong type.
   factory DailyLog.fromJson(Map<String, Object?> json) {
@@ -564,6 +640,7 @@ class DailyLog {
       date: DateTime.parse(rawDate),
       flow: flowName == null ? null : FlowIntensity.values.byName(flowName),
       mood: _readString(json, 'mood'),
+      moods: _readStrings(json, 'moods'),
       symptoms: _readStrings(json, 'symptoms'),
       painLevel: painLevel,
       painLocations: _readStrings(json, 'painLocation'),
@@ -641,7 +718,8 @@ class CyclePreferences {
   const CyclePreferences({
     this.averageCycleLength = 28,
     this.averagePeriodLength = 5,
-    this.lutealPhaseLength = 14,
+    this.lutealPhaseLength = 13,
+    this.lutealPhaseLengthChosen = false,
     this.remindersEnabled = true,
     this.periodReminderEnabled = true,
     this.ovulationReminderEnabled = false,
@@ -657,7 +735,15 @@ class CyclePreferences {
 
   final int averageCycleLength;
   final int averagePeriodLength;
+  /// Days from ovulation to the next period used by forecasts until the
+  /// person's own LH tests or temperature rises say otherwise. 13 by default:
+  /// published luteal means are 12.4-12.8 days, and a fixed 14 is not
+  /// supported by the evidence (see ovulation_signals.dart).
   final int lutealPhaseLength;
+
+  /// True when the person set [lutealPhaseLength] themselves. False means it
+  /// is the typical value, which their own signals may replace.
+  final bool lutealPhaseLengthChosen;
   final bool remindersEnabled;
   final bool periodReminderEnabled;
   final bool ovulationReminderEnabled;
@@ -674,6 +760,7 @@ class CyclePreferences {
     int? averageCycleLength,
     int? averagePeriodLength,
     int? lutealPhaseLength,
+    bool? lutealPhaseLengthChosen,
     bool? remindersEnabled,
     bool? periodReminderEnabled,
     bool? ovulationReminderEnabled,
@@ -690,6 +777,9 @@ class CyclePreferences {
       averageCycleLength: averageCycleLength ?? this.averageCycleLength,
       averagePeriodLength: averagePeriodLength ?? this.averagePeriodLength,
       lutealPhaseLength: lutealPhaseLength ?? this.lutealPhaseLength,
+      // Setting a luteal length is a choice; carrying it over is not.
+      lutealPhaseLengthChosen: lutealPhaseLengthChosen ??
+          (lutealPhaseLength != null || this.lutealPhaseLengthChosen),
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
       periodReminderEnabled:
           periodReminderEnabled ?? this.periodReminderEnabled,
@@ -712,6 +802,7 @@ class CyclePreferences {
       'averageCycleLength': averageCycleLength,
       'averagePeriodLength': averagePeriodLength,
       'lutealPhaseLength': lutealPhaseLength,
+      'lutealPhaseLengthChosen': lutealPhaseLengthChosen,
       'remindersEnabled': remindersEnabled,
       'periodReminderEnabled': periodReminderEnabled,
       'ovulationReminderEnabled': ovulationReminderEnabled,
@@ -727,10 +818,21 @@ class CyclePreferences {
   }
 
   factory CyclePreferences.fromJson(Map<String, Object?> json) {
+    // Records written before the marker existed always stored a luteal
+    // length, and 14 was the untouched default. Any other value was set by
+    // the person; 14 is read as "not chosen" and replaced by the typical 13.
+    final storedLuteal = json['lutealPhaseLength'] as int?;
+    final storedChosen = json['lutealPhaseLengthChosen'] as bool?;
+    final lutealChosen =
+        storedChosen ?? (storedLuteal != null && storedLuteal != 14);
+    final luteal = storedChosen != null
+        ? (storedLuteal ?? 13)
+        : (lutealChosen ? storedLuteal! : 13);
     return CyclePreferences(
       averageCycleLength: json['averageCycleLength'] as int? ?? 28,
       averagePeriodLength: json['averagePeriodLength'] as int? ?? 5,
-      lutealPhaseLength: json['lutealPhaseLength'] as int? ?? 14,
+      lutealPhaseLength: luteal,
+      lutealPhaseLengthChosen: lutealChosen,
       remindersEnabled: json['remindersEnabled'] as bool? ?? true,
       periodReminderEnabled: json['periodReminderEnabled'] as bool? ?? true,
       ovulationReminderEnabled:
@@ -763,6 +865,7 @@ class CycleForecast {
     required this.fertileWindowEnd,
     required this.pmsWindowStart,
     required this.pmsWindowEnd,
+    this.rangeDays = 0,
   });
 
   /// 1 = the next period, 2 = the one after, and so on.
@@ -775,6 +878,15 @@ class CycleForecast {
   final DateTime fertileWindowEnd;
   final DateTime pmsWindowStart;
   final DateTime pmsWindowEnd;
+
+  /// ± days around [periodStart] for an 80% range; grows with each cycle
+  /// ahead. Zero for forecasts that carry no range.
+  final int rangeDays;
+
+  DateTime get periodStartEarliest =>
+      DateTime(periodStart.year, periodStart.month, periodStart.day - rangeDays);
+  DateTime get periodStartLatest =>
+      DateTime(periodStart.year, periodStart.month, periodStart.day + rangeDays);
 }
 
 class CyclePrediction {
@@ -801,7 +913,82 @@ class CyclePrediction {
     this.shortestCycle,
     this.longestCycle,
     this.upcomingCycles = const [],
+    this.nextPeriodEarliest,
+    this.nextPeriodLatest,
+    this.periodRangeDays = 0,
+    this.lutealLength = kTypicalLutealDays,
+    this.lutealSource = LutealSource.typical,
+    this.lutealObservations = 0,
+    this.ovulationSource = OvulationSource.calendar,
+    this.currentCycleLength,
+    this.cyclesUsed = 0,
+    this.outlierCycles = 0,
   });
+
+  /// First and last day of the range the next period most likely starts in
+  /// (a nominal 80% interval from the person's own cycle variability; wider
+  /// with little history). Null on predictions built without a range.
+  final DateTime? nextPeriodEarliest;
+  final DateTime? nextPeriodLatest;
+
+  /// ± days of that range around [nextPeriodStart].
+  final int periodRangeDays;
+
+  /// Luteal length (days from ovulation to the period) this forecast used.
+  final int lutealLength;
+  final LutealSource lutealSource;
+
+  /// Personal LH/temperature observations behind a learned [lutealLength].
+  final int lutealObservations;
+
+  /// What dated this cycle's ovulation: the calendar, or a logged signal.
+  final OvulationSource ovulationSource;
+
+  /// Expected length of the cycle in progress. Differs from
+  /// [averageCycleLength] when this cycle's own LH test or temperature rise
+  /// moved the estimate. Null on hand-built predictions.
+  final int? currentCycleLength;
+
+  /// Recent included cycles that set the estimate, after outliers.
+  final int cyclesUsed;
+
+  /// Recent cycles set aside as unusual for the estimate (still recorded).
+  final int outlierCycles;
+
+  DateTime get periodRangeStart => nextPeriodEarliest ?? nextPeriodStart;
+  DateTime get periodRangeEnd => nextPeriodLatest ?? nextPeriodStart;
+  bool get hasRange => periodRangeDays > 0;
+
+  /// Length of the cycle in progress, for layout.
+  int get expectedCurrentCycleLength =>
+      currentCycleLength ?? averageCycleLength;
+
+  /// True once today is past even the latest day of the range.
+  bool isBeyondRange(DateTime today) {
+    final t = DateTime(today.year, today.month, today.day);
+    return t.isAfter(periodRangeEnd);
+  }
+
+  /// Plain words for where the ovulation estimate came from.
+  String get ovulationBasis => switch (ovulationSource) {
+        OvulationSource.calendar => lutealSource == LutealSource.learned
+            ? 'Estimated from your next period and your own luteal length '
+                '($lutealLength days, from $lutealObservations '
+                '${lutealObservations == 1 ? 'cycle' : 'cycles'} with an '
+                'LH test or temperature rise).'
+            : lutealSource == LutealSource.yourSetting
+                ? 'Estimated from your next period and the $lutealLength-day '
+                    'luteal length you set.'
+                : 'Estimated from your next period minus a typical '
+                    '$lutealLength-day luteal phase. Logging LH tests or '
+                    'basal temperature lets CycleCare learn yours.',
+        OvulationSource.lhTest =>
+          'Estimated as the day after your first positive LH test this cycle. '
+              'A positive test does not confirm ovulation.',
+        OvulationSource.temperatureRise =>
+          'Estimated as the day before your sustained temperature rise this '
+              'cycle. A temperature pattern does not confirm ovulation.',
+      };
 
   final DateTime nextPeriodStart;
   final DateTime nextPeriodEnd;
@@ -846,9 +1033,12 @@ class CyclePrediction {
 
   String get estimateExplanation => '$estimateBasis $variationSummary '
       '${excludedCycles == 0 ? '' : '$excludedCycles excluded cycles were not used. '}'
-      'Dates are estimates. The internal confidence score is a history heuristic, '
-      'not a clinically validated probability. A late estimate stays anchored '
-      'to your last recorded period until another period is logged.';
+      '${outlierCycles == 0 ? '' : '$outlierCycles unusual ${outlierCycles == 1 ? 'cycle was' : 'cycles were'} set aside for this estimate but stay in your records. '}'
+      '${hasRange ? 'The next period most likely starts within $periodRangeDays ${periodRangeDays == 1 ? 'day' : 'days'} either side of the date shown: a range set by how much your own cycles vary, wider while there is little history. Roughly four in five periods should start inside it. ' : ''}'
+      '${ovulationSource == OvulationSource.calendar ? '' : 'This cycle\'s ${ovulationSource.label} also informs the date. '}'
+      'Dates are estimates, not a clinically validated probability, and never '
+      'a contraceptive guide. A late estimate stays anchored to your last '
+      'recorded period until another period is logged.';
 
   final int? shortestCycle;
   final int? longestCycle;
@@ -879,6 +1069,16 @@ class CyclePrediction {
   /// that implies more precision than the model has.
   String get confidenceLabel {
     if (cyclesTracked < 2) return 'Learning';
+    if (hasRange) {
+      // Estimates settle at about three to four logged cycles (Soumpasis
+      // 2020), so fewer stays low whatever the spread looks like.
+      if (cyclesTracked < 4 && ovulationSource == OvulationSource.calendar) {
+        return 'Low';
+      }
+      if (periodRangeDays <= 2) return 'High';
+      if (periodRangeDays <= 4) return 'Moderate';
+      return 'Low';
+    }
     if (confidence >= 0.8) return 'High';
     if (confidence >= 0.6) return 'Moderate';
     return 'Low';

@@ -1,4 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#E86F91</color>
+
+    <!-- Home screen widgets: Liquid Glass inspired, light appearance.
+         The glass is kept ~92% opaque so text holds WCAG AA contrast over any
+         wallpaper. Night values live in values-night/colors.xml. -->
+    <color name="widget_glass_top">#F5FFFFFF</color>
+    <color name="widget_glass_center">#EEFFF5F8</color>
+    <color name="widget_glass_bottom">#EBFBE9EF</color>
+    <color name="widget_glass_rim">#E6FFFFFF</color>
+    <color name="widget_glass_sheen">#80FFFFFF</color>
+    <color name="widget_text_primary">#241A22</color>
+    <color name="widget_text_secondary">#5A4752</color>
+    <color name="widget_button_fill">#B23A62</color>
+    <color name="widget_button_rim">#66FFFFFF</color>
+    <color name="widget_button_text">#FFFFFF</color>
+
+    <color name="widget_phase_menstrual">#D9466F</color>
+    <color name="widget_phase_follicular">#2F8F81</color>
+    <color name="widget_phase_ovulation">#7A5AF8</color>
+    <color name="widget_phase_luteal">#C77A1E</color>
+    <color name="widget_phase_neutral">#8E7F89</color>
+
+    <!-- Launcher shortcut icons -->
+    <color name="shortcut_icon_fill">#FCE4EC</color>
+    <color name="shortcut_icon_stroke">#B23A62</color>
 </resources>

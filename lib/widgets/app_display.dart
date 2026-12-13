@@ -25,8 +25,8 @@ import 'motion.dart';
 /// Falls back to the palette's accent text when the caller passes nothing.
 Color _toneOn(BuildContext context, Color? custom, Color surface) =>
     custom == null
-        ? context.accent.text
-        : AppContrast.readable(custom, surface: surface, isDark: context.isDark);
+    ? context.accent.text
+    : AppContrast.readable(custom, surface: surface, isDark: context.isDark);
 
 /// A soft tint of [custom] (or the palette surface), composited to be opaque.
 Color _tintFor(BuildContext context, Color? custom) => custom == null
@@ -84,8 +84,10 @@ class SectionHeader extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: AppTextStyles.body(fontSize: 12, height: 1.4)
-                        .copyWith(color: context.mutedColor),
+                    style: AppTextStyles.body(
+                      fontSize: 12,
+                      height: 1.4,
+                    ).copyWith(color: context.mutedColor),
                   ),
                 ],
               ],
@@ -222,8 +224,11 @@ class StatTile extends StatelessWidget {
     return AppCard(
       emphasis: CardEmphasis.outlined,
       padding: AppInsets.compactCard,
+      // Label at the top, figure at the bottom: in a row of tiles stretched
+      // to one height, the figures line up even when one label wraps.
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
@@ -245,41 +250,48 @@ class StatTile extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 3,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                value,
-                style: AppTextStyles.heading(
-                  fontSize: 26,
-                  height: 1.1,
-                  letterSpacing: -0.8,
-                ).copyWith(color: context.inkColor),
-              ),
-              if (unit != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
-                  child: Text(
-                    unit!,
-                    style: AppTextStyles.body(
-                      fontSize: 12,
-                      height: 1.3,
-                      fontWeight: FontWeight.w500,
-                    ).copyWith(color: context.mutedColor),
+              const SizedBox(height: 8),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: 3,
+                children: [
+                  Text(
+                    value,
+                    style: AppTextStyles.heading(
+                      fontSize: 26,
+                      height: 1.1,
+                      letterSpacing: -0.8,
+                    ).copyWith(color: context.inkColor),
                   ),
+                  if (unit != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 3),
+                      child: Text(
+                        unit!,
+                        style: AppTextStyles.body(
+                          fontSize: 12,
+                          height: 1.3,
+                          fontWeight: FontWeight.w500,
+                        ).copyWith(color: context.mutedColor),
+                      ),
+                    ),
+                ],
+              ),
+              if (caption != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  caption!,
+                  style: AppTextStyles.body(
+                    fontSize: 11,
+                    height: 1.35,
+                  ).copyWith(color: context.mutedColor),
                 ),
+              ],
             ],
           ),
-          if (caption != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              caption!,
-              style: AppTextStyles.body(fontSize: 11, height: 1.35)
-                  .copyWith(color: context.mutedColor),
-            ),
-          ],
         ],
       ),
     );
@@ -297,7 +309,6 @@ class ActionTile extends StatelessWidget {
     this.onTap,
     this.accent,
     this.trailing,
-    this.emoji,
   });
 
   final IconData icon;
@@ -306,13 +317,6 @@ class ActionTile extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? accent;
   final Widget? trailing;
-
-  /// Accepted but **not rendered**. Pass an `AppIcons` value to [icon].
-  ///
-  /// Kept as an inert parameter so the call sites still being migrated keep
-  /// compiling. Not marked `@Deprecated` on purpose: that would raise an
-  /// analyzer note at every remaining call site and bury real warnings.
-  final String? emoji;
 
   @override
   Widget build(BuildContext context) {
@@ -351,8 +355,10 @@ class ActionTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: AppTextStyles.body(fontSize: 12, height: 1.35)
-                        .copyWith(color: context.mutedColor),
+                    style: AppTextStyles.body(
+                      fontSize: 12,
+                      height: 1.35,
+                    ).copyWith(color: context.mutedColor),
                   ),
                 ],
               ],
@@ -360,11 +366,7 @@ class ActionTile extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.sm),
           trailing ??
-              Icon(
-                AppIcons.forward,
-                size: 16,
-                color: context.subtleColor,
-              ),
+              Icon(AppIcons.forward, size: 16, color: context.subtleColor),
         ],
       ),
     );
@@ -443,8 +445,10 @@ class InfoBanner extends StatelessWidget {
                 ],
                 Text(
                   message,
-                  style: AppTextStyles.body(fontSize: 12, height: 1.45)
-                      .copyWith(color: context.mutedColor),
+                  style: AppTextStyles.body(
+                    fontSize: 12,
+                    height: 1.45,
+                  ).copyWith(color: context.mutedColor),
                 ),
                 if (actionLabel != null && onAction != null) ...[
                   const SizedBox(height: 4),
@@ -506,7 +510,6 @@ class EmptyState extends StatelessWidget {
     super.key,
     required this.title,
     required this.message,
-    this.emoji,
     this.icon,
     this.actionLabel,
     this.onAction,
@@ -514,9 +517,6 @@ class EmptyState extends StatelessWidget {
 
   final String title;
   final String message;
-
-  /// Accepted but **not rendered** — pass an `AppIcons` value to [icon].
-  final String? emoji;
 
   final IconData? icon;
   final String? actionLabel;
@@ -569,8 +569,10 @@ class EmptyState extends StatelessWidget {
               child: Text(
                 message,
                 textAlign: TextAlign.center,
-                style: AppTextStyles.body(fontSize: 13, height: 1.5)
-                    .copyWith(color: context.mutedColor),
+                style: AppTextStyles.body(
+                  fontSize: 13,
+                  height: 1.5,
+                ).copyWith(color: context.mutedColor),
               ),
             ),
             if (actionLabel != null && onAction != null) ...[
@@ -666,8 +668,9 @@ class SeveritySelector extends StatelessWidget {
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: fill,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadii.compact),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadii.compact,
+                                ),
                                 border: Border.all(
                                   color: filled
                                       ? Colors.transparent

@@ -230,7 +230,11 @@ void main() {
       await tester.pumpWidget(host(_Linked(model: designModel())));
       final before =
           tester.widget<Text>(find.byKey(const ValueKey('cycle-dial-forecast'))).data;
-      expect(before, 'November 5–9');
+      // Six identical 28-day cycles: the next period most likely starts
+      // Nov 5, within a ±2-day range.
+      expect(before, 'November 3–7');
+      expect(find.text('Most likely Nov 5'), findsOneWidget);
+      expect(find.text('High confidence'), findsOneWidget);
 
       final slider = tester.widget<Slider>(find.byKey(const ValueKey('cycle-dial-slider')));
       slider.onChanged!(4);
@@ -306,10 +310,12 @@ void main() {
       await tester.pumpWidget(host(_Linked(model: designModel(), chart: true)));
       tester
           .widget<Slider>(find.byKey(const ValueKey('cycle-dial-slider')))
-          .onChanged!(15);
+          .onChanged!(16);
       await tester.pumpAndSettle();
-      expect(painter(tester).day, 15);
-      expect(find.text('Day 15 · Ovulation'), findsOneWidget);
+      // Ovulation is the next start (Nov 5) minus the typical 13-day luteal
+      // phase: Oct 23, cycle day 16.
+      expect(painter(tester).day, 16);
+      expect(find.text('Day 16 · Ovulation'), findsOneWidget);
     });
 
     testWidgets('never renders a unit or a concentration number', (tester) async {
@@ -339,7 +345,10 @@ void main() {
       await tester.tap(find.text('This phase'));
       await tester.pumpAndSettle();
       final p = painter(tester);
-      expect(p.from, 15);
+      // Today (day 23) is luteal, which runs from the day after ovulation
+      // (day 16 with the 13-day luteal default) to day 28; the zoom keeps
+      // the ovulation day as its leading edge.
+      expect(p.from, 16);
       expect(p.to, 28);
     });
   });

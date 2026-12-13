@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
+import 'fluid_selection.dart';
+import 'glass.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Segmented tabs
@@ -68,10 +70,9 @@ class SegmentedTabs<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.accent;
-    final motion = Motion.of(context);
     final enabled = onChanged != null;
     final selectedIndex = segments.indexWhere((s) => s.value == value);
+    final brightness = Theme.of(context).brightness;
 
     return Semantics(
       container: true,
@@ -79,9 +80,16 @@ class SegmentedTabs<T> extends StatelessWidget {
       child: Container(
         constraints: BoxConstraints(minHeight: height < 48 ? 48 : height),
         padding: const EdgeInsets.all(trackPadding),
-        decoration: BoxDecoration(
-          color: accent.surface,
-          borderRadius: BorderRadius.circular(AppRadii.calendarDay),
+        // A recessed glass well; the selection is a raised glass thumb that
+        // slides (instantly under reduced motion).
+        decoration: ShapeDecoration(
+          color: GlassTokens.well(brightness),
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: GlassTokens.separator(brightness),
+              width: 0.5,
+            ),
+          ),
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -94,20 +102,18 @@ class SegmentedTabs<T> extends StatelessWidget {
               children: [
                 // The moving selection sits under the labels so the text does
                 // not cross-fade with it.
+                // A liquid glass thumb: it stretches toward the new segment
+                // and settles on a spring (one frame under reduced motion).
                 if (selectedIndex >= 0)
-                  AnimatedPositioned(
-                    duration: motion(AppDurations.fast),
-                    curve: AppCurves.out,
-                    left: segmentWidth * selectedIndex,
+                  FluidSelection(
+                    start: Directionality.of(context) == TextDirection.rtl
+                        ? constraints.maxWidth -
+                            segmentWidth * (selectedIndex + 1)
+                        : segmentWidth * selectedIndex,
                     width: segmentWidth,
-                    top: 0,
-                    bottom: 0,
+                    squash: 0.12,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: context.cardColor,
-                        borderRadius: BorderRadius.circular(AppRadii.compact),
-                        boxShadow: AppElevation.low(context.isDark),
-                      ),
+                      decoration: glassThumbDecoration(context),
                     ),
                   ),
                 Row(
@@ -155,8 +161,8 @@ class _Segment<T> extends StatelessWidget {
     final color = !enabled
         ? context.subtleColor
         : selected
-        ? accent.onSurface
-        : context.mutedColor;
+        ? accent.text
+        : context.inkColor;
 
     return Semantics(
       selected: selected,
@@ -173,7 +179,7 @@ class _Segment<T> extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.sm,
-              vertical: 12,
+              vertical: 11,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -188,9 +194,10 @@ class _Segment<T> extends StatelessWidget {
                     segment.label,
                     textAlign: TextAlign.center,
                     style: AppTextStyles.body(
-                      fontSize: 11,
+                      fontSize: 13,
                       height: 1.3,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      letterSpacing: -0.1,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     ).copyWith(color: color),
                   ),
                 ),

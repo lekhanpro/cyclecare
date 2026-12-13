@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:cyclecare/features/tracking/presentation/health_report_screen.dart';
+import 'package:cyclecare/widgets/app_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -40,10 +41,12 @@ void main() {
         prefs: seed,
         height: 1800,
       );
-      for (final checkbox in tester.widgetList<CheckboxListTile>(
-        find.byType(CheckboxListTile),
-      )) {
-        expect(checkbox.value, isFalse);
+      // Every opt-in starts off: medication, reproductive observations and
+      // the calendar estimate.
+      final toggles = tester.widgetList<AppToggle>(find.byType(AppToggle));
+      expect(toggles, hasLength(3));
+      for (final toggle in toggles) {
+        expect(toggle.value, isFalse);
       }
       await tester.tap(find.text('Preview report'));
       await settleShot(tester);
@@ -56,9 +59,16 @@ void main() {
       expect(copied, isNull);
       await tester.tap(find.text('Edit selection'));
       await settleShot(tester);
-      await tester.tap(find.text('Include medication'));
-      await tester.tap(find.text('Include reproductive observations'));
-      await tester.tap(find.text('Include calendar estimate'));
+      for (final label in [
+        'Medication',
+        'Reproductive observations',
+        'Calendar estimate',
+      ]) {
+        final toggle = find.bySemanticsLabel(label).last;
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
+        await settleShot(tester);
+      }
       await tester.tap(find.text('Preview report'));
       await settleShot(tester);
       preview = tester

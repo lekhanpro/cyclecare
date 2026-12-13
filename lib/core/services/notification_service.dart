@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/tracking/domain/cycle_models.dart';
+import '../platform/launch_route_bridge.dart';
+import '../platform/launch_routes.dart';
 import 'notification_access.dart';
 
 enum ReminderType {
@@ -94,10 +97,12 @@ class NotificationService {
     FlutterLocalNotificationsPlugin? plugin,
     NotificationGateway? gateway,
     DateTime Function()? clock,
-  }) : _gateway = gateway ?? PluginNotificationGateway(plugin: plugin),
+  }) : _gateway = gateway ?? RoutedNotificationGateway(plugin: plugin),
+       _plugin = plugin,
        _clock = clock ?? DateTime.now;
 
   final NotificationGateway _gateway;
+  final FlutterLocalNotificationsPlugin? _plugin;
   final DateTime Function() _clock;
   static const _remindersKey = 'cyclecare.reminders.v1';
   static const _askedKey = 'cyclecare.notifications.asked.v1';
@@ -355,6 +360,74 @@ class NotificationService {
     return hash & 0x7fffffff;
   }
 
+  // ── Notification taps ──────────────────────────────────────────────────────
+  //
+  // A tapped reminder opens the screen it is about. The route is recovered
+  // from the notification ID — every scheduled reminder's ID is
+  // [notificationId] of its reminder ID — so nothing extra is stored with the
+  // OS. An explicit payload, when present, must itself be an allow-listed
+  // `cyclecare://` launch URI. Either way the result goes through
+  // [LaunchRouteBridge], which waits for unlock and onboarding.
+
+  /// The launch URI a reminder of [type] opens.
+  static String launchUriForType(ReminderType type) => launchUriFor(
+    switch (type) {
+      ReminderType.periodReminder ||
+      ReminderType.ovulationReminder ||
+      ReminderType.fertileWindowReminder => 'home',
+      ReminderType.dailyLogReminder => 'log',
+      ReminderType.pillReminder => 'birth-control',
+      ReminderType.customReminder => 'reminders',
+    },
+  );
+
+  /// The launch URI for a tapped notification, or null to just open the app.
+  Future<String?> launchUriForNotification({int? id, String? payload}) async {
+    if (parseLaunchRouteString(payload) != null) return payload!.trim();
+    if (id == null) return null;
+    try {
+      for (final reminder in await loadReminders()) {
+        if (notificationId(reminder.id) == id) {
+          return launchUriForType(reminder.type);
+        }
+      }
+    } catch (_) {
+      // Unreadable reminders: open the app where it was.
+    }
+    return null;
+  }
+
+  /// The route of the notification that launched the app, if one did.
+  Future<String?> launchUriFromAppLaunch() async {
+    try {
+      final details = await (_plugin ?? FlutterLocalNotificationsPlugin())
+          .getNotificationAppLaunchDetails();
+      final response = details?.notificationResponse;
+      if (details?.didNotificationLaunchApp != true || response == null) {
+        return null;
+      }
+      return launchUriForNotification(
+        id: response.id,
+        payload: response.payload,
+      );
+    } catch (_) {
+      // No plugin (tests) or a platform without launch details.
+      return null;
+    }
+  }
+
+  /// Tap handler registered with the plugin by [RoutedNotificationGateway].
+  static void handleNotificationResponse(NotificationResponse response) {
+    unawaited(
+      NotificationService()
+          .launchUriForNotification(
+            id: response.id,
+            payload: response.payload,
+          )
+          .then(LaunchRouteBridge.instance.offerUri),
+    );
+  }
+
   Future<void> scheduleOneTimeNotification({
     required int id,
     required String title,
@@ -497,5 +570,42 @@ class NotificationService {
       ReminderType.pillReminder => 'Daily birth control pill reminders',
       ReminderType.customReminder => 'User-created custom reminders',
     };
+  }
+}
+
+/// [PluginNotificationGateway] that also routes notification taps.
+///
+/// The plugin is a process-wide singleton, and every `initialize` call
+/// replaces its tap callback. The base gateway initialises without one, so
+/// this subclass registers [onResponse] again right after it. Settings must
+/// match the base gateway's: in particular no permission is requested here.
+class RoutedNotificationGateway extends PluginNotificationGateway {
+  RoutedNotificationGateway({
+    super.plugin,
+    this.onResponse = NotificationService.handleNotificationResponse,
+  }) : _routedPlugin = plugin ?? FlutterLocalNotificationsPlugin();
+
+  final FlutterLocalNotificationsPlugin _routedPlugin;
+  final DidReceiveNotificationResponseCallback onResponse;
+  bool _routed = false;
+
+  static const _settings = InitializationSettings(
+    android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    iOS: DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    ),
+  );
+
+  @override
+  Future<void> initialize() async {
+    await super.initialize();
+    if (_routed) return;
+    await _routedPlugin.initialize(
+      _settings,
+      onDidReceiveNotificationResponse: onResponse,
+    );
+    _routed = true;
   }
 }

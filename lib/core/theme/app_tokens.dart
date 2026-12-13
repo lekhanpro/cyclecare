@@ -26,8 +26,9 @@ class AppSpacing {
 }
 
 /// One radius vocabulary keeps controls related without making every surface
-/// the same shape. Four rungs, from the token file: small 10, button 16,
-/// card 22, hero 27.
+/// the same shape. Liquid Glass rounds further than the paper design did: a
+/// content panel is 26, a sheet 34, and buttons, chips and bars are capsules
+/// ([pill]). Glass surfaces draw these as continuous "squircle" corners.
 class AppRadii {
   AppRadii._();
 
@@ -45,13 +46,19 @@ class AppRadii {
   /// them sit in a row and the gaps read as the shape at that scale.
   static const double calendarDay = 14;
 
-  /// The workhorse card radius.
-  static const double card = 22;
+  /// Rounded-square icon tile inside a grouped list row.
+  static const double tile = 9;
+
+  /// Text fields and other inset wells.
+  static const double field = 14;
+
+  /// The workhorse glass panel radius.
+  static const double card = 26;
 
   /// Sheets and the hero card. Concentric with [card] when one nests in the
   /// other, which is why they are close rather than identical.
-  static const double sheet = 27;
-  static const double hero = 27;
+  static const double sheet = 34;
+  static const double hero = 30;
 
   static const double pill = 999;
 }

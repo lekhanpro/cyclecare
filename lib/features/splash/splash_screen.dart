@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Splash
@@ -138,7 +139,7 @@ class _BrandMark extends StatelessWidget {
           ],
         ),
         child: Icon(
-          Icons.favorite_rounded,
+          AppIcons.heart,
           size: AppSpacing.huge,
           color: swatch.onFill,
         ),

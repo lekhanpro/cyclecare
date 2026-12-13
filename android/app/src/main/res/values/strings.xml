@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home screen widgets. Words shown on a widget are decided in Dart
+         (HomeWidgetSnapshotBuilder); these are the neutral fallbacks. -->
+    <string name="widget_brand">CycleCare</string>
+    <string name="widget_fallback_subtitle">Open CycleCare</string>
+    <string name="widget_action_log">Log today</string>
+    <string name="widget_countdown_label">CycleCare countdown</string>
+    <string name="widget_overview_label">CycleCare overview</string>
+    <string name="widget_countdown_description">Days until your estimated next period. Can be switched to a discreet view in Settings.</string>
+    <string name="widget_overview_description">Your estimated cycle at a glance, with a button to log today.</string>
+
+    <!-- Launcher shortcuts -->
+    <string name="shortcut_log_short">Log today</string>
+    <string name="shortcut_log_long">Log how today went</string>
+    <string name="shortcut_period_short">Period started</string>
+    <string name="shortcut_period_long">Record that your period started</string>
+    <string name="shortcut_calendar_short">Calendar</string>
+    <string name="shortcut_calendar_long">Open your calendar</string>
+    <string name="shortcut_disabled">Open CycleCare to use this shortcut</string>
+</resources>

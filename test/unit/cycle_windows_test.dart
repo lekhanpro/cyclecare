@@ -47,16 +47,19 @@ void main() {
       // Period: days 1-5.
       expect(w.of(CycleWindowKind.period)!.start, DateTime(2026, 10, 1));
       expect(w.of(CycleWindowKind.period)!.end, DateTime(2026, 10, 5));
-      // Ovulation: next period (Oct 29) minus 14-day luteal phase.
-      expect(w.of(CycleWindowKind.ovulation)!.start, DateTime(2026, 10, 15));
-      // Fertile: ovulation -5 .. +1.
+      // Ovulation: next period (Oct 29) minus the typical 13-day luteal
+      // phase (published means 12.4-12.8 days; Apple also uses 13).
+      expect(w.of(CycleWindowKind.ovulation)!.start, DateTime(2026, 10, 16));
+      // Fertile: the five days before ovulation and the day itself, widened
+      // by one day each side for the remaining uncertainty (three identical
+      // cycles: σ ≈ 1.15 d, plus the population luteal spread of 2 d).
       expect(w.of(CycleWindowKind.fertile)!.start, DateTime(2026, 10, 10));
-      expect(w.of(CycleWindowKind.fertile)!.end, DateTime(2026, 10, 16));
+      expect(w.of(CycleWindowKind.fertile)!.end, DateTime(2026, 10, 17));
       // Follicular fills the gap between period and fertile window.
       expect(w.of(CycleWindowKind.follicular)!.start, DateTime(2026, 10, 6));
       expect(w.of(CycleWindowKind.follicular)!.end, DateTime(2026, 10, 9));
       // Luteal runs from the day after ovulation to the day before the period.
-      expect(w.of(CycleWindowKind.luteal)!.start, DateTime(2026, 10, 16));
+      expect(w.of(CycleWindowKind.luteal)!.start, DateTime(2026, 10, 17));
       expect(w.of(CycleWindowKind.luteal)!.end, DateTime(2026, 10, 28));
       // PMS: the 5 days before the next period.
       expect(w.of(CycleWindowKind.pms)!.start, DateTime(2026, 10, 24));

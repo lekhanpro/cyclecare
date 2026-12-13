@@ -1,29 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../tracking/domain/cycle_models.dart';
 import 'domain/partner_share_code.dart';
+import 'domain/partner_snapshot_builder.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Partner dashboard
+// Partner "Today"
 //
 // What the partner sees, built from a PartnerSnapshot and nothing else. The
-// owner's live preview and the partner's decoded code both render this one
-// widget, so "what you see in the preview" and "what they get" cannot differ.
+// owner's "what your partner sees" preview, a decoded one-off code and a live
+// link all render this one widget, so the preview and the real thing cannot
+// differ.
 //
 // Fields that were not shared are simply not drawn. There is no "hidden"
 // placeholder: a row of greyed-out locks would tell the partner exactly which
 // things they are not being told, which is its own disclosure.
+//
+// Every date is labelled an estimate, the next period is a range, and the
+// partner tips are offers ("ask what would help"), never instructions or
+// claims about how someone must feel.
 // ─────────────────────────────────────────────────────────────────────────────
 
-class PartnerDashboard extends StatelessWidget {
-  const PartnerDashboard({
+/// The partner's Today content, unscrolled, for use inside any page.
+class PartnerTodayView extends StatelessWidget {
+  const PartnerTodayView({
     super.key,
     required this.snapshot,
     this.banner,
     this.today,
+    this.live = false,
   });
 
   final PartnerSnapshot snapshot;
@@ -34,13 +43,12 @@ class PartnerDashboard extends StatelessWidget {
   /// Injected for tests; defaults to now.
   final DateTime? today;
 
-  @override
-  Widget build(BuildContext context) {
-    final now = today ?? DateTime.now();
+  /// A live link (updates on its own) rather than a one-off snapshot.
+  final bool live;
+
+  bool get _hasAnything {
     final s = snapshot;
-    final name = s.ownerName ?? 'Your partner';
-    final phase = s.phase == null ? null : CyclePhase.fromLabel(s.phase);
-    final hasAnything = s.phase != null ||
+    return s.phase != null ||
         s.nextPeriod != null ||
         s.fertileStart != null ||
         s.ovulation != null ||
@@ -49,114 +57,148 @@ class PartnerDashboard extends StatelessWidget {
         s.symptoms != null ||
         s.painLevel != null ||
         s.supportTip != null ||
-        s.note != null;
+        s.note != null ||
+        (s.periods?.isNotEmpty ?? false);
+  }
 
-    final cards = <Widget>[
-      if (s.note != null) _NoteCard(name: name, note: s.note!),
-      if (s.nextPeriod != null)
-        _FactCard(
-          icon: AppIcons.period,
-          swatch: PhaseColors.of(context).period,
-          title: s.daysLate != null ? 'Period is late' : 'Next period',
-          value: _nextPeriodLine(s, now),
-          detail: 'An estimate from past cycles, not a certainty.',
-        ),
+  @override
+  Widget build(BuildContext context) {
+    final now = today ?? DateTime.now();
+    final s = snapshot;
+    final name = s.ownerName ?? 'Your partner';
+    final phase = s.phase == null ? null : CyclePhase.fromLabel(s.phase);
+    final phases = PhaseColors.of(context);
+
+    final windows = <Widget>[
       if (s.fertileStart != null && s.fertileEnd != null)
-        _FactCard(
+        _WindowRow(
           icon: AppIcons.fertile,
-          swatch: PhaseColors.of(context).fertile,
+          swatch: phases.fertile,
           title: 'Fertile window',
           value: '${_d(s.fertileStart!)} – ${_d(s.fertileEnd!)}',
           detail: 'Estimated. Not reliable for contraception.',
         ),
       if (s.ovulation != null)
-        _FactCard(
+        _WindowRow(
           icon: AppIcons.ovulation,
-          swatch: PhaseColors.of(context).ovulation,
+          swatch: phases.ovulation,
           title: 'Estimated ovulation',
           value: _d(s.ovulation!),
         ),
       if (s.pmsStart != null && s.pmsEnd != null)
-        _FactCard(
+        _WindowRow(
           icon: AppIcons.pms,
-          swatch: PhaseColors.of(context).luteal(),
+          swatch: phases.luteal(),
           title: 'PMS window',
           value: '${_d(s.pmsStart!)} – ${_d(s.pmsEnd!)}',
           detail: 'Some people notice mood or energy changes around now.',
         ),
-      if (s.mood != null || s.symptoms != null || s.painLevel != null)
-        _TodayCard(snapshot: s),
-      if (s.supportTip != null)
-        _FactCard(
-          icon: AppIcons.cuddle,
-          swatch: PhaseColors.of(context).phase(phase ?? CyclePhase.follicular),
-          title: 'What tends to help',
-          value: s.supportTip!,
-          valueIsProse: true,
-        ),
     ];
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.md,
-        AppSpacing.xl,
-        AppSpacing.xxxl,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (banner != null) ...[banner!, const SizedBox(height: AppSpacing.lg)],
-        _Header(name: name, phase: phase, cycleDay: s.cycleDay),
-        const SizedBox(height: AppSpacing.lg),
-        if (!hasAnything)
+        _Hero(name: name, phase: phase, cycleDay: s.cycleDay),
+        const SizedBox(height: AppSpacing.md),
+        if (!_hasAnything)
           const EmptyState(
             icon: AppIcons.privacy,
             title: 'Nothing shared yet',
-            message: 'Switch on at least one thing to share and it will '
-                'appear here.',
+            message:
+                'Nothing has been switched on to share. When it is, it '
+                'appears here.',
           )
-        else
-          for (final card in cards) ...[
-            card,
+        else ...[
+          if (s.nextPeriod != null) ...[
+            _PeriodCard(snapshot: s, now: now),
             const SizedBox(height: AppSpacing.md),
           ],
+          if (s.note != null) ...[
+            _NoteCard(name: name, note: s.note!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (s.mood != null || s.symptoms != null || s.painLevel != null) ...[
+            _TodayCard(snapshot: s, name: name),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (s.supportTip != null) ...[
+            _TipsCard(phase: phase, fallback: s.supportTip!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (windows.isNotEmpty) ...[
+            GlassGroup(
+              title: 'Estimated windows',
+              dividerInset: AppSpacing.lg + 40 + AppSpacing.md,
+              children: windows,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (s.periods?.isNotEmpty ?? false) ...[
+            _HistoryCard(periods: s.periods!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ],
         const SizedBox(height: AppSpacing.sm),
-        Text(
-          'Shared ${DateFormat('d MMM, HH:mm').format(s.createdAt)} · '
-          'a snapshot, it does not update',
-          textAlign: TextAlign.center,
-          style: Theme.of(context)
-              .textTheme
-              .labelSmall
-              ?.copyWith(color: context.mutedColor),
-        ),
+        _SharedByNotice(name: name, createdAt: s.createdAt, live: live),
       ],
     );
   }
 
   static String _d(DateTime d) => DateFormat('EEE d MMM').format(d);
+}
 
-  static String _nextPeriodLine(PartnerSnapshot s, DateTime now) {
-    if (s.daysLate != null) {
-      return 'About ${s.daysLate} ${s.daysLate == 1 ? 'day' : 'days'} '
-          'later than expected';
-    }
-    final days = DateTime(s.nextPeriod!.year, s.nextPeriod!.month,
-            s.nextPeriod!.day)
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
-    final when = days <= 0
-        ? 'Expected about now'
-        : days == 1
-            ? 'Expected tomorrow'
-            : 'In about $days days';
-    return '$when · ${_d(s.nextPeriod!)}';
+/// The partner's Today as its own scrolling page body.
+class PartnerDashboard extends StatelessWidget {
+  const PartnerDashboard({
+    super.key,
+    required this.snapshot,
+    this.banner,
+    this.today,
+    this.live = false,
+  });
+
+  final PartnerSnapshot snapshot;
+  final Widget? banner;
+  final DateTime? today;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gutter = AppLayout.pageGutterFor(constraints.maxWidth);
+        return ListView(
+          padding: EdgeInsets.fromLTRB(
+            gutter,
+            AppSpacing.md,
+            gutter,
+            AppSpacing.xxxl + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.maxContentWidth,
+                ),
+                child: PartnerTodayView(
+                  snapshot: snapshot,
+                  banner: banner,
+                  today: today,
+                  live: live,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 
-/// The lead surface: whose cycle, which phase, which day. Saturated, because it
-/// is the one thing the partner opens this for.
-class _Header extends StatelessWidget {
-  const _Header({required this.name, this.phase, this.cycleDay});
+/// Whose cycle, which phase, which day — and what that phase may mean.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.name, this.phase, this.cycleDay});
 
   final String name;
   final CyclePhase? phase;
@@ -164,107 +206,201 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final swatch =
-        PhaseColors.of(context).phase(phase ?? CyclePhase.follicular);
+    final swatch = PhaseColors.of(
+      context,
+    ).phase(phase ?? CyclePhase.follicular);
     final ink = HeroInk.of(context);
-    final text = Theme.of(context).textTheme;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadii.card),
+    final radius = BorderRadius.circular(AppRadii.hero);
+    return MergeSemantics(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: swatch.hero,
-          ),
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: swatch.hero.last.withValues(alpha: 0.28),
+              blurRadius: 30,
+              spreadRadius: -8,
+              offset: const Offset(0, 14),
+            ),
+          ],
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(name,
-                  style: text.labelLarge?.copyWith(color: ink.secondary)),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                phase == null ? 'Cycle update' : '${phase!.label} phase',
-                style: text.headlineMedium?.copyWith(
-                  color: ink.primary,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.5,
-                ),
+        child: ClipRSuperellipse(
+          borderRadius: radius,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: swatch.hero,
               ),
-              if (cycleDay != null) ...[
-                const SizedBox(height: AppSpacing.xxs),
-                Text('Cycle day $cycleDay',
-                    style: text.bodyMedium?.copyWith(color: ink.secondary)),
+            ),
+            child: Stack(
+              children: [
+                // The lit glass sheen along the top of the hero.
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.center,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.22),
+                          Colors.white.withValues(alpha: 0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            phase == null
+                                ? AppIcons.partnerPair
+                                : _phaseIcon(phase!),
+                            size: 18,
+                            color: ink.secondary,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              name,
+                              style: AppTextStyles.body(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ).copyWith(color: ink.secondary),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        phase == null
+                            ? 'Cycle update'
+                            : '${phase!.label} phase',
+                        style: AppTextStyles.heading(
+                          fontSize: 32,
+                        ).copyWith(color: ink.primary),
+                      ),
+                      if (cycleDay != null) ...[
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          'Cycle day $cycleDay',
+                          style: AppTextStyles.body(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ).copyWith(color: ink.secondary),
+                        ),
+                      ],
+                      if (phase != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          phaseMeaningFor(phase!),
+                          style: AppTextStyles.body(
+                            fontSize: 15,
+                            height: 1.45,
+                          ).copyWith(color: ink.primary),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  static IconData _phaseIcon(CyclePhase phase) => switch (phase) {
+    CyclePhase.menstrual => AppIcons.period,
+    CyclePhase.follicular => AppIcons.basics,
+    CyclePhase.ovulation => AppIcons.ovulation,
+    CyclePhase.luteal => AppIcons.luteal,
+  };
 }
 
-class _FactCard extends StatelessWidget {
-  const _FactCard({
-    required this.icon,
-    required this.swatch,
-    required this.title,
-    required this.value,
-    this.detail,
-    this.valueIsProse = false,
-  });
+/// The next period as a range, with the plain-language countdown.
+class _PeriodCard extends StatelessWidget {
+  const _PeriodCard({required this.snapshot, required this.now});
 
-  final IconData icon;
-  final PhaseSwatch swatch;
-  final String title;
-  final String value;
-  final String? detail;
-  final bool valueIsProse;
+  final PartnerSnapshot snapshot;
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final s = snapshot;
+    final swatch = PhaseColors.of(context).period;
+    final today = DateTime(now.year, now.month, now.day);
+    int daysTo(DateTime d) =>
+        DateTime(d.year, d.month, d.day).difference(today).inDays;
+    final String headline;
+    final String detail;
+    if (s.daysLate != null) {
+      headline =
+          'About ${s.daysLate} ${s.daysLate == 1 ? 'day' : 'days'} '
+          'later than expected';
+      detail = 'Cycles vary, and a late estimate is common.';
+    } else if (s.nextPeriodEarliest != null && s.nextPeriodLatest != null) {
+      final a = daysTo(s.nextPeriodEarliest!);
+      final b = daysTo(s.nextPeriodLatest!);
+      headline = b <= 0
+          ? 'Likely around now'
+          : a <= 0
+          ? 'Likely within $b ${b == 1 ? 'day' : 'days'}'
+          : 'Likely in $a–$b days';
+      detail =
+          '${DateFormat('d MMM').format(s.nextPeriodEarliest!)} – '
+          '${DateFormat('d MMM').format(s.nextPeriodLatest!)} · an estimate '
+          'from past cycles';
+    } else {
+      final days = daysTo(s.nextPeriod!);
+      headline = days <= 0
+          ? 'Expected about now'
+          : days == 1
+          ? 'Expected tomorrow'
+          : 'In about $days days';
+      detail =
+          'Around ${DateFormat('EEE d MMM').format(s.nextPeriod!)} · '
+          'an estimate, not a certainty';
+    }
     return AppCard(
-      emphasis: CardEmphasis.raised,
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration:
-                BoxDecoration(color: swatch.surface, shape: BoxShape.circle),
-            child: Icon(icon, size: 20, color: swatch.text),
-          ),
+          _Tile(icon: AppIcons.period, swatch: swatch),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: text.labelMedium
-                        ?.copyWith(color: context.mutedColor)),
+                Text(
+                  'Next period',
+                  style: AppTextStyles.body(
+                    fontSize: 13,
+                  ).copyWith(color: context.mutedColor),
+                ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
-                  value,
-                  style: valueIsProse
-                      ? text.bodyMedium?.copyWith(color: context.inkColor)
-                      : text.titleMedium?.copyWith(
-                          color: context.inkColor,
-                          fontWeight: FontWeight.w800,
-                        ),
+                  headline,
+                  style: AppTextStyles.heading(
+                    fontSize: 22,
+                  ).copyWith(color: context.inkColor),
                 ),
-                if (detail != null) ...[
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(detail!,
-                      style: text.labelSmall
-                          ?.copyWith(color: context.mutedColor)),
-                ],
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  detail,
+                  style: AppTextStyles.body(
+                    fontSize: 13,
+                    height: 1.4,
+                  ).copyWith(color: context.mutedColor),
+                ),
               ],
             ),
           ),
@@ -274,8 +410,7 @@ class _FactCard extends StatelessWidget {
   }
 }
 
-/// A line from the owner, quoted. Placed first because it is the only thing
-/// here a person wrote.
+/// A line from the owner, quoted — the only thing here a person wrote.
 class _NoteCard extends StatelessWidget {
   const _NoteCard({required this.name, required this.note});
 
@@ -284,39 +419,50 @@ class _NoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final accent = context.accent;
     return AppCard(
       emphasis: CardEmphasis.tinted,
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Icon(Icons.format_quote_rounded,
-                size: 20, color: context.accentColor),
-            const SizedBox(width: AppSpacing.xs),
-            Text('From $name',
-                style: text.labelMedium?.copyWith(color: context.mutedColor)),
-          ]),
+          Row(
+            children: [
+              Icon(AppIcons.quote, size: 18, color: accent.text),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'From $name',
+                style: AppTextStyles.body(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ).copyWith(color: accent.text),
+              ),
+            ],
+          ),
           const SizedBox(height: AppSpacing.sm),
-          Text(note,
-              style: text.titleMedium?.copyWith(
-                color: context.inkColor,
-                fontWeight: FontWeight.w700,
-              )),
+          Text(
+            note,
+            style: AppTextStyles.heading(
+              fontSize: 20,
+              height: 1.3,
+            ).copyWith(color: context.inkColor),
+          ),
         ],
       ),
     );
   }
 }
 
+/// Today's shared observations. Labelled as from the update day: feelings
+/// change, and nothing here says how someone must feel now.
 class _TodayCard extends StatelessWidget {
-  const _TodayCard({required this.snapshot});
+  const _TodayCard({required this.snapshot, required this.name});
 
   final PartnerSnapshot snapshot;
+  final String name;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final s = snapshot;
     final rows = <(IconData, String, String)>[
       if (s.mood != null) (AppIcons.moodCalm, 'Mood', s.mood!),
@@ -325,36 +471,259 @@ class _TodayCard extends StatelessWidget {
       if (s.painLevel != null)
         (AppIcons.pain, 'Pain', '${s.painLevel} out of 10'),
     ];
+    return GlassGroup(
+      // ListRow has no gutter of its own; the group supplies it.
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      dividerInset: 56,
+      title: 'How they logged today',
+      subtitle: 'What $name noted on the update day',
+      children: [
+        for (final (icon, label, value) in rows)
+          ListRow(
+            icon: icon,
+            title: label,
+            showDivider: false,
+            trailing: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 200),
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: AppTextStyles.body(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ).copyWith(color: context.inkColor),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
 
+/// Ways to support, for the shared phase.
+class _TipsCard extends StatelessWidget {
+  const _TipsCard({required this.phase, required this.fallback});
+
+  final CyclePhase? phase;
+  final String fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    final tips = phase == null ? [fallback] : partnerTipsFor(phase!);
+    final accent = context.accent;
     return AppCard(
-      emphasis: CardEmphasis.raised,
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Today',
-              style: text.labelMedium?.copyWith(color: context.mutedColor)),
+          Row(
+            children: [
+              Icon(AppIcons.cuddle, size: 18, color: accent.text),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'Ways to support',
+                style: AppTextStyles.body(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ).copyWith(color: context.inkColor),
+              ),
+            ],
+          ),
           const SizedBox(height: AppSpacing.sm),
-          for (final (icon, label, value) in rows)
+          for (final tip in tips)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-              child: Row(children: [
-                Icon(icon, size: 20, color: context.accentColor),
-                const SizedBox(width: AppSpacing.md),
-                Text(label,
-                    style: text.bodyMedium?.copyWith(color: context.mutedColor)),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text(value,
-                      textAlign: TextAlign.end,
-                      style: text.bodyMedium?.copyWith(
-                        color: context.inkColor,
-                        fontWeight: FontWeight.w700,
-                      )),
-                ),
-              ]),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7),
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: accent.fill,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      tip,
+                      style: AppTextStyles.body(
+                        fontSize: 15,
+                        height: 1.45,
+                      ).copyWith(color: context.inkColor),
+                    ),
+                  ),
+                ],
+              ),
             ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Everyone is different. Asking is always better than assuming.',
+            style: AppTextStyles.body(
+              fontSize: 12,
+            ).copyWith(color: context.mutedColor),
+          ),
         ],
       ),
     );
   }
+}
+
+class _WindowRow extends StatelessWidget {
+  const _WindowRow({
+    required this.icon,
+    required this.swatch,
+    required this.title,
+    required this.value,
+    this.detail,
+  });
+
+  final IconData icon;
+  final PhaseSwatch swatch;
+  final String title;
+  final String value;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Tile(icon: icon, swatch: swatch),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.body(
+                      fontSize: 13,
+                    ).copyWith(color: context.mutedColor),
+                  ),
+                  Text(
+                    value,
+                    style: AppTextStyles.body(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(color: context.inkColor),
+                  ),
+                  if (detail != null)
+                    Text(
+                      detail!,
+                      style: AppTextStyles.body(
+                        fontSize: 12,
+                      ).copyWith(color: context.mutedColor),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryCard extends StatelessWidget {
+  const _HistoryCard({required this.periods});
+
+  final List<SharedPeriod> periods;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = DateFormat('d MMM');
+    return GlassGroup(
+      // ListRow has no gutter of its own; the group supplies it.
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      dividerInset: 56,
+      title: 'Recorded periods',
+      subtitle: 'Dates they logged and chose to share',
+      children: [
+        for (final p in periods)
+          ListRow(
+            icon: AppIcons.flow,
+            iconColor: PhaseColors.of(context).period.text,
+            iconBackground: PhaseColors.of(context).period.surface,
+            title: p.end == null
+                ? 'Started ${f.format(p.start)}'
+                : '${f.format(p.start)} – ${f.format(p.end!)}',
+            subtitle: p.end == null
+                ? 'End not logged'
+                : '${p.end!.difference(p.start).inDays + 1} days',
+            showDivider: false,
+          ),
+      ],
+    );
+  }
+}
+
+class _SharedByNotice extends StatelessWidget {
+  const _SharedByNotice({
+    required this.name,
+    required this.createdAt,
+    required this.live,
+  });
+
+  final String name;
+  final DateTime createdAt;
+  final bool live;
+
+  @override
+  Widget build(BuildContext context) {
+    final when = DateFormat('d MMM, HH:mm').format(createdAt.toLocal());
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      child: Column(
+        children: [
+          Icon(AppIcons.privacy, size: 18, color: context.mutedColor),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Shared by $name. They choose what you see and can stop sharing '
+            'at any time.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body(
+              fontSize: 13,
+              height: 1.45,
+            ).copyWith(color: context.mutedColor),
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            live
+                ? 'Updated $when'
+                : 'Shared $when · a snapshot, it does not update',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body(
+              fontSize: 12,
+            ).copyWith(color: context.subtleColor),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.icon, required this.swatch});
+  final IconData icon;
+  final PhaseSwatch swatch;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 40,
+    height: 40,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: swatch.surface,
+      borderRadius: BorderRadius.circular(AppRadii.compact + 2),
+    ),
+    child: Icon(icon, size: 20, color: swatch.text),
+  );
 }

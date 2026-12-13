@@ -2,14 +2,17 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import 'application/appointments_controller.dart';
 import 'pregnancy_content.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Pregnancy mode
@@ -162,15 +165,18 @@ class PregnancyScreen extends ConsumerWidget {
     final pregAsync = ref.watch(pregnancyProvider);
 
     return Scaffold(
-      backgroundColor: context.canvasColor,
-      appBar: AppBar(title: const Text('Pregnancy')),
+      backgroundColor: Colors.transparent,
+      appBar: GlassAppBar(title: const Text('Pregnancy')),
       body: pregAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(
+          padding: EdgeInsets.all(AppSpacing.xxl),
+          child: SkeletonListRows(),
+        ),
         error: (error, _) => EmptyState(
           title: 'Could not load pregnancy mode',
           message: 'Something went wrong reading your saved data. '
               'Trying again usually sorts it.',
-          icon: Icons.cloud_off_rounded,
+          icon: AppIcons.cloudOff,
           actionLabel: 'Try again',
           onAction: () => ref.invalidate(pregnancyProvider),
         ),
@@ -199,8 +205,7 @@ class _SetupView extends StatelessWidget {
         EmptyState(
           icon: AppIcons.pregnancy,
           title: 'Pregnancy mode',
-          message: 'Follow the weeks as they come — what is developing, what '
-              'your body is doing, and every appointment kept in one place.',
+          message: 'Weekly updates, movement counts and appointments in one place.',
           actionLabel: 'Set your due date',
           onAction: () => _openDueDateSheet(context),
         ),
@@ -215,9 +220,9 @@ class _SetupView extends StatelessWidget {
         const Reveal(
           index: 5,
           child: ActionTile(
-            icon: Icons.auto_stories_rounded,
+            icon: AppIcons.article,
             title: 'Week-by-week updates',
-            subtitle: 'Weeks 4 to 40, with a size you can actually picture',
+            subtitle: 'Development and changes, weeks 4–40',
             trailing: SizedBox.shrink(),
           ),
         ),
@@ -225,9 +230,9 @@ class _SetupView extends StatelessWidget {
         const Reveal(
           index: 6,
           child: ActionTile(
-            icon: Icons.child_care_rounded,
+            icon: AppIcons.baby,
             title: 'Kick counter',
-            subtitle: 'Track a counting session with one thumb',
+            subtitle: 'Record movement sessions',
             trailing: SizedBox.shrink(),
           ),
         ),
@@ -235,9 +240,19 @@ class _SetupView extends StatelessWidget {
         const Reveal(
           index: 7,
           child: ActionTile(
-            icon: Icons.event_note_rounded,
+            icon: AppIcons.timer,
+            title: 'Contraction timer',
+            subtitle: 'Timings to share with your care team',
+            trailing: SizedBox.shrink(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Reveal(
+          index: 7,
+          child: ActionTile(
+            icon: AppIcons.notes,
             title: 'Appointment tracking',
-            subtitle: 'Scans, checks and the notes you took last visit',
+            subtitle: 'Dates, scans and visit notes',
             trailing: SizedBox.shrink(),
           ),
         ),
@@ -352,7 +367,7 @@ class _DueDateSheetState extends ConsumerState<_DueDateSheet> {
         ),
         const SizedBox(height: 8),
         _PickerField(
-          icon: Icons.calendar_today_rounded,
+          icon: AppIcons.calendar,
           value: _picked == null
               ? 'Choose a date'
               : DateFormat('EEE, MMM d, yyyy').format(_picked!),
@@ -394,7 +409,7 @@ class _DueDateSheetState extends ConsumerState<_DueDateSheet> {
         const SizedBox(height: 20),
         PrimaryButton(
           label: 'Start tracking',
-          icon: Icons.favorite_rounded,
+          icon: AppIcons.heart,
           loading: _saving,
           onPressed: due == null ? null : _start,
         ),
@@ -431,10 +446,6 @@ class _ActivePregnancyViewState extends ConsumerState<_ActivePregnancyView> {
   /// so the screen does not silently jump back under them.
   int? _selectedWeek;
 
-  /// Pill width plus its trailing gap. Fixed so the strip can be scrolled to a
-  /// specific week without measuring anything.
-  static const double _pillExtent = 62;
-
   int get _currentWeek => widget.preg.weeksPregnant
       .clamp(PregnancyContent.minWeek, PregnancyContent.maxWeek);
 
@@ -458,8 +469,10 @@ class _ActivePregnancyViewState extends ConsumerState<_ActivePregnancyView> {
     if (!_weekScroll.hasClients) return;
     final position = _weekScroll.position;
     final index = week - PregnancyContent.minWeek;
-    final target = (index * _pillExtent +
-            _pillExtent / 2 -
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final extent = 54 * scale + 8;
+    final target = (index * extent +
+            extent / 2 -
             position.viewportDimension / 2)
         .clamp(0.0, position.maxScrollExtent);
 
@@ -561,9 +574,40 @@ class _ActivePregnancyViewState extends ConsumerState<_ActivePregnancyView> {
           onSelect: _selectWeek,
         ),
         const SizedBox(height: 12),
-        _WeekContentCard(entry: entry),
+        // The weekly guide is a disclosure on its own glass card, so the
+        // collapsed row reads as part of the page rather than loose text.
+        AppCard(
+          emphasis: CardEmphasis.outlined,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: ExpansionTile(
+            key: ValueKey('pregnancy-week-$week'),
+            tilePadding: EdgeInsets.zero,
+            leading: Icon(AppIcons.weekByWeek, color: context.accent.text),
+            title: Text(
+              'Week $week guide',
+              style: AppTextStyles.body(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ).copyWith(color: context.inkColor),
+            ),
+            subtitle: Text(
+              'Your baby, your body and care notes',
+              style: AppTextStyles.body(fontSize: 13)
+                  .copyWith(color: context.mutedColor),
+            ),
+            children: [_WeekContentCard(entry: entry)],
+          ),
+        ),
         const SizedBox(height: 24),
         _KickCounterCard(preg: preg),
+        const SizedBox(height: 16),
+        ActionTile(
+          key: const ValueKey('open-contraction-timer'),
+          icon: AppIcons.timer,
+          title: 'Contraction timer',
+          subtitle: 'Time contractions and keep a record for your care team',
+          onTap: () => context.push(AppRoutes.contractions),
+        ),
         const SizedBox(height: 24),
         const _AppointmentsSection(),
         const SizedBox(height: 20),
@@ -571,7 +615,7 @@ class _ActivePregnancyViewState extends ConsumerState<_ActivePregnancyView> {
         const SizedBox(height: 14),
         PrimaryButton(
           label: 'Exit pregnancy mode',
-          icon: Icons.logout_rounded,
+          icon: AppIcons.logout,
           outlined: true,
           destructive: true,
           onPressed: _exit,
@@ -624,9 +668,9 @@ class _HeroCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 3),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 7,
                             children: [
                               AnimatedCount(
                                 value: preg.weeksPregnant,
@@ -638,7 +682,6 @@ class _HeroCard extends StatelessWidget {
                                   color: context.inkColor,
                                 ),
                               ),
-                              const SizedBox(width: 7),
                               Text(
                                 '+${preg.dayOfWeek}d',
                                 style: TextStyle(
@@ -707,7 +750,7 @@ class _HeroCard extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.straighten_rounded, size: 16, color: accent),
+                      Icon(AppIcons.ruler, size: 16, color: accent),
                       const SizedBox(width: 9),
                       Expanded(
                         child: Text(
@@ -745,8 +788,6 @@ class _HeroStat extends StatelessWidget {
       children: [
         Text(
           value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 16,
             height: 1.1,
@@ -757,8 +798,6 @@ class _HeroStat extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -799,8 +838,8 @@ class _ProgressRing extends StatelessWidget {
     final motion = Motion.of(context);
 
     return SizedBox(
-      width: _diameter,
-      height: _diameter,
+      width: _diameter * math.sqrt(MediaQuery.textScalerOf(context).scale(14) / 14),
+      height: _diameter * math.sqrt(MediaQuery.textScalerOf(context).scale(14) / 14),
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(end: progress),
         duration: motion(AppDurations.reveal),
@@ -918,7 +957,7 @@ class _WeekStrip extends StatelessWidget {
     const count = PregnancyContent.maxWeek - PregnancyContent.minWeek + 1;
 
     return SizedBox(
-      height: 60,
+      height: 60 * MediaQuery.textScalerOf(context).scale(14) / 14,
       child: ListView.builder(
         controller: controller,
         scrollDirection: Axis.horizontal,
@@ -932,7 +971,7 @@ class _WeekStrip extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: SizedBox(
-              width: 54,
+              width: 54 * MediaQuery.textScalerOf(context).scale(14) / 14,
               child: Pressable(
                 haptic: false,
                 scale: 0.93,
@@ -1017,12 +1056,16 @@ class _WeekContentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = context.accentColor;
 
-    return AppCard(
-      padding: const EdgeInsets.all(17),
+    // Sits inside the guide's own glass card, so it is laid out flat rather
+    // than as a second card nested inside the first.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, AppSpacing.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -1043,7 +1086,6 @@ class _WeekContentCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Spacer(),
               Text(
                 '${PregnancyContent.trimesterLabel(entry.trimester)} trimester',
                 style: TextStyle(
@@ -1068,13 +1110,13 @@ class _WeekContentCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _ContentBlock(
-            icon: Icons.child_care_rounded,
+            icon: AppIcons.baby,
             title: 'Your baby',
             body: entry.babyUpdate,
           ),
           const SizedBox(height: 15),
           _ContentBlock(
-            icon: Icons.favorite_rounded,
+            icon: AppIcons.heart,
             title: 'Your body',
             body: entry.bodyUpdate,
           ),
@@ -1090,7 +1132,7 @@ class _WeekContentCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(
-                  Icons.lightbulb_rounded,
+                  AppIcons.lightbulb,
                   size: 17,
                   color: AppColors.warning,
                 ),
@@ -1154,13 +1196,15 @@ class _ContentBlock extends StatelessWidget {
           children: [
             Icon(icon, size: 15, color: accent),
             const SizedBox(width: 7),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.2,
-                color: context.inkColor,
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.2,
+                  color: context.inkColor,
+                ),
               ),
             ),
           ],
@@ -1208,8 +1252,10 @@ class _KickCounterCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.end,
+                spacing: 7,
+                runSpacing: 8,
                 children: [
                   AnimatedCount(
                     value: count,
@@ -1221,7 +1267,6 @@ class _KickCounterCard extends ConsumerWidget {
                       color: context.inkColor,
                     ),
                   ),
-                  const SizedBox(width: 7),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
@@ -1233,7 +1278,6 @@ class _KickCounterCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const Spacer(),
                   if (count >= _kickTarget)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
@@ -1296,7 +1340,8 @@ class _KickCounterCard extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(16),
                       onTap: () => _logKick(context, ref),
                       child: Container(
-                        height: 54,
+                        constraints: const BoxConstraints(minHeight: 54),
+                        padding: const EdgeInsets.all(12),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: accent,
@@ -1311,15 +1356,16 @@ class _KickCounterCard extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
                           children: [
                             Icon(
-                              Icons.add_rounded,
+                              AppIcons.plus,
                               size: 20,
                               color: onAccent,
                             ),
-                            const SizedBox(width: 8),
                             Text(
                               'Log a movement',
                               style: TextStyle(
@@ -1349,7 +1395,7 @@ class _KickCounterCard extends ConsumerWidget {
                         border: Border.all(color: context.lineColor),
                       ),
                       child: Icon(
-                        Icons.refresh_rounded,
+                        AppIcons.refresh,
                         size: 21,
                         color: count == 0
                             ? context.subtleColor
@@ -1438,7 +1484,7 @@ class _AppointmentsSection extends ConsumerWidget {
               title: 'Nothing booked yet',
               message: 'Add your next scan or midwife check and it will sit '
                   'here alongside the notes you took last time.',
-              icon: Icons.event_available_rounded,
+              icon: AppIcons.calendarAvailable,
               actionLabel: 'Add appointment',
               onAction: () => _openAppointmentSheet(context),
             ),
@@ -1573,7 +1619,7 @@ class _AppointmentCard extends ConsumerWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.sticky_note_2_rounded,
+                        AppIcons.stickyNote,
                         size: 13,
                         color: context.subtleColor,
                       ),
@@ -1604,7 +1650,7 @@ class _AppointmentCard extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(4),
               child: Icon(
-                Icons.delete_outline_rounded,
+                AppIcons.trash,
                 size: 19,
                 color: context.subtleColor,
               ),
@@ -1848,7 +1894,7 @@ class _AppointmentSheetState extends ConsumerState<_AppointmentSheet> {
             Expanded(
               flex: 3,
               child: _PickerField(
-                icon: Icons.calendar_today_rounded,
+                icon: AppIcons.calendar,
                 value: DateFormat('EEE, MMM d').format(_when),
                 onTap: _pickDate,
               ),
@@ -1857,7 +1903,7 @@ class _AppointmentSheetState extends ConsumerState<_AppointmentSheet> {
             Expanded(
               flex: 2,
               child: _PickerField(
-                icon: Icons.schedule_rounded,
+                icon: AppIcons.clock,
                 value: DateFormat('h:mm a').format(_when),
                 onTap: _pickTime,
               ),
@@ -1892,7 +1938,7 @@ class _AppointmentSheetState extends ConsumerState<_AppointmentSheet> {
           label: widget.existing == null
               ? 'Save appointment'
               : 'Update appointment',
-          icon: Icons.check_rounded,
+          icon: AppIcons.check,
           loading: _saving,
           onPressed: _save,
         ),
@@ -1900,7 +1946,7 @@ class _AppointmentSheetState extends ConsumerState<_AppointmentSheet> {
           const SizedBox(height: 10),
           PrimaryButton(
             label: 'Delete appointment',
-            icon: Icons.delete_outline_rounded,
+            icon: AppIcons.trash,
             outlined: true,
             destructive: true,
             onPressed: _delete,
@@ -2051,11 +2097,9 @@ class _MedicalDisclaimer extends StatelessWidget {
   Widget build(BuildContext context) {
     return const InfoBanner(
       title: 'Not medical advice',
-      message: 'CycleCare is not a medical device and this content is general '
-          'information, not guidance for your pregnancy. Your midwife or '
-          'doctor knows your history — follow them, and get in touch with '
-          'them about anything that worries you.',
-      icon: Icons.health_and_safety_rounded,
+      message: 'General information only. Follow your midwife or doctor’s '
+          'guidance and contact them about concerns.',
+      icon: AppIcons.shield,
       tone: AppColors.info,
     );
   }

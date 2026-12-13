@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../../core/utils/date_helpers.dart';
 import 'cycle_models.dart';
+import 'ovulation_signals.dart';
 import 'cycle_windows.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -193,6 +194,10 @@ class CyclePhaseModel {
     required this.wasClamped,
     this.fertile,
     this.pms,
+    this.nextPeriodEarliest,
+    this.nextPeriodLatest,
+    this.confidenceLabel = 'Learning',
+    this.ovulationSource = OvulationSource.calendar,
   });
 
   /// Day 1 of the cycle the model describes, date-only.
@@ -237,6 +242,22 @@ class CyclePhaseModel {
 
   /// Null when [showsFertileWindow] is false.
   final CycleOverlay? fertile;
+
+  /// First and last day the next period most likely starts on (a nominal
+  /// 80% range). Null when the prediction carried no range.
+  final DateTime? nextPeriodEarliest;
+  final DateTime? nextPeriodLatest;
+
+  /// 'Learning', 'Low', 'Moderate' or 'High' — never a percentage.
+  final String confidenceLabel;
+
+  /// What dated this cycle's ovulation estimate.
+  final OvulationSource ovulationSource;
+
+  bool get hasStartRange =>
+      nextPeriodEarliest != null &&
+      nextPeriodLatest != null &&
+      nextPeriodEarliest != nextPeriodLatest;
 
   /// Null when the prediction carries no premenstrual window.
   final CycleOverlay? pms;
@@ -437,6 +458,14 @@ class CyclePhaseModel {
       showsFertileWindow: showFertileWindow,
       showsOvulation: showOvulation,
       wasClamped: rawLength < 4,
+      nextPeriodEarliest: prediction.nextPeriodEarliest == null
+          ? null
+          : dateOnly(prediction.nextPeriodEarliest!),
+      nextPeriodLatest: prediction.nextPeriodLatest == null
+          ? null
+          : dateOnly(prediction.nextPeriodLatest!),
+      confidenceLabel: prediction.confidenceLabel,
+      ovulationSource: prediction.ovulationSource,
       fertile: showFertileWindow
           ? overlay(
               CycleOverlayKind.fertile,

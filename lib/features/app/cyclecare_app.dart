@@ -4,15 +4,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
+import '../../widgets/glass.dart';
+import '../../widgets/liquid_backdrop.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'app_lock_screen.dart';
 import '../reminders/application/reminders_controller.dart';
+import '../tour/feature_tour.dart';
+import '../partner/application/partner_live_controller.dart';
+import '../widgets/presentation/home_widget_sync.dart';
+import '../../core/platform/launch_route_listener.dart';
+import '../../core/platform/privacy_screen_sync.dart';
 
 class CycleCareApp extends ConsumerWidget {
   const CycleCareApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // The refractive glass rim. Loads once; until (or unless) it is ready,
+    // glass is frosted only. Never throws.
+    LiquidGlassProgram.ensureLoaded();
     ref.watch(remindersControllerProvider);
     final router = ref.watch(appRouterProvider);
     final settingsState = ref.watch(appSettingsProvider);
@@ -41,7 +51,37 @@ class CycleCareApp extends ConsumerWidget {
 
         Widget app = MotionScope(
           reduced: reduced,
-          child: AppLockScreen(child: child ?? const SizedBox.shrink()),
+          // Settings > Reduce transparency (or the platform's high-contrast
+          // setting) swaps every glass fill for an opaque surface and removes
+          // every backdrop blur.
+          child: GlassPreferences(
+            reduceTransparency: settings.reduceTransparency,
+            // The unscoped root backdrop sits behind the navigator, so the
+            // lock screen and anything drawn outside a route still stand on
+            // the ambient wallpaper. Each route paints (and scopes) its own.
+            child: LiquidBackdrop(
+              establishScope: false,
+              // Platform links: Privacy mode -> FLAG_SECURE, the Android home
+              // screen widgets' snapshot, and widget/shortcut/notification
+              // routes (opened only after onboarding; the lock screen still
+              // covers whatever route is underneath until it is unlocked).
+              child: PrivacyScreenSync(
+                child: HomeWidgetSync(
+                  child: LaunchRouteListener(
+                    router: router,
+                    child: AppLockScreen(
+                      child: PartnerSyncBoundary(
+                        child: FeatureTourHost(
+                          router: router,
+                          child: child ?? const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         );
         if (media != null && media.disableAnimations != reduced) {
           app = MediaQuery(
@@ -49,7 +89,17 @@ class CycleCareApp extends ConsumerWidget {
             child: app,
           );
         }
-        return app;
+        // One horizontal viewport contract for every route, including pushed
+        // settings/readers and dialogs. SafeArea removes the consumed insets
+        // from descendants, so page gutters cannot count a cutout twice.
+        return SafeArea(
+          top: false,
+          bottom: false,
+          child: SizedBox.expand(
+            key: const ValueKey('app-safe-viewport'),
+            child: app,
+          ),
+        );
       },
     );
   }

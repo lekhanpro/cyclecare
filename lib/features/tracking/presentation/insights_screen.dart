@@ -1,5 +1,10 @@
 import 'dart:math';
 
+import '../../../core/providers/app_settings_provider.dart';
+import '../../../core/router/app_router.dart';
+import 'package:go_router/go_router.dart';
+import '../domain/cycle_deviations.dart';
+import '../application/cycle_review_providers.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +17,7 @@ import '../domain/cycle_analytics.dart';
 import 'insights_extra_cards.dart';
 import 'insights_phase_cards.dart';
 import 'record_summary_card.dart';
+import '../../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Insights
@@ -58,19 +64,23 @@ class InsightsScreen extends ConsumerWidget {
     final state = ref.watch(cycleTrackerControllerProvider);
 
     return Scaffold(
-      backgroundColor: context.canvasColor,
-      appBar: AppBar(title: const Text('Insights')),
+      backgroundColor: Colors.transparent,
+      appBar: GlassAppBar(title: const Text('Insights')),
       body: state.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(
-            semanticsLabel: 'Working out your insights',
+        loading: () => const _Bounded(
+          child: Padding(
+            padding: EdgeInsets.all(AppSpacing.xl),
+            child: SkeletonListRows(
+              count: 5,
+              semanticLabel: 'Working out your insights',
+            ),
           ),
         ),
         // Raw exception text tells the user nothing they can act on. Their data
         // is local, so the useful information is "nothing was lost, try again".
         error: (error, _) => _Bounded(
           child: EmptyState(
-            icon: Icons.refresh_rounded,
+            icon: AppIcons.refresh,
             title: 'Could not load your insights',
             message:
                 'Your logs are still saved on this device. Something went '
@@ -138,122 +148,104 @@ class _InsightsBody extends StatelessWidget {
                         history: history,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    const _Section(
-                      index: 1,
+
+                    const SizedBox(height: AppSpacing.lg),
+                    const Reveal(index: 1, child: _CycleReviewEntry()),
+                    const SizedBox(height: AppSpacing.lg),
+                    _InsightGroup(
                       title: 'Your cycle, measured',
-                      subtitle:
-                          'How steady it is and how well it can be '
-                          'estimated',
+                      summary: 'Regularity · prediction error · comparisons',
+                      icon: AppIcons.cycle,
+                      children: [
+                        RegularityCard(analytics: analytics),
+                        PredictionAccuracyCard(analytics: analytics),
+                        CycleComparisonCard(analytics: analytics),
+                      ],
                     ),
-                    Reveal(
-                      index: 1,
-                      child: RegularityCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(
-                      index: 1,
-                      child: PredictionAccuracyCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(
-                      index: 1,
-                      child: CycleComparisonCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    _Section(
-                      index: 1,
+                    _InsightGroup(
+                      initiallyOpen: true,
                       title: 'Cycle trends',
-                      subtitle: history.isEmpty
+                      summary: history.isEmpty
                           ? 'Needs two logged periods'
-                          : 'Based on ${history.length} '
-                                '${_plural(history.length, 'cycle')}',
+                          : 'Cycle and period lengths · ${history.length} cycles',
+                      icon: AppIcons.chart,
+                      children: [
+                        _CycleLengthCard(analytics: analytics),
+                        _PeriodLengthCard(analytics: analytics),
+                      ],
                     ),
-                    Reveal(
-                      index: 2,
-                      child: _CycleLengthCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(
-                      index: 3,
-                      child: _PeriodLengthCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    const _Section(
-                      index: 4,
+                    _InsightGroup(
                       title: 'Patterns',
-                      subtitle: 'Where your symptoms tend to land',
+                      summary: 'Bleeding · symptoms · mood',
+                      icon: AppIcons.notes,
+                      children: [
+                        RecordSummaryCard(
+                          periods: data.periods,
+                          logs: data.logs,
+                        ),
+                        _SymptomPatternCard(analytics: analytics),
+                        _SymptomFrequencyCard(analytics: analytics),
+                        _MoodCard(analytics: analytics),
+                        SymptomHeatmapCard(analytics: analytics),
+                      ],
                     ),
-                    RecordSummaryCard(periods: data.periods, logs: data.logs),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(
-                      index: 5,
-                      child: _SymptomPatternCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(
-                      index: 6,
-                      child: _SymptomFrequencyCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(index: 7, child: _MoodCard(analytics: analytics)),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(
-                      index: 7,
-                      child: SymptomHeatmapCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    const _Section(
-                      index: 7,
+                    _InsightGroup(
                       title: 'Through your cycle',
-                      subtitle: 'How mood, sleep and water shift by phase',
+                      summary:
+                          'Mood, sleep and water by phase · logging coverage',
+                      icon: AppIcons.calendar,
+                      children: [
+                        ByPhaseCard(analytics: analytics),
+                        LoggingPerCycleCard(analytics: analytics),
+                      ],
                     ),
-                    Reveal(index: 7, child: ByPhaseCard(analytics: analytics)),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(
-                      index: 7,
-                      child: LoggingPerCycleCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.xxl),
-                    const _Section(
-                      index: 8,
+                    _InsightGroup(
                       title: 'Body signals',
-                      subtitle: 'Temperature, pain and weight over time',
+                      summary: 'Temperature · pain · weight',
+                      icon: AppIcons.temperature,
+                      children: [
+                        _TemperatureCard(analytics: analytics),
+                        _PainCard(analytics: analytics),
+                        _WeightCard(analytics: analytics),
+                      ],
                     ),
-                    Reveal(
-                      index: 8,
-                      child: _TemperatureCard(analytics: analytics),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(index: 8, child: _PainCard(analytics: analytics)),
-                    const SizedBox(height: AppSpacing.md),
-                    Reveal(index: 8, child: _WeightCard(analytics: analytics)),
                     if (analytics
                         .cycleHistory(includeExcluded: true)
-                        .isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.xxl),
-                      const _Section(
-                        index: 8,
+                        .isNotEmpty)
+                      _InsightGroup(
                         title: 'Cycle history',
-                        subtitle: 'Recorded cycles, including exclusions',
+                        summary: 'All recorded cycles, including exclusions',
+                        icon: AppIcons.calendarRange,
+                        children: [
+                          _CycleHistoryList(
+                            history: analytics.cycleHistory(
+                              includeExcluded: true,
+                            ),
+                            average:
+                                data.prediction?.averageCycleLength ??
+                                data.preferences.averageCycleLength,
+                          ),
+                        ],
                       ),
-                      _CycleHistoryList(
-                        history: analytics.cycleHistory(includeExcluded: true),
-                        average:
-                            data.prediction?.averageCycleLength ??
-                            data.preferences.averageCycleLength,
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      'Patterns in your logs, not medical findings.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: context.mutedColor,
                       ),
-                    ],
-                    const SizedBox(height: AppSpacing.xl),
-                    const InfoBanner(
-                      icon: Icons.insights_rounded,
-                      tone: AppColors.info,
+                    ),
+                    const _InsightGroup(
                       title: 'How to read this',
-                      message:
+                      summary: 'Observations, sample sizes and limits',
+                      icon: AppIcons.help,
+                      children: [
+                        Text(
                           'These are patterns in what you logged, not medical '
                           'findings. Small data sets show coincidences easily, '
                           'so treat anything here as a question worth asking '
                           'rather than an answer.',
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -307,13 +299,13 @@ class _SummaryPanel extends StatelessWidget {
           prediction.shortestCycle != null &&
           prediction.longestCycle != null)
         _SummaryNote(
-          icon: Icons.straighten_rounded,
+          icon: AppIcons.ruler,
           text:
               'Your cycles have ranged from ${prediction.shortestCycle} '
               'to ${prediction.longestCycle} days.',
         ),
       _SummaryNote(
-        icon: Icons.local_fire_department_rounded,
+        icon: AppIcons.streak,
         tone: AppColors.luteal,
         text:
             '$streak ${_plural(streak, 'day')} logged in a row, covering '
@@ -327,7 +319,7 @@ class _SummaryPanel extends StatelessWidget {
         _MetricGrid(
           tiles: [
             _MetricTile(
-              icon: Icons.repeat_rounded,
+              icon: AppIcons.repeat,
               label: 'Average cycle',
               value: '$averageCycle',
               unit: 'days',
@@ -336,7 +328,7 @@ class _SummaryPanel extends StatelessWidget {
                   : 'From $tracked ${_plural(tracked, 'cycle')}',
             ),
             _MetricTile(
-              icon: Icons.water_drop_rounded,
+              icon: AppIcons.flow,
               accent: AppColors.period,
               label: 'Average period',
               value: '$averagePeriod',
@@ -344,7 +336,7 @@ class _SummaryPanel extends StatelessWidget {
               caption: 'Days of bleeding',
             ),
             _MetricTile(
-              icon: Icons.show_chart_rounded,
+              icon: AppIcons.chart,
               accent: variable ? AppColors.warning : AppColors.success,
               label: 'Variability',
               value: measured
@@ -361,7 +353,7 @@ class _SummaryPanel extends StatelessWidget {
                   : 'Not enough cycles measured yet',
             ),
             _MetricTile(
-              icon: Icons.event_repeat_rounded,
+              icon: AppIcons.calendarRepeat,
               accent: AppColors.ovulation,
               label: 'Cycles tracked',
               value: '$tracked',
@@ -373,18 +365,11 @@ class _SummaryPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        AppCard(
-          emphasis: CardEmphasis.outlined,
-          padding: AppInsets.compactCard,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < notes.length; i++) ...[
-                if (i > 0) const SizedBox(height: AppSpacing.sm),
-                notes[i],
-              ],
-            ],
-          ),
+        _InsightGroup(
+          title: 'About your numbers',
+          summary: 'Estimate basis · variation · logging coverage',
+          icon: AppIcons.help,
+          children: notes,
         ),
       ],
     );
@@ -596,11 +581,11 @@ class _CycleLengthCard extends StatelessWidget {
 
     return _TrendCard(
       title: 'Cycle length',
-      icon: Icons.timeline_rounded,
-      color: context.accentColor,
+      icon: AppIcons.timeline,
+      color: context.accent.fill,
       // The palette accent is already resolved per brightness by the theme,
       // so it needs no further lifting for dark surfaces.
-      seriesColor: context.accentColor,
+      seriesColor: context.accent.fill,
       points: points,
       subject: 'Your cycle length',
       unitLabel: 'days',
@@ -639,7 +624,7 @@ class _PeriodLengthCard extends StatelessWidget {
 
     return _TrendCard(
       title: 'Period length',
-      icon: Icons.water_drop_rounded,
+      icon: AppIcons.flow,
       color: AppColors.period,
       // Bleeding is a phase, so the line takes the phase system's own
       // brightness-tuned rose rather than the raw token.
@@ -676,7 +661,7 @@ class _PainCard extends StatelessWidget {
 
     return _TrendCard(
       title: 'Pain levels',
-      icon: Icons.monitor_heart_rounded,
+      icon: AppIcons.heartbeat,
       color: AppColors.error,
       seriesColor: _seriesTone(context, AppColors.error),
       points: points,
@@ -711,7 +696,7 @@ class _WeightCard extends StatelessWidget {
 
     return _TrendCard(
       title: 'Weight',
-      icon: Icons.monitor_weight_rounded,
+      icon: AppIcons.weight,
       color: AppColors.success,
       seriesColor: _seriesTone(context, AppColors.success),
       points: points,
@@ -908,7 +893,7 @@ class _SymptomPatternCard extends StatelessWidget {
     if (patterns.isEmpty) {
       return const _InsightCard(
         title: 'Symptom timing',
-        icon: Icons.hub_rounded,
+        icon: AppIcons.hub,
         accent: AppColors.ovulation,
         takeaway: 'No symptom is clustering in one phase yet.',
         child: _NotYet(
@@ -921,7 +906,7 @@ class _SymptomPatternCard extends StatelessWidget {
 
     return _InsightCard(
       title: 'Symptom timing',
-      icon: Icons.hub_rounded,
+      icon: AppIcons.hub,
       accent: AppColors.ovulation,
       takeaway:
           '${patterns.length} of your symptoms show up in one phase '
@@ -1004,7 +989,7 @@ class _SymptomFrequencyCard extends StatelessWidget {
     if (top.isEmpty) {
       return const _InsightCard(
         title: 'Most logged symptoms',
-        icon: Icons.healing_rounded,
+        icon: AppIcons.pain,
         accent: AppColors.luteal,
         takeaway: 'No symptoms logged yet.',
         child: _NotYet(
@@ -1025,7 +1010,7 @@ class _SymptomFrequencyCard extends StatelessWidget {
 
     return _InsightCard(
       title: 'Most logged symptoms',
-      icon: Icons.healing_rounded,
+      icon: AppIcons.pain,
       accent: AppColors.luteal,
       takeaway: takeaway,
       footnote: [
@@ -1061,7 +1046,7 @@ class _MoodCard extends StatelessWidget {
     if (moods.isEmpty) {
       return const _InsightCard(
         title: 'Mood distribution',
-        icon: Icons.mood_rounded,
+        icon: AppIcons.moodHappy,
         accent: AppColors.info,
         takeaway: 'No moods logged yet.',
         child: _NotYet(
@@ -1076,7 +1061,7 @@ class _MoodCard extends StatelessWidget {
 
     return _InsightCard(
       title: 'Mood distribution',
-      icon: Icons.mood_rounded,
+      icon: AppIcons.moodHappy,
       accent: AppColors.info,
       takeaway:
           'You logged ${first.mood} most often — ${first.count} of '
@@ -1251,7 +1236,7 @@ class _TemperatureCard extends StatelessWidget {
     if (points.isEmpty) {
       return const _InsightCard(
         title: 'Basal temperature',
-        icon: Icons.thermostat_rounded,
+        icon: AppIcons.temperature,
         accent: AppColors.fertile,
         takeaway: 'No temperature readings this cycle yet.',
         child: _NotYet(
@@ -1280,7 +1265,7 @@ class _TemperatureCard extends StatelessWidget {
 
     return _InsightCard(
       title: 'Basal temperature',
-      icon: Icons.thermostat_rounded,
+      icon: AppIcons.temperature,
       accent: AppColors.fertile,
       takeaway: !analysis.hasEnoughData
           ? '${points.length} of 9 readings needed for a pattern check. '
@@ -1499,7 +1484,7 @@ class _Pill extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: color.withOpacity(context.isDark ? 0.22 : 0.12),
+        color: color.withValues(alpha: context.isDark ? 0.22 : 0.12),
         borderRadius: BorderRadius.circular(AppRadii.compact),
       ),
       child: Text(
@@ -1540,7 +1525,7 @@ class _DeviationPill extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: color.withOpacity(context.isDark ? 0.22 : 0.12),
+        color: color.withValues(alpha: context.isDark ? 0.22 : 0.12),
         borderRadius: BorderRadius.circular(AppRadii.compact),
       ),
       child: Row(
@@ -1568,30 +1553,151 @@ class _DeviationPill extends StatelessWidget {
 
 // ─── Shared chrome ───────────────────────────────────────────────────────────
 
-class _Section extends StatelessWidget {
-  const _Section({required this.title, this.subtitle, this.index = 0});
+/// A compact index keeps every analysis available without a wall of charts.
+class _InsightGroup extends StatefulWidget {
+  const _InsightGroup({
+    required this.title,
+    required this.summary,
+    required this.icon,
+    required this.children,
+    this.initiallyOpen = false,
+  }) : super(key: null);
 
   final String title;
-  final String? subtitle;
-  final int index;
+  final String summary;
+  final IconData icon;
+  final List<Widget> children;
+  final bool initiallyOpen;
+
+  @override
+  State<_InsightGroup> createState() => _InsightGroupState();
+}
+
+/// A named group of analyses: a glass capsule header that opens the group's
+/// cards beneath it. The cards are glass themselves, so the group is never a
+/// card-in-a-card. Open state survives tab switches through PageStorage.
+class _InsightGroupState extends State<_InsightGroup> {
+  late bool _open;
+
+  String get _storageId => 'insight-group-open-${widget.title}';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final stored = PageStorage.maybeOf(
+      context,
+    )?.readState(context, identifier: _storageId);
+    _open = stored is bool ? stored : widget.initiallyOpen;
+  }
+
+  void _toggle() {
+    setState(() => _open = !_open);
+    PageStorage.maybeOf(
+      context,
+    )?.writeState(context, _open, identifier: _storageId);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Reveal(
-      index: index,
-      child: MergeSemantics(
-        child: Semantics(
-          header: true,
-          child: SectionHeader(
-            title: title,
-            subtitle: subtitle,
-            padding: const EdgeInsets.only(
-              left: AppSpacing.xs,
-              right: AppSpacing.xs,
-              bottom: AppSpacing.md,
+    final motion = Motion.of(context);
+    final accent = context.accent;
+    return Padding(
+      key: PageStorageKey('insight-group-${widget.title}'),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            expanded: _open,
+            child: Pressable(
+              onTap: _toggle,
+              scale: 0.985,
+              borderRadius: BorderRadius.circular(AppRadii.card),
+              child: GlassPanel(
+                material: _open ? GlassMaterial.regular : GlassMaterial.thin,
+                borderRadius: BorderRadius.circular(AppRadii.card),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: accent.surface,
+                        borderRadius: BorderRadius.circular(AppRadii.compact),
+                      ),
+                      child: Icon(widget.icon, color: accent.text, size: 20),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: AppTextStyles.body(
+                              fontSize: 16,
+                              height: 1.3,
+                              fontWeight: FontWeight.w600,
+                            ).copyWith(color: context.inkColor),
+                          ),
+                          const SizedBox(height: AppSpacing.xxs),
+                          Text(
+                            widget.summary,
+                            style: AppTextStyles.body(
+                              fontSize: 13,
+                              height: 1.35,
+                            ).copyWith(color: context.mutedColor),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    AnimatedRotation(
+                      turns: _open ? 0.5 : 0,
+                      duration: motion(AppDurations.normal),
+                      curve: AppCurves.out,
+                      child: Icon(
+                        AppIcons.down,
+                        size: 18,
+                        color: context.mutedColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
+          AnimatedSize(
+            duration: motion(AppDurations.normal),
+            curve: AppCurves.out,
+            alignment: Alignment.topCenter,
+            child: !_open
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < widget.children.length; i++) ...[
+                          if (i > 0) const SizedBox(height: AppSpacing.md),
+                          KeyedSubtree(
+                            key: PageStorageKey(
+                              'insight-content-${widget.title}-$i',
+                            ),
+                            child: widget.children[i],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -1655,7 +1761,7 @@ class _InsightCard extends StatelessWidget {
                 height: AppSpacing.xxxl,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: tone.withOpacity(context.isDark ? 0.22 : 0.12),
+                  color: tone.withValues(alpha: context.isDark ? 0.22 : 0.12),
                   borderRadius: BorderRadius.circular(AppRadii.compact),
                 ),
                 child: Icon(icon, size: 17, color: _legibleTone(context, tone)),
@@ -1721,17 +1827,15 @@ class _NotYet extends StatelessWidget {
         child: Container(
           padding: AppInsets.compactCard,
           decoration: BoxDecoration(
-            color: context.lineColor.withOpacity(context.isDark ? 0.38 : 0.44),
+            color: context.lineColor.withValues(
+              alpha: context.isDark ? 0.38 : 0.44,
+            ),
             borderRadius: BorderRadius.circular(AppRadii.control),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.hourglass_bottom_rounded,
-                size: 16,
-                color: context.mutedColor,
-              ),
+              Icon(AppIcons.hourglass, size: 16, color: context.mutedColor),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
@@ -1867,7 +1971,7 @@ class _TrendChart extends StatelessWidget {
           horizontalLines: [
             HorizontalLine(
               y: average,
-              color: context.subtleColor.withOpacity(0.5),
+              color: context.subtleColor.withValues(alpha: 0.5),
               strokeWidth: AppStrokes.hairline,
               dashArray: const [4, 4],
             ),
@@ -1920,7 +2024,10 @@ class _TrendChart extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [color.withOpacity(0.22), color.withOpacity(0)],
+                colors: [
+                  color.withValues(alpha: 0.22),
+                  color.withValues(alpha: 0),
+                ],
               ),
             ),
           ),
@@ -2124,8 +2231,8 @@ class _TemperatureChart extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  readingTone.withOpacity(0.2),
-                  readingTone.withOpacity(0),
+                  readingTone.withValues(alpha: 0.2),
+                  readingTone.withValues(alpha: 0),
                 ],
               ),
             ),
@@ -2365,3 +2472,38 @@ Color _legibleTone(BuildContext context, Color tone) => context.isDark
 /// light mode, where the raw token already reads cleanly on cream.
 Color _seriesTone(BuildContext context, Color tone) =>
     context.isDark ? Color.lerp(tone, Colors.white, 0.18)! : tone;
+
+/// Opens Cycle review, with a one-line status from the pattern checks.
+class _CycleReviewEntry extends ConsumerWidget {
+  const _CycleReviewEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final showChecks = ref.watch(appSettingsSyncProvider).showDeviationNotices;
+    final report = ref.watch(cycleDeviationReportProvider);
+    final found = report?.detected.length ?? 0;
+    final String status;
+    if (!showChecks || report == null) {
+      status = 'Your year in records';
+    } else if (report.isSuppressed) {
+      status = 'Pattern checks paused · your year in records';
+    } else if (found > 0) {
+      status = found == 1
+          ? '1 pattern to look at · your year in records'
+          : '$found patterns to look at · your year in records';
+    } else if (report.results.every(
+      (r) => r.status == DeviationStatus.insufficientData,
+    )) {
+      status = 'Pattern checks need more records · your year in records';
+    } else {
+      status = 'No patterns found · your year in records';
+    }
+    return ActionTile(
+      key: const ValueKey('insights-cycle-review'),
+      icon: found > 0 && showChecks ? AppIcons.deviation : AppIcons.story,
+      title: 'Cycle review',
+      subtitle: status,
+      onTap: () => context.push(AppRoutes.cycleReview),
+    );
+  }
+}

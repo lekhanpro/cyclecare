@@ -89,8 +89,8 @@ class EducationBookmarksNotifier extends _ArticleIdSetNotifier {
 
 final educationBookmarksProvider =
     NotifierProvider<EducationBookmarksNotifier, List<String>>(
-  EducationBookmarksNotifier.new,
-);
+      EducationBookmarksNotifier.new,
+    );
 
 /// Articles the user has opened.
 ///
@@ -114,5 +114,5 @@ class EducationProgressNotifier extends _ArticleIdSetNotifier {
 
 final educationProgressProvider =
     NotifierProvider<EducationProgressNotifier, List<String>>(
-  EducationProgressNotifier.new,
-);
+      EducationProgressNotifier.new,
+    );

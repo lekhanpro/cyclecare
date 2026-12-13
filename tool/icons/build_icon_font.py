@@ -142,6 +142,21 @@ def _geometry(el):
         rx = float(rx) if rx is not None else (float(ry) if ry is not None else 0.0)
         ry = float(ry) if ry is not None else rx
         _rect(pen, _num(el, 'x'), _num(el, 'y'), w, h, min(rx, w / 2), min(ry, h / 2))
+    elif tag == 'line':
+        pen.moveTo((_num(el, 'x1'), _num(el, 'y1')))
+        pen.lineTo((_num(el, 'x2'), _num(el, 'y2')))
+        pen.endPath()
+    elif tag in ('polyline', 'polygon'):
+        values = [float(v) for v in re.split(r'[\s,]+', el.get('points', '').strip()) if v]
+        points = list(zip(values[0::2], values[1::2]))
+        if points:
+            pen.moveTo(points[0])
+            for point in points[1:]:
+                pen.lineTo(point)
+            if tag == 'polygon':
+                pen.closePath()
+            else:
+                pen.endPath()
     else:
         raise ValueError(f'unsupported element <{tag}>')
     spec = el.get('transform')

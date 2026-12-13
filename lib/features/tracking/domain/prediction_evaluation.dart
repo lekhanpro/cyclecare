@@ -9,8 +9,21 @@ class PredictionEvaluationPoint {
     required this.predictedStart,
     required this.trainingCycles,
     required this.cycleStart,
+    this.predictedEarliest,
+    this.predictedLatest,
   });
   final DateTime actualStart;
+
+  /// The forecast's range, when it carried one.
+  final DateTime? predictedEarliest;
+  final DateTime? predictedLatest;
+
+  /// True when the actual start fell inside the forecast range.
+  bool? get withinRange =>
+      predictedEarliest == null || predictedLatest == null
+          ? null
+          : !actualStart.isBefore(predictedEarliest!) &&
+              !actualStart.isAfter(predictedLatest!);
   final DateTime predictedStart;
   final int trainingCycles;
   final DateTime cycleStart;
@@ -29,6 +42,8 @@ class PredictionEvaluation {
     required List<CycleEvent> periods,
     required CyclePreferences preferences,
     DateTime? through,
+    List<DailyLog> logs = const [],
+    PredictionMethod method = PredictionMethod.robustRange,
   }) {
     final ordered = CycleSamples(
       periods,
@@ -55,10 +70,15 @@ class PredictionEvaluation {
             ),
           )
           .toList();
-      final prediction = const CyclePredictionService().buildPrediction(
+      final prediction = CyclePredictionService(method: method).buildPrediction(
         periods: history,
         preferences: preferences,
         referenceDate: origin,
+        // Only logs available on the forecast day.
+        logs: [
+          for (final log in logs)
+            if (!dateOnly(log.date).isAfter(origin)) log,
+        ],
       );
       if (prediction == null) continue;
       points.add(
@@ -67,6 +87,8 @@ class PredictionEvaluation {
           predictedStart: prediction.nextPeriodStart,
           trainingCycles: prediction.cyclesTracked,
           cycleStart: origin,
+          predictedEarliest: prediction.nextPeriodEarliest,
+          predictedLatest: prediction.nextPeriodLatest,
         ),
       );
     }
@@ -77,4 +99,30 @@ class PredictionEvaluation {
       ? null
       : points.fold<int>(0, (sum, point) => sum + point.absoluteErrorDays) /
             points.length;
+
+  List<int> get _sortedAbsolute =>
+      points.map((p) => p.absoluteErrorDays).toList()..sort();
+
+  int? get medianAbsoluteErrorDays =>
+      points.isEmpty ? null : _sortedAbsolute[points.length ~/ 2];
+
+  int? get p90AbsoluteErrorDays => points.isEmpty
+      ? null
+      : _sortedAbsolute[((points.length - 1) * 0.9).floor()];
+
+  /// Signed mean error: negative means forecasts tended to be early.
+  double? get meanSignedErrorDays => points.isEmpty
+      ? null
+      : points.fold<int>(0, (sum, p) => sum + p.errorDays) / points.length;
+
+  int withinDays(int days) =>
+      points.where((p) => p.absoluteErrorDays <= days).length;
+
+  /// Share of forecasts whose range held the actual start, over forecasts
+  /// that carried a range.
+  double? get rangeCoverage {
+    final ranged = points.where((p) => p.withinRange != null).toList();
+    if (ranged.isEmpty) return null;
+    return ranged.where((p) => p.withinRange!).length / ranged.length;
+  }
 }

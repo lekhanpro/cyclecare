@@ -5,6 +5,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/cycle_analytics.dart';
 import '../domain/insights_extras.dart';
+import '../../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Cards for the analyses in insights_extras.dart.
@@ -50,12 +51,10 @@ class InsightCard extends StatelessWidget {
                 height: 36,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: context.accentColor.withOpacity(
-                    context.isDark ? 0.2 : 0.1,
-                  ),
+                  color: context.accent.surface,
                   borderRadius: BorderRadius.circular(AppRadii.compact),
                 ),
-                child: Icon(icon, size: 18, color: context.accentColor),
+                child: Icon(icon, size: 18, color: context.accent.text),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
@@ -146,7 +145,7 @@ class PredictionAccuracyCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final f = DateFormat('d MMM');
     return InsightCard(
-      icon: Icons.track_changes_rounded,
+      icon: AppIcons.target,
       title: 'How close the estimates were',
       basis: p == null ? null : 'Checked against ${p.checks.length} cycles',
       emptyMessage: p == null ? _needsCycles : null,

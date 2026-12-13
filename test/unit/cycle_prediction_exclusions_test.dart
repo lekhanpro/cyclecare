@@ -96,10 +96,12 @@ void main() {
         through: origin.add(const Duration(days: 120)),
       );
       expect(replay.points.map((point) => point.trainingCycles), [0, 1, 2]);
+      // The third forecast has two cycles: the shipped estimator weights the
+      // newer 1 and the older 0.89 (v2.3 used a plain mean, error 11).
       expect(replay.points.map((point) => point.absoluteErrorDays), [
         0,
         22,
-        11,
+        12,
       ]);
       final truncated = PredictionEvaluation.run(
         periods: periods.take(3).toList(),
@@ -110,7 +112,7 @@ void main() {
         truncated.points.map((p) => p.predictedStart),
         replay.points.take(2).map((p) => p.predictedStart),
       );
-      expect(replay.meanAbsoluteErrorDays, 11);
+      expect(replay.meanAbsoluteErrorDays, closeTo(34 / 3, 1e-9));
     },
   );
 
@@ -149,13 +151,31 @@ void main() {
         preferences: preferences,
         through: origin.add(const Duration(days: 120)),
       );
-      // Latest completed gaps at the last forecast: 40, 20, 20.
-      // Recency weights 3, 2, 1 give 30 days; a plain mean would give 27.
+      // Latest completed gaps at the last forecast: 40, 20, 20 (newest
+      // first). The shipped estimator weights them 0.5^(i/6): 1, 0.89, 0.79,
+      // giving 27.4 → 27 days, so day 107 against the actual 108. The v2.3
+      // weights 3, 2, 1 gave 30 (day 110). A plain mean would give 26.7.
       expect(
         replay.points.last.predictedStart,
+        origin.add(const Duration(days: 107)),
+      );
+      expect(replay.points.last.absoluteErrorDays, 1);
+      final legacy = PredictionEvaluation.run(
+        periods: [
+          for (final offset in starts)
+            CycleEvent(
+              id: '$offset',
+              startDate: origin.add(Duration(days: offset)),
+            ),
+        ],
+        preferences: preferences,
+        through: origin.add(const Duration(days: 120)),
+        method: PredictionMethod.legacyWeightedMean,
+      );
+      expect(
+        legacy.points.last.predictedStart,
         origin.add(const Duration(days: 110)),
       );
-      expect(replay.points.last.absoluteErrorDays, 2);
     },
   );
 
