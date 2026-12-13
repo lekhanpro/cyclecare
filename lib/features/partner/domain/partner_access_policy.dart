@@ -17,16 +17,16 @@ class PartnerAccessPolicy {
   /// Settings belong to the partner: disconnecting and changing their own
   /// preferences must remain possible after the owner withdraws access.
   bool canView(PartnerPage page) => switch (page) {
-        PartnerPage.settings => true,
-        PartnerPage.home => !revoked && home,
-        PartnerPage.calendar => !revoked && calendar,
-      };
+    PartnerPage.settings => true,
+    PartnerPage.home => !revoked && home,
+    PartnerPage.calendar => !revoked && calendar,
+  };
 
   Map<String, dynamic> toJson() => {
-        'home': home,
-        'calendar': calendar,
-        'revoked': revoked,
-      };
+    'home': home,
+    'calendar': calendar,
+    'revoked': revoked,
+  };
 
   factory PartnerAccessPolicy.fromJson(Map<String, dynamic> json) {
     bool grant(String key) {

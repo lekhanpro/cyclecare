@@ -834,6 +834,38 @@ class _FeatureGrid extends StatelessWidget {
         bg: peach,
         fg: peachInk,
       ),
+      (
+        icon: AppIcons.journal,
+        title: 'Journal',
+        subtitle: 'Search your days',
+        route: AppRoutes.journal,
+        bg: phases.follicular.surface,
+        fg: phases.follicular.text,
+      ),
+      (
+        icon: AppIcons.breath,
+        title: 'Self-care',
+        subtitle: 'Breathe, rest, recover',
+        route: AppRoutes.selfCare,
+        bg: phases.ovulation.surface,
+        fg: phases.ovulation.text,
+      ),
+      (
+        icon: AppIcons.story,
+        title: 'Cycle review',
+        subtitle: 'Your year in records',
+        route: AppRoutes.cycleReview,
+        bg: phases.period.surface,
+        fg: phases.period.text,
+      ),
+      (
+        icon: AppIcons.medicalInfo,
+        title: 'Doctor report',
+        subtitle: 'Share what you choose',
+        route: AppRoutes.healthReport,
+        bg: phases.luteal().surface,
+        fg: phases.luteal().text,
+      ),
     ];
 
     return LayoutBuilder(builder: (context, constraints) {
@@ -958,7 +990,7 @@ class _CompanionSectionState extends ConsumerState<_CompanionSection> {
                     TextButton.icon(
                       key: const ValueKey('home-companion-motion'),
                       onPressed: () => _animation.setPlaying(!playing),
-                      icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                      icon: Icon(playing ? AppIcons.pause : AppIcons.play),
                       label: Text(playing ? 'Pause motion' : 'Play motion'),
                     ),
                   ],
@@ -1092,9 +1124,16 @@ class _LateAlert extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'It’s about $days ${days == 1 ? 'day' : 'days'} past your '
-                'estimate. Cycles can shift. If it has started, you can add it '
-                'now.',
+                // Inside the range the estimate allowed for, being a day or
+                // two past the most likely date is ordinary variation.
+                prediction.hasRange && !prediction.isBeyondRange(today)
+                    ? 'It’s $days ${days == 1 ? 'day' : 'days'} past the most '
+                        'likely date, still inside your usual range (until '
+                        '${shortDate(prediction.periodRangeEnd)}). If it has '
+                        'started, you can add it now.'
+                    : 'It’s about $days ${days == 1 ? 'day' : 'days'} past your '
+                        'estimate${prediction.hasRange ? ' and beyond your usual range' : ''}. '
+                        'Cycles can shift. If it has started, you can add it now.',
                 style: _small(context),
               ),
               const SizedBox(height: AppSpacing.xl + 2),

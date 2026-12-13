@@ -100,6 +100,61 @@ List<SymptomCycleSummary> symptomCycleSummaries(
   return summaries;
 }
 
+/// How many days each mood was recorded on, most days first. A day with
+/// several moods counts once for each of them and never twice for the same
+/// mood, so the counts can add up to more than [daysWithMood]. Ties keep the
+/// order the moods were first recorded in. Labels are counted as stored.
+///
+/// Descriptive counts only. A day without a mood is not logged, never "no
+/// mood". The record shape matches `CycleAnalytics.moodDistribution`.
+List<({String mood, int count})> moodDayCounts(Iterable<DailyLog> logs) => [
+  for (final (label, count) in _rankByDays(logs, (log) => log.moods))
+    (mood: label, count: count),
+];
+
+/// Days with at least one mood recorded.
+int daysWithMood(Iterable<DailyLog> logs) =>
+    logs.where((log) => log.moods.isNotEmpty).length;
+
+/// How many days each symptom (built-in or custom tag) was recorded on, most
+/// days first, counting a symptom at most once per log. Ties keep the order
+/// the symptoms were first recorded in; labels are counted as stored. A
+/// stored 'None' is skipped, as in [symptomCycleSummaries].
+List<({String symptom, int count})> symptomDayCounts(Iterable<DailyLog> logs) =>
+    [
+      for (final (label, count) in _rankByDays(
+        logs,
+        (log) => log.symptoms.where((s) => s != 'None'),
+      ))
+        (symptom: label, count: count),
+    ];
+
+/// Days with at least one symptom recorded.
+int daysWithSymptoms(Iterable<DailyLog> logs) =>
+    logs.where((log) => log.symptoms.any((s) => s != 'None')).length;
+
+/// Counts each non-blank label once per log, then ranks by count (highest
+/// first) with ties in first-seen order. Deterministic for equal counts.
+List<(String, int)> _rankByDays(
+  Iterable<DailyLog> logs,
+  Iterable<String> Function(DailyLog log) labels,
+) {
+  final counts = <String, int>{};
+  for (final log in logs) {
+    for (final label in labels(log).toSet()) {
+      if (label.trim().isEmpty) continue;
+      counts[label] = (counts[label] ?? 0) + 1;
+    }
+  }
+  final firstSeen = {for (final (i, label) in counts.keys.indexed) label: i};
+  final ranked = counts.keys.toList()
+    ..sort((a, b) {
+      final byCount = counts[b]!.compareTo(counts[a]!);
+      return byCount != 0 ? byCount : firstSeen[a]! - firstSeen[b]!;
+    });
+  return [for (final label in ranked) (label, counts[label]!)];
+}
+
 class PainImpactSummary {
   PainImpactSummary(List<DailyLog> logs) {
     for (final log in logs) {

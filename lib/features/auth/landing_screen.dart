@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Landing
@@ -113,7 +114,7 @@ class LandingScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   _Benefit(
-                                    icon: Icons.lock_rounded,
+                                    icon: AppIcons.locked,
                                     tone: phases.fertile.text,
                                     title: 'Private by default',
                                     body: 'Everything you log is saved on this '
@@ -122,7 +123,7 @@ class LandingScreen extends ConsumerWidget {
                                   ),
                                   _BenefitDivider(color: context.lineColor),
                                   _Benefit(
-                                    icon: Icons.insights_rounded,
+                                    icon: AppIcons.insights,
                                     tone: phases.ovulation.text,
                                     title: 'Estimates that learn you',
                                     body: 'Forecasts adjust to your own '
@@ -131,7 +132,7 @@ class LandingScreen extends ConsumerWidget {
                                   ),
                                   _BenefitDivider(color: context.lineColor),
                                   _Benefit(
-                                    icon: Icons.spa_rounded,
+                                    icon: AppIcons.fertile,
                                     tone: phases.period.text,
                                     title: 'Gentle, useful insights',
                                     body: 'Plain-language notes on what your '
@@ -147,7 +148,7 @@ class LandingScreen extends ConsumerWidget {
                             index: 4,
                             child: PrimaryButton(
                               label: 'Get started',
-                              icon: Icons.arrow_forward_rounded,
+                              icon: AppIcons.arrowForward,
                               // `go` rather than `push`: setup replaces the
                               // landing page, it doesn't stack on top of it.
                               onPressed: () => context.go(AppRoutes.onboarding),
@@ -165,7 +166,7 @@ class LandingScreen extends ConsumerWidget {
                           const SizedBox(height: AppSpacing.xl),
                           TextButton.icon(
                             onPressed: () => context.go('/partner-dashboard'),
-                            icon: const Icon(Icons.people_outline_rounded),
+                            icon: const Icon(AppIcons.people),
                             label: const Text('I’m here as a partner'),
                           ),
                           const Reveal(index: 6, child: _AccountFootnote()),
@@ -213,7 +214,7 @@ class _BrandMark extends StatelessWidget {
           ],
         ),
         child: Icon(
-          Icons.favorite_rounded,
+          AppIcons.heart,
           size: AppSpacing.xxxl,
           color: swatch.onFill,
         ),
@@ -310,7 +311,7 @@ class _AccountFootnote extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Icon(
-          Icons.verified_user_rounded,
+          AppIcons.shield,
           size: AppSpacing.lg,
           color: context.subtleColor,
         ),

@@ -1,1346 +1,1430 @@
 [
   {
     "name": "flow",
-    "shape": "drop",
-    "file": "assets/icons/flow.svg",
-    "semantic_alias": true,
+    "source": "lucide:droplet",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "period",
-    "shape": "drop",
-    "file": "assets/icons/period.svg",
-    "semantic_alias": true,
+    "source": "lucide:droplet",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "spotting",
-    "shape": "spot",
-    "file": "assets/icons/spotting.svg",
-    "semantic_alias": true,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "cycle",
-    "shape": "cycle",
-    "file": "assets/icons/cycle.svg",
-    "semantic_alias": false,
+    "source": "lucide:refresh-cw",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "calendar",
-    "shape": "calendar",
-    "file": "assets/icons/calendar.svg",
-    "semantic_alias": false,
+    "source": "lucide:calendar",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "calendarRange",
-    "shape": "calendar",
-    "file": "assets/icons/calendarRange.svg",
-    "semantic_alias": true,
+    "source": "lucide:calendar-range",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "fertile",
-    "shape": "leaf",
-    "file": "assets/icons/fertile.svg",
-    "semantic_alias": true,
+    "source": "lucide:sprout",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "ovulation",
-    "shape": "sun",
-    "file": "assets/icons/ovulation.svg",
-    "semantic_alias": true,
+    "source": "lucide:sun",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "luteal",
-    "shape": "moon",
-    "file": "assets/icons/luteal.svg",
-    "semantic_alias": true,
+    "source": "lucide:moon",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "pms",
-    "shape": "moon",
-    "file": "assets/icons/pms.svg",
-    "semantic_alias": true,
+    "source": "lucide:moon-star",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "temperature",
-    "shape": "thermometer",
-    "file": "assets/icons/temperature.svg",
-    "semantic_alias": true,
+    "source": "lucide:thermometer",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "notes",
-    "shape": "note",
-    "file": "assets/icons/notes.svg",
-    "semantic_alias": true,
+    "source": "lucide:notebook-pen",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "log",
-    "shape": "plus",
-    "file": "assets/icons/log.svg",
-    "semantic_alias": true,
+    "source": "lucide:plus",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "pain",
-    "shape": "pain",
-    "file": "assets/icons/pain.svg",
-    "semantic_alias": false,
+    "source": "lucide:bandage",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "cramps",
-    "shape": "bolt",
-    "file": "assets/icons/cramps.svg",
-    "semantic_alias": true,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "headache",
-    "shape": "head",
-    "file": "assets/icons/headache.svg",
-    "semantic_alias": true,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "bloating",
-    "shape": "bloating",
-    "file": "assets/icons/bloating.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "sleep",
-    "shape": "moon",
-    "file": "assets/icons/sleep.svg",
-    "semantic_alias": true,
+    "source": "lucide:bed-double",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "energy",
-    "shape": "bolt",
-    "file": "assets/icons/energy.svg",
-    "semantic_alias": true,
+    "source": "lucide:zap",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "water",
-    "shape": "water",
-    "file": "assets/icons/water.svg",
-    "semantic_alias": false,
+    "source": "lucide:glass-water",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "nutrition",
-    "shape": "food",
-    "file": "assets/icons/nutrition.svg",
-    "semantic_alias": true,
+    "source": "lucide:apple",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "weight",
-    "shape": "weight",
-    "file": "assets/icons/weight.svg",
-    "semantic_alias": false,
+    "source": "lucide:weight",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "exercise",
-    "shape": "exercise",
-    "file": "assets/icons/exercise.svg",
-    "semantic_alias": false,
+    "source": "lucide:dumbbell",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "discharge",
-    "shape": "drop",
-    "file": "assets/icons/discharge.svg",
-    "semantic_alias": true,
+    "source": "lucide:droplets",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "medicine",
-    "shape": "pill",
-    "file": "assets/icons/medicine.svg",
-    "semantic_alias": true,
+    "source": "lucide:pill",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodHappy",
-    "shape": "mood-happy",
-    "file": "assets/icons/moodHappy.svg",
-    "semantic_alias": true,
+    "source": "lucide:smile",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodCalm",
-    "shape": "mood-calm",
-    "file": "assets/icons/moodCalm.svg",
-    "semantic_alias": true,
+    "source": "lucide:waves",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodNeutral",
-    "shape": "mood-neutral",
-    "file": "assets/icons/moodNeutral.svg",
-    "semantic_alias": true,
+    "source": "lucide:meh",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodFocused",
-    "shape": "mood-focused",
-    "file": "assets/icons/moodFocused.svg",
-    "semantic_alias": true,
+    "source": "lucide:focus",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodIrritable",
-    "shape": "mood-irritable",
-    "file": "assets/icons/moodIrritable.svg",
-    "semantic_alias": true,
+    "source": "lucide:angry",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodSad",
-    "shape": "mood-sad",
-    "file": "assets/icons/moodSad.svg",
-    "semantic_alias": true,
+    "source": "lucide:frown",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodAnxious",
-    "shape": "mood-anxious",
-    "file": "assets/icons/moodAnxious.svg",
-    "semantic_alias": true,
+    "source": "lucide:annoyed",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodEnergetic",
-    "shape": "mood-energetic",
-    "file": "assets/icons/moodEnergetic.svg",
-    "semantic_alias": true,
+    "source": "lucide:zap",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodSleepy",
-    "shape": "mood-sleepy",
-    "file": "assets/icons/moodSleepy.svg",
-    "semantic_alias": true,
+    "source": "lucide:bed",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moodExcited",
-    "shape": "mood-excited",
-    "file": "assets/icons/moodExcited.svg",
-    "semantic_alias": true,
+    "source": "lucide:laugh",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "pill",
-    "shape": "pill",
-    "file": "assets/icons/pill.svg",
-    "semantic_alias": false,
+    "source": "lucide:pill",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "progestinPill",
-    "shape": "pill",
-    "file": "assets/icons/progestinPill.svg",
-    "semantic_alias": true,
+    "source": "lucide:pill-bottle",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "patch",
-    "shape": "pain",
-    "file": "assets/icons/patch.svg",
-    "semantic_alias": true,
+    "source": "lucide:sticker",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "ring",
-    "shape": "ring",
-    "file": "assets/icons/ring.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "iud",
-    "shape": "iud",
-    "file": "assets/icons/iud.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "copperIud",
-    "shape": "iud",
-    "file": "assets/icons/copperIud.svg",
-    "semantic_alias": true,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "implant",
-    "shape": "implant",
-    "file": "assets/icons/implant.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "injection",
-    "shape": "injection",
-    "file": "assets/icons/injection.svg",
-    "semantic_alias": false,
+    "source": "lucide:syringe",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "condom",
-    "shape": "condom",
-    "file": "assets/icons/condom.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "naturalFamily",
-    "shape": "thermometer",
-    "file": "assets/icons/naturalFamily.svg",
-    "semantic_alias": true,
+    "source": "lucide:thermometer-sun",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "methodOther",
-    "shape": "grid",
-    "file": "assets/icons/methodOther.svg",
-    "semantic_alias": true,
+    "source": "lucide:layout-grid",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "methodNone",
-    "shape": "minus",
-    "file": "assets/icons/methodNone.svg",
-    "semantic_alias": true,
+    "source": "lucide:circle-minus",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "basics",
-    "shape": "flower",
-    "file": "assets/icons/basics.svg",
-    "semantic_alias": true,
+    "source": "lucide:flower-2",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "symptoms",
-    "shape": "pulse",
-    "file": "assets/icons/symptoms.svg",
-    "semantic_alias": true,
+    "source": "lucide:activity",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "conditions",
-    "shape": "medical",
-    "file": "assets/icons/conditions.svg",
-    "semantic_alias": true,
+    "source": "lucide:stethoscope",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "wellbeing",
-    "shape": "flower",
-    "file": "assets/icons/wellbeing.svg",
-    "semantic_alias": true,
+    "source": "lucide:flower",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "article",
-    "shape": "book",
-    "file": "assets/icons/article.svg",
-    "semantic_alias": true,
+    "source": "lucide:book-open",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "science",
-    "shape": "flask",
-    "file": "assets/icons/science.svg",
-    "semantic_alias": true,
+    "source": "lucide:flask-conical",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "microscope",
-    "shape": "microscope",
-    "file": "assets/icons/microscope.svg",
-    "semantic_alias": false,
+    "source": "lucide:microscope",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "library",
-    "shape": "book",
-    "file": "assets/icons/library.svg",
-    "semantic_alias": true,
+    "source": "lucide:library",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "document",
-    "shape": "document",
-    "file": "assets/icons/document.svg",
-    "semantic_alias": false,
+    "source": "lucide:file-text",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "clinician",
-    "shape": "medical",
-    "file": "assets/icons/clinician.svg",
-    "semantic_alias": true,
+    "source": "lucide:stethoscope",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "pregnancy",
-    "shape": "pregnancy",
-    "file": "assets/icons/pregnancy.svg",
-    "semantic_alias": false,
+    "source": "lucide:baby",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "kicks",
-    "shape": "baby",
-    "file": "assets/icons/kicks.svg",
-    "semantic_alias": true,
+    "source": "lucide:footprints",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "appointment",
-    "shape": "calendar",
-    "file": "assets/icons/appointment.svg",
-    "semantic_alias": true,
+    "source": "lucide:calendar-clock",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "weekByWeek",
-    "shape": "book",
-    "file": "assets/icons/weekByWeek.svg",
-    "semantic_alias": true,
+    "source": "lucide:book-open-text",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "petBunny",
-    "shape": "bunny",
-    "file": "assets/icons/petBunny.svg",
-    "semantic_alias": true,
+    "source": "lucide:rabbit",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "petCat",
-    "shape": "cat",
-    "file": "assets/icons/petCat.svg",
-    "semantic_alias": true,
+    "source": "lucide:cat",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "petBear",
-    "shape": "bear",
-    "file": "assets/icons/petBear.svg",
-    "semantic_alias": true,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "petFox",
-    "shape": "fox",
-    "file": "assets/icons/petFox.svg",
-    "semantic_alias": true,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "streak",
-    "shape": "flame",
-    "file": "assets/icons/streak.svg",
-    "semantic_alias": true,
+    "source": "lucide:flame",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "trophy",
-    "shape": "trophy",
-    "file": "assets/icons/trophy.svg",
-    "semantic_alias": false,
+    "source": "lucide:trophy",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "locked",
-    "shape": "lock",
-    "file": "assets/icons/locked.svg",
-    "semantic_alias": true,
+    "source": "lucide:lock",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "star",
-    "shape": "star",
-    "file": "assets/icons/star.svg",
-    "semantic_alias": false,
+    "source": "lucide:star",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "sparkle",
-    "shape": "sparkle",
-    "file": "assets/icons/sparkle.svg",
-    "semantic_alias": false,
+    "source": "lucide:sparkles",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "feed",
-    "shape": "food",
-    "file": "assets/icons/feed.svg",
-    "semantic_alias": true,
+    "source": "lucide:utensils",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "cuddle",
-    "shape": "heart",
-    "file": "assets/icons/cuddle.svg",
-    "semantic_alias": true,
+    "source": "lucide:heart",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "goalTrack",
-    "shape": "target",
-    "file": "assets/icons/goalTrack.svg",
-    "semantic_alias": true,
+    "source": "lucide:calendar-heart",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "goalConceive",
-    "shape": "leaf",
-    "file": "assets/icons/goalConceive.svg",
-    "semantic_alias": true,
+    "source": "lucide:sprout",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "goalPregnancy",
-    "shape": "pregnancy",
-    "file": "assets/icons/goalPregnancy.svg",
-    "semantic_alias": true,
+    "source": "lucide:baby",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "goalPerimenopause",
-    "shape": "moon",
-    "file": "assets/icons/goalPerimenopause.svg",
-    "semantic_alias": true,
+    "source": "lucide:sunset",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "goalWellness",
-    "shape": "heart",
-    "file": "assets/icons/goalWellness.svg",
-    "semantic_alias": true,
+    "source": "lucide:heart-pulse",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "home",
-    "shape": "home",
-    "file": "assets/icons/home.svg",
-    "semantic_alias": false,
+    "source": "lucide:house",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "insights",
-    "shape": "chart",
-    "file": "assets/icons/insights.svg",
-    "semantic_alias": true,
+    "source": "lucide:chart-column",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "settings",
-    "shape": "settings",
-    "file": "assets/icons/settings.svg",
-    "semantic_alias": false,
+    "source": "lucide:settings",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "reminders",
-    "shape": "bell",
-    "file": "assets/icons/reminders.svg",
-    "semantic_alias": true,
+    "source": "lucide:bell",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "partner",
-    "shape": "heart",
-    "file": "assets/icons/partner.svg",
-    "semantic_alias": true,
+    "source": "lucide:heart-handshake",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "partnerPair",
-    "shape": "people",
-    "file": "assets/icons/partnerPair.svg",
-    "semantic_alias": true,
+    "source": "lucide:users",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "privacy",
-    "shape": "lock",
-    "file": "assets/icons/privacy.svg",
-    "semantic_alias": true,
+    "source": "lucide:lock-keyhole",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "shield",
-    "shape": "shield",
-    "file": "assets/icons/shield.svg",
-    "semantic_alias": false,
+    "source": "lucide:shield-check",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "help",
-    "shape": "help",
-    "file": "assets/icons/help.svg",
-    "semantic_alias": false,
+    "source": "lucide:circle-question-mark",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "blocked",
-    "shape": "blocked",
-    "file": "assets/icons/blocked.svg",
-    "semantic_alias": false,
+    "source": "lucide:ban",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "success",
-    "shape": "check",
-    "file": "assets/icons/success.svg",
-    "semantic_alias": true,
+    "source": "lucide:circle-check",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "chart",
-    "shape": "chart",
-    "file": "assets/icons/chart.svg",
-    "semantic_alias": false,
+    "source": "lucide:chart-line",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "compass",
-    "shape": "compass",
-    "file": "assets/icons/compass.svg",
-    "semantic_alias": false,
+    "source": "lucide:compass",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "ai",
-    "shape": "sparkle",
-    "file": "assets/icons/ai.svg",
-    "semantic_alias": true,
+    "source": "lucide:sparkles",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "chat",
-    "shape": "chat",
-    "file": "assets/icons/chat.svg",
-    "semantic_alias": false,
+    "source": "lucide:message-circle",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "back",
-    "shape": "back",
-    "file": "assets/icons/back.svg",
-    "semantic_alias": false,
+    "source": "lucide:chevron-left",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "forward",
-    "shape": "forward",
-    "file": "assets/icons/forward.svg",
-    "semantic_alias": false,
+    "source": "lucide:chevron-right",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "up",
-    "shape": "up",
-    "file": "assets/icons/up.svg",
-    "semantic_alias": false,
+    "source": "lucide:chevron-up",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "down",
-    "shape": "down",
-    "file": "assets/icons/down.svg",
-    "semantic_alias": false,
+    "source": "lucide:chevron-down",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "close",
-    "shape": "close",
-    "file": "assets/icons/close.svg",
-    "semantic_alias": false,
+    "source": "lucide:x",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "search",
-    "shape": "search",
-    "file": "assets/icons/search.svg",
-    "semantic_alias": false,
+    "source": "lucide:search",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "share",
-    "shape": "share",
-    "file": "assets/icons/share.svg",
-    "semantic_alias": false,
+    "source": "lucide:share",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "copy",
-    "shape": "copy",
-    "file": "assets/icons/copy.svg",
-    "semantic_alias": false,
+    "source": "lucide:copy",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "trash",
-    "shape": "trash",
-    "file": "assets/icons/trash.svg",
-    "semantic_alias": false,
+    "source": "lucide:trash-2",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "eye",
-    "shape": "eye",
-    "file": "assets/icons/eye.svg",
-    "semantic_alias": false,
+    "source": "lucide:eye",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "download",
-    "shape": "download",
-    "file": "assets/icons/download.svg",
-    "semantic_alias": false,
+    "source": "lucide:download",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "upload",
-    "shape": "upload",
-    "file": "assets/icons/upload.svg",
-    "semantic_alias": false,
+    "source": "lucide:upload",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "undo",
-    "shape": "undo",
-    "file": "assets/icons/undo.svg",
-    "semantic_alias": false,
+    "source": "lucide:undo-2",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "filter",
-    "shape": "filter",
-    "file": "assets/icons/filter.svg",
-    "semantic_alias": false,
+    "source": "lucide:funnel",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "clock",
-    "shape": "clock",
-    "file": "assets/icons/clock.svg",
-    "semantic_alias": false,
+    "source": "lucide:clock",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "bookmark",
-    "shape": "bookmark",
-    "file": "assets/icons/bookmark.svg",
-    "semantic_alias": false,
+    "source": "lucide:bookmark",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "fingerprint",
-    "shape": "fingerprint",
-    "file": "assets/icons/fingerprint.svg",
-    "semantic_alias": false,
+    "source": "lucide:fingerprint-pattern",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "palette",
-    "shape": "palette",
-    "file": "assets/icons/palette.svg",
-    "semantic_alias": false,
+    "source": "lucide:palette",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "paw",
-    "shape": "paw",
-    "file": "assets/icons/paw.svg",
-    "semantic_alias": false,
+    "source": "lucide:paw-print",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "check",
-    "shape": "check",
-    "file": "assets/icons/check.svg",
-    "semantic_alias": false,
+    "source": "lucide:check",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "plus",
-    "shape": "plus",
-    "file": "assets/icons/plus.svg",
-    "semantic_alias": false,
+    "source": "lucide:plus",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "circle",
-    "shape": "circle",
-    "file": "assets/icons/circle.svg",
-    "semantic_alias": false,
+    "source": "lucide:circle",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "arrowForward",
-    "shape": "arrowForward",
-    "file": "assets/icons/arrowForward.svg",
-    "semantic_alias": false,
+    "source": "lucide:arrow-right",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "arrowUp",
-    "shape": "arrowUp",
-    "file": "assets/icons/arrowUp.svg",
-    "semantic_alias": false,
+    "source": "lucide:arrow-up",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "external",
-    "shape": "external",
-    "file": "assets/icons/external.svg",
-    "semantic_alias": false,
+    "source": "lucide:external-link",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "cloudOff",
-    "shape": "cloudOff",
-    "file": "assets/icons/cloudOff.svg",
-    "semantic_alias": false,
+    "source": "lucide:cloud-off",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "compare",
-    "shape": "compare",
-    "file": "assets/icons/compare.svg",
-    "semantic_alias": false,
+    "source": "lucide:arrow-left-right",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "cookie",
-    "shape": "cookie",
-    "file": "assets/icons/cookie.svg",
-    "semantic_alias": false,
+    "source": "lucide:cookie",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "egg",
-    "shape": "egg",
-    "file": "assets/icons/egg.svg",
-    "semantic_alias": false,
+    "source": "lucide:egg",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "warning",
-    "shape": "warning",
-    "file": "assets/icons/warning.svg",
-    "semantic_alias": false,
+    "source": "lucide:triangle-alert",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "calendarOff",
-    "shape": "calendarOff",
-    "file": "assets/icons/calendarOff.svg",
-    "semantic_alias": false,
+    "source": "lucide:calendar-off",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "filterOff",
-    "shape": "filterOff",
-    "file": "assets/icons/filterOff.svg",
-    "semantic_alias": false,
+    "source": "lucide:funnel-x",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "face",
-    "shape": "face",
-    "file": "assets/icons/face.svg",
-    "semantic_alias": false,
+    "source": "lucide:smile",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "flag",
-    "shape": "flag",
-    "file": "assets/icons/flag.svg",
-    "semantic_alias": false,
+    "source": "lucide:flag",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "quote",
-    "shape": "quote",
-    "file": "assets/icons/quote.svg",
-    "semantic_alias": false,
+    "source": "lucide:quote",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "gavel",
-    "shape": "gavel",
-    "file": "assets/icons/gavel.svg",
-    "semantic_alias": false,
+    "source": "lucide:gavel",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "hourglass",
-    "shape": "hourglass",
-    "file": "assets/icons/hourglass.svg",
-    "semantic_alias": false,
+    "source": "lucide:hourglass",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "hub",
-    "shape": "hub",
-    "file": "assets/icons/hub.svg",
-    "semantic_alias": false,
+    "source": "lucide:network",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "info",
-    "shape": "info",
-    "file": "assets/icons/info.svg",
-    "semantic_alias": false,
+    "source": "lucide:info",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "box",
-    "shape": "box",
-    "file": "assets/icons/box.svg",
-    "semantic_alias": false,
+    "source": "lucide:package",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "key",
-    "shape": "key",
-    "file": "assets/icons/key.svg",
-    "semantic_alias": false,
+    "source": "lucide:key-round",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "tag",
-    "shape": "tag",
-    "file": "assets/icons/tag.svg",
-    "semantic_alias": false,
+    "source": "lucide:tag",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "bulb",
-    "shape": "bulb",
-    "file": "assets/icons/bulb.svg",
-    "semantic_alias": false,
+    "source": "lucide:lightbulb",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "linkOff",
-    "shape": "linkOff",
-    "file": "assets/icons/linkOff.svg",
-    "semantic_alias": false,
+    "source": "lucide:unlink",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "list",
-    "shape": "list",
-    "file": "assets/icons/list.svg",
-    "semantic_alias": false,
+    "source": "lucide:list",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "unlock",
-    "shape": "unlock",
-    "file": "assets/icons/unlock.svg",
-    "semantic_alias": false,
+    "source": "lucide:lock-open",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "logout",
-    "shape": "logout",
-    "file": "assets/icons/logout.svg",
-    "semantic_alias": false,
+    "source": "lucide:log-out",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "mail",
-    "shape": "mail",
-    "file": "assets/icons/mail.svg",
-    "semantic_alias": false,
+    "source": "lucide:mail",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "person",
-    "shape": "person",
-    "file": "assets/icons/person.svg",
-    "semantic_alias": false,
+    "source": "lucide:user",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "pdf",
-    "shape": "pdf",
-    "file": "assets/icons/pdf.svg",
-    "semantic_alias": false,
+    "source": "lucide:file-text",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "pin",
-    "shape": "pin",
-    "file": "assets/icons/pin.svg",
-    "semantic_alias": false,
+    "source": "lucide:rectangle-ellipsis",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "qr",
-    "shape": "qr",
-    "file": "assets/icons/qr.svg",
-    "semantic_alias": false,
+    "source": "lucide:qr-code",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "school",
-    "shape": "school",
-    "file": "assets/icons/school.svg",
-    "semantic_alias": false,
+    "source": "lucide:graduation-cap",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "sick",
-    "shape": "sick",
-    "file": "assets/icons/sick.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "gauge",
-    "shape": "gauge",
-    "file": "assets/icons/gauge.svg",
-    "semantic_alias": false,
+    "source": "lucide:gauge",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "ruler",
-    "shape": "ruler",
-    "file": "assets/icons/ruler.svg",
-    "semantic_alias": false,
+    "source": "lucide:ruler",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "sliders",
-    "shape": "sliders",
-    "file": "assets/icons/sliders.svg",
-    "semantic_alias": false,
+    "source": "lucide:sliders-horizontal",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "vibrate",
-    "shape": "vibrate",
-    "file": "assets/icons/vibrate.svg",
-    "semantic_alias": false,
+    "source": "lucide:vibrate",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "eyeOff",
-    "shape": "eyeOff",
-    "file": "assets/icons/eyeOff.svg",
-    "semantic_alias": false,
+    "source": "lucide:eye-off",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "waves",
-    "shape": "waves",
-    "file": "assets/icons/waves.svg",
-    "semantic_alias": false,
+    "source": "lucide:waves",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "medal",
-    "shape": "medal",
-    "file": "assets/icons/medal.svg",
-    "semantic_alias": false,
+    "source": "lucide:medal",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "battery",
-    "shape": "battery",
-    "file": "assets/icons/battery.svg",
-    "semantic_alias": false,
+    "source": "lucide:battery-low",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "moonOff",
-    "shape": "moonOff",
-    "file": "assets/icons/moonOff.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "bellOff",
-    "shape": "bellOff",
-    "file": "assets/icons/bellOff.svg",
-    "semantic_alias": false,
+    "source": "lucide:bell-off",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "bellPause",
-    "shape": "bellPause",
-    "file": "assets/icons/bellPause.svg",
-    "semantic_alias": false,
+    "source": "lucide:bell-minus",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "bloodTest",
-    "shape": "bloodTest",
-    "file": "assets/icons/bloodTest.svg",
-    "semantic_alias": false,
+    "source": "lucide:test-tube",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "acne",
-    "shape": "acne",
-    "file": "assets/icons/acne.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "backPain",
-    "shape": "backPain",
-    "file": "assets/icons/backPain.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "nausea",
-    "shape": "nausea",
-    "file": "assets/icons/nausea.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "breast",
-    "shape": "breast",
-    "file": "assets/icons/breast.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "dizzy",
-    "shape": "dizzy",
-    "file": "assets/icons/dizzy.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "digestion",
-    "shape": "digestion",
-    "file": "assets/icons/digestion.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "hotFlash",
-    "shape": "hotFlash",
-    "file": "assets/icons/hotFlash.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "nightSweat",
-    "shape": "nightSweat",
-    "file": "assets/icons/nightSweat.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "pelvis",
-    "shape": "pelvis",
-    "file": "assets/icons/pelvis.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
   },
   {
     "name": "insomnia",
-    "shape": "insomnia",
-    "file": "assets/icons/insomnia.svg",
-    "semantic_alias": false,
+    "source": "cyclecare",
     "grid": 24,
-    "stroke": 1.7
+    "stroke": 1.75
+  },
+  {
+    "name": "edit",
+    "source": "lucide:pencil",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "minus",
+    "source": "lucide:minus",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "refresh",
+    "source": "lucide:refresh-cw",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "restore",
+    "source": "lucide:history",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "repeat",
+    "source": "lucide:repeat",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "play",
+    "source": "lucide:play",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "pause",
+    "source": "lucide:pause",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "pauseCircle",
+    "source": "lucide:circle-pause",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "radioOff",
+    "source": "lucide:circle",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "checkCircle",
+    "source": "lucide:circle-check",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "cancel",
+    "source": "lucide:circle-x",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "error",
+    "source": "lucide:circle-alert",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "bellRing",
+    "source": "lucide:bell-ring",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "bellAdd",
+    "source": "lucide:bell-plus",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "today",
+    "source": "lucide:calendar-check",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "calendarWeek",
+    "source": "lucide:calendar-days",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "calendarMonth",
+    "source": "lucide:calendar-days",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "calendarEvent",
+    "source": "lucide:calendar-1",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "calendarRepeat",
+    "source": "lucide:calendar-sync",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "calendarAvailable",
+    "source": "lucide:calendar-check-2",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "bookmarkAdd",
+    "source": "lucide:bookmark-plus",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "bookmarkRemove",
+    "source": "lucide:bookmark-minus",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "bookmarkFilled",
+    "source": "lucide:bookmark-check",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "link",
+    "source": "lucide:link",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "linkAdd",
+    "source": "lucide:link-2",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "paste",
+    "source": "lucide:clipboard-paste",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "heart",
+    "source": "lucide:heart",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "heartbeat",
+    "source": "lucide:heart-pulse",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "medicalInfo",
+    "source": "lucide:clipboard-plus",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "lightbulb",
+    "source": "lucide:lightbulb",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "timeline",
+    "source": "lucide:chart-gantt",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "trend",
+    "source": "lucide:trending-up",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "target",
+    "source": "lucide:target",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "speed",
+    "source": "lucide:gauge",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "grid",
+    "source": "lucide:layout-grid",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "donut",
+    "source": "lucide:chart-pie",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "stickyNote",
+    "source": "lucide:sticky-note",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "inventory",
+    "source": "lucide:package",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "location",
+    "source": "lucide:locate-fixed",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "child",
+    "source": "lucide:baby",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "baby",
+    "source": "lucide:baby",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "people",
+    "source": "lucide:users",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "loop",
+    "source": "lucide:repeat-2",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "autorenew",
+    "source": "lucide:refresh-ccw",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "breath",
+    "source": "lucide:wind",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "book",
+    "source": "lucide:book-open",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "description",
+    "source": "lucide:file-text",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "deleteForever",
+    "source": "lucide:trash-2",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "expand",
+    "source": "lucide:chevron-down",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "northEast",
+    "source": "lucide:arrow-up-right",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "verified",
+    "source": "lucide:badge-check",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "premium",
+    "source": "lucide:award",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "report",
+    "source": "lucide:file-warning",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "explore",
+    "source": "lucide:compass",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "exploreOff",
+    "source": "lucide:compass",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "journal",
+    "source": "lucide:book-heart",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "timer",
+    "source": "lucide:timer",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "stopwatch",
+    "source": "lucide:timer-reset",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "glassFull",
+    "source": "lucide:cup-soda",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "csv",
+    "source": "lucide:file-spreadsheet",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "widget",
+    "source": "lucide:layout-dashboard",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "contrast",
+    "source": "lucide:contrast",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "story",
+    "source": "lucide:scroll-text",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "deviation",
+    "source": "lucide:chart-no-axes-combined",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "selfCare",
+    "source": "lucide:flower-2",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "stop",
+    "source": "lucide:square",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "minusCircle",
+    "source": "lucide:circle-minus",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "plusCircle",
+    "source": "lucide:circle-plus",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "sortDown",
+    "source": "lucide:arrow-down-wide-narrow",
+    "grid": 24,
+    "stroke": 1.75
+  },
+  {
+    "name": "eyeClosed",
+    "source": "lucide:eye-closed",
+    "grid": 24,
+    "stroke": 1.75
   }
 ]

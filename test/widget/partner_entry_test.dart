@@ -34,7 +34,7 @@ void main() {
     await tester.tap(find.text('I’m here as a partner'));
     await tester.pumpAndSettle();
     expect(find.text('Partner dashboard'),findsOneWidget);
-    expect(find.text('Home'),findsWidgets);
+    expect(find.text('Today'),findsWidgets);
   });
   testWidgets('partner start preference restores the partner dashboard after restart', (tester) async {
     SharedPreferences.setMockInitialValues({'cc.partner.start_as_partner':true});

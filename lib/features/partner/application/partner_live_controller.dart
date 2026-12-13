@@ -8,6 +8,8 @@ import '../data/partner_sync_repository.dart';
 import '../domain/partner_share_code.dart';
 import '../domain/partner_snapshot_builder.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
+import '../domain/partner_share_settings.dart';
+import 'partner_share_settings_controller.dart';
 import 'partner_sharing_controller.dart';
 
 final partnerSyncRepositoryProvider = Provider<PartnerSyncRepository>((ref) {
@@ -228,10 +230,13 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
   Future<bool> publish(PartnerConnection link, PartnerConsent consent) async =>
       await _run(() async {
         final tracker = await ref.read(cycleTrackerControllerProvider.future);
+        final settings = ref.read(partnerShareSettingsProvider).valueOrNull;
         final snapshot = partnerSnapshotForConsent(
           tracker,
           consent,
-          ref.read(partnerSharingProvider).note,
+          settings?.note ?? '',
+          historyWindow:
+              settings?.historyWindow ?? PartnerHistoryWindow.todayOnly,
         );
         await _repository.publish(link.id, snapshot, consent);
         if (consent.automaticUpdates) await _resumeAfterExplicitConsent();
@@ -264,6 +269,11 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
       }) ??
       false;
   Future<void> synchronizeOwner() async {
+    // A pause in partner settings stops every upload, whatever each link's
+    // stored consent says.
+    if (ref.read(partnerShareSettingsProvider).valueOrNull?.paused ?? false) {
+      return;
+    }
     if (_uploadsPaused ||
         !current.configured ||
         !current.signedIn ||
@@ -281,10 +291,13 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
             l.consent.automaticUpdates,
       )) {
         if (_uploadsPaused) break;
+        final settings = ref.read(partnerShareSettingsProvider).valueOrNull;
         final snapshot = partnerSnapshotForConsent(
           tracker,
           link.consent,
-          ref.read(partnerSharingProvider).note,
+          settings?.note ?? '',
+          historyWindow:
+              settings?.historyWindow ?? PartnerHistoryWindow.todayOnly,
         );
         final body = snapshot.toJson()
           ..remove('c')
@@ -313,8 +326,9 @@ final partnerLiveProvider =
 PartnerSnapshot partnerSnapshotForConsent(
   CycleTrackerState data,
   PartnerConsent consent,
-  String note,
-) {
+  String note, {
+  PartnerHistoryWindow historyWindow = PartnerHistoryWindow.todayOnly,
+}) {
   bool has(String field) => consent.fields.contains(field);
   final snapshot = buildPartnerSnapshot(
     prediction: data.prediction,
@@ -329,10 +343,13 @@ PartnerSnapshot partnerSnapshotForConsent(
       shareOvulation: has('ovulation'),
       sharePms: has('pms'),
       shareSupportTip: has('support_tip'),
+      shareHistory: has('history'),
       note: has('note') ? note : '',
     ),
     ownerName: has('name') ? data.preferences.profileName : '',
     now: DateTime.now(),
+    periods: data.periods,
+    historyWindow: historyWindow,
   );
   return consent.filter(snapshot);
 }
@@ -388,7 +405,7 @@ class _PartnerSyncBoundaryState extends ConsumerState<PartnerSyncBoundary>
   Widget build(BuildContext context) {
     ref.watch(partnerLiveProvider);
     ref.listen(cycleTrackerControllerProvider, (_, __) => _queue());
-    ref.listen(partnerSharingProvider, (_, __) => _queue());
+    ref.listen(partnerShareSettingsProvider, (_, __) => _queue());
     return widget.child;
   }
 }

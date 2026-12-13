@@ -6,6 +6,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/cycle_models.dart';
+import '../../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Year view
@@ -50,7 +51,7 @@ class CalendarYearView extends StatelessWidget {
               IconButton(
                 tooltip: 'Previous year',
                 onPressed: () => onYearChanged(year - 1),
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const Icon(AppIcons.back),
               ),
               Expanded(
                 child: Text(
@@ -65,7 +66,7 @@ class CalendarYearView extends StatelessWidget {
               IconButton(
                 tooltip: 'Next year',
                 onPressed: () => onYearChanged(year + 1),
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const Icon(AppIcons.forward),
               ),
             ],
           ),

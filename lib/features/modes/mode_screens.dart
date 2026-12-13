@@ -9,6 +9,7 @@ import '../pregnancy/pregnancy_screen.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import '../tracking/domain/cycle_models.dart';
 import 'tracking_mode.dart';
+import '../../core/theme/app_icons.dart';
 
 /// Goal changes affect presentation only. No record or pregnancy state is cleared.
 Future<bool> showModeChange(
@@ -19,7 +20,7 @@ Future<bool> showModeChange(
   final before = ref.read(cycleTrackerControllerProvider).valueOrNull;
   if (before == null || before.preferences.goal == target) return false;
   final mode = describeTrackingMode(target);
-  final confirmed = await showDialog<bool>(
+  final confirmed = await showGlassDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text('Switch to ${target.label.toLowerCase()}?'),
@@ -85,13 +86,18 @@ class ModeIntroductionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(cycleTrackerControllerProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Your tracking mode')),
+      appBar: GlassAppBar(title: const Text('Your tracking mode')),
       body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(
+          padding: EdgeInsets.all(AppSpacing.xxl),
+          child: SkeletonListRows(),
+        ),
         error: (_, __) => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(cycleTrackerControllerProvider),
-            child: const Text('Try again'),
+          child: ErrorRetryView(
+            noteTitle: 'Could not load your mode',
+            noteMessage: 'Your records are unchanged. Try again.',
+            retryLabel: 'Try again',
+            onRetry: () => ref.invalidate(cycleTrackerControllerProvider),
           ),
         ),
         data: (data) {
@@ -114,7 +120,7 @@ class ModeIntroductionScreen extends ConsumerWidget {
                     for (final focus in mode.focus)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.check_rounded),
+                        leading: const Icon(AppIcons.check),
                         title: Text(focus),
                       ),
                   ],
@@ -149,27 +155,32 @@ class ModeDashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(cycleTrackerControllerProvider);
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         title: const Text('My dashboard'),
         actions: [
           IconButton(
             tooltip: 'About my mode',
             onPressed: () => context.push('/mode-introduction'),
-            icon: const Icon(Icons.info_outline_rounded),
+            icon: const Icon(AppIcons.info),
           ),
           IconButton(
             tooltip: 'Settings',
             onPressed: () => context.push('/settings'),
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(AppIcons.settings),
           ),
         ],
       ),
       body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Padding(
+          padding: EdgeInsets.all(AppSpacing.xxl),
+          child: SkeletonListRows(),
+        ),
         error: (_, __) => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(cycleTrackerControllerProvider),
-            child: const Text('Try again'),
+          child: ErrorRetryView(
+            noteTitle: 'Could not load your mode',
+            noteMessage: 'Your records are unchanged. Try again.',
+            retryLabel: 'Try again',
+            onRetry: () => ref.invalidate(cycleTrackerControllerProvider),
           ),
         ),
         data: (data) {
@@ -308,7 +319,7 @@ class ModeDashboardScreen extends ConsumerWidget {
                   context,
                   'Health & pain diary',
                   'Keep a record for your care team',
-                  Icons.health_and_safety_outlined,
+                  AppIcons.shield,
                   '/health',
                 ),
               ] else if (goal == TrackingGoal.symptomWellness) ...[
@@ -323,7 +334,7 @@ class ModeDashboardScreen extends ConsumerWidget {
                   context,
                   'Pain diary',
                   'Levels, locations and activity impact',
-                  Icons.health_and_safety_outlined,
+                  AppIcons.shield,
                   '/health',
                 ),
               ] else if (goal == TrackingGoal.pregnancy) ...[
@@ -338,7 +349,7 @@ class ModeDashboardScreen extends ConsumerWidget {
                   context,
                   'Pregnancy reading',
                   'Browse the offline learning library',
-                  Icons.menu_book_outlined,
+                  AppIcons.book,
                   '/education',
                 ),
               ] else ...[

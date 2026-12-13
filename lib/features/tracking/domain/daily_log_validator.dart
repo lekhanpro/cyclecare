@@ -39,6 +39,10 @@ class InvalidDailyLogException implements Exception {
 /// cervical fields, symptoms) are not checked against option lists, so old
 /// records and custom symptom tags stay readable. Fields added in schema 2
 /// must hold a known option.
+///
+/// Moods are multi-select: at most [maxMoods] a day and no repeats. Their
+/// labels are not checked, so legacy ('Tense') and hand-entered ('Meh')
+/// moods are kept as stored. Mood issues are reported on the `mood` field.
 class DailyLogValidator {
   DailyLogValidator._();
 
@@ -46,6 +50,9 @@ class DailyLogValidator {
   static const int medicineDoseMaxLength = 80;
   static const int testNoteMaxLength = 500;
   static const int notesMaxLength = 4000;
+
+  /// The most moods one day can hold.
+  static const int maxMoods = DailyLog.maxMoods;
 
   static List<DailyLogIssue> validate(DailyLog log) {
     final issues = <DailyLogIssue>[];
@@ -78,6 +85,16 @@ class DailyLogValidator {
       if (values.toSet().length != values.length) {
         issues.add(DailyLogIssue(field, 'contains duplicates'));
       }
+    }
+
+    final moods = log.moods;
+    if (moods.length > maxMoods) {
+      issues.add(
+        const DailyLogIssue('mood', 'choose at most $maxMoods moods for a day'),
+      );
+    }
+    if (moods.toSet().length != moods.length) {
+      issues.add(const DailyLogIssue('mood', 'contains duplicates'));
     }
 
     range('painLevel', log.painLevel, 0, 10, '');

@@ -1,7 +1,6 @@
 // Smoke test for the shot harness itself: renders Home and Settings in both
 // appearances. Run with --dart-define=SHOTS=true.
 
-import 'package:flutter_test/flutter_test.dart';
 
 import 'shot_harness.dart';
 

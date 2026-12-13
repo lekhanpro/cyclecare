@@ -17,6 +17,9 @@ import '../modes/mode_screens.dart';
 import '../partner/application/partner_live_controller.dart';
 import 'application/app_lock_controller.dart';
 import 'application/backup_service.dart';
+import '../tracking/domain/hydration.dart';
+import '../widgets/application/home_widget_preferences.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Settings
@@ -58,7 +61,7 @@ import 'application/backup_service.dart';
 // they end up disagreeing.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const String _appVersion = '2.3.0';
+const String _appVersion = '2.4.0';
 
 /// Nominal body size, used only as a probe for the platform's text scaling.
 const double _scaleProbe = 14;
@@ -81,40 +84,6 @@ const EdgeInsets _rowPadding = EdgeInsets.symmetric(
   vertical: AppSpacing.md,
 );
 
-/// Floor for a row's height, above the 48dp touch-target minimum.
-///
-/// The touch target is the accessibility floor, not the layout one. At 48 a
-/// single-line row and a two-line row differ by enough that a group reads as a
-/// ragged stack; giving every row the same larger floor is what turns eight
-/// groups into one rhythm the eye can follow without re-measuring.
-const double _rowMinHeight = AppLayout.minTouchTarget + AppSpacing.sm;
-
-// ── The lead surface ────────────────────────────────────────────────────────
-//
-// Gradient stops for [_ProfileLead], expressed as a distance from the palette
-// primary toward the page's own extreme rather than as fixed colours, so all
-// eight palettes and both modes resolve through the same two numbers.
-//
-// These four values are contrast-critical, not taste. White body text on the
-// *lightest* point of this surface — the top stop with the highlight wash
-// applied — measures 5.8:1 in dark mode and 6.4:1 in light across all eight
-// palettes, and the secondary tier of [HeroInk] lands at 5.1:1. Lifting either
-// top stop toward its palette hue is what would quietly break AA, so treat
-// them as a floor.
-const double _leadTopLight = 0.30;
-const double _leadBottomLight = 0.52;
-const double _leadTopDark = 0.62;
-const double _leadBottomDark = 0.76;
-
-/// Scrim behind an unselected chip on the lead's glass shelf.
-///
-/// The shelf is the one glass surface on this screen, and glass *lightens*
-/// what it sits on — white text directly on it measures 2.8–4.3:1 over this
-/// gradient, which is a fail in every palette. So a chip on the shelf carries
-/// its own ink scrim rather than relying on the glass, which brings the label
-/// back to 4.7:1 in light mode and 5.6:1 in dark.
-const double _chipScrimOnLead = 0.34;
-
 /// True once type is scaled far enough that side-by-side rows stop working.
 bool _typeIsLarge(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(_scaleProbe) / _scaleProbe >=
@@ -126,8 +95,8 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: context.canvasColor,
-      appBar: AppBar(title: const Text('Settings')),
+      backgroundColor: Colors.transparent,
+      appBar: GlassAppBar(title: const Text('Settings')),
       body: SafeArea(
         top: false,
         child: LayoutBuilder(
@@ -284,7 +253,7 @@ class _Avatar extends StatelessWidget {
       ),
       child: name.isEmpty
           ? Icon(
-              Icons.person_rounded,
+              AppIcons.person,
               size: AppSpacing.xl,
               color: accent,
             )
@@ -410,7 +379,7 @@ class _ProfileSheetState extends ConsumerState<_ProfileSheet> {
         const SizedBox(height: AppSpacing.xl),
         PrimaryButton(
           label: 'Save',
-          icon: Icons.check_rounded,
+          icon: AppIcons.check,
           loading: _saving,
           onPressed: _save,
         ),
@@ -468,6 +437,14 @@ class _AppearanceSection extends ConsumerWidget {
           },
           value: settings.motionPreference,
           onChanged: notifier.setMotionPreference,
+        ),
+        _SwitchRow(
+          icon: AppIcons.contrast,
+          title: 'Reduce transparency',
+          subtitle: 'Solid surfaces instead of glass. Your phone\'s '
+              'high-contrast setting also does this.',
+          value: settings.reduceTransparency,
+          onChanged: notifier.setReduceTransparency,
         ),
       ],
     );
@@ -571,7 +548,7 @@ class _PaletteOption extends StatelessWidget {
               decoration: BoxDecoration(color: tone, shape: BoxShape.circle),
               child: selected
                   ? Icon(
-                      Icons.check_rounded,
+                      AppIcons.check,
                       size: AppSpacing.lg,
                       // The surface behind the group: white on cream, dark
                       // card in dark mode. Either way the tick belongs to the
@@ -624,7 +601,7 @@ class _CalendarSection extends ConsumerWidget {
           onChanged: notifier.setWeekStart,
         ),
         _SwitchRow(
-          icon: Icons.spa_rounded,
+          icon: AppIcons.fertile,
           accent: AppColors.fertile,
           title: 'Fertile window',
           subtitle: 'Show estimated fertile days',
@@ -632,16 +609,34 @@ class _CalendarSection extends ConsumerWidget {
           onChanged: notifier.setShowFertileWindow,
         ),
         _SwitchRow(
-          icon: Icons.egg_alt_rounded,
+          icon: AppIcons.ovulation,
           accent: AppColors.ovulation,
           title: 'Ovulation day',
           subtitle: 'Show the estimated day',
           value: settings.showOvulation,
           onChanged: notifier.setShowOvulation,
         ),
+        _SwitchRow(
+          icon: AppIcons.deviation,
+          title: 'Cycle pattern checks',
+          subtitle: 'Irregular, infrequent or long periods and spotting, '
+              'from your records',
+          value: settings.showDeviationNotices,
+          onChanged: notifier.setShowDeviationNotices,
+        ),
+        _NavRow(
+          icon: AppIcons.water,
+          title: 'Daily water goal',
+          subtitle: 'Optional. Used only for the water card on Today.',
+          value: settings.hydrationGoalMl == null
+              ? 'Off'
+              : formatWaterMl(settings.hydrationGoalMl!),
+          hint: 'Opens the water goal picker',
+          onTap: () => _editHydrationGoal(context, ref, settings.hydrationGoalMl),
+        ),
         if (preferences != null) ...[
           _StepperRow(
-            icon: Icons.loop_rounded,
+            icon: AppIcons.cycle,
             title: 'Average cycle length',
             subtitle: 'First day of bleeding to the next',
             value: preferences.averageCycleLength,
@@ -653,7 +648,7 @@ class _CalendarSection extends ConsumerWidget {
             ),
           ),
           _StepperRow(
-            icon: Icons.water_drop_rounded,
+            icon: AppIcons.flow,
             accent: AppColors.period,
             title: 'Average period length',
             subtitle: 'How many days you usually bleed',
@@ -666,10 +661,11 @@ class _CalendarSection extends ConsumerWidget {
             ),
           ),
           _StepperRow(
-            icon: Icons.nightlight_round,
+            icon: AppIcons.luteal,
             accent: AppColors.luteal,
             title: 'Luteal phase length',
-            subtitle: 'Ovulation to your period. Leave at 14 if unsure.',
+            subtitle: 'Ovulation to your period. Leave at 13 if unsure; '
+                'CycleCare learns yours from LH tests or temperature.',
             value: preferences.lutealPhaseLength,
             min: 9,
             max: 18,
@@ -701,7 +697,7 @@ class _NotificationsSection extends StatelessWidget {
       title: 'Notifications',
       children: [
         _NavRow(
-          icon: Icons.notifications_active_rounded,
+          icon: AppIcons.bellRing,
           title: 'Reminders',
           subtitle: 'Cycle, pill & daily reminders',
           hint: 'Opens your reminders',
@@ -730,8 +726,8 @@ class _SecuritySection extends ConsumerWidget {
       children: [
         _NavRow(
           icon: (lock?.enabled ?? false)
-              ? Icons.lock_rounded
-              : Icons.lock_open_rounded,
+              ? AppIcons.locked
+              : AppIcons.unlock,
           title: 'App lock',
           subtitle: lock?.summary ?? 'Checking this device…',
           value: lock?.badge,
@@ -739,14 +735,23 @@ class _SecuritySection extends ConsumerWidget {
           onTap: () => _openLockSheet(context, ref),
         ),
         _SwitchRow(
-          icon: Icons.visibility_off_rounded,
+          icon: AppIcons.eyeOff,
           title: 'Privacy mode',
           subtitle: 'Keep CycleCare out of the app switcher preview',
           value: settings.privacyMode,
           onChanged: notifier.setPrivacy,
         ),
         _SwitchRow(
-          icon: Icons.vibration_rounded,
+          icon: AppIcons.widget,
+          title: 'Discreet home screen widgets',
+          subtitle: 'Widgets show no cycle details. Always on while app '
+              'lock is on.',
+          value: ref.watch(homeWidgetDiscreetProvider).valueOrNull ?? false,
+          onChanged: (value) =>
+              ref.read(homeWidgetDiscreetProvider.notifier).setDiscreet(value),
+        ),
+        _SwitchRow(
+          icon: AppIcons.vibrate,
           title: 'Haptics',
           subtitle: 'Touch feedback',
           value: settings.hapticsEnabled,
@@ -916,7 +921,7 @@ class _AppLockSheetState extends ConsumerState<_AppLockSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InfoBanner(
-          icon: status.enabled ? Icons.lock_rounded : Icons.lock_open_rounded,
+          icon: status.enabled ? AppIcons.locked : AppIcons.unlock,
           tone: status.enabled ? AppColors.success : AppColors.warning,
           title: status.enabled
               ? 'Locked with ${status.badge.toLowerCase()}'
@@ -926,7 +931,7 @@ class _AppLockSheetState extends ConsumerState<_AppLockSheet> {
         if (_switchingToPin) ...[
           const SizedBox(height: AppSpacing.md),
           const InfoBanner(
-            icon: Icons.pin_rounded,
+            icon: AppIcons.pin,
             tone: AppColors.info,
             message: 'Set a PIN below to finish switching away from '
                 'biometric unlock.',
@@ -956,7 +961,7 @@ class _AppLockSheetState extends ConsumerState<_AppLockSheet> {
             labelText: 'PIN (4–6 digits)',
             counterText: '',
             errorText: _error,
-            prefixIcon: const Icon(Icons.pin_rounded),
+            prefixIcon: const Icon(AppIcons.pin),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -971,13 +976,13 @@ class _AppLockSheetState extends ConsumerState<_AppLockSheet> {
           decoration: const InputDecoration(
             labelText: 'Confirm PIN',
             counterText: '',
-            prefixIcon: Icon(Icons.check_rounded),
+            prefixIcon: Icon(AppIcons.check),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
         PrimaryButton(
           label: status.hasPin ? 'Save new PIN' : 'Turn on app lock',
-          icon: Icons.lock_rounded,
+          icon: AppIcons.locked,
           loading: _busy,
           onPressed: () => _setPin(status),
         ),
@@ -986,7 +991,7 @@ class _AppLockSheetState extends ConsumerState<_AppLockSheet> {
           emphasis: CardEmphasis.outlined,
           padding: EdgeInsets.zero,
           child: _SwitchRow(
-            icon: Icons.fingerprint_rounded,
+            icon: AppIcons.fingerprint,
             title: 'Biometric unlock',
             subtitle: !status.biometricAvailable
                 ? 'No face or fingerprint enrolled on this device'
@@ -1002,7 +1007,7 @@ class _AppLockSheetState extends ConsumerState<_AppLockSheet> {
           const SizedBox(height: AppSpacing.md),
           PrimaryButton(
             label: 'Turn off app lock',
-            icon: Icons.lock_open_rounded,
+            icon: AppIcons.unlock,
             outlined: true,
             destructive: true,
             onPressed: _busy ? null : _disableLock,
@@ -1122,7 +1127,13 @@ class _DataSectionState extends ConsumerState<_DataSection> {
           onTap: () => context.push(AppRoutes.healthReport),
         ),
         _NavRow(
-          icon: Icons.ios_share_rounded,
+          icon: AppIcons.csv,
+          title: 'Export as spreadsheet',
+          subtitle: 'Daily logs and periods as a CSV file',
+          onTap: () => context.push(AppRoutes.csvExport),
+        ),
+        _NavRow(
+          icon: AppIcons.share,
           title: 'Export my data',
           subtitle: 'Back up periods, daily logs & cycle settings',
           hint: 'Opens the share sheet',
@@ -1138,14 +1149,14 @@ class _DataSectionState extends ConsumerState<_DataSection> {
               : null,
         ),
         _NavRow(
-          icon: Icons.restore_rounded,
+          icon: AppIcons.restore,
           title: 'Restore from backup',
           subtitle: 'Paste an export to bring your history back',
           hint: 'Replaces what is on this device, after a confirmation',
           onTap: _restore,
         ),
         _NavRow(
-          icon: Icons.delete_forever_rounded,
+          icon: AppIcons.deleteForever,
           title: 'Delete tracking records',
           subtitle: 'Permanently erases periods, daily logs and cycle preferences.',
           destructive: true,
@@ -1292,7 +1303,7 @@ class _RestoreSheetState extends ConsumerState<_RestoreSheet> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.content_paste_rounded,
+                    AppIcons.paste,
                     size: AppSpacing.lg,
                     color: context.accentColor,
                   ),
@@ -1312,13 +1323,13 @@ class _RestoreSheetState extends ConsumerState<_RestoreSheet> {
           const SizedBox(height: AppSpacing.lg),
           switch (check) {
             BackupReady(preview: final preview) => InfoBanner(
-                icon: Icons.inventory_2_rounded,
+                icon: AppIcons.inventory,
                 tone: AppColors.success,
                 title: 'Backup looks good',
                 message: _describe(preview),
               ),
             BackupRejected(reason: final reason) => InfoBanner(
-                icon: Icons.warning_rounded,
+                icon: AppIcons.warning,
                 tone: AppColors.warning,
                 title: 'Cannot read this backup',
                 message: reason,
@@ -1328,7 +1339,7 @@ class _RestoreSheetState extends ConsumerState<_RestoreSheet> {
         const SizedBox(height: AppSpacing.lg),
         PrimaryButton(
           label: 'Restore this backup',
-          icon: Icons.restore_rounded,
+          icon: AppIcons.restore,
           loading: _busy,
           destructive: true,
           onPressed: ready == null ? null : () => _restore(ready),
@@ -1381,38 +1392,56 @@ class _MoreSection extends StatelessWidget {
           onTap: () => context.push('/mode'),
         ),
         _NavRow(
-          icon: Icons.explore_outlined,
+          icon: AppIcons.journal,
+          title: 'Journal',
+          subtitle: 'Search every day you have logged',
+          onTap: () => context.push(AppRoutes.journal),
+        ),
+        _NavRow(
+          icon: AppIcons.story,
+          title: 'Cycle review',
+          subtitle: 'Your year in records and pattern checks',
+          onTap: () => context.push(AppRoutes.cycleReview),
+        ),
+        _NavRow(
+          icon: AppIcons.breath,
+          title: 'Self-care',
+          subtitle: 'Guided breathing and comfort ideas',
+          onTap: () => context.push(AppRoutes.selfCare),
+        ),
+        _NavRow(
+          icon: AppIcons.explore,
           title: 'Feature tour',
           subtitle: 'Start, resume or replay 10 steps',
           onTap: () => context.push('/tour'),
         ),
         _NavRow(
-          icon: Icons.chat_bubble_outline_rounded,
+          icon: AppIcons.chat,
           title: 'Assistant connection',
           onTap: () => context.push('/ai-connection'),
         ),
         _NavRow(
-          icon: Icons.pregnant_woman_rounded,
+          icon: AppIcons.pregnancy,
           title: 'Pregnancy',
           onTap: () => context.push(AppRoutes.pregnancy),
         ),
         _NavRow(
-          icon: Icons.medication_rounded,
+          icon: AppIcons.medicine,
           title: 'Birth control',
           onTap: () => context.push(AppRoutes.birthControl),
         ),
         _NavRow(
-          icon: Icons.people_rounded,
+          icon: AppIcons.people,
           title: 'Partner sharing',
           onTap: () => context.push(AppRoutes.partner),
         ),
         _NavRow(
-          icon: Icons.health_and_safety_rounded,
+          icon: AppIcons.shield,
           title: 'Health conditions',
           onTap: () => context.push(AppRoutes.health),
         ),
         _NavRow(
-          icon: Icons.school_rounded,
+          icon: AppIcons.school,
           title: 'Learn',
           onTap: () => context.push(AppRoutes.education),
         ),
@@ -1437,24 +1466,24 @@ class _AboutSection extends StatelessWidget {
           title: 'About',
           children: [
             const _ValueRow(
-              icon: Icons.info_rounded,
+              icon: AppIcons.info,
               title: 'Version',
               value: _appVersion,
             ),
             _NavRow(
-              icon: Icons.gavel_rounded,
+              icon: AppIcons.gavel,
               title: 'Medical disclaimer',
               hint: 'Opens what this app can and cannot tell you',
               onTap: () => _showDisclaimer(context),
             ),
             _NavRow(
-              icon: Icons.shield_rounded,
+              icon: AppIcons.shield,
               title: 'How your data is handled',
               hint: 'Opens where your entries are stored',
               onTap: () => _showPrivacyNote(context),
             ),
             _NavRow(
-              icon: Icons.description_rounded,
+              icon: AppIcons.description,
               title: 'Open-source licences',
               hint: 'Opens the licence list',
               onTap: () => showLicensePage(
@@ -1467,7 +1496,7 @@ class _AboutSection extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         const InfoBanner(
-          icon: Icons.favorite_rounded,
+          icon: AppIcons.heart,
           tone: AppColors.warning,
           title: 'Not a medical device',
           message: 'CycleCare predicts from what you log. It is not a '
@@ -1895,7 +1924,7 @@ class _NavRow extends StatelessWidget {
         quietTitle: quietTitle,
         accessory: accessory ??
             Icon(
-              Icons.chevron_right_rounded,
+              AppIcons.forward,
               size: AppSpacing.xl,
               color: context.subtleColor,
             ),
@@ -2032,7 +2061,7 @@ class _StepperRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _StepButton(
-            icon: Icons.remove_rounded,
+            icon: AppIcons.minus,
             label: 'Decrease $action',
             onTap: value > min ? () => onChanged(value - 1) : null,
           ),
@@ -2066,7 +2095,7 @@ class _StepperRow extends StatelessWidget {
             ),
           ),
           _StepButton(
-            icon: Icons.add_rounded,
+            icon: AppIcons.plus,
             label: 'Increase $action',
             onTap: value < max ? () => onChanged(value + 1) : null,
           ),
@@ -2313,4 +2342,70 @@ Future<void> _savePreferences(WidgetRef ref, CyclePreferences next) {
   return ref
       .read(cycleTrackerControllerProvider.notifier)
       .updatePreferences(next);
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Water goal
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Goals offered in the picker, in millilitres. "Off" clears the goal: with no
+/// goal the Today card shows only what was logged, never a percentage.
+const List<int> _hydrationGoalChoices = [1500, 2000, 2500, 3000];
+
+Future<void> _editHydrationGoal(
+  BuildContext context,
+  WidgetRef ref,
+  int? current,
+) async {
+  final notifier = ref.read(appSettingsProvider.notifier);
+  final chosen = await showAppSheet<int>(
+    context: context,
+    title: 'Daily water goal',
+    child: Builder(
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'A personal target for the water card. Needs vary with body, '
+            'activity and weather, so pick what suits you, or leave it off.',
+            style: AppTextStyles.body(fontSize: 15, height: 1.45)
+                .copyWith(color: sheet.mutedColor),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              SelectableChip(
+                label: 'Off',
+                selected: current == null,
+                onSelected: (_) => Navigator.of(sheet).pop(0),
+              ),
+              for (final ml in _hydrationGoalChoices)
+                SelectableChip(
+                  label: formatWaterMl(ml),
+                  icon: AppIcons.water,
+                  selected: current == ml,
+                  onSelected: (_) => Navigator.of(sheet).pop(ml),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+  if (chosen == null) return;
+  try {
+    await notifier.setHydrationGoalMl(chosen == 0 ? null : chosen);
+  } catch (_) {
+    if (context.mounted) {
+      showAppToast(
+        context,
+        message: 'Could not save the goal. Try again.',
+        kind: ToastKind.error,
+      );
+    }
+  }
 }

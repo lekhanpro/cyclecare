@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/cyclecare_theme.dart';
+import '../../widgets/widgets.dart';
 import 'ai_connection.dart';
 
 class AIConnectionScreen extends ConsumerStatefulWidget {
@@ -82,132 +84,175 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
       _endpoint.text = value.endpoint;
       _model.text = value.model;
     }
-    return Scaffold(
-      appBar: AppBar(title: const Text('Assistant connection')),
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
+    final muted = AppTextStyles.body(
+      fontSize: 13,
+      height: 1.45,
+    ).copyWith(color: context.mutedColor);
+    return GlassPageScaffold(
+      title: 'Assistant connection',
+      children: [
+        Text('Choose how to learn', style: AppTextStyles.heading(fontSize: 30)),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'The offline helper searches sourced articles. Connected models '
+          'generate answers and can make mistakes; they do not diagnose or '
+          'prescribe.',
+          style: AppTextStyles.body(
+            fontSize: 15,
+            height: 1.45,
+          ).copyWith(color: context.mutedColor),
+        ),
+        const SectionGap(),
+        GlassGroup(
+          title: 'Provider',
+          children: [
+            for (final option in const [
+              (
+                AssistantProvider.library,
+                AppIcons.library,
+                'Offline article helper',
+                'Searches the sourced library on this phone',
+              ),
+              (
+                AssistantProvider.gemini,
+                AppIcons.sparkle,
+                'Gemini · your API key',
+                'Google’s model, with a key you provide',
+              ),
+              (
+                AssistantProvider.compatible,
+                AppIcons.hub,
+                'Hosted open model · your server',
+                'Any OpenAI-compatible HTTPS server',
+              ),
+            ])
+              ListRow(
+                key: ValueKey('provider-${option.$1.name}'),
+                icon: option.$2,
+                title: option.$3,
+                subtitle: option.$4,
+                showDivider: false,
+                semanticValue: _provider == option.$1
+                    ? 'Selected'
+                    : 'Not selected',
+                trailing: _provider == option.$1
+                    ? Icon(AppIcons.check, color: context.accent.text)
+                    : const SizedBox.shrink(),
+                onTap: _busy
+                    ? null
+                    : () => setState(() {
+                        final p = option.$1;
+                        if (_provider != p) _key.clear();
+                        _provider = p;
+                        _status = null;
+                        if (p == AssistantProvider.gemini) {
+                          _model.text = 'gemini-3.8-flash';
+                        }
+                      }),
+              ),
+          ],
+        ),
+        if (_provider != AssistantProvider.library) ...[
+          const SectionGap(),
+          Semantics(
+            header: true,
+            child: const SectionHeader(title: 'Connection details'),
+          ),
+          AppCard(
+            emphasis: CardEmphasis.outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Choose how to learn',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                TextField(
+                  controller: _model,
+                  decoration: const InputDecoration(labelText: 'Model ID'),
+                  autocorrect: false,
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'The offline helper searches sourced articles. Connected models generate answers and can make mistakes; they do not diagnose or prescribe.',
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<AssistantProvider>(
-                  key: ValueKey(_provider),
-                  initialValue: _provider,
-                  isExpanded: true,
-                  itemHeight: null,
-                  decoration: const InputDecoration(labelText: 'Provider'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: AssistantProvider.library,
-                      child: Text('Offline article helper'),
-                    ),
-                    DropdownMenuItem(
-                      value: AssistantProvider.gemini,
-                      child: Text('Gemini · your API key'),
-                    ),
-                    DropdownMenuItem(
-                      value: AssistantProvider.compatible,
-                      child: Text('Hosted open model · your server'),
-                    ),
-                  ],
-                  onChanged: _busy
-                      ? null
-                      : (p) => setState(() {
-                          if (_provider != p) _key.clear();
-                          _provider = p!;
-                          _status = null;
-                          if (p == AssistantProvider.gemini)
-                            _model.text = 'gemini-3.8-flash';
-                        }),
-                ),
-                if (_provider != AssistantProvider.library) ...[
-                  const SizedBox(height: 16),
+                if (_provider == AssistantProvider.compatible) ...[
+                  const SizedBox(height: AppSpacing.lg),
                   TextField(
-                    controller: _model,
-                    decoration: const InputDecoration(labelText: 'Model ID'),
+                    controller: _endpoint,
+                    keyboardType: TextInputType.url,
                     autocorrect: false,
-                  ),
-                  if (_provider == AssistantProvider.compatible) ...[
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _endpoint,
-                      keyboardType: TextInputType.url,
-                      autocorrect: false,
-                      decoration: const InputDecoration(
-                        labelText: 'HTTPS server URL',
-                        helperText:
-                            'OpenAI-compatible server, with optional /v1',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'A model on GitHub or Hugging Face is not a running API. Your hosted model needs a server. MenstLLaMA is a menstrual-education research candidate; hosting and validation are still required.',
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _key,
-                    obscureText: true,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(
-                      labelText: _provider == AssistantProvider.gemini
-                          ? 'Your Gemini API key'
-                          : 'Server key (if required)',
+                    decoration: const InputDecoration(
+                      labelText: 'HTTPS server URL',
+                      helperText: 'OpenAI-compatible server, with optional /v1',
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Stored in device secure storage, excluded from tracking backups. Questions go to this provider only when you send them. Personal-record sharing starts off on every chat visit. Provider retention and billing terms apply.',
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _busy ? null : () => _apply(test: true),
-                    child: const Text('Test with a generic greeting'),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'A model on GitHub or Hugging Face is not a running API. '
+                    'Your hosted model needs a server. MenstLLaMA is a '
+                    'menstrual-education research candidate; hosting and '
+                    'validation are still required.',
+                    style: muted,
                   ),
                 ],
-                if (saved.hasError)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      'Saved connection could not be read. Retry or save new settings.',
-                    ),
+                const SizedBox(height: AppSpacing.lg),
+                TextField(
+                  controller: _key,
+                  obscureText: true,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: _provider == AssistantProvider.gemini
+                        ? 'Your Gemini API key'
+                        : 'Server key (if required)',
                   ),
-                if (_status != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Semantics(liveRegion: true, child: Text(_status!)),
-                  ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: _busy ? null : () => _apply(),
-                  child: Text(_busy ? 'Working…' : 'Save connection'),
                 ),
-                TextButton(
-                  onPressed: _busy ? null : () => _apply(clear: true),
-                  child: const Text('Remove connection & key'),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Stored in device secure storage, excluded from tracking '
+                  'backups. Questions go to this provider only when you send '
+                  'them. Personal-record sharing starts off on every chat '
+                  'visit. Provider retention and billing terms apply.',
+                  style: muted,
                 ),
-                if (saved.hasError)
-                  TextButton(
-                    onPressed: () => ref.invalidate(aiConnectionProvider),
-                    child: const Text('Retry reading connection'),
-                  ),
+                const SizedBox(height: AppSpacing.md),
+                PrimaryButton(
+                  label: 'Test with a generic greeting',
+                  icon: AppIcons.chat,
+                  outlined: true,
+                  onPressed: _busy ? null : () => _apply(test: true),
+                ),
               ],
             ),
           ),
+        ],
+        if (saved.hasError) ...[
+          const SizedBox(height: AppSpacing.lg),
+          InfoBanner(
+            icon: AppIcons.warning,
+            tone: AppColors.warning,
+            message:
+                'Saved connection could not be read. Retry or save new '
+                'settings.',
+            actionLabel: 'Retry reading connection',
+            onAction: () => ref.invalidate(aiConnectionProvider),
+          ),
+        ],
+        if (_status != null) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Semantics(
+            liveRegion: true,
+            child: InfoBanner(icon: AppIcons.info, message: _status!),
+          ),
+        ],
+        const SectionGap(),
+        PrimaryButton(
+          label: _busy ? 'Working…' : 'Save connection',
+          loading: _busy,
+          onPressed: _busy ? null : () => _apply(),
         ),
-      ),
+        const SizedBox(height: AppSpacing.sm),
+        PrimaryButton(
+          label: 'Remove connection & key',
+          icon: AppIcons.trash,
+          outlined: true,
+          destructive: true,
+          onPressed: _busy ? null : () => _apply(clear: true),
+        ),
+      ],
     );
   }
 }

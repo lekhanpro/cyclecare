@@ -403,6 +403,9 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
     final prediction = _predictionService.buildPrediction(
       periods: periods,
       preferences: preferences,
+      // LH tests and temperature rises personalise the luteal length and
+      // can date this cycle's ovulation.
+      logs: logs,
     );
     return CycleTrackerState(
       periods: periods,

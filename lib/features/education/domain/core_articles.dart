@@ -1,54 +1,57 @@
-import 'package:flutter/material.dart';
-
-import '../../../core/theme/cyclecare_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import 'article.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The articles that existed before the typed-body migration
+// The original 26 articles, re-verified in December 2026
 //
-// Preserved against test/fixtures/pre_migration_articles.json.
-// The fixture was extracted from the previous
-// `_kOriginalArticles` in education_screen.dart and `kNewArticles` in
-// new_articles.dart, and the migration test compares this list against it
-// field by field — so an edit here that changes a word will fail the build
-// until the fixture is updated deliberately.
+// Ids and order are unchanged so bookmarks and reading progress survive. The
+// text was checked sentence by sentence against the sources attached in
+// `article_sources.dart`; where a source disagreed with the old copy, the copy
+// changed. Notable corrections:
 //
-// Edit the content by editing this file and the fixture together. The
-// generator exists to make the one-time migration verifiable, not to make the
-// content read-only.
+//  • blood loss per period is 20 to 90 ml (NHS), not 30 to 80
+//  • sperm can survive up to 7 days (NHS), not 5
+//  • the luteal phase averages about 12 to 13 days in large datasets, not 14
+//  • the last day of fertile mucus is "almost always within 4 days" of
+//    ovulation, not "within a day either side"
+//  • PCOS is now called polyendocrine metabolic ovarian syndrome (PMOS)
+//  • PMDD prevalence is given from the 2024 meta-analysis (3.2% confirmed)
+//  • claims no fetched source supported (libido as a fertile sign, menstrual
+//    migraine being "without aura", phase-specific micronutrients, the
+//    hypothalamic mechanism of stress) were removed
 //
-// Content rules, unchanged: describe mechanisms, name the symptoms worth
-// escalating, and stop there. No dosages, no diagnoses, no "you have".
+// test/fixtures/pre_migration_articles.json mirrors this file; edit both
+// together. Content rules: describe, name what is worth getting checked, stop
+// there. No dosages, no diagnoses, no "you have".
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The 26 articles carried over from before the migration, in their original
+/// The 26 articles that predate the library expansion, in their original
 /// order.
 final List<Article> kCoreArticles = List.unmodifiable(<Article>[
   Article(
     id: 'cycle-phases',
-    title: 'The Four Phases of Your Cycle',
+    title: 'The Phases of Your Cycle',
     category: ArticleCategory.basics,
     icon: AppIcons.cycle,
     readMinutes: 6,
-    standfirst: 'What actually happens across a month, stage by stage.',
-    body: '''Your cycle is one continuous hormonal loop, but it is easier to read in four stages. Day 1 is the first day of real bleeding, not spotting.
+    standfirst: 'What happens across a cycle, and which part varies most.',
+    body:
+        '''A menstrual cycle runs from the first day of one period to the day before the next. Day 1 is the first day of bleeding.
 
-## Menstrual phase, days 1 to 5
-The uterine lining sheds because progesterone and oestrogen have both dropped. Energy often sits at its lowest here, and that is a hormonal reality rather than a lack of discipline.
+## Menstruation
+If no pregnancy has started, oestrogen and progesterone fall, and the womb lining comes away and leaves the body as a period. Bleeding usually lasts 2 to 7 days.
 
-## Follicular phase, days 1 to 13
-This overlaps with your period. **Follicle-stimulating hormone** nudges a batch of follicles to grow, and the one that pulls ahead produces rising oestrogen. That oestrogen rebuilds the lining and, for many people, lifts mood, focus and physical capacity.
+## The follicular phase
+From day 1 until ovulation, rising oestrogen helps an egg mature in the ovary and the womb lining starts to thicken again. In a very large study of app-logged cycles this phase averaged about **17 days**, and it is the part of the cycle that varies most.
 
-## Ovulation, around day 14
-Oestrogen peaks and triggers a surge of **luteinising hormone**. Roughly 24 to 36 hours later the follicle releases an egg. The egg itself survives 12 to 24 hours.
+## Ovulation
+A surge of luteinising hormone (LH) from the brain tells the ovary to release an egg. The egg survives for about **12 to 24 hours**.
 
-## Luteal phase, days 15 to 28
-The emptied follicle becomes the corpus luteum and produces **progesterone**, which stabilises the lining and raises resting temperature slightly. If no pregnancy occurs, the corpus luteum breaks down, hormones fall, and the next period starts.
+## The luteal phase
+After ovulation, progesterone prepares the womb lining for a possible pregnancy. The NHS gives the time from ovulation to the next period as around 10 to 16 days, and the same large study found an average of about **12.4 days** — shorter than the 14 days textbooks often assume.
 
-## Why the numbers move
-The luteal phase is the steady part, usually 11 to 15 days. Most of the variation between cycles comes from the follicular phase, which is why a stressful or unwell month can delay a period without anything being wrong.
-
-Log a few cycles and CycleCare fits these estimates to your own pattern rather than a textbook 28 days.''',
+## Why your cycle is not a fixed 28 days
+Only about 13% of cycles in that study were exactly 28 days long. Because most of the variation comes before ovulation, a later ovulation simply means a later period. That is why CycleCare shows estimates as ranges and refines them from your own logged cycles.''',
   ),
   Article(
     id: 'cycle-length',
@@ -57,22 +60,23 @@ Log a few cycles and CycleCare fits these estimates to your own pattern rather t
     icon: AppIcons.calendarRange,
     readMinutes: 4,
     standfirst: 'The normal range is wider than most people are told.',
-    body: '''A cycle is measured from the first day of one period to the day before the next. Anything from **21 to 35 days** is considered typical for adults, and 21 to 45 days in the first few years after periods begin.
+    body:
+        '''A cycle is counted from the first day of one period to the first day of the next. The NHS describes cycles from **21 to 35 days** as normal. The international gynaecology federation, FIGO, uses a slightly wider clinical range of **24 to 38 days**.
 
-## Variation is normal
-Cycles that swing by a few days month to month are common. Clinically, the pattern matters far more than any single cycle.
+## How much variation is normal
+FIGO describes cycles as regular when the gap between your shortest and longest cycle is up to **7 to 9 days**, depending on age. It also describes bleeding of up to **8 days** as normal.
 
-## Worth raising with a clinician
-- Cycles consistently shorter than 21 days or longer than 35
-- A swing of more than 7 to 9 days between your shortest and longest cycle
-- Bleeding that lasts longer than 8 days
-- Periods that stop for 3 months or more without pregnancy
+## Worth raising with a GP
+- Cycles that are often shorter than 21 days or longer than 35 days
+- Periods lasting longer than 7 days
+- Missing your period 3 times in a row
 - Bleeding between periods
+- A change in your usual pattern
 
-## Things that shift a cycle
-Illness, travel across time zones, sharp changes in training load, undereating, poor sleep and sustained stress all act on the same hormonal axis. Perimenopause reshapes cycle length too, usually beginning in the forties.
+## Things that can shift a cycle
+Puberty and the approach to menopause, pregnancy, hormonal contraception, stress, losing or gaining a lot of weight, and exercising a lot can all change cycle length.
 
-This is general education, not a diagnosis. Bring your logged history to an appointment — a real record is far more useful than recall.''',
+This is general information, not a diagnosis. A logged history of your start dates is the most useful thing to bring to an appointment.''',
   ),
   Article(
     id: 'reading-flow',
@@ -80,49 +84,51 @@ This is general education, not a diagnosis. Bring your logged history to an appo
     category: ArticleCategory.basics,
     icon: AppIcons.period,
     readMinutes: 4,
-    standfirst: 'Colour, volume and clots — what is ordinary and what is not.',
-    body: '''Total blood loss across a typical period is roughly **30 to 80 ml**, which is far less than it looks like. Most of what you see is a mix of blood, lining tissue and cervical fluid.
+    standfirst: 'Colour, amount and clots — what is ordinary and what is not.',
+    body:
+        '''Most people lose about **20 to 90 ml** of blood during a period, roughly 1 to 5 tablespoons. Bleeding tends to be heaviest in the first 2 days.
 
 ## Colour
-- **Bright red** usually means fresh, faster flow, common on heavy days
-- **Dark red or brown** is older blood that took longer to leave, typical at the start and end
-- **Pink** can appear when light flow mixes with cervical fluid
-- **Orange or grey** discharge with an unusual smell is worth a clinical check
+When a period is at its heaviest the blood is red. On lighter days it may be pink or brown.
 
-## Volume
-Heavy flow, clinically called menorrhagia, means soaking through a pad or tampon every hour or two, needing double protection, or waking at night to change. That is a recognised reason to seek care, not something to push through.
+## Signs a period may be heavy
+- Changing a pad or tampon every 1 to 2 hours
+- Needing two types of period product at once
+- A period lasting more than 7 days
+- Clots larger than about 2.5 cm, the size of a 10p coin
+- Bleeding through to clothes or bedding
+- Feeling tired or short of breath a lot
 
-## Clots
-Small clots on the heaviest days are ordinary. Clots larger than a coin, cycle after cycle, are worth mentioning.
+## Discharge between periods
+Normal discharge is clear or white and has no strong smell. A change in smell, colour or texture, itching or soreness can be a sign of an infection and is worth getting checked rather than self-diagnosed.
 
 ## What to log
-Flow level, product changes and pain give a clinician a picture that memory cannot. Track consistently for two or three cycles before drawing conclusions.
-
-Educational only — no article can assess your bleeding for you.''',
+Flow level, how often you change products and any pain give a clinician a clearer picture than memory can.''',
   ),
   Article(
     id: 'hormones-101',
-    title: 'The Hormones Running the Show',
+    title: 'The Hormones Behind Your Cycle',
     category: ArticleCategory.basics,
     icon: AppIcons.microscope,
     readMinutes: 5,
     standfirst: 'Four messengers, and what each one is doing.',
-    body: '''Four hormones do most of the work, in a feedback loop between the brain and the ovaries.
+    body:
+        '''Your cycle is controlled by hormones from the brain and the ovaries.
 
-## FSH, follicle-stimulating hormone
-Released by the pituitary early in the cycle. It recruits follicles and starts the race toward ovulation.
+## Follicle-stimulating hormone (FSH)
+Released by the pituitary gland in the brain, FSH helps follicles in the ovary grow early in the cycle.
 
 ## Oestrogen
-Produced by the growing follicle. It thickens the uterine lining, thins cervical mucus so sperm can travel, and supports mood, skin and bone. It climbs through the follicular phase and peaks just before ovulation.
+Made as follicles grow, rising oestrogen helps an egg develop and thickens the womb lining. It also makes cervical mucus wetter, clearer and more slippery, which helps sperm travel.
 
-## LH, luteinising hormone
-Also from the pituitary. A sharp surge in LH is the trigger that releases the egg. Ovulation predictor strips are looking for exactly this.
+## Luteinising hormone (LH)
+Also from the pituitary. An LH surge triggers the release of an egg, usually within about a day and a half. Ovulation tests look for this surge in urine.
 
 ## Progesterone
-Made by the corpus luteum after ovulation. It quiets uterine contractions, holds the lining in place, raises basal temperature slightly and has a calming, sometimes sedating effect. Its **withdrawal** at the end of the luteal phase is what starts a period.
+After ovulation, progesterone prepares the womb lining for a possible pregnancy. It also raises resting body temperature slightly, which is why temperature charts can confirm that ovulation has happened.
 
-## Why this matters for tracking
-Symptoms cluster where hormones move fastest: the days before a period, and the day or two around ovulation. If your logs show a pattern locked to one of those windows, that is a signal rather than a coincidence.''',
+## The end of a cycle
+If no pregnancy starts, oestrogen and progesterone fall. Very low levels of both signal the body to begin a period.''',
   ),
   Article(
     id: 'fertile-window',
@@ -130,27 +136,23 @@ Symptoms cluster where hormones move fastest: the days before a period, and the 
     category: ArticleCategory.fertility,
     icon: AppIcons.fertile,
     readMinutes: 4,
-    standfirst: 'When conception is actually possible.',
-    body: '''Sperm can survive up to five days in fertile cervical mucus. An egg lives 12 to 24 hours. Together that gives a window of roughly **six days**.
+    standfirst: 'When pregnancy is possible, and why it is hard to pin down.',
+    body:
+        '''The fertile window is usually described as **six days**: the five days before ovulation and the day of ovulation itself.
 
-## The window
-- The five days before ovulation
-- The day of ovulation
-- The hours immediately after
+## Why six days
+Sperm can survive inside the body for several days — the NHS says up to 7 — while an egg lives for only 12 to 24 hours. Pregnancy is most likely from sex in the three days before and on the day of ovulation.
 
-Chances are highest in the two or three days ending on ovulation day.
+## It moves more than calendars assume
+In a well-known study of 696 cycles, the fertile window fell entirely within days 10 to 17 for only about **30%** of women. On every day from day 6 to day 21 there was at least a 10% chance of being in the fertile window, even for people with regular cycles.
 
-## Signs it is approaching
-- Cervical mucus turns clear, stretchy and slippery
-- A positive LH test
-- Mild one-sided pelvic ache, called mittelschmerz
-- A small rise in libido
-- A sustained rise in basal body temperature, which confirms ovulation after the fact
+## Signs that ovulation may be near
+- Discharge becoming thinner, clearer and stretchy, like raw egg white
+- A positive ovulation (LH) test
+- For some people, a twinge of pain on one side of the lower tummy
 
 ## An important limitation
-Calendar predictions are estimates built on your history. They are useful for planning and **unreliable as contraception on their own**. Fertility awareness methods only reach their published effectiveness with formal instruction and daily observation of more than one sign.
-
-CycleCare sharpens its estimate with every cycle you log.''',
+A calendar estimate is not contraception. Natural family planning is 91 to 99% effective only when it is taught by an expert and followed exactly, and about 76% effective when it is not.''',
   ),
   Article(
     id: 'bbt',
@@ -158,23 +160,25 @@ CycleCare sharpens its estimate with every cycle you log.''',
     category: ArticleCategory.fertility,
     icon: AppIcons.temperature,
     readMinutes: 5,
-    standfirst: 'A quiet daily number that confirms ovulation happened.',
-    body: '''Basal body temperature is your lowest resting temperature, taken before you sit up, speak or drink anything.
+    standfirst: 'A daily reading that confirms ovulation after it happens.',
+    body:
+        '''Basal body temperature (BBT) is your temperature at rest, taken first thing in the morning before any activity.
 
-## What you are looking for
-After ovulation, progesterone raises BBT by about **0.2 to 0.5 °C**, roughly 0.4 to 1 °F. The rise holds until the next period. Seeing that shift, then a sustained plateau, is good evidence ovulation occurred.
+## What to look for
+After ovulation, progesterone raises BBT by about **0.2 to 0.5 °C** (roughly 0.4 to 0.9 °F). A rise is usually counted once three readings in a row sit above the previous six by at least 0.2 °C.
 
-## How to take it well
-- Use a basal thermometer that reads to two decimal places
-- Same time every morning, after at least three hours of unbroken sleep
-- Before getting out of bed
-- Record it immediately, then read the trend rather than any single day
-
-## What throws it off
-Alcohol the night before, a fever, a late night, a heated blanket, or measuring an hour later than usual. Note those days so you can discount them instead of chasing a phantom shift.
+## When the rise happens
+The rise usually appears between one day before and two days after ovulation, though it can vary more than this.
 
 ## The honest limitation
-BBT is retrospective. It confirms ovulation after it happens, so on its own it cannot tell you your fertile days are starting. Pair it with cervical mucus for a forward-looking signal.''',
+BBT confirms that ovulation has **already** happened. It cannot tell you in advance that your fertile days are starting, so on its own it is not a way to avoid pregnancy.
+
+## Getting readable data
+- Measure at the same time each morning, before getting up
+- Read the trend over several days rather than any single number
+- Note anything that may have disturbed a reading, so you can discount it
+
+If you use fertility awareness to avoid pregnancy, it needs to be learned from an expert and usually combines temperature with other signs.''',
   ),
   Article(
     id: 'cervical-mucus',
@@ -182,23 +186,24 @@ BBT is retrospective. It confirms ovulation after it happens, so on its own it c
     category: ArticleCategory.fertility,
     icon: AppIcons.water,
     readMinutes: 4,
-    standfirst: 'The most useful real-time fertility sign you already have.',
-    body: '''Cervical mucus changes across the cycle under oestrogen, and unlike temperature it changes **before** ovulation rather than after.
+    standfirst: 'A fertility sign that changes before ovulation, not after.',
+    body:
+        '''Cervical mucus changes through the cycle in response to oestrogen and progesterone. Unlike temperature, it changes **before** ovulation.
 
-## The progression
-- Just after your period: little or nothing, dry
-- Early follicular: sticky, tacky, pasty, white
-- Mid follicular: creamy, lotion-like
-- Peak: clear, stretchy, slippery, similar to raw egg white
-- After ovulation: abruptly drier or thicker as progesterone rises
+## The pattern
+- Early in the cycle, before oestrogen rises, mucus is thick and does not help sperm move
+- As oestrogen rises, fertile types of mucus are made
+- Near ovulation it becomes clear, slippery and stretchy, like raw egg white
+- After ovulation, progesterone makes it thick and less fertile again
 
-The last day of clear slippery mucus is called the peak day, and ovulation usually falls within a day either side of it.
+## The peak day
+The last day of clear, slippery, stretchy mucus is most often the day of ovulation, and almost always within 4 days of it. Chances of conceiving are highest on days with this kind of mucus.
 
-## Observing without overthinking
-Check at the same points each day, for example after using the bathroom, and note the most fertile quality you saw. Two or three cycles of notes will show you your own pattern, which matters more than any chart.
+## How to observe
+You can notice it as discharge at the vulva or as the feeling when you wipe. A few cycles of notes will show you your own pattern.
 
-## When to ask about it
-Persistent itching, unusual colour, a strong odour, or pain alongside changed discharge points toward infection rather than a cycle change, and deserves a clinical opinion.''',
+## When it is not your cycle
+Discharge that smells fishy, looks green, yellow or frothy, is thick and white like cottage cheese, or comes with itching, soreness or pain can be a sign of an infection. A GP, pharmacist or sexual health clinic can help.''',
   ),
   Article(
     id: 'lh-tests',
@@ -206,22 +211,25 @@ Persistent itching, unusual colour, a strong odour, or pain alongside changed di
     category: ArticleCategory.fertility,
     icon: AppIcons.science,
     readMinutes: 4,
-    standfirst: 'How strips work, and the four ways they mislead.',
-    body: '''Ovulation predictor kits detect luteinising hormone in urine. LH climbs sharply **24 to 36 hours before** the egg is released, so a positive test points at the most fertile days ahead.
+    standfirst: 'How strips work, and where they can mislead.',
+    body:
+        '''Ovulation tests detect a rise in luteinising hormone (LH) in urine. A positive result means ovulation is likely within the next **24 to 36 hours**, though this is not true for everyone.
 
 ## Getting a usable result
-- Start testing a few days before your earliest expected ovulation, based on your shortest recent cycle
-- Test at a consistent time; late morning to early afternoon suits many people
-- Avoid drinking a large volume of water immediately before, which dilutes the sample
-- Once positive, the surge is underway and further testing adds little
+- Start testing a few days before you expect to ovulate; with a 28-day cycle that is around day 11
+- Follow the kit's instructions; most LH strips do not need first-morning urine
+- Avoid drinking a lot just before testing, which dilutes the sample
+- The surge counts from your **first** positive test
 
-## Where strips mislead
-- A positive shows a surge, not that an egg was actually released
-- Some people surge more than once in a cycle
-- A higher baseline LH, seen in some cases of PCOS, can produce repeated positives
-- Hormonal contraception and some fertility medications interfere with results
+## Where tests can mislead
+- An LH surge usually leads to ovulation, but not always, and ovulation can happen without a surge being detected
+- You can miss a short surge if you skip a day
+- Irregular cycles make the surge harder to catch
+- Hormonal contraception, hormone therapy and some fertility medicines change LH levels
 
-Strips are a planning tool. Persistent difficulty conceiving, or results that never turn positive across several cycles, deserves a conversation with a clinician rather than more tests.''',
+Because LH tests only show the last day or two of the fertile window, some people pair them with cervical mucus observations or temperature to confirm ovulation.
+
+If you have been trying to conceive for a while, or your tests never turn positive, a GP can help.''',
   ),
   Article(
     id: 'cramps',
@@ -229,24 +237,26 @@ Strips are a planning tool. Persistent difficulty conceiving, or results that ne
     category: ArticleCategory.symptoms,
     icon: AppIcons.cramps,
     readMinutes: 5,
-    standfirst: 'The mechanism behind period pain, and what tends to help.',
-    body: '''Before a period, the uterine lining releases **prostaglandins**. These make the uterus contract to shed the lining, and they also constrict local blood vessels. Strong contractions plus briefly reduced blood flow is what you feel as cramping.
+    standfirst: 'What causes period pain, and what tends to help.',
+    body:
+        '''More than half of people who have periods get some pain around their period. It happens when the womb tightens to shed its lining, and a hormone-like substance made in the womb, **prostaglandin**, is thought to play a role.
 
-## Primary and secondary
-Primary dysmenorrhoea is pain from the process itself, with no underlying disease. It usually starts within a day of bleeding and eases over two or three days.
+## What it feels like
+Pain usually starts just before or at the start of a period and lasts up to 3 days. It can be a dull ache or sharp cramps that spread to the back and thighs.
 
-Secondary dysmenorrhoea is pain caused by something else — endometriosis, fibroids, adenomyosis, an infection. Clues include pain that began years after your periods did, pain outside your period, pain during sex, or pain that keeps getting worse.
+## Things that can help
+- A warm bath, or a heat pad or wrapped hot water bottle on your tummy
+- Gentle exercise such as walking, swimming, yoga or cycling
+- Massaging your tummy and back
+- Over-the-counter painkillers such as paracetamol or ibuprofen — a pharmacist can check they suit you
+- Cutting down on alcohol and not smoking
 
-## Approaches people find useful
-- Continuous local heat, which relaxes the muscle
-- Regular aerobic movement across the month, not only on painful days
-- Protected sleep, since pain sensitivity climbs when sleep is short
-- Over-the-counter anti-inflammatory medicines, which act directly on prostaglandins — a pharmacist or clinician can advise whether they suit you
+## When pain has another cause
+Pain that develops later, after years of ordinary periods, can be linked to conditions such as endometriosis, adenomyosis, fibroids or pelvic inflammatory disease. A copper IUD can also cause period pain, especially in its first months.
 
-## Do not normalise severe pain
-Pain that keeps you from school, work or sleep is not something to earn your way through. Roughly one in ten people with periods has endometriosis, and average time to diagnosis is still measured in years. Logged pain scores make that conversation concrete.
+>! Ask for an urgent GP appointment or contact NHS 111 if pelvic or period pain is severe or worse than usual and painkillers have not helped.
 
-Educational only, and deliberately without specific medicines or doses.''',
+See a GP if pain stops your usual activities, if periods become more painful or heavier, or if you have pain during sex or when peeing or pooing.''',
   ),
   Article(
     id: 'pms-pmdd',
@@ -255,25 +265,30 @@ Educational only, and deliberately without specific medicines or doses.''',
     icon: AppIcons.pms,
     readMinutes: 5,
     standfirst: 'Where premenstrual symptoms cross into a disorder.',
-    body: '''Both sit in the luteal phase and both ease within a few days of bleeding starting. The difference is severity and impact.
+    body:
+        '''Premenstrual syndrome (PMS) is the name for symptoms in the week or two before a period. More than 90% of women report some premenstrual symptoms.
 
-## PMS
-Very common. Bloating, breast tenderness, fatigue, food cravings, irritability, low mood, disturbed sleep. Uncomfortable, sometimes miserable, but the week still functions.
+## Common PMS symptoms
+- Mood swings, irritability, low mood or anxiety
+- Tiredness or trouble sleeping
+- Bloating, breast tenderness and headaches
+- Spotty skin, greasy hair and food cravings
 
 ## PMDD
-Affects a small minority, commonly cited at around **3 to 8 percent**. The mood symptoms dominate — marked depression, anxiety, anger, a sense of being overwhelmed or out of control — and they interfere with relationships, work or study. PMDD appears in diagnostic manuals as a depressive disorder, and it is treatable.
+Premenstrual dysphoric disorder (PMDD) is a more severe form, where symptoms make it hard to work, socialise or maintain relationships. A 2024 meta-analysis found confirmed PMDD in about **3%** of people studied; the figure is higher when it is not confirmed by daily tracking.
 
-## The key is timing, not severity alone
-Symptoms confined to the luteal phase, absent in the follicular phase, across at least two consecutive cycles. That is exactly what prospective daily logging shows and recall does not, which is why clinicians ask for a symptom diary.
+## Track before you talk
+Keep a diary of symptoms for at least **2 cycles** and take it to a GP. Daily logging shows whether symptoms follow your cycle in a way memory cannot.
 
-## Support that is commonly discussed
-- Consistent aerobic exercise
-- Protected sleep in the luteal week
-- Reducing alcohol, which worsens both mood and sleep
-- Cognitive behavioural approaches
-- Several medical options, which a clinician can walk through
+## What can help
+- Regular exercise and plenty of sleep
+- A balanced diet, which some people find easier as smaller meals every 2 to 3 hours
+- Yoga or meditation to reduce stress
+- Not smoking and not drinking too much alcohol
 
-If premenstrual weeks bring thoughts of self-harm, treat that as urgent and contact a health professional or a local crisis line rather than waiting for the next cycle.''',
+A GP can discuss treatments such as hormonal medicines, cognitive behavioural therapy or antidepressants.
+
+>! If premenstrual weeks bring thoughts of harming yourself, contact a GP, NHS 111 or a crisis line straight away. Research links PMDD with a higher risk of suicidal thoughts, and help is available.''',
   ),
   Article(
     id: 'cycle-headaches',
@@ -281,130 +296,138 @@ If premenstrual weeks bring thoughts of self-harm, treat that as urgent and cont
     category: ArticleCategory.symptoms,
     icon: AppIcons.headache,
     readMinutes: 4,
-    standfirst: 'Why some headaches track your hormones.',
-    body: '''For many people headaches cluster in a narrow window: the two days before a period and the first three days of it. The trigger appears to be the **drop** in oestrogen rather than any particular level.
+    standfirst: 'When migraine follows your period.',
+    body:
+        '''Migraine attacks that happen just before or during a period are called **menstrual migraines**. They are often longer and more severe than attacks at other times.
 
-## Menstrual migraine
-Attacks tied to that oestrogen withdrawal are often longer, more likely to recur, and less responsive to usual treatment than attacks at other times. They are usually without aura.
-
-## Patterns worth capturing
-- Which cycle day the headache starts
-- Duration and intensity
-- Aura, nausea or light sensitivity
-- Sleep the night before, and caffeine intake
+## Patterns worth logging
+- The cycle day each headache starts
+- How long it lasts and how severe it is
+- Any warning signs before it (aura)
 - What you tried, and whether it helped
 
-Two or three cycles of this is often enough to show a clinician a hormonal pattern rather than a vague complaint.
+Logged headaches next to your periods show whether they follow your cycle.
 
-## Stability helps
-Regular sleep and meal timing, steady hydration, and consistent caffeine rather than swings all reduce overall attack likelihood.
+## When to see a GP
+- You regularly get migraine before or during your period
+- You get attacks more than once a week, or find them hard to control
+- Aura symptoms last longer than 1 hour
 
-## Seek care promptly for
-A sudden severe headache unlike any before, headache with fever or a stiff neck, new neurological symptoms, or aura appearing for the first time while using combined hormonal contraception.''',
+## Contraception and aura
+The combined pill may not be suitable for people who have migraines with aura. Mention migraine to whoever prescribes your contraception.
+
+>! Call 999 for a headache that comes on suddenly and is extremely painful. Get urgent help from a GP or NHS 111 if an attack lasts longer than 72 hours.
+
+Try not to take painkillers for headaches on more than 2 days a week, as this can make migraine harder to treat.''',
   ),
   Article(
     id: 'eating-with-cycle',
-    title: 'Eating Across Your Cycle',
+    title: 'Eating Well Through Your Cycle',
     category: ArticleCategory.nutrition,
     icon: AppIcons.nutrition,
-    readMinutes: 5,
-    standfirst: 'Small shifts that match what your body is doing.',
-    body: '''Nothing here is a diet. Total intake and overall quality matter far more than phase-specific tweaks. That said, needs do shift.
+    readMinutes: 4,
+    standfirst: 'What the evidence supports, and where it runs out.',
+    body:
+        '''This article sticks to what health guidance supports: a varied, balanced diet, with attention to iron if your periods are heavy.
 
-## Menstrual phase
-Iron losses are real, so iron-rich foods earn their place: lentils, beans, tofu, dark leafy greens, red meat if you eat it. Vitamin C in the same meal improves absorption of plant iron. Magnesium-rich foods such as nuts, seeds and dark chocolate are often mentioned for cramps.
+## Iron
+Women aged 19 to 49 need about **14.8 mg** of iron a day. Good sources include red meat, beans such as kidney beans, edamame and chickpeas, nuts, dried fruit such as apricots, fortified breakfast cereals and soy bean flour. People with heavy periods are at higher risk of iron deficiency anaemia.
 
-## Follicular phase
-Rising oestrogen and generally better energy suit ordinary, protein-adequate meals. Fibre and fermented foods support the gut bacteria involved in clearing oestrogen.
+## Before a period
+Many people get appetite changes or food cravings before a period. Some find that eating smaller meals every 2 to 3 hours helps with PMS.
 
-## Around ovulation
-Colourful plants, olive oil, oily fish, nuts. Zinc and dietary antioxidants are involved in reproductive function.
+## Supplements
+Supplements such as vitamin B6, calcium, vitamin D and magnesium are sometimes suggested for PMS, but there is not much evidence that they work. Check with a GP or pharmacist before taking supplements regularly, especially alongside other medicines.
 
-## Luteal phase
-Resting metabolic rate rises modestly and appetite often follows — that is physiology, not weakness. Complex carbohydrates with protein help steady mood and blood sugar. Cutting back on very salty food reduces the fluid retention behind premenstrual bloating.
-
-## Two honest caveats
-Evidence for phase-based eating is thinner than the internet suggests, and individual needs vary a great deal. Anyone with anaemia, a restrictive eating history or a diagnosed condition should work with a clinician or registered dietitian rather than a general article.''',
+## When to get advice
+If you have symptoms of low iron, such as tiredness, shortness of breath or palpitations, or a history of restrictive eating, talk to a GP or a registered dietitian rather than relying on a general article.''',
   ),
   Article(
     id: 'iron-energy',
     title: 'Iron, Blood Loss and Energy',
     category: ArticleCategory.nutrition,
-    icon: Icons.bloodtype_rounded,
+    icon: AppIcons.bloodTest,
     readMinutes: 4,
-    standfirst: 'Why heavy periods and exhaustion travel together.',
-    body: '''Every period costs iron. With heavy or long bleeding, monthly losses can outpace what your diet replaces, and stores drain quietly over months.
+    standfirst: 'Why heavy periods and exhaustion often travel together.',
+    body:
+        '''Iron deficiency anaemia is often caused by blood loss, and heavy periods are a common reason. Clinical guidelines on heavy menstrual bleeding recommend checking for iron deficiency.
 
-## What low iron feels like
-Fatigue that rest does not fix, breathlessness on stairs, dizziness, cold hands, poor concentration, hair shedding, brittle nails, restless legs, sometimes a craving for ice. Symptoms appear well before a blood count looks abnormal, because **ferritin**, the stored form, falls first.
+## Signs of low iron
+- Tiredness and lack of energy
+- Shortness of breath
+- Noticeable heartbeats (palpitations)
+- Paler skin than usual
+- Headaches
+- Less often: hair loss, a sore tongue, restless legs, or wanting to eat non-food items such as ice
 
-## Two forms in food
-- **Haem iron**, from meat, poultry and fish, is absorbed readily
-- **Non-haem iron**, from legumes, tofu, seeds, wholegrains and dark greens, is absorbed less well but improves markedly alongside vitamin C
+## Testing comes first
+A GP can check with a blood test. Ferritin, the body's iron store, is commonly measured too. If iron is low, treatment is usually iron tablets for around 6 months, alongside treating the cause.
 
-Tea, coffee and calcium taken with a meal reduce absorption, so timing them away from your main iron-containing meals helps.
+## Food and absorption
+Iron-rich foods include red meat, beans, nuts, dried fruit and fortified cereals. Guidelines note that tea and coffee can block iron absorption, and the NHS suggests orange juice may help when taking iron tablets.
 
-## Test before supplementing
-Iron supplements are not harmless. Excess iron accumulates and causes damage, and fatigue has many other causes. A ferritin level and full blood count is the right starting point, and dosing is a clinical decision rather than a guess.
+>! Do not take high-dose iron supplements without advice. Doses over 20 mg can cause stomach side effects, and very high doses can be fatal to children, so keep supplements out of their reach.
 
-## Bring your log
-Recorded flow levels and product changes let a clinician judge whether bleeding volume explains the tiredness.''',
+Logged flow levels help a clinician judge whether bleeding explains your tiredness.''',
   ),
   Article(
     id: 'bloating-fluid',
-    title: 'Bloating and Fluid Balance',
+    title: 'Bloating Before a Period',
     category: ArticleCategory.nutrition,
     icon: AppIcons.bloating,
-    readMinutes: 4,
-    standfirst: 'Why the luteal week feels tighter, and what helps.',
-    body: '''Premenstrual bloating has two separate causes that are easy to confuse.
+    readMinutes: 3,
+    standfirst: 'Common, usually temporary, and occasionally worth checking.',
+    body:
+        '''Some people feel bloated around the time of their period, and bloating is one of the most common symptoms of PMS. It usually improves once a period starts.
 
-## Fluid retention
-Shifting oestrogen and progesterone influence the hormonal system that controls sodium and water handling. The result is genuine water retention, often a kilogram or two, showing up in fingers, ankles, breasts and abdomen. It resolves in the first days of bleeding.
+## What can help
+- Exercising regularly, which helps digestion
+- Eating smaller, more frequent meals instead of large ones
+- Drinking plenty of water, and fewer fizzy drinks, alcohol and caffeine
+- Foods high in soluble fibre, such as oats or linseed, if you are constipated
+- Asking a pharmacist about remedies for constipation or trapped wind
 
-## Gut slowing
-Progesterone relaxes smooth muscle, including the gut wall. Transit slows, gas accumulates, and constipation is common in the luteal phase. Prostaglandins at the start of a period can then swing things the other way.
+## When bloating is not your cycle
+Bloating can also come from constipation, food intolerances, coeliac disease or irritable bowel syndrome. Bloating that does not go away can occasionally be a sign of something more serious, such as ovarian cancer — a reason to get it checked, not a reason to panic.
 
-## What tends to help
-- Steady water intake — drinking less makes retention worse, not better
-- Less very salty and heavily processed food in the luteal week
-- Potassium-rich foods such as bananas, potatoes and beans
-- Gentle movement, especially walking after meals
-- Adequate fibre, increased gradually rather than all at once
+## See a GP if
+- You feel bloated regularly, or it does not go away
+- You have bloating with weight loss you did not try for
+- You have changed your diet and still keep feeling bloated
 
-## When it is not cycle bloating
-Bloating that does not resolve after your period, or comes with weight loss, blood in stool, vomiting or persistent abdominal pain, needs assessment. Lasting bloating is also one of the vaguer symptoms of ovarian conditions, which is a reason to get persistent changes checked rather than a reason to panic.''',
+>! Call 999 or go to A&E if bloating comes with a swollen stomach and severe tummy pain that started suddenly, or you are vomiting blood.''',
   ),
   Article(
     id: 'pcos',
-    title: 'PCOS: The Basics',
+    title: 'PMOS (formerly PCOS): The Basics',
     category: ArticleCategory.conditions,
     icon: AppIcons.conditions,
     readMinutes: 6,
-    standfirst: 'A common hormonal condition, often misunderstood.',
-    body: '''Polycystic ovary syndrome is among the most common endocrine conditions in people of reproductive age, affecting roughly **8 to 13 percent**, and a large share go undiagnosed.
+    standfirst: 'A common hormone condition with a new name.',
+    body:
+        '''Polycystic ovary syndrome (PCOS) is now called **polyendocrine metabolic ovarian syndrome (PMOS)**, following an international expert consensus published in May 2026. The NHS now uses the new name. The condition and existing diagnoses have not changed.
 
-## How it is identified
-Widely used criteria require two of three features:
-- Irregular or absent ovulation, which usually shows as long or unpredictable cycles
-- Clinical or biochemical signs of raised androgens, such as persistent acne or unwanted hair growth
-- Ovaries with many small follicles on ultrasound
+## Why the name changed
+The old name pointed to cysts on the ovaries, which are not always present. The new name reflects effects across several hormone systems and on metabolic health, such as blood sugar and heart risk.
 
-The name is misleading. Those follicles are not cysts in the usual sense, and PCOS can be present without them.
+## How common it is
+The 2023 international guideline puts prevalence at about **10 to 13%** of reproductive-aged women.
 
-## Why cycles go long
-Follicles start to develop but often none reaches the point of ovulation, so no corpus luteum forms and no progesterone withdrawal triggers a period on schedule. Cycles stretch, sometimes to months.
+## Common symptoms
+- Irregular periods or long gaps between periods
+- Excess hair growth, or hair loss
+- Oily skin and acne
+- Weight gain or difficulty losing weight
+- Difficulty getting pregnant
+- Depression or anxiety, and tiredness
 
-## Associated concerns
-Insulin resistance is common, independent of body weight, and raises longer-term risk of type 2 diabetes. There are also links to lipid changes, mood disorders and sleep apnoea. Fertility is often reduced but frequently treatable.
+## How it is assessed
+A GP may arrange blood tests to check hormone levels and insulin resistance, and an ultrasound of the ovaries if you are over 18. The 2023 guideline added an AMH blood test as an alternative to ultrasound in adults. Because the symptoms are common to other conditions, these tests also help rule them out.
 
-## What helps, broadly
-Regular physical activity and a nutritionally adequate pattern of eating improve insulin sensitivity and sometimes restore ovulation. Several medical options exist for cycle regulation, androgen symptoms and fertility, and the right one depends on your goals.
+## Managing it
+There is no cure, but treatment helps. Options include hormonal contraception to regulate periods, medicines for hair growth, acne or fertility, and support with weight and mood. PMOS can raise the risk of type 2 diabetes, high blood pressure and heart disease, so regular check-ups matter.
 
-## Tracking is genuinely useful here
-Long cycles are hard to describe from memory. A year of logged start dates is strong evidence, and it also shows whether a treatment is working.
-
-This is background reading. Diagnosis needs a clinician, bloodwork, and the exclusion of conditions that look similar, including thyroid disease and raised prolactin.''',
+A year of logged start dates is strong evidence of long or irregular cycles, and shows whether a treatment is helping.''',
   ),
   Article(
     id: 'endometriosis',
@@ -412,53 +435,47 @@ This is background reading. Diagnosis needs a clinician, bloodwork, and the excl
     category: ArticleCategory.conditions,
     icon: AppIcons.pain,
     readMinutes: 6,
-    standfirst: 'When period pain has a structural cause.',
-    body: '''In endometriosis, tissue resembling the uterine lining grows outside the uterus — on the ovaries, the pelvic lining, the bowel or the bladder. It responds to cycle hormones, bleeds where it sits, and provokes inflammation, scarring and adhesions. It affects roughly **one in ten** people of reproductive age.
+    standfirst: 'When period pain has another cause.',
+    body:
+        '''Endometriosis is where cells similar to the lining of the womb grow in other parts of the body, most often around the ovaries, fallopian tubes and pelvis. It may affect more than **11%** of American women aged 15 to 44.
 
-## Symptoms that point toward it
-- Period pain severe enough to disrupt normal activity
-- Pelvic pain outside your period
-- Deep pain during or after sex
-- Pain with bowel movements or urination, often worse around a period
-- Heavy or irregular bleeding
-- Marked fatigue
-- Difficulty conceiving
-
-Severity of symptoms does not track the amount of tissue found. Extensive disease can be quiet, and small deposits can be agonising.
+## Symptoms
+- Period pain severe enough to stop normal activities
+- Heavy periods
+- Pain in the lower tummy and back at any time
+- Pain when peeing or pooing, or during or after sex
+- Extreme tiredness
+- Difficulty getting pregnant, and low mood or anxiety
 
 ## Why diagnosis is slow
-Delays of several years remain common. Period pain is normalised, symptoms overlap with bowel conditions, and imaging can look clean while disease is present. Laparoscopy is the definitive answer, though many clinicians now begin treatment on symptoms alone.
+Symptoms overlap with adenomyosis, fibroids, pelvic inflammatory disease and irritable bowel syndrome. A recent systematic review found reported times to diagnosis ranging from a few months up to **12 years**. Tests can include an ultrasound, an MRI scan or a laparoscopy, a keyhole procedure that can confirm endometriosis.
 
-## Management, in outline
-Care usually combines pain management, hormonal approaches that suppress cyclical activity, surgical excision, and pelvic physiotherapy for the muscle guarding that chronic pain creates. There is no cure, but well-managed endometriosis is a different life from unmanaged endometriosis.
+## Treatment
+There is no cure, but treatment can manage symptoms. Painkillers and hormone treatments are often tried first. Surgery can remove areas of endometriosis and may be offered when other treatments have not worked. Support for long-term pain, fatigue, fertility and mental health is part of care too.
 
-## Make your case with data
-Take a pain and symptom log to your appointment: cycle day, score, and what it stopped you doing. Written records shift conversations that verbal accounts often do not.
+## Bring your record
+A GP will ask about your symptoms in detail. A log of pain scores by cycle day, and what the pain stopped you doing, makes that conversation concrete.
 
-Educational only. Persistent pelvic pain deserves a clinician who takes it seriously, and asking for a second opinion is reasonable.''',
+See a GP if you think you may have endometriosis, or if treatment has not helped. Asking for a referral or a second opinion is reasonable.''',
   ),
   Article(
     id: 'thyroid-cycle',
     title: 'Thyroid and Your Cycle',
     category: ArticleCategory.conditions,
-    icon: Icons.speed_rounded,
+    icon: AppIcons.speed,
     readMinutes: 4,
-    standfirst: 'A small gland with a large influence on periods.',
-    body: '''Thyroid hormones set the metabolic pace of the whole body, including the reproductive axis. Thyroid disorders are several times more common in women than men, and a change in periods is often the first visible sign.
+    standfirst: 'A small gland that can change your periods.',
+    body:
+        '''Thyroid problems are among the medical conditions that can make periods irregular or stop them.
 
-## Underactive thyroid
-Hypothyroidism tends to bring heavier and longer periods, shorter cycles, or cycles without ovulation. Other clues include fatigue, cold intolerance, constipation, dry skin, hair thinning and unexplained weight gain.
+## Underactive thyroid (hypothyroidism)
+Symptoms can include irregular or heavy periods, extreme tiredness, feeling cold, weight gain, constipation, and dry skin, dry hair or hair loss. Hashimoto's disease, a common cause, is most common in women and usually starts between the ages of 30 and 50.
 
-## Overactive thyroid
-Hyperthyroidism tends to bring lighter, shorter or absent periods. Other clues include heat intolerance, palpitations, tremor, anxiety, disturbed sleep and weight loss despite a normal appetite.
+## Overactive thyroid (hyperthyroidism)
+It is about 10 times more common in women than men and typically starts between 20 and 40. Symptoms can include nervousness, anxiety and irritability, tiredness, sensitivity to heat and weight loss.
 
-## Overlaps that cause confusion
-Thyroid symptoms overlap heavily with PMS, PCOS, anaemia, perimenopause and depression. That overlap is exactly why thyroid function tests are usually part of the first round of investigation when cycles change.
-
-## Worth raising
-A clear change in flow or cycle length that persists for three or more cycles, particularly alongside energy, temperature, weight or mood changes. Thyroid function is a straightforward blood test.
-
-If you are pregnant or planning to be, thyroid status matters more, and it is worth asking about directly.''',
+## Why it gets checked
+Missed or irregular periods with other symptoms, such as weight change, tiredness or skin changes, are a reason to see a GP. A blood test can check how well your thyroid is working, and both conditions can be treated.''',
   ),
   Article(
     id: 'sleep-cycle',
@@ -466,51 +483,43 @@ If you are pregnant or planning to be, thyroid status matters more, and it is wo
     category: ArticleCategory.wellbeing,
     icon: AppIcons.sleep,
     readMinutes: 4,
-    standfirst: 'Why the same routine sleeps differently in week four.',
-    body: '''Sleep quality is not constant across a cycle, and the reason is partly thermal.
+    standfirst: 'Why the same routine can sleep differently before a period.',
+    body:
+        '''Many studies find that sleep problems are reported more often around a period: the last few days before it and the first few days of bleeding. Not every study finds this, and individual experiences vary.
 
-## The luteal phase runs warmer
-Progesterone raises core temperature slightly. A **falling** core temperature is one of the signals that initiates sleep, so a warmer baseline makes falling asleep harder and fragments the night. Many people also report more vivid dreams and more night waking in the premenstrual week.
+## What may be going on
+Changes in progesterone and oestrogen late in the cycle, rather than their absolute levels, may matter for sleep quality. After ovulation, body temperature runs about 0.3 to 0.7 °C higher, and the usual drop in temperature overnight is smaller. People with irregular cycles report more sleep difficulties.
 
-## The first days of bleeding
-Pain, prostaglandins and iron loss all interfere. Cramping that is manageable during the day becomes the reason you are awake at three in the morning.
+## Habits that help any week
+- Aim for the 7 to 9 hours most adults need
+- Go to bed and wake up at around the same time each day
+- Avoid caffeine late in the day; the NHS suggests no tea or coffee in the 6 hours before bed
+- Make your bedroom comfortable, and put your phone away before bed
+- Treat period pain before bed rather than after it wakes you
 
-## Around ovulation
-Sleep is often at its best in the late follicular phase, when oestrogen is high and temperature is still low.
-
-## Adjustments that respect the physiology
-- Keep the bedroom cooler in the luteal week rather than keeping the routine identical
-- Hold a consistent wake time, which anchors the body clock more strongly than bedtime does
-- Move caffeine earlier if you are more sensitive premenstrually
-- Treat pain before bed rather than after it wakes you
-- Get morning daylight, which strengthens the same clock
-
-## The loop worth breaking
-Short sleep raises pain sensitivity and worsens mood, which then worsens sleep. Protecting the luteal week deliberately is easier than recovering from it.''',
+If you regularly find it hard to fall asleep, stay asleep or wake too early, talk to a GP.''',
   ),
   Article(
     id: 'movement-cycle',
-    title: 'Training With Your Cycle',
+    title: 'Exercise and Your Cycle',
     category: ArticleCategory.wellbeing,
     icon: AppIcons.exercise,
-    readMinutes: 5,
-    standfirst: 'Adjusting load without giving up consistency.',
-    body: '''Consistency beats optimisation. The strongest finding in this area is that **regular aerobic exercise reduces period pain** and improves premenstrual mood. Phase-based programming is a refinement on top of that, and the evidence is still developing.
+    readMinutes: 4,
+    standfirst: 'Consistency matters more than perfect timing.',
+    body:
+        '''Gentle exercise such as walking, swimming, yoga or cycling is one of the things the NHS suggests for easing period pain, and regular exercise is recommended for PMS.
 
-## What changes across the month
-- **Follicular phase:** many people tolerate higher intensity and heavier loads well
-- **Around ovulation:** strength is often at its peak; joint laxity may increase slightly, so technique deserves attention
-- **Luteal phase:** higher core temperature and heart rate make hard sessions feel harder; heat tolerance drops and fuelling needs rise
-- **Menstrual phase:** performance is often intact even when motivation is not — plenty of athletes compete and win here
+## How much
+Adults are advised to do at least **150 minutes** of moderate activity or 75 minutes of vigorous activity a week, plus strengthening activities on at least 2 days.
 
-## A reasonable approach
-Rather than following a template, log your sessions alongside your cycle for two or three months and look at your own perceived effort. Individual variation is larger than the average phase effect.
+## Listen to your own pattern
+Energy and motivation can feel different across a cycle. Logging how sessions feel alongside your cycle for a few months shows your own pattern, which is more useful than a general template.
 
 ## A signal to take seriously
-Losing your period while training hard, one component of relative energy deficiency in sport, is not a sign of fitness. It indicates energy intake is not covering output, and it carries real consequences for bone density and long-term health. That warrants a clinician and usually a sports dietitian.
+Exercising too much is one of the causes of missed or late periods. If your periods stop while you are training hard, see a GP — it is not a sign of fitness.
 
-## On heavy days
-Walking, mobility work and easy cycling are legitimate training. Movement generally reduces cramping rather than worsening it.''',
+## On heavy or painful days
+Walking and gentle movement are legitimate training, and may ease cramping.''',
   ),
   Article(
     id: 'stress-late',
@@ -518,25 +527,27 @@ Walking, mobility work and easy cycling are legitimate training. Movement genera
     category: ArticleCategory.wellbeing,
     icon: AppIcons.wellbeing,
     readMinutes: 4,
-    standfirst: 'How pressure delays ovulation, and therefore your period.',
-    body: '''A late period after a hard month is usually not a mystery. Sustained stress acts on the hypothalamus, which sets the rhythm the whole reproductive axis follows.
+    standfirst: 'A common reason for a late period, but not the only one.',
+    body:
+        '''Stress is one of the common causes of a late or missed period. In large datasets, most of the variation in cycle length comes from the time **before** ovulation, so a cycle where ovulation comes later ends with a later period.
 
-## The mechanism
-The hypothalamus releases gonadotropin-releasing hormone in pulses. Chronic stress, undereating, heavy training loads, illness and severe sleep loss slow those pulses. Ovulation is postponed, sometimes by a week or more, and the period arrives late because the luteal phase only begins **after** ovulation. The luteal phase itself stays fairly fixed.
+## Other common causes
+- Pregnancy
+- The start of perimenopause, usually between 45 and 55
+- PMOS (formerly PCOS) or thyroid problems
+- Sudden weight loss, being overweight, or exercising too much
+- Some hormonal contraception, and breastfeeding
 
-## Which means
-- A delayed period usually reflects delayed ovulation
-- A cycle can be long without anything being wrong
-- If ovulation is delayed, a fertile window predicted from an average is off too
+## If pregnancy is possible
+A pregnancy test is the quickest way to rule out the most common explanation.
 
-## When absence needs attention
-Three or more consecutive missed cycles without pregnancy is called secondary amenorrhoea and deserves assessment. Do not assume stress explains it — thyroid disease, raised prolactin, PCOS and low energy availability all present this way.
+## When to see a GP
+- You have missed your period 3 times in a row
+- You have missed a period and also have weight changes, tiredness, facial hair growth, or dry or oily skin
+- Your periods have become irregular
 
-## Also worth remembering
-Take a pregnancy test if pregnancy is possible. It is the fastest way to remove the most common explanation.
-
-## What actually lowers the load
-Regular sleep and wake times, eating enough, daylight, movement you enjoy, and treating recovery as part of the plan. Breathing and mindfulness practices have reasonable evidence for perceived stress, which is the part that keeps the loop going.''',
+## Easing the load
+Being active, breathing exercises and talking to people you trust can help with stress. If stress is affecting your daily life, contact a GP or NHS 111; in England you can refer yourself to NHS talking therapies.''',
   ),
   Article(
     id: 'real-world-cycles',
@@ -546,16 +557,20 @@ Regular sleep and wake times, eating enough, daylight, movement you enjoy, and t
     readMinutes: 4,
     standfirst:
         'A large study of real app data, and why 28 days is not the rule.',
-    body: '''Most of what people are told about the cycle comes from small clinical studies and a tidy textbook diagram. A 2019 study in **npj Digital Medicine** looked instead at hundreds of thousands of cycles logged in a period-tracking app.
+    body:
+        '''A 2019 study in **npj Digital Medicine** analysed 612,613 ovulatory cycles logged by 124,648 users of a fertility app that tracks temperature and LH tests.
 
 ## The 28-day cycle is not the norm
-Only a minority of cycles in the data were exactly 28 days long. Cycles a few days either side were just as ordinary, and the typical length shifted gradually with age.
+The average cycle was **29.3 days**, and only **13%** of cycles were exactly 28 days long.
 
 ## Most of the variation is before ovulation
-The time from ovulation to the next period was fairly steady from cycle to cycle. The stretch before ovulation varied far more. That is why a month with illness, travel or stress can push a period later without anything being wrong.
+The phase before ovulation averaged 16.9 days and ranged widely, roughly from 10 to 30 days. The phase after ovulation averaged 12.4 days, roughly from 7 to 17 days.
+
+## Cycles change with age
+From age 25 to 45, the average cycle got about 0.18 days shorter each year, mostly because the phase before ovulation shortened. Variation between cycles rose markedly after 40.
 
 ## What this means for you
-A prediction based on your own logged cycles is more useful than one based on a textbook. The more cycles you log, the better CycleCare can fit its estimates to you.
+Estimates built on your own logged cycles are more useful than a textbook 28 days, and they should come with a range. A separate study found the fertile window fell entirely within days 10 to 17 for only about 30% of women.
 
 The full paper is linked below.''',
   ),
@@ -567,119 +582,140 @@ The full paper is linked below.''',
     readMinutes: 4,
     standfirst:
         'Some variation is normal. Here is when it is worth a closer look.',
-    body: '''An irregular cycle is one where the length changes noticeably from one month to the next. A few days of difference is common and usually not a concern.
+    body:
+        '''The NHS describes periods as irregular when the gap between them is less than 21 days or more than 35 days. Irregular periods are not usually a sign of a problem.
 
 ## Common reasons a cycle shifts
-- The first few years after periods begin, and the years leading up to menopause
-- Stress, poor sleep, travel or a change in routine
-- Big changes in weight or exercise
-- Hormonal contraception, starting or stopping it
-- Pregnancy and breastfeeding
-- Conditions such as PCOS or thyroid problems
+- Puberty, and the approach to menopause
+- Pregnancy — a missed period is often an early sign
+- Hormonal contraception such as the progestogen-only pill, injection or IUS
+- Losing or gaining a lot of weight
+- Stress and anxiety, or exercising too much
+- Conditions such as PMOS (formerly PCOS) or thyroid problems
 
-## When to talk to a clinician
-It is worth seeking advice if your periods stop for several months and you are not pregnant, if your cycle is often much shorter or longer than usual, or if irregular periods come with heavy bleeding or a lot of pain.
+## When to see a GP
+- Your periods are irregular, or your usual pattern changes
+- Your periods last longer than 7 days
+- You also have weight gain, tiredness, facial hair growth, or dry or oily skin
+- You bleed between periods
+- Your periods are irregular and you are struggling to get pregnant
+
+## Trying for a baby
+Irregular cycles can make it harder to know when you ovulate. The NHS suggests having sex every 2 or 3 days through the cycle if you are trying to conceive.
 
 ## How logging helps
-Bringing a record of your start dates to an appointment turns "my periods are all over the place" into a pattern someone can actually read.''',
+A record of start dates turns "my periods are all over the place" into a pattern a clinician can read.''',
   ),
   Article(
     id: 'heavy-periods',
     title: 'Heavy Periods',
     category: ArticleCategory.symptoms,
-    icon: Icons.waves_rounded,
+    icon: AppIcons.waves,
     readMinutes: 5,
     standfirst:
         'How to tell if your flow is heavy, and why it is worth checking.',
-    body: '''Heavy periods are common and often go unmentioned because people assume their own flow is normal. It is worth knowing the signs, because heavy bleeding can wear down your iron levels over time.
+    body:
+        '''Many people have heavy periods, also called menorrhagia, and they may be normal for you. Clinically, heavy bleeding is defined by its effect on you: bleeding that interferes with your physical, social, emotional or material quality of life.
 
 ## Signs a period may be heavy
-- Needing to change a pad or tampon very often, including through the night
-- Using two kinds of protection together
-- Passing large clots
+- Changing a pad or tampon every 1 to 2 hours, or emptying a menstrual cup more often than recommended
+- Using two types of period product together
+- A period lasting more than 7 days
+- Clots larger than about 2.5 cm
 - Bleeding through to clothes or bedding
-- A period that lasts longer than about a week
-- Feeling tired or short of breath around your period
+- Avoiding daily activities or taking time off because of your period
+- Feeling tired or short of breath a lot
 
-## Why it matters
-Losing more blood than your body can replace can lead to iron deficiency. That can show up as tiredness, feeling cold, or being breathless more easily.
+## Possible causes
+Heavy periods can happen around puberty, after pregnancy or near menopause. They can also be linked to fibroids, endometriosis, adenomyosis, PMOS, pelvic inflammatory disease, bleeding disorders such as von Willebrand disease, and some medicines. Rarely, they can be a sign of womb cancer.
 
-## What can help
-There are several treatments, from medicines taken during a period to longer-term options. A clinician can talk through what suits you, and may suggest a blood test to check your iron.
+## Treatment
+Treatment is not always needed, but it can help. Options include an IUS or the combined pill, tranexamic acid, and anti-inflammatory painkillers. Heavy bleeding can lead to iron deficiency, so a blood test may be suggested.
 
-Logging your flow each day gives you something concrete to show them.''',
+See a GP if heavy periods affect your life, you have had them for some time, you have severe pain, or you bleed between periods or after sex.''',
   ),
   Article(
     id: 'perimenopause',
     title: 'Perimenopause: The Years Before Menopause',
-    category: ArticleCategory.conditions,
+    category: ArticleCategory.lifeStages,
     icon: AppIcons.goalPerimenopause,
     readMinutes: 5,
-    standfirst: 'What changes in the lead-up to menopause, and what can help.',
-    body: '''Menopause is the point when periods have stopped for a year. The years before it are called perimenopause, and they can begin earlier than many people expect.
+    standfirst: 'How cycles change in the lead-up to menopause.',
+    body:
+        '''Menopause is when you have not had a period for **12 months**. Perimenopause is the time before that, when hormone levels fall and periods change. It usually affects people between 45 and 55, but can start earlier.
 
-## What can change
-- Periods becoming irregular, heavier or lighter
+## How cycles change
+One of the first signs is usually a change in periods: they may come more or less often, and bleeding may get heavier or lighter. The STRAW+10 staging system describes the early transition by cycles whose length differs by **7 days or more** from one to the next, and the late transition by gaps of **60 days or more** without a period.
+
+## Other common symptoms
 - Hot flushes and night sweats
-- Poorer sleep
-- Changes in mood, anxiety or concentration
-- Vaginal dryness
+- Sleep problems
+- Mood changes, poor memory or brain fog
+- Vaginal dryness, and more urinary infections
+- Joint pain, headaches and palpitations
 
-Not everyone has all of these, and how strong they are varies a great deal.
+Symptoms usually last 7 to 9 years, sometimes longer, and can change over that time.
 
 ## You can still get pregnant
-Ovulation becomes less predictable rather than stopping straight away, so contraception is still needed until a clinician says otherwise.
+Ovulation does not stop at once. The NHS advises using contraception until 2 years after your last period if you are under 50, or 1 year after if you are over 50.
 
-## What can help
-Treatments range from lifestyle changes to hormone therapy. If symptoms are affecting your daily life, it is worth talking to a clinician rather than waiting it out.
+## When to see a GP
+- You think you have symptoms and want to know your options
+- Your bleeding pattern has changed and you are bleeding more, not less
+- You have any bleeding after 12 months without a period
 
-Tracking cycle changes and symptoms here can make that conversation easier.''',
+Logging cycle changes and symptoms here makes that conversation easier.''',
   ),
   Article(
     id: 'contraception-basics',
     title: 'Contraception: The Main Types',
-    category: ArticleCategory.fertility,
+    category: ArticleCategory.contraception,
     icon: AppIcons.pill,
     readMinutes: 5,
     standfirst: 'An overview of the options, to make a clinic visit easier.',
-    body: '''There are many kinds of contraception, and the right one depends on your health, your plans and what you find easy to use. This is a plain overview, not advice on which to choose.
+    body:
+        '''There are many kinds of contraception, and the right one depends on your health, your plans and what you find easy to use. This is an overview, not advice on which to choose.
 
 ## Hormonal methods
-Pills, the patch, the vaginal ring, the injection, the implant and the hormonal coil. They work mainly by stopping ovulation or thickening cervical mucus.
+The combined pill, progestogen-only pill, patch, vaginal ring, injection, implant and hormonal coil (IUS). Some, such as the combined pill, patch and injection, work by stopping ovulation.
 
 ## Non-hormonal methods
-The copper coil, condoms, diaphragms and caps. Condoms are the only method that also protects against sexually transmitted infections.
+The copper coil (IUD), external and internal condoms, and diaphragms and caps. Condoms also help protect against sexually transmitted infections.
 
 ## Long-acting methods
-The implant and the coils last for years once fitted and do not depend on remembering anything day to day.
+The implant, IUS and IUD last for years once fitted and do not depend on remembering anything day to day. Each is over 99% effective.
 
 ## Fertility awareness
-Tracking natural signs to avoid sex on fertile days. It needs careful daily observation and works best when taught by a trained practitioner.
+Tracking temperature, discharge and cycle days to avoid sex on fertile days. It must be learned from an expert and takes 2 to 3 cycles to learn properly.
 
 ## Choosing
-How well each method works depends a lot on how it is used. A clinic or pharmacist can help you compare options for your situation.''',
+How well many methods work depends on how they are used — see "How Well Contraception Works" for the figures. A sexual health clinic, GP or pharmacist can help you compare options.''',
   ),
   Article(
     id: 'fertility-awareness',
     title: 'Fertility Awareness and Cycle Apps',
-    category: ArticleCategory.fertility,
+    category: ArticleCategory.contraception,
     icon: AppIcons.fertile,
     readMinutes: 4,
     standfirst:
         'Why a predicted fertile window is not a method of contraception.',
-    body: '''Fertility awareness means watching your body's own signs, such as temperature and cervical mucus, to work out when you are likely to be fertile.
+    body:
+        '''Fertility awareness means recording your body temperature, your vaginal discharge and your cycle every day to see when you are most likely to be fertile.
 
 ## What CycleCare's fertile window is
-It is an **estimate** based on your past cycle lengths. It does not measure ovulation, and ovulation can move from month to month.
+It is an **estimate** based on your past cycle lengths. It does not measure ovulation, and ovulation moves from cycle to cycle. In a large study, the phase before ovulation varied far more than the phase after it.
 
 ## Why that matters for contraception
-Using a calendar estimate on its own to avoid pregnancy is not reliable. Fertility awareness methods used as contraception combine several daily signs, need careful record keeping, and are best learned from a trained practitioner.
+- When taught by an expert and followed exactly, fertility awareness is 91 to 99% effective
+- When instructions are not followed exactly, it is about 76% effective — around 24 in 100 people get pregnant in a year
+- It may not be suitable if your periods are irregular
+- No app or fertility monitor is officially recommended by the NHS for this
 
 ## What the estimate is good for
-- Getting a feel for your own pattern
+- Getting to know your own pattern
 - Planning around likely symptoms
-- Giving you a starting point if you are trying to conceive
+- A starting point if you are trying to conceive
 
-If you want to avoid pregnancy, talk to a clinic about a method that suits you.''',
+If you want to avoid pregnancy, a sexual health clinic or GP can help you find a method that suits you, or a trained fertility awareness practitioner can teach the method properly.''',
   ),
 ]);

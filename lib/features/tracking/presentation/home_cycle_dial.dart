@@ -10,6 +10,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/phase_colors.dart';
 import '../../../core/utils/date_helpers.dart';
+import '../../../widgets/app_card.dart';
 import '../../../widgets/phase_bar.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_phase_model.dart';
@@ -169,17 +170,9 @@ class _CycleDialState extends State<CycleDial>
     final day = _day;
     final isToday = day == model.cycleDay;
 
-    return Container(
+    // The same lit glass pane as every other Home card.
+    return AppCard(
       padding: const EdgeInsets.fromLTRB(17, 19, 17, 16),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: context.lineColor,
-          width: AppStrokes.hairline,
-        ),
-        boxShadow: AppElevation.low(context.isDark),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -296,6 +289,12 @@ class _CycleDialState extends State<CycleDial>
                             tick: context.mutedColor,
                             paper: context.cardColor,
                             cursor: accent.fill,
+                            rangeDays: model.hasStartRange
+                                ? model.nextPeriodLatest!
+                                    .difference(model.nextPeriodStart)
+                                    .inDays
+                                : 0,
+                            rangeColor: colors.period.fill,
                           ),
                         ),
                       ),
@@ -347,7 +346,14 @@ class CycleDialPainter extends CustomPainter {
     required this.tick,
     required this.paper,
     required this.cursor,
+    this.rangeDays = 0,
+    this.rangeColor,
   });
+
+  /// ± days of the next-period start range, drawn as a soft arc astride
+  /// 12 o'clock, where this cycle ends and the next begins. 0 draws none.
+  final int rangeDays;
+  final Color? rangeColor;
 
   /// (startDay, endDay, colour) per phase.
   final List<(int, int, Color)> segments;
@@ -390,6 +396,20 @@ class CycleDialPainter extends CustomPainter {
           ..strokeWidth = 8
           ..strokeCap = StrokeCap.round
           ..color = color,
+      );
+    }
+    if (rangeDays > 0 && rangeColor != null) {
+      final span = rangeDays / cycleLength * 2 * math.pi;
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: 136),
+        -math.pi / 2 - span,
+        span * 2,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round
+          ..color = rangeColor!.withValues(alpha: 0.55),
       );
     }
     final tickPaint = Paint()
@@ -445,6 +465,8 @@ class CycleDialPainter extends CustomPainter {
       old.base != base ||
       old.cursor != cursor ||
       old.paper != paper ||
+      old.rangeDays != rangeDays ||
+      old.rangeColor != rangeColor ||
       old.segments.length != segments.length ||
       !_sameSegments(old.segments);
 
@@ -628,12 +650,9 @@ class _Centre extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Cycle day $day${isToday ? ' · Today' : ''}',
-          style: small,
-          textAlign: TextAlign.center,
-        ),
+        // The cycle day is not repeated here: the card's "Day N of M" pill
+        // carries it for today, and the numeral is the day while exploring.
+        // A sixth line also ran into the ring on narrow phones.
       ],
     );
   }
@@ -699,10 +718,23 @@ class _Forecast extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = context.accent;
-    // The estimate spans the expected period length, from today's model.
-    final periodDays = model.segmentOf(CyclePhase.menstrual).lengthInDays;
-    final start = model.nextPeriodStart;
-    final end = _addDays(start, math.max(0, periodDays - 1));
+    final ranged = model.hasStartRange;
+    final String eyebrow;
+    final String headline;
+    String? detail;
+    if (ranged) {
+      // The start is a range from the person's own variability: say the
+      // range first, then the most likely day.
+      eyebrow = 'Next period likely starts';
+      headline = _rangeLabel(model.nextPeriodEarliest!, model.nextPeriodLatest!);
+      detail = 'Most likely ${shortDateLabel(model.nextPeriodStart)}';
+    } else {
+      // No range: the estimate spans the expected period length.
+      final periodDays = model.segmentOf(CyclePhase.menstrual).lengthInDays;
+      final start = model.nextPeriodStart;
+      eyebrow = 'Next period estimate';
+      headline = _rangeLabel(start, _addDays(start, math.max(0, periodDays - 1)));
+    }
     return Container(
       padding: const EdgeInsets.only(top: 9, bottom: 11),
       decoration: BoxDecoration(
@@ -717,7 +749,7 @@ class _Forecast extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Next period estimate',
+                  eyebrow,
                   style: AppTextStyles.body(
                     fontSize: 11,
                     height: 1.3,
@@ -725,14 +757,30 @@ class _Forecast extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _rangeLabel(start, end),
+                  headline,
                   key: const ValueKey('cycle-dial-forecast'),
                   style: AppTextStyles.body(
-                    fontSize: 12,
+                    fontSize: 13,
                     height: 1.3,
                     fontWeight: FontWeight.w600,
                   ).copyWith(color: context.inkColor),
                 ),
+                if (detail != null) ...[
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        detail,
+                        style: AppTextStyles.body(fontSize: 11, height: 1.3)
+                            .copyWith(color: context.mutedColor),
+                      ),
+                      _ConfidenceChip(label: model.confidenceLabel),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -744,6 +792,35 @@ class _Forecast extends StatelessWidget {
               icon: Icon(AppIcons.help, size: 17, color: accent.text),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Moderate confidence" in words — never a percentage, which would claim a
+/// precision the estimate does not have.
+class _ConfidenceChip extends StatelessWidget {
+  const _ConfidenceChip({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.accent;
+    final text = label == 'Learning' ? 'Still learning' : '$label confidence';
+    return Container(
+      key: const ValueKey('cycle-dial-confidence'),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: accent.surface,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+      ),
+      child: Text(
+        text,
+        style: AppTextStyles.body(
+          fontSize: 10.5,
+          height: 1.3,
+          fontWeight: FontWeight.w600,
+        ).copyWith(color: accent.text),
       ),
     );
   }

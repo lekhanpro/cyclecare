@@ -2,6 +2,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
 import '../constants/app_constants.dart';
+import '../platform/launch_routes.dart';
+import '../services/notification_service.dart';
 
 class NotificationHelper {
   static final FlutterLocalNotificationsPlugin _plugin =
@@ -29,9 +31,10 @@ class NotificationHelper {
     await _createChannels();
   }
 
-  static void _onNotificationTapped(NotificationResponse response) {
-    // Handle notification tap - navigate to appropriate screen
-  }
+  // Legacy helper: the app schedules through NotificationService. Taps share
+  // its handler so both paths open screens through the same allow-list.
+  static void _onNotificationTapped(NotificationResponse response) =>
+      NotificationService.handleNotificationResponse(response);
 
   static Future<void> _createChannels() async {
     final android = _plugin.resolvePlatformSpecificImplementation<
@@ -96,6 +99,7 @@ class NotificationHelper {
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: null,
+      payload: launchUriFor('home'),
     );
   }
 
@@ -130,6 +134,7 @@ class NotificationHelper {
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,
+      payload: launchUriFor('birth-control'),
     );
   }
 
@@ -161,6 +166,7 @@ class NotificationHelper {
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
+      payload: launchUriFor('pregnancy'),
     );
   }
 

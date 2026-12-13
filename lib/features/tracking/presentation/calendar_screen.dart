@@ -157,7 +157,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         _month.month == today.month;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         title: const Text('Calendar'),
         actions: [
           IconButton(
@@ -165,7 +165,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             // itself instead of looking broken.
             tooltip: alreadyOnToday ? 'Already on today' : 'Jump to today',
             onPressed: data == null || alreadyOnToday ? null : _jumpToToday,
-            icon: const Icon(Icons.today_rounded),
+            icon: const Icon(AppIcons.today),
           ),
           const SizedBox(width: AppSpacing.xs),
         ],
@@ -180,6 +180,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
   }
 
+  /// Room under and beside the month card for its shadow. The pager clips to
+  /// its own rectangle, so without this the soft outside shadow was cut into
+  /// a hard grey box at the card's edges.
+  static const double _shadowRoom = AppSpacing.xxl;
+
   Widget _content(CycleTrackerState data, WeekStart weekStart) {
     return SafeArea(
       child: LayoutBuilder(
@@ -193,67 +198,75 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             constraints.maxWidth - gutter * 2,
             AppLayout.maxContentWidth,
           );
+          Widget inset(Widget child) => Center(
+            child: SizedBox(width: contentWidth, child: child),
+          );
 
           return SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              gutter,
-              AppSpacing.sm,
-              gutter,
-              AppSpacing.xxl,
+            padding: const EdgeInsets.only(
+              top: AppSpacing.sm,
+              bottom: AppSpacing.xxl + AppSpacing.huge * 2,
             ),
-            child: Center(
-              child: SizedBox(
-                width: contentWidth,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ViewToggle(year: _yearMode, onChanged: _setYearMode),
-                    const SizedBox(height: AppSpacing.md),
-                    if (_yearMode)
-                      Reveal(
-                        child: CalendarYearView(
-                          year: _year,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                inset(_ViewToggle(year: _yearMode, onChanged: _setYearMode)),
+                const SizedBox(height: AppSpacing.md),
+                if (_yearMode)
+                  inset(
+                    Reveal(
+                      child: CalendarYearView(
+                        year: _year,
+                        statusFor: data.statusFor,
+                        weekStart: weekStart,
+                        onOpenMonth: _openMonth,
+                        onYearChanged: (y) => setState(() => _year = y),
+                      ),
+                    ),
+                  )
+                else ...[
+                  inset(
+                    Reveal(
+                      child: _MonthSummaryStrip(
+                        summary: MonthSummary.of(
+                          _month,
                           statusFor: data.statusFor,
-                          weekStart: weekStart,
-                          onOpenMonth: _openMonth,
-                          onYearChanged: (y) => setState(() => _year = y),
-                        ),
-                      )
-                    else ...[
-                      Reveal(
-                        child: _MonthSummaryStrip(
-                          summary: MonthSummary.of(
-                            _month,
-                            statusFor: data.statusFor,
-                            hasLogFor: data.hasLogFor,
-                          ),
+                          hasLogFor: data.hasLogFor,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      Reveal(child: _monthPager(data, weekStart, contentWidth)),
-                      const SizedBox(height: AppSpacing.lg),
-                      Reveal(index: 1, child: _DayDetail(data: data)),
-                    ],
-                    if (data.periods.isEmpty) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Reveal(
-                        index: 2,
-                        child: InfoBanner(
-                          icon: Icons.water_drop_outlined,
-                          title: 'No periods recorded yet',
-                          message:
-                              'Mark your current or most recent period to see estimates.',
-                          actionLabel: 'Mark a period',
-                          onAction: () =>
-                              _openPeriodEditor(context, ref, data, null),
-                        ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Reveal(
+                    child: _monthPager(
+                      data,
+                      weekStart,
+                      contentWidth,
+                      constraints.maxWidth,
+                    ),
+                  ),
+                  inset(Reveal(index: 1, child: _DayDetail(data: data))),
+                ],
+                if (data.periods.isEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  inset(
+                    Reveal(
+                      index: 2,
+                      child: InfoBanner(
+                        icon: AppIcons.period,
+                        title: 'No periods recorded yet',
+                        message:
+                            'Mark your current or most recent period to see estimates.',
+                        actionLabel: 'Mark a period',
+                        onAction: () =>
+                            _openPeriodEditor(context, ref, data, null),
                       ),
-                    ],
-                    const SizedBox(height: AppSpacing.xl),
-                    const Reveal(index: 3, child: _CalendarKey()),
-                  ],
-                ),
-              ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.xl),
+                inset(const Reveal(index: 3, child: _CalendarKey())),
+              ],
             ),
           );
         },
@@ -262,31 +275,38 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   /// The month grid. [CycleCalendar] brings its own card surface, so this adds
-  /// none of its own — one semantic unit, one surface.
+  /// none of its own — one semantic unit, one surface. The pager spans the
+  /// full screen width and leaves [_shadowRoom] below each page, so swiping
+  /// pages in from the screen edge and the card's shadow are both unclipped.
   Widget _monthPager(
     CycleTrackerState data,
     WeekStart weekStart,
     double width,
+    double fullWidth,
   ) {
+    final side = (fullWidth - width) / 2;
     return SizedBox(
-      height: CycleCalendar.pageHeight(context, width),
+      height: CycleCalendar.pageHeight(context, width) + _shadowRoom,
       child: PageView.builder(
         controller: _pageController,
         onPageChanged: (page) => setState(() => _month = _monthForPage(page)),
         itemBuilder: (context, page) {
-          return CycleCalendar(
-            month: _monthForPage(page),
-            selectedDate: data.selectedDate,
-            statusFor: data.statusFor,
-            hasLogFor: data.hasLogFor,
-            weekStart: weekStart,
-            // The key lives below the grid instead, where it can explain each
-            // state in words without crowding the dates.
-            showLegend: false,
-            onSelected: ref
-                .read(cycleTrackerControllerProvider.notifier)
-                .selectDate,
-            onMonthChanged: _goToMonth,
+          return Padding(
+            padding: EdgeInsets.fromLTRB(side, 0, side, _shadowRoom),
+            child: CycleCalendar(
+              month: _monthForPage(page),
+              selectedDate: data.selectedDate,
+              statusFor: data.statusFor,
+              hasLogFor: data.hasLogFor,
+              weekStart: weekStart,
+              // The key lives below the grid instead, where it can explain
+              // each state in words without crowding the dates.
+              showLegend: false,
+              onSelected: ref
+                  .read(cycleTrackerControllerProvider.notifier)
+                  .selectDate,
+              onMonthChanged: _goToMonth,
+            ),
           );
         },
       ),
@@ -339,7 +359,7 @@ class _CalendarError extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: EmptyState(
-            icon: Icons.event_busy_rounded,
+            icon: AppIcons.calendarOff,
             title: 'Could not open your calendar',
             message:
                 'Your saved cycles could not be read just now. Nothing '
@@ -396,21 +416,28 @@ class _CalendarKey extends StatelessWidget {
     final phases = PhaseColors.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    final entries = <_KeyEntry>[
+    final recorded = <_KeyEntry>[
       _KeyEntry(
         label: 'Period',
         shape: _KeyShape.range,
         outlined: false,
         swatch: phases.period,
       ),
+      const _KeyEntry(
+        label: 'Logged day',
+        shape: _KeyShape.dot,
+        outlined: true,
+      ),
+    ];
+    final estimated = <_KeyEntry>[
       _KeyEntry(
-        label: 'Expected',
+        label: 'Expected period',
         shape: _KeyShape.range,
         outlined: true,
         swatch: phases.predicted,
       ),
       _KeyEntry(
-        label: 'Fertile',
+        label: 'Fertile window',
         shape: _KeyShape.range,
         outlined: false,
         swatch: phases.fertile,
@@ -427,11 +454,53 @@ class _CalendarKey extends StatelessWidget {
         outlined: true,
         swatch: phases.luteal(),
       ),
-      const _KeyEntry(label: 'Logged', shape: _KeyShape.dot, outlined: true),
     ];
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+    Widget row(String heading, List<_KeyEntry> entries) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          heading,
+          style: AppTextStyles.body(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.6,
+          ).copyWith(color: context.subtleColor),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          spacing: AppSpacing.lg,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final entry in entries)
+              MergeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _KeySwatch(entry: entry),
+                    const SizedBox(width: AppSpacing.sm),
+                    // Flexible: at 200% text on a narrow phone a label is
+                    // wider than a Wrap run and must wrap, not overflow.
+                    Flexible(
+                      child: Text(
+                        entry.label,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: context.mutedColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+
+    return GlassPanel(
+      material: GlassMaterial.thin,
+      padding: AppInsets.card,
+      borderRadius: BorderRadius.circular(AppRadii.card),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -450,36 +519,27 @@ class _CalendarKey extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'What the markers mean',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: context.mutedColor,
-                    ),
+                    style: AppTextStyles.body(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(color: context.inkColor),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.lg,
-            runSpacing: AppSpacing.md,
-            children: [
-              for (final entry in entries)
-                MergeSemantics(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _KeySwatch(entry: entry),
-                      const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        entry.label,
-                        style: textTheme.labelMedium?.copyWith(
-                          color: context.mutedColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
+          row('RECORDED BY YOU', recorded),
+          const SizedBox(height: AppSpacing.md),
+          row('ESTIMATES', estimated),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Estimates come from your recorded cycles and are ranges, not '
+            'certainties. Your body can differ from them.',
+            style: AppTextStyles.body(
+              fontSize: 12,
+              height: 1.45,
+            ).copyWith(color: context.mutedColor),
           ),
         ],
       ),
@@ -672,8 +732,13 @@ class _DayDetail extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                   child: Text(
-                    '${data.prediction!.estimateBasis} '
-                    '${data.prediction!.variationSummary}',
+                    [
+                      if (data.prediction!.hasRange)
+                        'Your next period most likely starts between ${DateFormat.MMMd().format(data.prediction!.periodRangeStart)} and ${DateFormat.MMMd().format(data.prediction!.periodRangeEnd)}.',
+                      data.prediction!.estimateBasis,
+                      data.prediction!.variationSummary,
+                      data.prediction!.ovulationBasis,
+                    ].where((line) => line.trim().isNotEmpty).join(' '),
                     style: textTheme.bodySmall?.copyWith(
                       color: context.mutedColor,
                     ),
@@ -755,7 +820,7 @@ class _DayDetail extends ConsumerWidget {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               onPressed: () => _removePeriod(context, ref, period),
-              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              icon: const Icon(AppIcons.trash, size: 18),
               label: const Text('Remove period'),
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.error,
@@ -858,25 +923,24 @@ class _DayBand extends StatelessWidget {
     final primary = onColor ? ink.primary : context.inkColor;
     final secondary = onColor ? ink.secondary : context.mutedColor;
 
+    // At large text the three-column row breaks words into syllables; the
+    // date, state and cycle day each get their own line instead.
+    final large = MediaQuery.textScalerOf(context).scale(14) > 22;
     // Announced as one unit so a screen reader hears the whole answer — date,
     // state, cycle day — the moment a new date is chosen.
-    final content = Semantics(
-      container: true,
-      liveRegion: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _MarkerBadge(marker: marker, onColor: onColor),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
+    final content = large
+        ? Semantics(
+            container: true,
+            liveRegion: true,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _MarkerBadge(marker: marker, onColor: onColor),
+                const SizedBox(height: AppSpacing.sm),
                 Text(
                   dateLine,
                   style: text.labelMedium?.copyWith(color: secondary),
                 ),
-                const SizedBox(height: AppSpacing.xxs),
                 Text(
                   marker.title,
                   style: text.titleLarge?.copyWith(
@@ -884,45 +948,77 @@ class _DayBand extends StatelessWidget {
                     letterSpacing: -0.3,
                   ),
                 ),
+                if (cycleDay != null)
+                  Text(
+                    'Cycle day $cycleDay',
+                    style: text.titleSmall?.copyWith(color: primary),
+                  ),
               ],
             ),
-          ),
-          if (cycleDay != null) ...[
-            const SizedBox(width: AppSpacing.md),
-            // Plain type rather than a chip. A translucent plate here would
-            // lighten the gradient under its own label, and the hero stops'
-            // contrast margin has nothing spare to pay for that.
-            Semantics(
-              label: 'Cycle day $cycleDay',
-              excludeSemantics: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'Cycle day',
-                    style: text.labelSmall?.copyWith(color: secondary),
+          )
+        : Semantics(
+            container: true,
+            liveRegion: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _MarkerBadge(marker: marker, onColor: onColor),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        dateLine,
+                        style: text.labelMedium?.copyWith(color: secondary),
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        marker.title,
+                        style: text.titleLarge?.copyWith(
+                          color: primary,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '$cycleDay',
-                    style: text.headlineSmall?.copyWith(
-                      color: primary,
-                      letterSpacing: -0.5,
+                ),
+                if (cycleDay != null) ...[
+                  const SizedBox(width: AppSpacing.md),
+                  // Plain type rather than a chip. A translucent plate here would
+                  // lighten the gradient under its own label, and the hero stops'
+                  // contrast margin has nothing spare to pay for that.
+                  Semantics(
+                    label: 'Cycle day $cycleDay',
+                    excludeSemantics: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Cycle day',
+                          style: text.labelSmall?.copyWith(color: secondary),
+                        ),
+                        Text(
+                          '$cycleDay',
+                          style: text.headlineSmall?.copyWith(
+                            color: primary,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
-          ],
-        ],
-      ),
-    );
+          );
 
     if (!onColor) {
       return DecoratedBox(
         decoration: BoxDecoration(
-          color: dark
-              ? context.elevatedCardColor
-              : context.lineColor.withOpacity(0.38),
+          // A quiet accent wash, not grey: an unmarked day still belongs to
+          // the page's palette rather than reading as an empty box.
+          color: context.accent.surface.withValues(alpha: dark ? 0.55 : 0.7),
           border: Border(
             bottom: BorderSide(
               color: context.lineColor,
@@ -965,8 +1061,8 @@ class _DayBand extends StatelessWidget {
                     center: const Alignment(-0.5, -0.9),
                     radius: 1.3,
                     colors: [
-                      Colors.white.withOpacity(dark ? 0.07 : 0.10),
-                      Colors.white.withOpacity(0),
+                      Colors.white.withValues(alpha: dark ? 0.07 : 0.10),
+                      Colors.white.withValues(alpha: 0),
                     ],
                   ),
                 ),
@@ -1059,12 +1155,17 @@ class _LogSummary extends StatelessWidget {
     final entries = <({IconData icon, String text})>[
       if (log.flow != null && log.flow != FlowIntensity.none)
         (icon: AppIcons.flow, text: 'Flow: ${log.flow!.label}'),
-      if (log.mood != null && log.mood!.isNotEmpty)
-        (icon: AppIcons.moodEnergetic, text: 'Mood: ${log.mood}'),
+      if (log.moods.isNotEmpty)
+        (
+          icon: AppIcons.moodHappy,
+          text:
+              '${log.moods.length == 1 ? 'Mood' : 'Moods'}: '
+              '${log.moods.join(', ')}',
+        ),
       if (log.symptoms.isNotEmpty)
-        (icon: AppIcons.pain, text: log.symptoms.join(', ')),
+        (icon: AppIcons.symptoms, text: log.symptoms.join(', ')),
       if ((log.painLevel ?? 0) > 0)
-        (icon: AppIcons.symptoms, text: 'Pain ${log.painLevel}/10'),
+        (icon: AppIcons.pain, text: 'Pain ${log.painLevel}/10'),
       if (log.temperatureCelsius != null)
         (
           icon: AppIcons.temperature,
@@ -1106,7 +1207,7 @@ class _LogSummary extends StatelessWidget {
                 Icon(
                   entry.icon,
                   size: AppSpacing.lg,
-                  color: context.accentColor,
+                  color: context.accent.text,
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -1114,7 +1215,7 @@ class _LogSummary extends StatelessWidget {
                     entry.text,
                     style: textTheme.bodyMedium?.copyWith(
                       color: context.isDark
-                          ? context.inkColor.withOpacity(0.86)
+                          ? context.inkColor.withValues(alpha: 0.86)
                           : context.mutedColor,
                     ),
                   ),
@@ -1356,7 +1457,7 @@ class _PeriodEditorState extends State<_PeriodEditor> {
         const SizedBox(height: AppSpacing.xxl),
         PrimaryButton(
           label: 'Save period',
-          icon: Icons.check_rounded,
+          icon: AppIcons.check,
           onPressed: () => Navigator.of(context).pop(
             _PeriodRange(
               _start,
@@ -1445,40 +1546,70 @@ class _MonthSummaryStrip extends StatelessWidget {
         : summary.predictedPeriodDays > 0
         ? '~${summary.predictedPeriodDays}'
         : '0';
+    // Short enough to fit a third of a phone at any text size; the "~" on
+    // the figure says it is an estimate.
     final periodLabel =
         summary.periodDays > 0 || summary.predictedPeriodDays == 0
         ? 'Period days'
-        : 'Expected period';
+        : 'Expected';
 
-    return Row(
-      children: [
-        Expanded(
-          child: _SummaryTile(
-            icon: AppIcons.period,
-            swatch: phases.period,
-            value: period,
-            label: periodLabel,
+    final tiles = [
+      _SummaryTile(
+        icon: AppIcons.period,
+        swatch: phases.period,
+        value: period,
+        label: periodLabel,
+      ),
+      _SummaryTile(
+        icon: AppIcons.fertile,
+        swatch: phases.fertile,
+        value: summary.fertileDays > 0 ? '~${summary.fertileDays}' : '0',
+        label: 'Fertile days',
+      ),
+      _SummaryTile(
+        icon: AppIcons.notes,
+        swatch: phases.ovulation,
+        value: '${summary.loggedDays}',
+        label: 'Days logged',
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Three across needs ~104pt per tile at the reader's text size;
+        // below that the tiles become full-width rows instead of breaking
+        // "Expected" into syllables.
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final across =
+            (constraints.maxWidth - AppSpacing.sm * 2) / 3 >= 104 * scale;
+        if (!across) {
+          return Column(
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                _SummaryTile(
+                  icon: tiles[i].icon,
+                  swatch: tiles[i].swatch,
+                  value: tiles[i].value,
+                  label: tiles[i].label,
+                  inline: true,
+                ),
+              ],
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.sm),
+                Expanded(child: tiles[i]),
+              ],
+            ],
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: _SummaryTile(
-            icon: AppIcons.fertile,
-            swatch: phases.fertile,
-            value: '${summary.fertileDays}',
-            label: 'Fertile days',
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: _SummaryTile(
-            icon: AppIcons.notes,
-            swatch: phases.ovulation,
-            value: '${summary.loggedDays}',
-            label: 'Days logged',
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -1489,12 +1620,16 @@ class _SummaryTile extends StatelessWidget {
     required this.swatch,
     required this.value,
     required this.label,
+    this.inline = false,
   });
 
   final IconData icon;
   final PhaseSwatch swatch;
   final String value;
   final String label;
+
+  /// One full-width row (label beside the figure) for large text.
+  final bool inline;
 
   @override
   Widget build(BuildContext context) {
@@ -1509,33 +1644,57 @@ class _SummaryTile extends StatelessWidget {
             horizontal: AppSpacing.md,
             vertical: AppSpacing.md,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 16, color: swatch.text),
-                  const SizedBox(width: AppSpacing.xs),
-                  Flexible(
-                    child: Text(
+          child: inline
+              ? Row(
+                  children: [
+                    Icon(icon, size: 18, color: swatch.text),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: text.bodyMedium?.copyWith(
+                          color: context.mutedColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
                       value,
                       style: text.titleLarge?.copyWith(
                         color: context.inkColor,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xxs),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.labelSmall?.copyWith(color: context.mutedColor),
-              ),
-            ],
-          ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(icon, size: 16, color: swatch.text),
+                        const SizedBox(width: AppSpacing.xs),
+                        Flexible(
+                          child: Text(
+                            value,
+                            style: text.titleLarge?.copyWith(
+                              color: context.inkColor,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      label,
+                      maxLines: 2,
+                      style: text.labelSmall?.copyWith(
+                        color: context.mutedColor,
+                      ),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
@@ -1552,22 +1711,19 @@ class _ViewToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SegmentedButton<bool>(
-      showSelectedIcon: false,
+    return SegmentedTabs<bool>(
+      semanticLabel: 'Calendar view',
+      height: 44,
       segments: const [
-        ButtonSegment(
+        SegmentOption(
           value: false,
-          label: Text('Month'),
-          icon: Icon(Icons.calendar_view_month_rounded),
+          label: 'Month',
+          icon: AppIcons.calendarMonth,
         ),
-        ButtonSegment(
-          value: true,
-          label: Text('Year'),
-          icon: Icon(Icons.calendar_view_week_rounded),
-        ),
+        SegmentOption(value: true, label: 'Year', icon: AppIcons.calendarRange),
       ],
-      selected: {year},
-      onSelectionChanged: (v) => onChanged(v.first),
+      value: year,
+      onChanged: onChanged,
     );
   }
 }

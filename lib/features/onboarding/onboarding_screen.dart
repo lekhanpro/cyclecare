@@ -9,6 +9,7 @@ import '../../widgets/widgets.dart';
 import '../pet/pet_models.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import '../tracking/domain/cycle_models.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Onboarding
@@ -396,7 +397,7 @@ class _ActionBar extends StatelessWidget {
 
     final next = PrimaryButton(
       label: onLastPage ? 'Start CycleCare' : 'Continue',
-      icon: onLastPage ? Icons.favorite_rounded : Icons.arrow_forward_rounded,
+      icon: onLastPage ? AppIcons.heart : AppIcons.arrowForward,
       loading: saving,
       // Disabled rather than hidden: a greyed button explains that something
       // is still needed, an absent one does not.
@@ -525,7 +526,7 @@ class _PageShell extends StatelessWidget {
 /// Quiet closing line. Used to promise reversibility on the pages where a
 /// choice might otherwise feel permanent.
 class _Reassurance extends StatelessWidget {
-  const _Reassurance(this.message, {this.icon = Icons.tune_rounded});
+  const _Reassurance(this.message, {this.icon = AppIcons.sliders});
 
   final String message;
   final IconData icon;
@@ -615,7 +616,7 @@ class _WelcomePage extends StatelessWidget {
           decoration: const InputDecoration(
             labelText: 'What should we call you?',
             hintText: 'Optional',
-            prefixIcon: Icon(Icons.person_outline_rounded),
+            prefixIcon: Icon(AppIcons.person),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -627,7 +628,7 @@ class _WelcomePage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _CardHeading(
-                icon: Icons.lock_rounded,
+                icon: AppIcons.locked,
                 label: 'This stays with you',
                 tone: phases.fertile.text,
               ),
@@ -769,7 +770,7 @@ class _CyclePage extends StatelessWidget {
         const _Reassurance(
           'Not sure of the date? Choose “I’m not sure” and add a period '
           'later. CycleCare’s estimates learn from what you log.',
-          icon: Icons.auto_awesome_rounded,
+          icon: AppIcons.sparkle,
         ),
       ],
     );
@@ -812,7 +813,7 @@ class _LastPeriodCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadii.compact),
                 ),
                 child: Icon(
-                  Icons.calendar_today_rounded,
+                  AppIcons.calendar,
                   size: AppSpacing.xl,
                   color: phases.period.text,
                 ),
@@ -851,7 +852,7 @@ class _LastPeriodCard extends StatelessWidget {
                 ? 'No date selected'
                 : DateFormat('MMMM d, yyyy').format(selectedDate),
             semanticHint: 'Opens a calendar to choose a date',
-            icon: Icons.calendar_month_rounded,
+            icon: AppIcons.calendarMonth,
             accent: phases.period.fill,
             onTap: onPickDate,
           ),
@@ -864,7 +865,7 @@ class _LastPeriodCard extends StatelessWidget {
             semanticHint: selectedDate == null
                 ? 'Currently selected'
                 : 'Clears the selected date',
-            icon: Icons.help_outline_rounded,
+            icon: AppIcons.help,
             accent: phases.period.fill,
             onTap: onClearDate,
           ),
@@ -968,7 +969,7 @@ class _LastPeriodChoice extends StatelessWidget {
             ),
             const SizedBox(width: AppSpacing.sm),
             Icon(
-              selected ? Icons.check_rounded : Icons.chevron_right_rounded,
+              selected ? AppIcons.check : AppIcons.forward,
               size: AppSpacing.xl,
               color: selected ? accent : context.subtleColor,
             ),
@@ -1020,7 +1021,7 @@ class _StepperRow extends StatelessWidget {
         Row(
           children: [
             _StepButton(
-              icon: Icons.remove_rounded,
+              icon: AppIcons.minus,
               semanticLabel: 'Decrease $subject',
               accent: accent,
               onTap: onDecrease,
@@ -1043,7 +1044,7 @@ class _StepperRow extends StatelessWidget {
               ),
             ),
             _StepButton(
-              icon: Icons.add_rounded,
+              icon: AppIcons.plus,
               semanticLabel: 'Increase $subject',
               accent: accent,
               onTap: onIncrease,
@@ -1287,20 +1288,20 @@ class _ReviewPage extends StatelessWidget {
             children: [
               if (name.isNotEmpty)
                 _ReviewRow(
-                  icon: Icons.person_outline_rounded,
+                  icon: AppIcons.person,
                   label: 'Name',
                   value: name,
                   onTap: () => onEdit(0),
                 ),
               _ReviewRow(
-                icon: Icons.explore_outlined,
+                icon: AppIcons.explore,
                 label: 'Here for',
                 value: goal?.label ?? 'Not chosen',
                 leadingIcon: goalIcons[goal],
                 onTap: () => onEdit(1),
               ),
               _ReviewRow(
-                icon: Icons.calendar_today_rounded,
+                icon: AppIcons.calendar,
                 label: 'Last period started',
                 value: lastPeriod == null
                     ? 'Not sure yet'
@@ -1308,19 +1309,19 @@ class _ReviewPage extends StatelessWidget {
                 onTap: () => onEdit(2),
               ),
               _ReviewRow(
-                icon: Icons.repeat_rounded,
+                icon: AppIcons.repeat,
                 label: 'Cycle length',
                 value: '$cycleLength days',
                 onTap: () => onEdit(2),
               ),
               _ReviewRow(
-                icon: Icons.water_drop_outlined,
+                icon: AppIcons.water,
                 label: 'Period length',
                 value: '$periodLength days',
                 onTap: () => onEdit(2),
               ),
               _ReviewRow(
-                icon: Icons.pets_rounded,
+                icon: AppIcons.paw,
                 label: 'Companion',
                 value: petType?.name ?? 'Not chosen',
                 leadingIcon: petType?.icon,
@@ -1332,7 +1333,7 @@ class _ReviewPage extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         InfoBanner(
-          icon: Icons.tune_rounded,
+          icon: AppIcons.sliders,
           tone: phases.fertile.fill,
           title: 'Nothing here is final',
           message: 'Every one of these can be changed later in Settings, and '
@@ -1340,7 +1341,7 @@ class _ReviewPage extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         InfoBanner(
-          icon: Icons.health_and_safety_outlined,
+          icon: AppIcons.shield,
           tone: context.mutedColor,
           message: 'CycleCare is for personal tracking and education. It is '
               'not a medical device and does not give medical advice — please '
@@ -1435,7 +1436,7 @@ class _ReviewRow extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Icon(
-                  Icons.chevron_right_rounded,
+                  AppIcons.forward,
                   size: AppSpacing.xl,
                   color: context.subtleColor,
                 ),

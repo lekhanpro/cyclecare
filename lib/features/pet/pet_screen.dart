@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
@@ -11,6 +12,7 @@ import 'pet_companion.dart';
 import 'pet_models.dart';
 import 'pet_provider.dart';
 import 'pet_tasks.dart';
+import '../../core/theme/app_icons.dart';
 
 class PetScreen extends ConsumerWidget {
   const PetScreen({super.key});
@@ -39,6 +41,9 @@ class PetScreen extends ConsumerWidget {
         ),
   );
 }
+
+/// The sage baked into the companion artwork and films.
+const Color _artworkStage = Color(0xffedf1e9);
 
 class _PetView extends ConsumerStatefulWidget {
   const _PetView({required this.pet});
@@ -131,7 +136,7 @@ class _PetViewState extends ConsumerState<_PetView> {
   }
 
   Future<void> _rename() async {
-    final name = await showDialog<String>(
+    final name = await showGlassDialog<String>(
       context: context,
       builder: (_) => _RenameCompanion(initialName: widget.pet.name),
     );
@@ -141,45 +146,39 @@ class _PetViewState extends ConsumerState<_PetView> {
   }
 
   Future<void> _choose() async {
-    final type = await showModalBottomSheet<PetType>(
+    final type = await showAppSheet<PetType>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Your companion',
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 16),
-              for (final type in PetType.values)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                  leading: Image.asset(
-                    type.artworkAsset,
-                    width: 58,
-                    height: 64,
-                  ),
-                  title: Text(
-                    '${switch (type) {
-                      PetType.bunny => 'Luna',
-                      PetType.cat => 'Miso',
-                      PetType.bear => 'Maple',
-                      PetType.fox => 'Pip',
-                    }} · ${type.name}',
-                  ),
-                  trailing: type == widget.pet.type
-                      ? const Icon(Icons.check_rounded)
-                      : null,
-                  onTap: () => Navigator.pop(context, type),
+      title: 'Your companion',
+      child: Builder(
+        builder: (sheet) => GlassGroup(
+          dividerInset: 88,
+          children: [
+            for (final type in PetType.values)
+              ListRow(
+                key: ValueKey('choose-pet-${type.name}'),
+                leading: Image.asset(
+                  type.artworkAsset,
+                  width: 56,
+                  height: 60,
+                  excludeFromSemantics: true,
                 ),
-            ],
-          ),
+                title: switch (type) {
+                  PetType.bunny => 'Luna',
+                  PetType.cat => 'Miso',
+                  PetType.bear => 'Maple',
+                  PetType.fox => 'Pip',
+                },
+                subtitle: type.name,
+                showDivider: false,
+                semanticValue: type == widget.pet.type
+                    ? 'Selected'
+                    : 'Not selected',
+                trailing: type == widget.pet.type
+                    ? Icon(AppIcons.check, color: sheet.accent.text)
+                    : null,
+                onTap: () => Navigator.pop(sheet, type),
+              ),
+          ],
         ),
       ),
     );
@@ -190,7 +189,7 @@ class _PetViewState extends ConsumerState<_PetView> {
 
   void _badge(Achievement badge) {
     final earned = widget.pet.achievements.contains(badge.id);
-    showDialog<void>(
+    showGlassDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(badge.title),
@@ -235,11 +234,13 @@ class _PetViewState extends ConsumerState<_PetView> {
         SliverAppBar(
           title: const Text('Companion'),
           floating: true,
+          backgroundColor: Colors.transparent,
+          actionsPadding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
           actions: [
             IconButton(
               onPressed: _saving ? null : _rename,
               tooltip: 'Rename companion',
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(AppIcons.edit),
             ),
             IconButton(
               onPressed: _saving ? null : _choose,
@@ -270,18 +271,28 @@ class _PetViewState extends ConsumerState<_PetView> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xffedf1e9),
-                        borderRadius: BorderRadius.circular(28),
+                    // The clay artwork and films carry a baked sage
+                    // background, so the stage keeps that exact colour in both
+                    // appearances (a dark frame would leave a light square
+                    // around the pet). Its hint and motion control are drawn
+                    // with light-theme ink so they stay readable on it.
+                    Theme(
+                      data: AppTheme.light(
+                        ref.watch(appSettingsSyncProvider).palette.seed,
                       ),
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
-                      child: PetCompanion(
-                        type: pet.type,
-                        name: pet.name,
-                        width: 268,
-                        controller: _animation,
-                        showHint: true,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: _artworkStage,
+                          borderRadius: BorderRadius.circular(AppRadii.card),
+                        ),
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+                        child: PetCompanion(
+                          type: pet.type,
+                          name: pet.name,
+                          width: 268,
+                          controller: _animation,
+                          showHint: true,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -302,7 +313,7 @@ class _PetViewState extends ConsumerState<_PetView> {
                         ),
                         FilledButton.tonalIcon(
                           onPressed: () => _moment(PetAction.breathe),
-                          icon: const Icon(Icons.air_rounded),
+                          icon: const Icon(AppIcons.breath),
                           label: const Text('Breathe'),
                         ),
                       ],
@@ -311,11 +322,10 @@ class _PetViewState extends ConsumerState<_PetView> {
                     if (_failure != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          _failure!,
-                          style: text.bodyMedium?.copyWith(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
+                        child: InfoBanner(
+                          icon: AppIcons.error,
+                          tone: AppColors.error,
+                          message: _failure!,
                         ),
                       ),
                     if (_saving)
@@ -326,108 +336,121 @@ class _PetViewState extends ConsumerState<_PetView> {
                     const SizedBox(height: 12),
                     PetCareTasks(pet: pet, onReward: _moment),
                     const SizedBox(height: 12),
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      title: const Text('More moments'),
-                      subtitle: Text(
-                        _selected?.label ?? 'Water, rest, stretch & more',
+                    GlassGroup(
+                      dividerInset: AppSpacing.lg,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
                       ),
-                      childrenPadding: const EdgeInsets.only(bottom: 16),
                       children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('More moments'),
+                          subtitle: Text(
+                            _selected?.label ?? 'Water, rest, stretch & more',
+                          ),
+                          childrenPadding: const EdgeInsets.only(bottom: 16),
                           children: [
-                            for (final action in PetAction.values.where(
-                              (a) => ![
-                                PetAction.feed,
-                                PetAction.cuddle,
-                                PetAction.breathe,
-                              ].contains(a),
-                            ))
-                              ActionChip(
-                                label: Text(action.label),
-                                onPressed: () => _moment(action),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final action in PetAction.values.where(
+                                  (a) => ![
+                                    PetAction.feed,
+                                    PetAction.cuddle,
+                                    PetAction.breathe,
+                                  ].contains(a),
+                                ))
+                                  SelectableChip(
+                                    label: action.label,
+                                    selected: _selected == action,
+                                    onSelected: (_) => _moment(action),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Moments play an animation. Record your own water, sleep or check-in in your log.',
+                              style: AppTextStyles.body(
+                                fontSize: 13,
+                                height: 1.45,
+                              ).copyWith(color: context.mutedColor),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => context.go(AppRoutes.log),
+                              icon: const Icon(AppIcons.notes),
+                              label: const Text('Open today’s log'),
+                            ),
+                          ],
+                        ),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('Achievements'),
+                          subtitle: Text(
+                            '$unlocked of ${kAchievements.length} unlocked',
+                          ),
+                          children: [
+                            for (final badge in kAchievements)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(
+                                  badge.icon,
+                                  color: pet.achievements.contains(badge.id)
+                                      ? Theme.of(context).colorScheme.primary
+                                      : context.mutedColor,
+                                ),
+                                title: Text(badge.title),
+                                trailing: Icon(
+                                  pet.achievements.contains(badge.id)
+                                      ? AppIcons.checkCircle
+                                      : AppIcons.locked,
+                                ),
+                                onTap: () => _badge(badge),
                               ),
                           ],
                         ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Moments play an animation. Record your own water, sleep or check-in in your log.',
-                        ),
-                        TextButton.icon(
-                          onPressed: () => context.go(AppRoutes.log),
-                          icon: const Icon(AppIcons.notes),
-                          label: const Text('Open today’s log'),
-                        ),
-                      ],
-                    ),
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      title: const Text('Achievements'),
-                      subtitle: Text(
-                        '$unlocked of ${kAchievements.length} unlocked',
-                      ),
-                      children: [
-                        for (final badge in kAchievements)
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              badge.icon,
-                              color: pet.achievements.contains(badge.id)
-                                  ? Theme.of(context).colorScheme.primary
-                                  : context.mutedColor,
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: const Text('Care & growth'),
+                          childrenPadding: const EdgeInsets.only(bottom: 16),
+                          children: [
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Cuddles'),
+                              subtitle: Text(
+                                cuddleReady
+                                    ? 'Happiness and XP ready'
+                                    : 'Next reward in ${_wait(pet.lastPetted, _cuddleCooldown)}',
+                              ),
                             ),
-                            title: Text(badge.title),
-                            trailing: Icon(
-                              pet.achievements.contains(badge.id)
-                                  ? Icons.check_circle_outline
-                                  : Icons.lock_outline,
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text('Treats'),
+                              subtitle: Text(
+                                _ready(pet.lastFed, _feedCooldown)
+                                    ? 'Happiness and 10 XP ready'
+                                    : 'Next reward in ${_wait(pet.lastFed, _feedCooldown)} · animations stay available',
+                              ),
                             ),
-                            onTap: () => _badge(badge),
-                          ),
-                      ],
-                    ),
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      title: const Text('Care & growth'),
-                      childrenPadding: const EdgeInsets.only(bottom: 16),
-                      children: [
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Cuddles'),
-                          subtitle: Text(
-                            cuddleReady
-                                ? 'Happiness and XP ready'
-                                : 'Next reward in ${_wait(pet.lastPetted, _cuddleCooldown)}',
-                          ),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: const Text('Treats'),
-                          subtitle: Text(
-                            _ready(pet.lastFed, _feedCooldown)
-                                ? 'Happiness and 10 XP ready'
-                                : 'Next reward in ${_wait(pet.lastFed, _feedCooldown)} · animations stay available',
-                          ),
-                        ),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            stage.nextAt == null
-                                ? 'Fully grown'
-                                : 'Next stage at level ${stage.nextAt}',
-                          ),
-                          subtitle: const Text(
-                            'Baby → Young → Grown. The original clay pose stays the same as your progress grows.',
-                          ),
-                        ),
-                        const ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text('Touch & motion'),
-                          subtitle: Text(
-                            'Stroke or hold the head, touch an ear, or tap a paw. Touch interrupts a movie. Pause keeps every care action available.',
-                          ),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                stage.nextAt == null
+                                    ? 'Fully grown'
+                                    : 'Next stage at level ${stage.nextAt}',
+                              ),
+                              subtitle: const Text(
+                                'Baby → Young → Grown. The original clay pose stays the same as your progress grows.',
+                              ),
+                            ),
+                            const ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text('Touch & motion'),
+                              subtitle: Text(
+                                'Stroke or hold the head, touch an ear, or tap a paw. Touch interrupts a movie. Pause keeps every care action available.',
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

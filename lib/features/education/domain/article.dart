@@ -25,7 +25,11 @@ enum ArticleCategory {
   symptoms('Symptoms', AppIcons.symptoms),
   nutrition('Nutrition', AppIcons.nutrition),
   conditions('Conditions', AppIcons.conditions),
-  wellbeing('Wellbeing', AppIcons.wellbeing);
+  wellbeing('Wellbeing', AppIcons.wellbeing),
+  contraception('Contraception', AppIcons.pill),
+  pregnancy('Pregnancy', AppIcons.pregnancy),
+  lifeStages('Life stages', AppIcons.goalPerimenopause),
+  sexualHealth('Sexual health', AppIcons.shield);
 
   const ArticleCategory(this.label, this.icon);
 
@@ -44,6 +48,10 @@ enum ArticleCategory {
     ArticleCategory.nutrition => AppColors.success,
     ArticleCategory.conditions => AppColors.info,
     ArticleCategory.wellbeing => AppColors.luteal,
+    ArticleCategory.contraception => AppColors.roseStrong,
+    ArticleCategory.pregnancy => AppColors.violetStrong,
+    ArticleCategory.lifeStages => AppColors.bandPms,
+    ArticleCategory.sexualHealth => AppColors.sage,
   };
 
   /// [seed], lifted for legibility on a near-black surface. The raw hues are
@@ -68,6 +76,25 @@ enum ArticleCategory {
       context.isDark ? tone(context) : Color.lerp(seed, AppColors.ink, 0.55)!;
 }
 
+/// The date the whole library was last checked against its sources. Every
+/// article carries it unless reviewed separately.
+final DateTime kLibraryReviewDate = DateTime(2026, 12, 12);
+
+const _kMonths = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 @immutable
 class Article {
   Article({
@@ -78,7 +105,9 @@ class Article {
     required this.readMinutes,
     required this.standfirst,
     required this.body,
-  }) : blocks = parseArticleBody(body),
+    DateTime? reviewed,
+  }) : reviewed = reviewed ?? kLibraryReviewDate,
+       blocks = parseArticleBody(body),
        _haystack = [
          title,
          standfirst,
@@ -89,6 +118,13 @@ class Article {
   final String id;
   final String title;
   final ArticleCategory category;
+
+  /// When this article's text was last checked against its sources.
+  final DateTime reviewed;
+
+  /// "Reviewed December 2026".
+  String get reviewedLabel =>
+      'Reviewed ${_kMonths[reviewed.month - 1]} ${reviewed.year}';
 
   /// The article's own glyph, distinct from its category's. Two articles in one
   /// category are told apart by this before the title is read, which is what

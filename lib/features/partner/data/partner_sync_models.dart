@@ -15,6 +15,7 @@ class PartnerConsent {
     'name',
     'phase',
     'next_period',
+    'history',
     'mood',
     'symptoms',
     'pain',
@@ -48,7 +49,8 @@ class PartnerConsent {
     const keys = {
       'name': ['n'],
       'phase': ['ph', 'cd'],
-      'next_period': ['np', 'dl'],
+      'next_period': ['np', 'dl', 'ne', 'nl'],
+      'history': ['hp'],
       'mood': ['m'],
       'symptoms': ['s'],
       'pain': ['p'],
@@ -62,7 +64,13 @@ class PartnerConsent {
     if (!automaticUpdates || (!home && !calendar)) {
       return PartnerSnapshot.fromJson(output);
     }
-    const calendarFields = {'next_period', 'fertile', 'ovulation', 'pms'};
+    const calendarFields = {
+      'next_period',
+      'history',
+      'fertile',
+      'ovulation',
+      'pms',
+    };
     for (final f in fields) {
       // With only Calendar granted, never send Home-only observations such as
       // mood, pain, symptoms or notes, even if their field switch is on.

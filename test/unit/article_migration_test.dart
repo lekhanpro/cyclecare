@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cyclecare/features/education/domain/article.dart';
 import 'package:cyclecare/features/education/domain/article_block.dart';
 import 'package:cyclecare/features/education/domain/core_articles.dart';
+import 'package:cyclecare/features/education/domain/library_articles.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The articles were lifted out of education_screen.dart, where the model, the
@@ -85,8 +86,11 @@ void main() {
     }
   });
 
-  test('every category maps to a real one, and all six are used', () {
-    final used = kCoreArticles.map((a) => a.category).toSet();
+  test('every category is used by the library', () {
+    final used = {
+      ...kCoreArticles.map((a) => a.category),
+      ...kLibraryArticles.map((a) => a.category),
+    };
     expect(used, hasLength(ArticleCategory.values.length));
   });
 
@@ -94,7 +98,7 @@ void main() {
     final article =
         kCoreArticles.firstWhere((a) => a.id == 'cycle-phases');
     // A phrase from the body, nowhere in the title or standfirst.
-    expect(article.matches('uterine'), isTrue);
+    expect(article.matches('luteinising'), isTrue);
     expect(article.matches('not-in-any-article'), isFalse);
   });
 

@@ -50,7 +50,18 @@ class AppSettings {
     this.weekStart = WeekStart.monday,
     this.showFertileWindow = true,
     this.showOvulation = true,
+    this.reduceTransparency = false,
+    this.hydrationGoalMl,
+    this.showDeviationNotices = true,
   });
+
+  /// Smallest and largest daily water goal a person can set, in millilitres.
+  static const int minHydrationGoalMl = 250;
+  static const int maxHydrationGoalMl = 6000;
+
+  /// Whether [value] is an acceptable [hydrationGoalMl].
+  static bool isValidHydrationGoal(int value) =>
+      value >= minHydrationGoalMl && value <= maxHydrationGoalMl;
 
   final AppPalette palette;
   final ThemeMode themeMode;
@@ -60,6 +71,21 @@ class AppSettings {
   final WeekStart weekStart;
   final bool showFertileWindow;
   final bool showOvulation;
+
+  /// App-level request for solid surfaces instead of translucent glass. The
+  /// platform's own accessibility request is honoured separately; this lets a
+  /// person ask for it inside CycleCare alone.
+  final bool reduceTransparency;
+
+  /// Optional daily water goal in millilitres. Null means no goal has been
+  /// set, in which case the app shows the amount logged and makes no
+  /// percentage or "goal reached" claim.
+  final int? hydrationGoalMl;
+
+  /// Whether cycle-deviation notices (irregular, infrequent, prolonged,
+  /// spotting) may be shown. Turning this off hides the notices only; no
+  /// record is changed.
+  final bool showDeviationNotices;
 
   /// Retained so existing callers keep compiling. Prefer [themeMode] — it
   /// distinguishes "follow the system" from an explicit light choice, which
@@ -75,6 +101,9 @@ class AppSettings {
     WeekStart? weekStart,
     bool? showFertileWindow,
     bool? showOvulation,
+    bool? reduceTransparency,
+    Object? hydrationGoalMl = _unset,
+    bool? showDeviationNotices,
   }) =>
       AppSettings(
         palette: palette ?? this.palette,
@@ -85,7 +114,16 @@ class AppSettings {
         weekStart: weekStart ?? this.weekStart,
         showFertileWindow: showFertileWindow ?? this.showFertileWindow,
         showOvulation: showOvulation ?? this.showOvulation,
+        reduceTransparency: reduceTransparency ?? this.reduceTransparency,
+        // Sentinel rather than null-coalescing so the goal can be cleared
+        // back to "no goal", which `hydrationGoalMl: null` alone cannot say.
+        hydrationGoalMl: identical(hydrationGoalMl, _unset)
+            ? this.hydrationGoalMl
+            : hydrationGoalMl as int?,
+        showDeviationNotices: showDeviationNotices ?? this.showDeviationNotices,
       );
+
+  static const Object _unset = Object();
 }
 
 class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
@@ -98,6 +136,9 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
   static const _weekStartKey = 'cc.week_start';
   static const _showFertileKey = 'cc.show_fertile';
   static const _showOvulationKey = 'cc.show_ovulation';
+  static const _reduceTransparencyKey = 'cc.reduce_transparency';
+  static const _hydrationGoalKey = 'cc.hydration_goal_ml';
+  static const _deviationNoticesKey = 'cc.deviation_notices';
 
   @override
   Future<AppSettings> build() async {
@@ -115,6 +156,9 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
           (prefs.getInt(_weekStartKey) ?? 0).clamp(0, WeekStart.values.length - 1)],
       showFertileWindow: prefs.getBool(_showFertileKey) ?? true,
       showOvulation: prefs.getBool(_showOvulationKey) ?? true,
+      reduceTransparency: prefs.getBool(_reduceTransparencyKey) ?? false,
+      hydrationGoalMl: _readHydrationGoal(prefs),
+      showDeviationNotices: prefs.getBool(_deviationNoticesKey) ?? true,
     );
     Haptics.enabled = settings.hapticsEnabled;
     return settings;
@@ -131,6 +175,16 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
     if (legacyDark == true) return ThemeMode.dark;
     if (legacyDark == false) return ThemeMode.light;
     return ThemeMode.system;
+  }
+
+  /// A stored goal outside the accepted range is read as "no goal" rather than
+  /// clamped: a clamped value would be a goal the person never chose.
+  int? _readHydrationGoal(SharedPreferences prefs) {
+    final Object? stored = prefs.get(_hydrationGoalKey);
+    if (stored is! int || !AppSettings.isValidHydrationGoal(stored)) {
+      return null;
+    }
+    return stored;
   }
 
   AppSettings get _current => state.valueOrNull ?? const AppSettings();
@@ -203,6 +257,39 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
   Future<void> setShowOvulation(bool value) => _persist(
         _current.copyWith(showOvulation: value),
         (prefs) => prefs.setBool(_showOvulationKey, value),
+      );
+
+  Future<void> setReduceTransparency(bool value) => _persist(
+        _current.copyWith(reduceTransparency: value),
+        (prefs) => prefs.setBool(_reduceTransparencyKey, value),
+      );
+
+  /// Sets the daily water goal, or clears it with `null`.
+  ///
+  /// Completes with an [ArgumentError] for a value outside
+  /// [AppSettings.minHydrationGoalMl]..[AppSettings.maxHydrationGoalMl]; an
+  /// out-of-range goal is never stored or silently adjusted, and the current
+  /// state is left unchanged.
+  Future<void> setHydrationGoalMl(int? value) async {
+    if (value != null && !AppSettings.isValidHydrationGoal(value)) {
+      throw ArgumentError.value(
+        value,
+        'value',
+        'must be between ${AppSettings.minHydrationGoalMl} and '
+            '${AppSettings.maxHydrationGoalMl} ml',
+      );
+    }
+    await _persist(
+      _current.copyWith(hydrationGoalMl: value),
+      (prefs) => value == null
+          ? prefs.remove(_hydrationGoalKey)
+          : prefs.setInt(_hydrationGoalKey, value),
+    );
+  }
+
+  Future<void> setShowDeviationNotices(bool value) => _persist(
+        _current.copyWith(showDeviationNotices: value),
+        (prefs) => prefs.setBool(_deviationNoticesKey, value),
       );
 }
 

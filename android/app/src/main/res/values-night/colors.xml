@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home screen widgets, dark appearance. -->
+    <color name="widget_glass_top">#F02A2430</color>
+    <color name="widget_glass_center">#EB221D28</color>
+    <color name="widget_glass_bottom">#EB1C1722</color>
+    <color name="widget_glass_rim">#40FFFFFF</color>
+    <color name="widget_glass_sheen">#1FFFFFFF</color>
+    <color name="widget_text_primary">#F8EEF3</color>
+    <color name="widget_text_secondary">#CFC2CA</color>
+    <color name="widget_button_fill">#F2A7BF</color>
+    <color name="widget_button_rim">#33FFFFFF</color>
+    <color name="widget_button_text">#2A0E1A</color>
+
+    <color name="widget_phase_menstrual">#F27A9A</color>
+    <color name="widget_phase_follicular">#5CC8B6</color>
+    <color name="widget_phase_ovulation">#A895FF</color>
+    <color name="widget_phase_luteal">#F0A955</color>
+    <color name="widget_phase_neutral">#A89AA3</color>
+</resources>

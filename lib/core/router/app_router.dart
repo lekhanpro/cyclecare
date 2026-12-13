@@ -8,6 +8,12 @@ import '../../features/auth/landing_screen.dart';
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/tracking/presentation/home_screen.dart';
+import '../../features/tracking/presentation/period_start_prompt.dart';
+import '../../features/tracking/presentation/cycle_review_screen.dart';
+import '../../features/journal/presentation/journal_screen.dart';
+import '../../features/self_care/presentation/self_care_screen.dart';
+import '../../features/pregnancy/presentation/contraction_timer_screen.dart';
+import '../../features/settings/presentation/csv_export_screen.dart';
 import '../../features/tracking/presentation/calendar_screen.dart';
 import '../../features/tracking/presentation/log_screen.dart';
 import '../../features/tracking/presentation/insights_screen.dart';
@@ -20,7 +26,6 @@ import '../../features/tracking/domain/cycle_models.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/birth_control/birth_control_screen.dart';
 import '../../features/pregnancy/pregnancy_screen.dart';
-import '../../features/partner/partner_screen.dart';
 import '../../features/partner/partner_hub_screen.dart';
 import '../../features/partner/partner_receiver_screen.dart';
 import '../../features/partner/partner_live_owner_screen.dart';
@@ -33,6 +38,7 @@ import '../../features/tracking/application/cycle_tracker_controller.dart';
 import '../theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import 'app_transitions.dart';
+import '../theme/app_icons.dart';
 
 // ─── Route names ─────────────────────────────────────────────────────────────
 class AppRoutes {
@@ -61,6 +67,11 @@ class AppRoutes {
   static const partnerDashboard = '/partner-dashboard';
   static const partnerServer = '/partner-server';
   static const partnerLive = '/partner-live';
+  static const journal = '/journal';
+  static const selfCare = '/self-care';
+  static const contractions = '/contractions';
+  static const cycleReview = '/cycle-review';
+  static const csvExport = '/export-csv';
 }
 
 final _partnerRoleStoreProvider = FutureProvider<SharedPreferences>(
@@ -158,11 +169,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
                 path: AppRoutes.home,
-                builder: (_, route) => Consumer(builder: (context, ref, child) {
-                  final goal = ref.watch(cycleTrackerControllerProvider).valueOrNull?.preferences.goal;
-                  return goal != null && goal != TrackingGoal.trackPeriods && route.uri.queryParameters['cycle'] != '1'
-                    ? const ModeDashboardScreen() : const HomeScreen();
-                })),
+                builder: (_, route) => PeriodStartActionHandler(
+                  action: route.uri.queryParameters['action'],
+                  child: Consumer(builder: (context, ref, child) {
+                    final goal = ref.watch(cycleTrackerControllerProvider).valueOrNull?.preferences.goal;
+                    return goal != null && goal != TrackingGoal.trackPeriods && route.uri.queryParameters['cycle'] != '1'
+                      ? const ModeDashboardScreen() : const HomeScreen();
+                  }),
+                )),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
@@ -217,8 +231,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.partner,
         pageBuilder: (_, __) => pushPage(child: const PartnerHubScreen()),
       ),
+      // The v1 one-off share screen is part of the partner hub now; old
+      // links land there.
       GoRoute(path: '/partner-snapshot',
-        pageBuilder: (_, __) => pushPage(child: const PartnerScreen())),
+        pageBuilder: (_, __) => pushPage(child: const PartnerHubScreen())),
       GoRoute(path: AppRoutes.partnerDashboard,
         pageBuilder: (_, __) => pushPage(child: const PartnerReceiverScreen())),
       GoRoute(path: AppRoutes.partnerServer,
@@ -240,6 +256,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.healthReport,
         pageBuilder: (_, __) => pushPage(child: const HealthReportScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.journal,
+        pageBuilder: (_, __) => pushPage(child: const JournalScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.selfCare,
+        pageBuilder: (_, __) => pushPage(child: const SelfCareScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.contractions,
+        pageBuilder: (_, __) => pushPage(child: const ContractionTimerScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.cycleReview,
+        pageBuilder: (_, __) => pushPage(child: const CycleReviewScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.csvExport,
+        pageBuilder: (_, __) => pushPage(child: const CsvExportScreen()),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(
@@ -263,7 +299,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       maxWidth: AppLayout.maxContentWidth,
                     ),
                     child: EmptyState(
-                      icon: Icons.explore_off_rounded,
+                      icon: AppIcons.exploreOff,
                       title: 'We could not open that page',
                       message: 'The link may be old or incomplete. Return to '
                           'CycleCare to keep using your saved data.',

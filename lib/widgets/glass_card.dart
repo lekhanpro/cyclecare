@@ -1,16 +1,15 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../core/theme/cyclecare_theme.dart';
+import 'glass.dart';
 
-/// Frosted-glass surface in the iOS style — a real backdrop blur behind a
-/// translucent fill, with the hairline top highlight that gives iOS materials
-/// their sense of depth.
+/// A frosted glass card. Now a thin delegate over [GlassPanel].
 ///
-/// Unlike `SoftCard` (an opaque elevated card), this samples and blurs whatever
-/// is painted behind it, so it needs a colourful or gradient backdrop to read
-/// correctly. Over a flat white background it will look almost invisible.
+/// It used to run its own `BackdropFilter`; in the Liquid Glass system content
+/// cards never blur (one offscreen pass per card is too expensive in a list,
+/// and over the soft ambient backdrop a blur is invisible anyway), so [blur]
+/// and [opacity] are accepted for compatibility and ignored. Floating chrome
+/// that genuinely needs a blur uses `GlassSurface`.
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
@@ -30,105 +29,35 @@ class GlassCard extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
   final BorderRadius? borderRadius;
 
-  /// Sigma passed to the backdrop blur. iOS system materials sit around 18–30.
+  /// Ignored — see the class comment.
   final double blur;
 
-  /// Fill opacity. Defaults to a value tuned per brightness.
+  /// Ignored — see the class comment.
   final double? opacity;
 
   /// Optional colour wash over the glass — usually a phase colour.
   final Color? tint;
 
   final VoidCallback? onTap;
+
+  /// False drops the lit rim.
   final bool showBorder;
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final radius = borderRadius ?? BorderRadius.circular(AppRadii.card);
-
-    // Dark glass needs a lighter veil to separate from the background;
-    // light glass needs a heavier one to stay legible over saturated colour.
-    final fillOpacity = opacity ?? (isDark ? 0.22 : 0.58);
-    final base = tint ?? context.cardColor;
-
-    // Note: the base fill and the sheen must live on separate layers.
-    // BoxDecoration's gradient shader replaces its color, so setting both on
-    // one decoration silently drops the fill and the glass renders empty.
-    final surface = ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            color: base.withOpacity(fillOpacity),
-            border: showBorder
-                ? Border.all(
-                    color: isDark
-                        ? context.lineColor
-                        : context.lineColor.withOpacity(0.72),
-                    width: AppStrokes.hairline,
-                  )
-                : null,
-          ),
-          child: Stack(
-            children: [
-              // Vertical sheen — brighter at the top edge, like frosted glass
-              // catching light from above.
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: radius,
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.white.withOpacity(isDark ? 0.10 : 0.30),
-                          Colors.white.withOpacity(0.0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  onTap: onTap,
-                  borderRadius: radius,
-                  child: Padding(
-                    padding: padding ?? AppInsets.card,
-                    child: child,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    // Soft ambient shadow, kept low-contrast so the glass still feels weightless.
-    final shadowed = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: AppElevation.low(isDark),
-      ),
-      child: surface,
-    );
-
-    if (margin != null) {
-      return Padding(padding: margin!, child: shadowed);
-    }
-    return shadowed;
-  }
+  Widget build(BuildContext context) => GlassPanel(
+        padding: padding ?? AppInsets.card,
+        margin: margin,
+        borderRadius: borderRadius ?? BorderRadius.circular(AppRadii.card),
+        tint: tint,
+        borderColor: showBorder ? null : Colors.transparent,
+        onTap: onTap,
+        child: child,
+      );
 }
 
-/// Full-bleed phase-tinted gradient, used as the backdrop that [GlassCard]
-/// blurs against. Without something like this behind it, glass has nothing
-/// to sample.
+/// Full-bleed phase-tinted gradient. Kept for screens that paint a phase
+/// field of their own over the ambient backdrop; translucent so the backdrop
+/// still shows through.
 class PhaseBackdrop extends StatelessWidget {
   const PhaseBackdrop({
     super.key,
@@ -147,15 +76,10 @@ class PhaseBackdrop extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: isDark
-              ? [
-                  Color.lerp(colors.first, AppColors.darkBg, 0.72)!,
-                  Color.lerp(colors.last, AppColors.darkBg, 0.86)!,
-                ]
-              : [
-                  Color.lerp(colors.first, AppColors.white, 0.62)!,
-                  Color.lerp(colors.last, AppColors.cream, 0.78)!,
-                ],
+          colors: [
+            colors.first.withValues(alpha: isDark ? 0.18 : 0.45),
+            colors.last.withValues(alpha: isDark ? 0.08 : 0.20),
+          ],
         ),
       ),
       child: child,

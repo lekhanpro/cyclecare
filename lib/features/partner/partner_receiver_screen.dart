@@ -1,18 +1,25 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
+import '../../core/theme/app_icons.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import 'application/partner_live_controller.dart';
 import 'data/partner_inbox_repository.dart';
 import 'data/partner_sync_models.dart';
 import 'domain/partner_share_code.dart';
+import 'domain/partner_share_settings.dart';
 import 'partner_calendar.dart';
+import 'partner_flows.dart';
 import 'partner_hub_screen.dart';
 import 'partner_view.dart';
 
-/// A recipient's own read-only space. It never reads the owner's tracker provider.
+enum _Tab { today, calendar, connection }
+
+/// A supporter's own read-only space. It never reads the owner's tracker.
 class PartnerReceiverScreen extends ConsumerStatefulWidget {
   const PartnerReceiverScreen({super.key});
   @override
@@ -26,9 +33,10 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
   List<LocalPartnerUpdate> _manual = [];
   String? _selected;
   String? _error;
-  int _tab = 0;
+  _Tab _tab = _Tab.today;
   bool _working = false;
   Timer? _clock;
+
   @override
   void initState() {
     super.initState();
@@ -59,16 +67,46 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
       final items = await _inbox.load();
       if (mounted) setState(() => _manual = items);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = 'Could not read saved updates. Please retry.');
+      }
     }
   }
 
-  Future<String?> _paste(String title) async => showDialog<String>(
-    context: context,
-    builder: (_) => _CodeDialog(title: title),
-  );
-  Future<void> _connect() async {
+  /// One box for both kinds of code: an invitation pairs a live link, an
+  /// update code is kept locally.
+  Future<void> _addCode({String? replaceId}) async {
+    final raw = await showAppSheet<String>(
+      context: context,
+      title: replaceId == null ? 'Add a code' : 'Open a newer update',
+      child: _CodeSheet(
+        hint: replaceId == null ? 'CC1-… or CCLINK-…' : 'CC1-…',
+      ),
+    );
+    if (raw == null || !mounted) return;
+    final code = parsePairingCode(raw);
+    if (code == null) {
+      setState(
+        () =>
+            _error = const ShareCodeException(ShareCodeError.malformed).message,
+      );
+      return;
+    }
+    if (code.kind == PairingCodeKind.invite) {
+      if (replaceId != null) {
+        setState(
+          () => _error =
+              'That is an invitation, not an update. Use Add a code instead.',
+        );
+        return;
+      }
+      await _connect(code.value);
+    } else {
+      await _import(code.value, replaceId: replaceId);
+    }
+  }
+
+  Future<void> _connect(String code) async {
     final state =
         ref.read(partnerLiveProvider).valueOrNull ?? const PartnerLiveState();
     if (!state.configured || !state.signedIn) {
@@ -82,21 +120,18 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
     }
     final ready = ref.read(partnerLiveProvider).valueOrNull;
     if (ready?.signedIn != true) return;
-    final code = await _paste('Connect with invitation');
-    if (code == null || !mounted) return;
     final success = await ref.read(partnerLiveProvider.notifier).accept(code);
-    if (success && mounted)
+    if (success && mounted) {
       setState(() {
         _selected = null;
-        _tab = 0;
+        _tab = _Tab.today;
+        _error = null;
       });
+      showAppToast(context, message: 'Connected');
+    }
   }
 
-  Future<void> _import({String? replaceId}) async {
-    final code = await _paste(
-      replaceId == null ? 'Open one-off update' : 'Replace with a newer update',
-    );
-    if (code == null || !mounted) return;
+  Future<void> _import(String code, {String? replaceId}) async {
     setState(() {
       _working = true;
       _error = null;
@@ -104,13 +139,14 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
     try {
       final id = await _inbox.receive(code, replaceId: replaceId);
       await _load();
-      if (mounted)
+      if (mounted) {
         setState(() {
           _selected = 'local:$id';
-          _tab = 0;
+          _tab = _Tab.today;
         });
+      }
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = error is ShareCodeException
               ? error.message
@@ -118,6 +154,7 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
               ? error.message
               : 'Could not keep this update. Please retry.',
         );
+      }
     } finally {
       if (mounted) setState(() => _working = false);
     }
@@ -128,21 +165,63 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
       context,
       title: 'Delete saved dashboard?',
       message:
-          'All received snapshots in this local dashboard will be removed from this device.',
+          'All received updates in this local dashboard will be removed '
+          'from this device.',
       confirmLabel: 'Delete',
       destructive: true,
-    ))
+    )) {
       return;
+    }
     try {
       await _inbox.remove(update.id);
       await _load();
       if (mounted) setState(() => _selected = null);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = 'Could not delete the saved dashboard. Please retry.',
         );
+      }
     }
+  }
+
+  Future<void> _choose(List<PartnerConnection> remote, String? selected) async {
+    final picked = await showAppSheet<String>(
+      context: context,
+      title: 'Shared with me',
+      child: Builder(
+        builder: (sheet) => GlassGroup(
+          // ListRow has no gutter of its own; the group supplies it.
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          dividerInset: 56,
+          children: [
+            for (final link in remote)
+              ListRow(
+                icon: AppIcons.hub,
+                title: link.snapshot?.ownerName ?? 'Partner connection',
+                subtitle: 'Live',
+                showDivider: false,
+                trailing: selected == 'remote:${link.id}'
+                    ? Icon(AppIcons.check, color: sheet.accent.text)
+                    : null,
+                onTap: () => Navigator.of(sheet).pop('remote:${link.id}'),
+              ),
+            for (final update in _manual)
+              ListRow(
+                icon: AppIcons.partnerPair,
+                title: update.latest.ownerName ?? 'One-off update',
+                subtitle: 'Saved on this phone',
+                showDivider: false,
+                trailing: selected == 'local:${update.id}'
+                    ? Icon(AppIcons.check, color: sheet.accent.text)
+                    : null,
+                onTap: () => Navigator.of(sheet).pop('local:${update.id}'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _selected = picked);
   }
 
   @override
@@ -169,172 +248,158 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
     final canHome = local != null || (connection?.consent.home ?? false);
     final canCalendar =
         local != null || (connection?.consent.calendar ?? false);
+
     Widget body;
-    if (_tab == 2) {
+    if (_tab == _Tab.connection) {
       body = _settings(state, connection, local);
     } else if (selected == null) {
       body = _empty();
     } else if (revoked || expired) {
-      body = Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: EmptyState(
-            icon: AppIcons.privacy,
-            title: revoked ? 'Access was withdrawn' : 'This update has expired',
-            message:
-                'Ask your partner for a new connection or update. Your connection settings remain available.',
-          ),
-        ),
+      body = EmptyState(
+        icon: AppIcons.privacy,
+        title: revoked ? 'Sharing was stopped' : 'This update has expired',
+        message:
+            'Ask your partner for a new code or invitation. Your '
+            'connection settings stay available.',
       );
-    } else if ((_tab == 0 && !canHome) || (_tab == 1 && !canCalendar)) {
-      body = const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: EmptyState(
-            icon: AppIcons.privacy,
-            title: 'This page is not shared',
-            message:
-                'Your partner chooses which pages are available. You can still manage your own connection in Settings.',
-          ),
-        ),
+    } else if ((_tab == _Tab.today && !canHome) ||
+        (_tab == _Tab.calendar && !canCalendar)) {
+      body = const EmptyState(
+        icon: AppIcons.privacy,
+        title: 'This page is not shared',
+        message:
+            'Your partner chooses which pages you can see. You can still '
+            'manage your own connection.',
       );
     } else if (snapshot == null) {
-      body = const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: EmptyState(
-            icon: AppIcons.partnerPair,
-            title: 'Waiting for a shared update',
-            message:
-                'The connection is ready. Only fields explicitly enabled by your partner will appear here.',
-          ),
-        ),
+      body = const EmptyState(
+        icon: AppIcons.partnerPair,
+        title: 'Waiting for a shared update',
+        message:
+            'You are connected. Only what your partner switches on will '
+            'appear here.',
       );
-    } else if (_tab == 1) {
+    } else if (_tab == _Tab.calendar) {
       body = PartnerCalendar(snapshot: snapshot);
     } else {
-      body = PartnerDashboard(
+      body = PartnerTodayView(
         snapshot: snapshot,
+        live: connection != null,
         banner: _freshness(state, connection, local, snapshot),
       );
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Partner dashboard'),
-        actions: [
-          IconButton(
-            tooltip: 'Check for updates',
-            onPressed: state.busy
-                ? null
-                : () async {
-                    await ref.read(partnerLiveProvider.notifier).refresh();
-                    await _load();
-                  },
-            icon: const Icon(Icons.refresh),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Connect or import',
-            onSelected: (value) => value == 'live' ? _connect() : _import(),
-            itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: 'live',
-                child: Text('Connect with invitation'),
-              ),
-              const PopupMenuItem(
-                value: 'local',
-                child: Text('Open one-off update'),
+
+    return GlassPageScaffold(
+      title: 'Partner dashboard',
+      actions: [
+        IconButton(
+          tooltip: 'Check for updates',
+          onPressed: state.busy
+              ? null
+              : () async {
+                  await ref.read(partnerLiveProvider.notifier).refresh();
+                  await _load();
+                },
+          icon: const Icon(AppIcons.refresh),
+        ),
+        IconButton(
+          key: const ValueKey('partner-add-code'),
+          tooltip: 'Add a code',
+          onPressed: () => _addCode(),
+          icon: const Icon(AppIcons.plus),
+        ),
+      ],
+      children: [
+        SegmentedTabs<_Tab>(
+          semanticLabel: 'Partner dashboard pages',
+          segments: const [
+            SegmentOption(
+              value: _Tab.today,
+              label: 'Today',
+              icon: AppIcons.home,
+            ),
+            SegmentOption(
+              value: _Tab.calendar,
+              label: 'Calendar',
+              icon: AppIcons.calendar,
+            ),
+            SegmentOption(
+              value: _Tab.connection,
+              label: 'Connection',
+              icon: AppIcons.settings,
+            ),
+          ],
+          value: _tab,
+          onChanged: (t) => setState(() => _tab = t),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        if (ids.length > 1) ...[
+          GlassGroup(
+            // ListRow has no gutter of its own; the group supplies it.
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            dividerInset: 56,
+            children: [
+              ListRow(
+                icon: AppIcons.partnerPair,
+                title:
+                    snapshot?.ownerName ??
+                    (connection != null ? 'Partner connection' : 'Update'),
+                subtitle: 'Shared with me · ${ids.length} sources',
+                value: 'Change',
+                showDivider: false,
+                onTap: () => _choose(remote, selected),
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.md),
         ],
-      ),
-      body: Column(
-        children: [
-          if (ids.length > 1)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: DropdownButtonFormField<String>(
-                initialValue: selected,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Shared with me'),
-                items: [
-                  for (final link in remote)
-                    DropdownMenuItem(
-                      value: 'remote:${link.id}',
-                      child: Text(
-                        link.snapshot?.ownerName ?? 'Partner connection',
-                      ),
-                    ),
-                  for (final update in _manual)
-                    DropdownMenuItem(
-                      value: 'local:${update.id}',
-                      child: Text(update.latest.ownerName ?? 'One-off update'),
-                    ),
-                ],
-                onChanged: (value) => setState(() => _selected = value),
-              ),
-            ),
-          if (_error != null || state.error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: InfoBanner(
-                icon: Icons.error_outline,
-                title: 'Update needs attention',
-                message: _error ?? state.error!,
-              ),
-            ),
-          if (_working || state.busy)
-            const LinearProgressIndicator(
-              semanticsLabel: 'Updating partner dashboard',
-            ),
-          Expanded(child: body),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(AppIcons.home), label: 'Home'),
-          NavigationDestination(
-            icon: Icon(AppIcons.calendar),
-            label: 'Calendar',
+        if (_error != null || state.error != null) ...[
+          InfoBanner(
+            icon: AppIcons.error,
+            tone: AppColors.error,
+            title: 'Update needs attention',
+            message: _error ?? state.error!,
           ),
-          NavigationDestination(
-            icon: Icon(AppIcons.settings),
-            label: 'Settings',
-          ),
+          const SizedBox(height: AppSpacing.md),
         ],
-      ),
+        if (_working || state.busy) ...[
+          const LinearProgressIndicator(
+            semanticsLabel: 'Updating partner dashboard',
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        body,
+      ],
     );
   }
 
-  Widget _empty() => ListView(
-    padding: const EdgeInsets.all(24),
+  Widget _empty() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Icon(AppIcons.partnerPair, size: 56),
-      const SizedBox(height: 20),
+      const SizedBox(height: AppSpacing.lg),
+      EmptyStateView(
+        icon: AppIcons.partnerPair,
+        title: 'Support starts here',
+        message:
+            'See the cycle updates, feelings and support tips your '
+            'partner chooses to share. You can never edit their records.',
+        actionLabel: 'Add a code',
+        actionIcon: AppIcons.plus,
+        onAction: () => _addCode(),
+      ),
+      const SizedBox(height: AppSpacing.md),
       Text(
-        'Support starts here',
+        'Your partner sends you an update code, or an invitation for live '
+        'updates, from their Partner page.',
         textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.headlineMedium,
-      ),
-      const SizedBox(height: 12),
-      const Text(
-        'See the cycle updates, feelings and care suggestions your partner chooses to share. Your dashboard cannot edit their records.',
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 24),
-      FilledButton.icon(
-        onPressed: _connect,
-        icon: const Icon(Icons.link),
-        label: const Text('Connect with invitation'),
-      ),
-      TextButton(
-        onPressed: () => _import(),
-        child: const Text('Open a one-off update instead'),
+        style: AppTextStyles.body(
+          fontSize: 13,
+          height: 1.45,
+        ).copyWith(color: context.mutedColor),
       ),
     ],
   );
+
   Widget _freshness(
     PartnerLiveState state,
     PartnerConnection? connection,
@@ -343,57 +408,27 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
   ) {
     final age = DateTime.now().difference(snapshot.createdAt);
     final old = age >= const Duration(days: 1);
-    final when = DateFormat(
-      'EEE d MMM, HH:mm',
-    ).format(snapshot.createdAt.toLocal());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          connection == null
-              ? 'One-off update · $when'
-              : 'Shared update · $when',
-          style: Theme.of(context).textTheme.labelMedium,
-        ),
-        if (connection != null)
-          Text(
-            state.lastChecked == null
-                ? 'Saved on this phone · connection not checked this session'
-                : 'Connection checked ${DateFormat('HH:mm').format(state.lastChecked!.toLocal())}',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
         if (old)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
+          const InfoBanner(
+            icon: AppIcons.clock,
+            message:
+                'This update is over a day old. Feelings and plans may '
+                'have changed.',
+          ),
+        if (connection != null && state.lastChecked != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
             child: Text(
-              'This update is over a day old. Feelings and plans may have changed.',
+              'Checked ${DateFormat('HH:mm').format(state.lastChecked!.toLocal())}',
+              textAlign: TextAlign.end,
+              style: AppTextStyles.body(
+                fontSize: 12,
+              ).copyWith(color: context.subtleColor),
             ),
           ),
-        if (local != null)
-          TextButton(
-            onPressed: () => _import(replaceId: local.id),
-            child: const Text('Open a newer update'),
-          ),
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          title: const Text('Received update history'),
-          children: [
-            if (local != null)
-              ..._historyRows(local.snapshots)
-            else if (connection != null)
-              FutureBuilder<List<PartnerSnapshot>>(
-                future: ref
-                    .read(partnerSyncRepositoryProvider)
-                    .cachedHistory(connection.id),
-                builder: (context, result) => Column(
-                  children: _historyRows(
-                    result.data ?? [],
-                    linkId: connection.id,
-                  ),
-                ),
-              ),
-          ],
-        ),
       ],
     );
   }
@@ -403,17 +438,14 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
     String? linkId,
   }) => [
     for (final snapshot in history)
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(
-          DateFormat('d MMM, HH:mm').format(snapshot.createdAt.toLocal()),
-        ),
-        subtitle: Text(
-          snapshot.isExpiredAt(DateTime.now())
-              ? 'Expired'
-              : snapshot.mood ?? snapshot.phase ?? 'Shared update',
-        ),
-        trailing: const Icon(Icons.chevron_right),
+      ListRow(
+        icon: AppIcons.clock,
+        title: DateFormat('d MMM, HH:mm').format(snapshot.createdAt.toLocal()),
+        subtitle: snapshot.isExpiredAt(DateTime.now())
+            ? 'Expired'
+            : snapshot.mood ?? snapshot.phase ?? 'Shared update',
+        showDivider: false,
+        enabled: !snapshot.isExpiredAt(DateTime.now()),
         onTap: snapshot.isExpiredAt(DateTime.now())
             ? null
             : () => Navigator.push(
@@ -425,123 +457,202 @@ class _PartnerReceiverScreenState extends ConsumerState<PartnerReceiverScreen>
               ),
       ),
   ];
+
   Widget _settings(
     PartnerLiveState state,
     PartnerConnection? link,
     LocalPartnerUpdate? local,
-  ) => ListView(
-    padding: const EdgeInsets.all(20),
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Your connection', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 16),
       if (link != null) ...[
-        Text(
-          link.revoked
-              ? 'Access revoked'
-              : link.expiredAt(DateTime.now())
-              ? 'Connection expired'
-              : 'Paired partner connection',
+        GlassGroup(
+          // ListRow has no gutter of its own; the group supplies it.
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          dividerInset: 56,
+          title: 'Live connection',
+          children: [
+            ListRow(
+              icon: link.revoked ? AppIcons.blocked : AppIcons.hub,
+              title: link.revoked
+                  ? 'Sharing was stopped'
+                  : link.expiredAt(DateTime.now())
+                  ? 'Connection expired'
+                  : 'Connected',
+              subtitle:
+                  'Expires '
+                  '${DateFormat('d MMM yyyy').format(link.expiresAt.toLocal())}',
+              showDivider: false,
+            ),
+            ListRow(
+              icon: AppIcons.eye,
+              title: 'Pages shared with you',
+              subtitle: [
+                if (link.consent.home) 'Today',
+                if (link.consent.calendar) 'Calendar',
+              ].join(' · ').ifEmpty('None right now'),
+              showDivider: false,
+            ),
+            ListRow(
+              icon: AppIcons.linkOff,
+              title: 'Disconnect',
+              subtitle: 'Stop receiving updates from this connection',
+              danger: true,
+              showDivider: false,
+              onTap: state.busy
+                  ? null
+                  : () async {
+                      if (await confirmAction(
+                        context,
+                        title: 'Disconnect?',
+                        message:
+                            'Future updates stop, and saved server '
+                            'data for this connection is removed.',
+                        confirmLabel: 'Disconnect',
+                        destructive: true,
+                      )) {
+                        await ref
+                            .read(partnerLiveProvider.notifier)
+                            .disconnect(link.id);
+                      }
+                    },
+            ),
+          ],
         ),
-        Text(
-          'Expires ${DateFormat('d MMM yyyy').format(link.expiresAt.toLocal())}',
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Home: ${link.consent.home ? 'shared' : 'not shared'} · Calendar: ${link.consent.calendar ? 'shared' : 'not shared'}',
-        ),
-        FilledButton.tonal(
-          onPressed: state.busy
-              ? null
-              : () async {
-                  if (await confirmAction(
-                    context,
-                    title: 'Disconnect?',
-                    message:
-                        'Future updates to this connection stop. Saved server data for this connection is removed.',
-                    confirmLabel: 'Disconnect',
-                    destructive: true,
-                  )) {
-                    await ref
-                        .read(partnerLiveProvider.notifier)
-                        .disconnect(link.id);
-                  }
-                },
-          child: const Text('Disconnect'),
+        const SectionGap(),
+        FutureBuilder<List<PartnerSnapshot>>(
+          future: ref
+              .read(partnerSyncRepositoryProvider)
+              .cachedHistory(link.id),
+          builder: (context, result) {
+            final rows = _historyRows(result.data ?? [], linkId: link.id);
+            return rows.isEmpty
+                ? const SizedBox.shrink()
+                : GlassGroup(
+                    // ListRow has no gutter of its own; the group supplies it.
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                    ),
+                    dividerInset: 56,
+                    title: 'Earlier updates',
+                    children: rows,
+                  );
+          },
         ),
       ],
       if (local != null) ...[
-        const Text(
-          'One-off snapshots stay on this device and do not sync. They are not encrypted or authenticated messages; only open updates from someone you trust.',
+        GlassGroup(
+          // ListRow has no gutter of its own; the group supplies it.
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          dividerInset: 56,
+          title: 'Saved update',
+          subtitle: 'One-off updates stay on this phone and do not sync',
+          children: [
+            ListRow(
+              icon: AppIcons.refresh,
+              title: 'Open a newer update',
+              showDivider: false,
+              onTap: () => _addCode(replaceId: local.id),
+            ),
+            ListRow(
+              icon: AppIcons.trash,
+              title: 'Delete saved dashboard',
+              danger: true,
+              showDivider: false,
+              onTap: () => _delete(local),
+            ),
+          ],
         ),
-        TextButton(
-          onPressed: () => _import(replaceId: local.id),
-          child: const Text('Open a newer update'),
-        ),
-        TextButton(
-          onPressed: () => _delete(local),
-          child: const Text('Delete saved dashboard'),
-        ),
+        if (local.snapshots.length > 1) ...[
+          const SectionGap(),
+          GlassGroup(
+            // ListRow has no gutter of its own; the group supplies it.
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            dividerInset: 56,
+            title: 'Earlier updates',
+            children: _historyRows(local.snapshots.skip(1).toList()),
+          ),
+        ],
       ],
-      const SizedBox(height: 16),
-      FilledButton.tonal(
-        onPressed: _connect,
-        child: const Text('Connect another invitation'),
+      const SectionGap(),
+      GlassGroup(
+        // ListRow has no gutter of its own; the group supplies it.
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        dividerInset: 56,
+        title: 'This phone',
+        children: [
+          ListRow(
+            icon: AppIcons.plus,
+            title: 'Add a code',
+            subtitle: 'An update code or a live invitation',
+            showDivider: false,
+            onTap: () => _addCode(),
+          ),
+          ListRow(
+            icon: AppIcons.home,
+            title: 'Open CycleCare on this dashboard',
+            subtitle: 'For a phone used only to support someone',
+            showDivider: false,
+            onTap: () => _setStart(true),
+          ),
+          ListRow(
+            icon: AppIcons.cycle,
+            title: 'Open CycleCare on my own tracking',
+            showDivider: false,
+            onTap: () => _setStart(false),
+          ),
+        ],
       ),
-      TextButton(
-        onPressed: () => _import(),
-        child: const Text('Import one-off update'),
-      ),
-      TextButton(
-        onPressed: () async {
-          try {
-            await setPartnerStartRole(true);
-            if (mounted)
-              showAppToast(
-                context,
-                message: 'Partner dashboard set as your start page',
-              );
-          } catch (_) {
-            if (mounted)
-              setState(() => _error = 'Could not save your start preference.');
-          }
-        },
-        child: const Text('Use partner dashboard as my start page'),
-      ),
-      TextButton(
-        onPressed: () async {
-          try {
-            await setPartnerStartRole(false);
-            if (mounted)
-              showAppToast(context, message: 'Tracking set as your start page');
-          } catch (_) {
-            if (mounted)
-              setState(() => _error = 'Could not save your start preference.');
-          }
-        },
-        child: const Text('Use tracking as my start page'),
-      ),
-      const SizedBox(height: 16),
+      const SectionGap(),
       const ExpansionTile(
-        tilePadding: EdgeInsets.zero,
         title: Text('About partner access'),
         children: [
           Text(
-            'You receive a read-only copy of the fields your partner selected. The calendar does not fill in unshared periods or predict new cycles. Feelings are observations from the update date, not a description of how someone must feel today. Revocation blocks server reads immediately; an offline copy cannot learn about revocation until it reconnects and may remain until its expiry. Exported copies cannot be recalled.',
+            'You receive a read-only copy of what your partner selected. '
+            'The calendar never fills in unshared periods or predicts new '
+            'cycles. Feelings are from the update day, not a description '
+            'of how someone must feel now. Stopping blocks server reads at '
+            'once; an offline copy may remain until it expires. One-off '
+            'codes are not encrypted messages; open them only from '
+            'someone you trust.',
           ),
         ],
       ),
     ],
   );
+
+  Future<void> _setStart(bool partner) async {
+    try {
+      await setPartnerStartRole(partner);
+      if (mounted) {
+        showAppToast(
+          context,
+          message: partner
+              ? 'CycleCare will open on this dashboard'
+              : 'CycleCare will open on your tracking',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not save your start preference.');
+      }
+    }
+  }
 }
 
-class _CodeDialog extends StatefulWidget {
-  const _CodeDialog({required this.title});
-  final String title;
+extension on String {
+  String ifEmpty(String fallback) => isEmpty ? fallback : this;
+}
+
+/// Paste box for any partner code, returned on Open.
+class _CodeSheet extends StatefulWidget {
+  const _CodeSheet({required this.hint});
+  final String hint;
   @override
-  State<_CodeDialog> createState() => _CodeDialogState();
+  State<_CodeSheet> createState() => _CodeSheetState();
 }
 
-class _CodeDialogState extends State<_CodeDialog> {
+class _CodeSheetState extends State<_CodeSheet> {
   final _text = TextEditingController();
   @override
   void dispose() {
@@ -550,27 +661,28 @@ class _CodeDialogState extends State<_CodeDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: TextField(
-      key: const Key('partner-receiver-code'),
-      controller: _text,
-      minLines: 3,
-      maxLines: 6,
-      autocorrect: false,
-      enableSuggestions: false,
-      decoration: const InputDecoration(
-        labelText: 'Paste invitation or update code',
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        'Paste the code your partner sent. An update code shows their '
+        'shared update; an invitation connects live updates.',
+        style: AppTextStyles.body(
+          fontSize: 14,
+          height: 1.45,
+        ).copyWith(color: context.mutedColor),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+      const SizedBox(height: AppSpacing.md),
+      PartnerCodeField(
+        fieldKey: const Key('partner-receiver-code'),
+        controller: _text,
+        hint: widget.hint,
       ),
-      FilledButton(
+      const SizedBox(height: AppSpacing.lg),
+      PrimaryButton(
+        key: const ValueKey('partner-receiver-open'),
+        label: 'Open',
         onPressed: () => Navigator.pop(context, _text.text),
-        child: const Text('Open'),
       ),
     ],
   );
@@ -614,10 +726,11 @@ class _PartnerHistoryScreenState extends ConsumerState<PartnerHistoryScreen>
     _scheduledExpiry = expires;
     _expiry?.cancel();
     final wait = expires.difference(DateTime.now());
-    if (wait > Duration.zero)
+    if (wait > Duration.zero) {
       _expiry = Timer(wait, () {
         if (mounted) setState(() {});
       });
+    }
   }
 
   @override
@@ -625,8 +738,9 @@ class _PartnerHistoryScreenState extends ConsumerState<PartnerHistoryScreen>
     final state = ref.watch(partnerLiveProvider).valueOrNull;
     final link = state?.links.where((l) => l.id == widget.linkId).firstOrNull;
     var expires = widget.snapshot.expiresAt;
-    if (link != null && link.expiresAt.isBefore(expires))
+    if (link != null && link.expiresAt.isBefore(expires)) {
       expires = link.expiresAt;
+    }
     _schedule(expires);
     final blocked =
         widget.snapshot.isExpiredAt(DateTime.now()) ||
@@ -641,21 +755,20 @@ class _PartnerHistoryScreenState extends ConsumerState<PartnerHistoryScreen>
     final selected = widget.linkId == null
         ? widget.snapshot
         : link?.consent.filter(widget.snapshot);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Earlier shared update')),
-      body: blocked || selected == null
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: EmptyState(
-                  icon: AppIcons.privacy,
-                  title: 'This update is no longer available',
-                  message:
-                      'It has expired or your partner changed access. Return to your dashboard for current connection settings.',
-                ),
-              ),
-            )
-          : PartnerDashboard(snapshot: selected),
+    return GlassPageScaffold(
+      title: 'Earlier update',
+      children: [
+        if (blocked || selected == null)
+          const EmptyState(
+            icon: AppIcons.privacy,
+            title: 'This update is no longer available',
+            message:
+                'It has expired or your partner changed access. Return '
+                'to your dashboard for current settings.',
+          )
+        else
+          PartnerTodayView(snapshot: selected),
+      ],
     );
   }
 }

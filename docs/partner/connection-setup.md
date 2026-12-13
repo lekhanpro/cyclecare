@@ -45,6 +45,51 @@ fields enter the HTTP body, and the server filters again. No raw log or period
 history, reproductive measurements, medication or general notes are uploaded.
 A separately selected written partner note is the only free-text note field.
 
+## Partner sharing v2 (December 2026)
+
+The owner side is now one Partner hub (`partner_hub_screen.dart`):
+
+- **Guided setup** — who (optional name), what (phase, period estimate and
+  partner tips are pre-ticked; fertility timing, mood, symptoms, pain, name and
+  message start off), then an explicit consent tick. Nothing is shared until
+  that tick is saved (`PartnerShareSettings.consentedAt`).
+- **One settings record** (`cc.partner.share_settings.v2`, JSON) drives the
+  one-off code, the live upload and the "what your partner sees" preview. On
+  first load it is migrated from the v1 per-switch keys
+  (`cyclecare.partner.*`), which are left in place for older app versions.
+  A v1 switch that was on counts as consent, because v1 switches started off.
+- **History window** — today only / last cycle (about 60 days) / last 3 cycles
+  (about 120 days), at most six recorded periods, never future-dated.
+- **Never shared** — intimacy, protection, sex drive, pregnancy/ovulation tests,
+  test notes, daily notes, temperature, weight and medication have no share
+  category at all, client or server.
+- **Pause** stops every code and upload; **Stop sharing** withdraws consent
+  locally first, then revokes every live link the owner holds.
+- The next period is shared as a range (`ne`/`nl`): the person's own cycle
+  variation (one SD, rounded) either side, held to 1–5 days, or 3 days with
+  fewer than three tracked cycles.
+
+The supporter side has one "Add a code" box that accepts an update code
+(`CC1-…`) or a live invitation (`CCLINK-<48 hex>`) and routes it
+(`parsePairingCode`).
+
+### Server migration 003 (required for history and ranges on live links)
+
+Apply `supabase/migrations/003_partner_history_and_range.sql` after 002. It
+re-creates `cc_partner_filter` and `cc_partner_validate_consent` to allow the
+`history` consent field and the `ne`/`nl`/`hp` snapshot keys. Until it is
+applied, a live link whose consent includes `history` is refused by the server
+with "Unknown sharing field"; one-off codes are unaffected.
+
+### Fixed in v2
+
+`decodeShareCode` split the code on every `-`, but the base64url payload can
+contain `-`, so most real one-off codes were rejected as malformed. The code is
+now split at its first and last dash (regression test in
+`test/unit/partner_share_settings_test.dart`).
+
+QR pairing is not implemented: the project has no QR encoder dependency.
+
 ## Lifecycle and privacy
 
 Mount `PartnerSyncBoundary` once around routed app content. It reacts to local

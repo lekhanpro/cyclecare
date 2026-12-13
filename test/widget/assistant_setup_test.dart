@@ -54,6 +54,10 @@ void main() {
         250,
         scrollable: find.byType(Scrollable).first,
       );
+      // scrollUntilVisible stops once the button is built in the cache
+      // extent; bring it on screen before tapping.
+      await tester.ensureVisible(find.text('Remove connection & key'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Remove connection & key'));
       await tester.pumpAndSettle();
       expect(

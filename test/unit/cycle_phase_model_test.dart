@@ -35,7 +35,13 @@ CyclePrediction _predict(
   int periodLength = 5,
   int cycles = 6,
 }) {
-  return const CyclePredictionService().buildPrediction(
+  // The design reference was drawn with the v2.3 calendar layout (luteal
+  // 14, fertile window ovulation -5..+1). These tests check how a prediction
+  // is laid out, so they keep that estimator and luteal length; the v2.4
+  // estimator has its own tests in cycle_prediction_engine_test.dart.
+  return const CyclePredictionService(
+    method: PredictionMethod.legacyWeightedMean,
+  ).buildPrediction(
     periods: _history(
       lastStart,
       cycles: cycles,
@@ -45,6 +51,7 @@ CyclePrediction _predict(
     preferences: CyclePreferences(
       averageCycleLength: length,
       averagePeriodLength: periodLength,
+      lutealPhaseLength: 14,
     ),
     referenceDate: today,
   )!;

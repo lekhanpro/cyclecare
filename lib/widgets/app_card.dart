@@ -1,28 +1,38 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_accents.dart';
-import '../core/theme/app_motion.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
-import 'motion.dart';
+import 'glass.dart';
 
+/// How far an [AppCard] sits above the ambient backdrop.
+///
+/// Every level is a frosted glass panel (no per-card blur — see `glass.dart`);
+/// they differ in how heavy the glass is and how much shadow it casts.
 enum CardEmphasis {
-  /// Default surface with restrained depth.
+  /// The workhorse: regular glass with a soft resting shadow.
   raised,
 
-  /// Flat fill, hairline border, no shadow.
+  /// Quiet grouping: thin glass, no shadow.
   outlined,
 
-  /// Low-emphasis palette tint for grouping.
+  /// The accent's soft wash as glass, for low-emphasis grouping.
   tinted,
 
-  /// Lifted. For the one or two surfaces on a screen that must read as
-  /// sitting above the page — a primary stat, a sheet, the focused card.
+  /// Lifted. Thick glass with a wider shadow, for the one or two surfaces on a
+  /// screen that must read as sitting above the page — a primary stat, the
+  /// focused card.
   ///
   /// Deliberately not the default: if every card is elevated, none is.
   floating,
 }
 
+/// The app's content card: a Liquid Glass panel.
+///
+/// The public constructor is unchanged from the paper design, so every call
+/// site migrates by itself. A caller's [color] becomes the glass tint (see
+/// `GlassTokens.tintedFill` for how a colour stays legible as glass), and
+/// [borderColor] replaces the lit rim with a uniform hairline.
 class AppCard extends StatelessWidget {
   const AppCard({
     super.key,
@@ -49,92 +59,31 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final motion = Motion.of(context);
-    final radius = borderRadius ?? BorderRadius.circular(AppRadii.card);
-    final dark = context.isDark;
-
-    // A caller-supplied tint is usually translucent (`swatch.surface`, an
-    // accent at 8%). Painted as-is, the card's own shadow shows through it and
-    // every tinted card turns a muddy grey. Compositing onto the card colour
-    // keeps the tint and makes the surface opaque.
-    final custom = color;
-    final fill = custom != null
-        ? (custom.opacity < 1
-            ? Color.alphaBlend(custom, context.cardColor)
-            : custom)
-        : switch (emphasis) {
-          CardEmphasis.raised => context.cardColor,
-          // `.card` is solid paper in both appearances; outlined differs from
-          // raised only by dropping the shade.
-          CardEmphasis.outlined => context.cardColor,
-          CardEmphasis.tinted => context.accent.surface,
-          // Dark mode cannot lift a surface with shadow alone, so a floating
-          // card is also a lighter fill than the cards around it.
-          CardEmphasis.floating =>
-            dark ? context.elevatedCardColor : context.cardColor,
-        };
-
-    final border = switch (emphasis) {
-      CardEmphasis.outlined => Border.all(
-          color: borderColor ?? context.lineColor,
-          width: AppStrokes.hairline,
-        ),
-      CardEmphasis.raised => Border.all(
-          color: borderColor ?? context.lineColor,
-          width: AppStrokes.hairline,
-        ),
-      CardEmphasis.tinted => borderColor == null
-          ? null
-          : Border.all(
-              color: borderColor!,
-              width: AppStrokes.hairline,
-            ),
-      // A floating card is separated by its shadow. Adding a border on top of
-      // that reads as two competing edges and flattens the lift it is for.
-      CardEmphasis.floating => borderColor == null
-          ? (dark
-              ? Border.all(
-                  color: Colors.white.withOpacity(0.06),
-                  width: AppStrokes.hairline,
-                )
-              : null)
-          : Border.all(color: borderColor!, width: AppStrokes.hairline),
+    final (material, elevation) = switch (emphasis) {
+      CardEmphasis.raised => (GlassMaterial.regular, GlassElevation.resting),
+      CardEmphasis.outlined => (GlassMaterial.thin, GlassElevation.none),
+      CardEmphasis.tinted => (GlassMaterial.regular, GlassElevation.none),
+      CardEmphasis.floating => (GlassMaterial.thick, GlassElevation.raised),
     };
+    final tint = color ??
+        (emphasis == CardEmphasis.tinted ? context.accent.surface : null);
 
-    final shadows = switch (emphasis) {
-      CardEmphasis.raised => AppElevation.low(dark),
-      CardEmphasis.floating => AppElevation.medium(dark),
-      CardEmphasis.outlined || CardEmphasis.tinted => AppElevation.none,
-    };
-
-    Widget surface = AnimatedContainer(
-      duration: motion(AppDurations.fast),
-      curve: AppCurves.out,
+    return GlassPanel(
+      material: material,
+      elevation: elevation,
       padding: padding ?? AppInsets.card,
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: radius,
-        border: border,
-        boxShadow: shadows,
-      ),
+      margin: margin,
+      borderRadius: borderRadius ?? BorderRadius.circular(AppRadii.card),
+      tint: tint,
+      borderColor: borderColor,
+      onTap: onTap,
+      onLongPress: onLongPress,
       child: child,
     );
-
-    if (onTap != null || onLongPress != null) {
-      surface = Pressable(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        scale: 0.985,
-        borderRadius: radius,
-        child: surface,
-      );
-    }
-
-    return margin == null ? surface : Padding(padding: margin!, child: surface);
   }
 }
 
-/// A phase-tinted card with a non-colour leading marker.
+/// A phase-tinted glass card with a non-colour leading marker.
 class PhaseCard extends StatelessWidget {
   const PhaseCard({
     super.key,
@@ -155,33 +104,31 @@ class PhaseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadii.card);
 
-    return AppCard(
+    return GlassPanel(
       margin: margin,
       onTap: onTap,
       padding: EdgeInsets.zero,
-      color: swatch.surface,
+      tint: swatch.surface,
       borderColor: swatch.border,
       borderRadius: radius,
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 5),
-              child: Padding(
-                padding: padding ?? const EdgeInsets.all(AppSpacing.lg),
-                child: child,
-              ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 5),
+            child: Padding(
+              padding: padding ?? const EdgeInsets.all(AppSpacing.lg),
+              child: child,
             ),
-            PositionedDirectional(
-              start: 0,
-              top: 0,
-              bottom: 0,
-              width: 5,
-              child: ColoredBox(color: swatch.fill),
-            ),
-          ],
-        ),
+          ),
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: 5,
+            child: ColoredBox(color: swatch.fill),
+          ),
+        ],
       ),
     );
   }

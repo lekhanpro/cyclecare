@@ -63,6 +63,10 @@ android {
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true
+        // Launcher shortcuts (res/xml/shortcuts.xml) must name the installed
+        // package, which changes with applicationIdSuffix. Build types below
+        // override this for every suffixed variant.
+        resValue "string", "cyclecare_package", "com.lekhanpro.cyclecare"
     }
 
     buildTypes {
@@ -75,6 +79,7 @@ android {
                 versionNameSuffix '-preview'
                 manifestPlaceholders.appLabel = 'CycleCare Preview'
                 signingConfig signingConfigs.debug
+                resValue "string", "cyclecare_package", "com.lekhanpro.cyclecare.debug"
             }
             minifyEnabled true
             shrinkResources true
@@ -83,6 +88,7 @@ android {
         debug {
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
+            resValue "string", "cyclecare_package", "com.lekhanpro.cyclecare.debug"
         }
     }
 }

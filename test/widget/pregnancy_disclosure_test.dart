@@ -46,6 +46,10 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      // scrollUntilVisible stops once the text is built; on a non-lazy
+      // scroll view that is immediately, so bring it on screen to tap it.
+      await tester.ensureVisible(find.text('Week $week guide'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Week $week guide'));
       await tester.pumpAndSettle();
       expect(find.text(entry.babyUpdate), findsOneWidget);

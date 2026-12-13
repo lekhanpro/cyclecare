@@ -8,6 +8,7 @@ import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AI chat
@@ -238,7 +239,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassAppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -251,7 +252,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.auto_awesome_rounded,
+                AppIcons.sparkle,
                 color: accent,
                 size: AppSpacing.lg,
               ),
@@ -269,7 +270,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
         ),
         actions: [IconButton(tooltip: 'Assistant connection',
           onPressed: () => context.push('/ai-connection'),
-          icon: const Icon(Icons.settings_outlined))],
+          icon: const Icon(AppIcons.settings))],
       ),
       // The bar overlays the conversation rather than sitting in a column
       // beside it, and that is what makes it glass rather than a grey strip.
@@ -478,7 +479,7 @@ class _DataSharingCardState extends State<_DataSharingCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  on ? Icons.lock_open_rounded : AppIcons.privacy,
+                  on ? AppIcons.unlock : AppIcons.privacy,
                   size: AppSpacing.xl,
                   color: on ? context.accentColor : context.mutedColor,
                 ),
@@ -507,7 +508,11 @@ class _DataSharingCardState extends State<_DataSharingCard> {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                Switch(value: on, onChanged: widget.onChanged),
+                AppToggle(
+                  value: on,
+                  semanticLabel: 'Share my records with each question',
+                  onChanged: widget.onChanged,
+                ),
               ],
             ),
           ),
@@ -587,7 +592,7 @@ class _DisclosureToggle extends StatelessWidget {
                 duration: motion(AppDurations.fast),
                 curve: AppCurves.out,
                 child: Icon(
-                  Icons.expand_more_rounded,
+                  AppIcons.expand,
                   size: AppSpacing.xl,
                   color: context.accentColor,
                 ),
@@ -834,7 +839,7 @@ class _Suggestion extends StatelessWidget {
       // it reading as "this arrow is off" instead of "this is forbidden".
       accent: available ? null : context.mutedColor,
       trailing: Icon(
-        available ? Icons.north_east_rounded : Icons.block_rounded,
+        available ? AppIcons.northEast : AppIcons.blocked,
         size: AppSpacing.lg,
         color: context.subtleColor,
       ),
@@ -986,7 +991,7 @@ class _AssistantAvatar extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       child: Icon(
-        error ? Icons.error_outline_rounded : Icons.auto_awesome_rounded,
+        error ? AppIcons.error : AppIcons.sparkle,
         color: tone,
         size: AppSpacing.lg,
       ),
@@ -1347,7 +1352,7 @@ class _InputBarState extends State<_InputBar> {
                         canSend ? AppElevation.glow(accent, dark) : null,
                   ),
                   child: Icon(
-                    Icons.arrow_upward_rounded,
+                    AppIcons.arrowUp,
                     size: AppSpacing.xl,
                     // The disabled fill used to be the accent at 24% with
                     // onPrimary ink on top — a near-white arrow on a pale

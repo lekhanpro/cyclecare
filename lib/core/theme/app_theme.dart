@@ -1,18 +1,27 @@
 import 'package:flutter/material.dart';
+import 'lit_glass_border.dart';
 import 'package:flutter/services.dart';
 
+import '../../widgets/liquid_backdrop.dart';
 import 'app_accents.dart';
 import 'app_colors.dart';
+import 'app_icons.dart';
 import 'app_text_styles.dart';
 import 'app_tokens.dart';
+import 'glass_tokens.dart';
 
-/// The app's Material theme, built from the redesign's measured values.
+/// The app's Material theme, in the Liquid Glass direction.
 ///
-/// Every filled or tinted colour comes from [AccentRoles], which carries a
-/// contrast-checked pair for each of the eight palettes in both appearances.
-/// The [ColorScheme]'s primary roles are pointed at those same pairs, so a
-/// widget that still reads `colorScheme.primary` paints the design's accent
-/// rather than `ColorScheme.fromSeed`'s shifted tone.
+/// Every route paints an ambient `LiquidBackdrop`, so the theme makes page
+/// chrome clear (transparent scaffold and app bar) and turns Material's own
+/// surfaces into glass: translucent fills with a lit hairline rim and capsule
+/// or squircle shapes. Material widgets cannot take a backdrop blur from a
+/// theme, so theme-level floating surfaces (dialogs, sheets, menus, snack
+/// bars) use the heavy, nearly opaque glass fill; the app's own helpers
+/// (`showAppSheet`, `confirmAction`, `showAppToast`) add the real blur.
+///
+/// Every filled or tinted colour still comes from [AccentRoles], which carries
+/// a contrast-checked pair for each of the eight palettes in both appearances.
 class AppTheme {
   AppTheme._();
 
@@ -26,22 +35,14 @@ class AppTheme {
         brightness: Brightness.dark,
       );
 
-  /// `.field` radius in the design. The same rung as a calendar day.
-  static const double _inputRadius = AppRadii.calendarDay;
-
-  /// `.toast` radius.
-  static const double _toastRadius = AppRadii.calendarDay;
-
-  /// Text button height: the design's `.text-button` is shorter than a
-  /// filled control, but still a comfortable target.
+  /// Text button height: shorter than a filled control, still a comfortable
+  /// target.
   static const double _textButtonHeight = 44;
 
-  /// Icon buttons are the design's 44 px hairline circle. The padded tap
-  /// target size keeps the hit area at 48.
+  /// Icon buttons are 44pt glass circles; the padded tap target keeps 48.
   static const double _iconButtonSize = 44;
 
-  /// Inputs: `.field{min-height:49px;padding:15px}`.
-  static const double _inputMinHeight = 49;
+  static const double _inputMinHeight = 50;
   static const double _inputPadding = 15;
 
   static ThemeData _build({
@@ -50,22 +51,36 @@ class AppTheme {
   }) {
     final isDark = brightness == Brightness.dark;
     final accent = AccentRoles.resolve(seed, brightness);
-    // The toast sits on ink, which is the opposite appearance's canvas, so its
-    // action takes the opposite appearance's accent text.
-    final inverseAccent = AccentRoles.resolve(
-      seed,
-      isDark ? Brightness.light : Brightness.dark,
-    );
     final danger = AccentRoles.destructive(brightness);
+    final dangerText = AccentRoles.dangerText(brightness);
 
     final canvas = isDark ? AppColors.darkCanvas : AppColors.canvas;
     final paper = isDark ? AppColors.darkPaper : AppColors.paper;
-    final line = isDark ? AppColors.darkLine : AppColors.line;
     final ink = isDark ? AppColors.darkText : AppColors.ink;
     final muted = isDark ? AppColors.darkMuted : AppColors.muted;
-    final subtle =
-        isDark ? AppColors.darkMuted.withOpacity(0.62) : AppColors.subtle;
+    final subtle = isDark
+        ? AppColors.darkMuted.withValues(alpha: 0.62)
+        : AppColors.subtle;
     final sage = isDark ? AppColors.darkSage : AppColors.sage;
+
+    // ── Glass roles ────────────────────────────────────────────────────────
+    final regular = GlassTokens.spec(GlassMaterial.regular, brightness);
+    final thin = GlassTokens.spec(GlassMaterial.thin, brightness);
+    final chrome = GlassTokens.spec(GlassMaterial.chrome, brightness);
+    final separator = GlassTokens.separator(brightness);
+    final well = GlassTokens.well(brightness);
+    final scrim = GlassTokens.scrim(brightness);
+    // A floating surface the theme cannot blur: nearly opaque, so whatever is
+    // beneath it never competes with its text.
+    // Alerts and menus are the thickest glass (as on iOS): what shows through
+    // a thinner pane above a blurred page reads as a grey band, not as glass.
+    final floating = GlassTokens.body(brightness)
+        .withValues(alpha: isDark ? 0.96 : 0.97);
+    final rim = BorderSide(color: regular.rimTop, width: 0.8);
+    final faintRim = BorderSide(
+      color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.70),
+      width: 0.8,
+    );
 
     final generated = ColorScheme.fromSeed(
       seedColor: seed,
@@ -88,47 +103,46 @@ class AppTheme {
       surfaceContainer: paper,
       surfaceContainerHigh: isDark ? AppColors.darkCardElevated : canvas,
       surfaceContainerHighest: isDark ? AppColors.darkCardElevated : canvas,
-      outline: line,
-      outlineVariant: line,
+      outline: isDark ? AppColors.darkLine : AppColors.line,
+      outlineVariant: separator,
       inverseSurface: ink,
       onInverseSurface: canvas,
-      inversePrimary: inverseAccent.text,
+      inversePrimary: AccentRoles.resolve(
+        seed,
+        isDark ? Brightness.light : Brightness.dark,
+      ).text,
       surfaceTint: Colors.transparent,
       shadow: AppColors.ink,
+      scrim: scrim,
     );
 
     final textTheme = AppTextStyles.textTheme.apply(
       bodyColor: ink,
       displayColor: ink,
     );
-    final controlShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.control),
-    );
-    final cardShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      side: BorderSide(color: line, width: AppStrokes.hairline),
-    );
+    const capsule = StadiumBorder();
     final buttonLabel = AppTextStyles.body(
-      fontSize: 14,
+      fontSize: 16,
       height: 1.25,
+      letterSpacing: -0.2,
       fontWeight: FontWeight.w600,
     );
     const buttonPadding = EdgeInsets.symmetric(
       horizontal: AppSpacing.xl,
-      vertical: AppSpacing.md,
+      vertical: 14,
     );
-    final disabledFill = ink.withOpacity(0.10);
-    final disabledInk = ink.withOpacity(0.38);
+    final disabledFill = ink.withValues(alpha: 0.08);
+    final disabledInk = ink.withValues(alpha: 0.38);
 
     Color? overlay(Set<WidgetState> states, Color tone) {
       if (states.contains(WidgetState.pressed)) {
-        return tone.withOpacity(isDark ? 0.18 : 0.11);
+        return tone.withValues(alpha: isDark ? 0.18 : 0.11);
       }
       if (states.contains(WidgetState.focused)) {
-        return tone.withOpacity(isDark ? 0.16 : 0.09);
+        return tone.withValues(alpha: isDark ? 0.16 : 0.09);
       }
       if (states.contains(WidgetState.hovered)) {
-        return tone.withOpacity(isDark ? 0.11 : 0.06);
+        return tone.withValues(alpha: isDark ? 0.11 : 0.06);
       }
       return null;
     }
@@ -137,11 +151,40 @@ class AppTheme {
         WidgetStateProperty.resolveWith((s) => overlay(s, accent.text));
     final onFillOverlay =
         WidgetStateProperty.resolveWith((s) => overlay(s, accent.onFill));
+    final inkOverlay = WidgetStateProperty.resolveWith((s) => overlay(s, ink));
 
-    OutlineInputBorder field(Color color, {double width = AppStrokes.hairline}) =>
+    // Inputs are inset glass wells: a translucent fill with a faint lit rim,
+    // an accent stroke and soft ring on focus.
+    final fieldFill = isDark
+        ? Colors.white.withValues(alpha: 0.07)
+        : Colors.white.withValues(alpha: 0.62);
+    OutlineInputBorder field(Color color, {double width = 0.8}) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(_inputRadius),
+          borderRadius: BorderRadius.circular(AppRadii.field),
           borderSide: BorderSide(color: color, width: width),
+        );
+    final fieldEdge = isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : AppColors.ink.withValues(alpha: 0.10);
+
+    // Floating glass the theme draws (alerts, pickers, menus): the same
+    // top-left-lit rim as the app's own glass, not a uniform hairline.
+    final litRimTop = Colors.white.withValues(alpha: isDark ? 0.30 : 0.95);
+    final litRimBottom = Colors.white.withValues(alpha: isDark ? 0.06 : 0.35);
+    final dialogShape = LitGlassBorder(
+      borderRadius: BorderRadius.circular(AppRadii.sheet),
+      rimTop: litRimTop,
+      rimBottom: litRimBottom,
+    );
+    final menuShape = LitGlassBorder(
+      borderRadius: BorderRadius.circular(20),
+      rimTop: litRimTop,
+      rimBottom: litRimBottom,
+    );
+
+    WidgetStateProperty<Color?> selectedFill(Color on, Color? off) =>
+        WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? on : off,
         );
 
     return ThemeData(
@@ -152,49 +195,89 @@ class AppTheme {
       // the AccentRoles.of fallback derives them from colorScheme.primary.
       extensions: <ThemeExtension<dynamic>>[accent],
       textTheme: textTheme,
-      scaffoldBackgroundColor: canvas,
+      // Clear: every route paints the ambient backdrop beneath its scaffold.
+      scaffoldBackgroundColor: Colors.transparent,
+      // Material "canvas" surfaces (dropdown menus, drawers) stay opaque.
       canvasColor: canvas,
-      cardColor: paper,
-      dividerColor: line,
+      cardColor: regular.fill,
+      dividerColor: separator,
       disabledColor: disabledInk,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
-      focusColor: accent.text.withOpacity(isDark ? 0.16 : 0.09),
-      hoverColor: accent.text.withOpacity(isDark ? 0.11 : 0.06),
-      splashColor: accent.text.withOpacity(isDark ? 0.18 : 0.12),
-      highlightColor: accent.text.withOpacity(isDark ? 0.12 : 0.07),
+      // Apple controls answer a press with a highlight and a slight scale,
+      // not an ink ripple.
+      splashFactory: NoSplash.splashFactory,
+      focusColor: accent.text.withValues(alpha: isDark ? 0.16 : 0.09),
+      hoverColor: accent.text.withValues(alpha: isDark ? 0.11 : 0.06),
+      splashColor: Colors.transparent,
+      highlightColor: accent.text.withValues(alpha: isDark ? 0.12 : 0.07),
       iconTheme: IconThemeData(color: ink, size: 22),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: LiquidPageTransitionsBuilder(),
+          TargetPlatform.iOS: LiquidPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: LiquidPageTransitionsBuilder(),
+          TargetPlatform.linux: LiquidPageTransitionsBuilder(),
+          TargetPlatform.macOS: LiquidPageTransitionsBuilder(),
+          TargetPlatform.windows: LiquidPageTransitionsBuilder(),
+        },
+      ),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(AppIcons.back, size: 20),
+        closeButtonIconBuilder: (_) => const Icon(AppIcons.close, size: 20),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: accent.border,
+        selectionColor: accent.fill.withValues(alpha: 0.24),
+        selectionHandleColor: accent.border,
+      ),
+      // iOS navigation bar: clear at rest, chrome glass once content scrolls
+      // under it, a centred headline title.
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
-        toolbarHeight: 64,
-        titleSpacing: AppSpacing.xl,
-        backgroundColor: canvas,
+        centerTitle: true,
+        toolbarHeight: 56,
+        titleSpacing: AppSpacing.lg,
+        backgroundColor: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.scrolledUnder)
+              ? chrome.fill
+              : Colors.transparent,
+        ),
         foregroundColor: ink,
         surfaceTintColor: Colors.transparent,
-        systemOverlayStyle:
-            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-        titleTextStyle: textTheme.titleLarge?.copyWith(color: ink),
+        shadowColor: Colors.transparent,
+        systemOverlayStyle: isDark
+            ? SystemUiOverlayStyle.light
+                .copyWith(statusBarColor: Colors.transparent)
+            : SystemUiOverlayStyle.dark
+                .copyWith(statusBarColor: Colors.transparent),
+        titleTextStyle: AppTextStyles.headline.copyWith(color: ink),
+        iconTheme: IconThemeData(color: ink, size: 22),
+        actionsIconTheme: IconThemeData(color: ink, size: 22),
       ),
-      // Card: paper, 1 px line, radius 22. CardThemeData can only express a
-      // Material elevation, not the design's soft two-layer shade, so the
-      // card stays flat here; AppCard paints AppElevation.low itself.
+      // Card: a regular glass panel with a lit rim. Card cannot paint the
+      // outside-only shadow, so it stays flat; AppCard is the richer option.
       cardTheme: CardThemeData(
         elevation: 0,
-        color: paper,
+        color: regular.fill,
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
         margin: EdgeInsets.zero,
-        shape: cardShape,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          side: rim,
+        ),
       ),
+      // Chips: glass capsules; selected is accent-tinted.
       chipTheme: ChipThemeData(
         elevation: 0,
         pressElevation: 0,
-        backgroundColor: paper,
-        disabledColor: ink.withOpacity(0.06),
-        selectedColor: accent.surface,
-        secondarySelectedColor: accent.surface,
+        backgroundColor: thin.fill,
+        disabledColor: ink.withValues(alpha: 0.06),
+        selectedColor: GlassTokens.tintedFill(accent.surface, brightness),
+        secondarySelectedColor:
+            GlassTokens.tintedFill(accent.surface, brightness),
         surfaceTintColor: Colors.transparent,
         checkmarkColor: accent.onSurface,
         showCheckmark: false,
@@ -202,54 +285,46 @@ class AppTheme {
         secondaryLabelStyle:
             textTheme.labelMedium?.copyWith(color: accent.onSurface),
         side: WidgetStateBorderSide.resolveWith(
-          (states) => BorderSide(
-            color: states.contains(WidgetState.selected) ? accent.border : line,
-            width: AppStrokes.hairline,
-          ),
+          (states) => states.contains(WidgetState.selected)
+              ? BorderSide(color: accent.border, width: AppStrokes.hairline)
+              : faintRim,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.pill),
-        ),
+        shape: capsule,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.sm,
         ),
       ),
-      // Inputs: paper, 1 px line, radius 14, padding 15, min-height 49. Focus
-      // is the accent border plus the design's 3 px soft ring.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: paper,
+        fillColor: fieldFill,
         isDense: false,
         constraints: const BoxConstraints(minHeight: _inputMinHeight),
         contentPadding: const EdgeInsets.all(_inputPadding),
-        border: field(line),
-        enabledBorder: field(line),
-        disabledBorder: field(line.withOpacity(0.55)),
+        border: field(fieldEdge),
+        enabledBorder: field(fieldEdge),
+        disabledBorder: field(fieldEdge.withValues(alpha: 0.05)),
         focusedBorder: _RingedInputBorder(
-          borderRadius: BorderRadius.circular(_inputRadius),
-          borderSide: BorderSide(color: accent.border),
-          ringColor: accent.border.withOpacity(isDark ? 0.28 : 0.16),
+          borderRadius: BorderRadius.circular(AppRadii.field),
+          borderSide: BorderSide(color: accent.border, width: 1.2),
+          ringColor: accent.border.withValues(alpha: isDark ? 0.28 : 0.16),
         ),
-        errorBorder: field(AccentRoles.dangerText(brightness)),
+        errorBorder: field(dangerText),
         focusedErrorBorder: _RingedInputBorder(
-          borderRadius: BorderRadius.circular(_inputRadius),
-          borderSide: BorderSide(color: AccentRoles.dangerText(brightness)),
-          ringColor: AccentRoles.dangerText(brightness)
-              .withOpacity(isDark ? 0.28 : 0.16),
+          borderRadius: BorderRadius.circular(AppRadii.field),
+          borderSide: BorderSide(color: dangerText, width: 1.2),
+          ringColor: dangerText.withValues(alpha: isDark ? 0.28 : 0.16),
         ),
         labelStyle: textTheme.bodyMedium?.copyWith(color: muted),
         floatingLabelStyle: textTheme.bodyMedium?.copyWith(color: accent.text),
-        hintStyle: textTheme.bodyMedium?.copyWith(color: subtle),
+        hintStyle: textTheme.bodyMedium?.copyWith(color: muted),
         helperStyle: textTheme.bodySmall?.copyWith(color: muted),
-        errorStyle: textTheme.bodySmall?.copyWith(
-          color: AccentRoles.dangerText(brightness),
-        ),
+        errorStyle: textTheme.bodySmall?.copyWith(color: dangerText),
         prefixIconColor: muted,
         suffixIconColor: muted,
       ),
-      // Primary: `.primary` — light plum with white, dark the pale plum with
-      // dark ink. AccentRoles keeps every palette's pair above 4.5:1.
+      // Prominent: the accent capsule. AccentRoles keeps every palette's
+      // label above 4.5:1.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(
@@ -261,102 +336,109 @@ class AppTheme {
           disabledBackgroundColor: disabledFill,
           disabledForegroundColor: disabledInk,
           elevation: 0,
-          shape: controlShape,
+          shape: capsule,
           textStyle: buttonLabel,
           padding: buttonPadding,
         ).copyWith(overlayColor: onFillOverlay),
       ),
-      // Secondary / tonal: `.secondary` — accent surface with accent text.
+      // Tinted: the accent's soft wash as glass, with accent ink.
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(
             AppLayout.minTouchTarget,
             AppLayout.minTouchTarget,
           ),
-          backgroundColor: accent.surface,
+          backgroundColor: GlassTokens.tintedFill(accent.surface, brightness),
           foregroundColor: accent.onSurface,
           disabledBackgroundColor: disabledFill,
           disabledForegroundColor: disabledInk,
           elevation: 0,
           shadowColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
-          shape: controlShape,
+          shape: StadiumBorder(side: faintRim),
           textStyle: buttonLabel,
           padding: buttonPadding,
         ).copyWith(overlayColor: accentOverlay),
       ),
+      // Glass: a clear capsule with a lit rim and accent ink.
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(
             AppLayout.minTouchTarget,
             AppLayout.minTouchTarget,
           ),
-          backgroundColor: paper,
+          backgroundColor: regular.fill,
           foregroundColor: accent.text,
           disabledForegroundColor: disabledInk,
-          shape: controlShape,
+          shape: capsule,
           textStyle: buttonLabel,
           padding: buttonPadding,
         ).copyWith(
           overlayColor: accentOverlay,
           side: WidgetStateProperty.resolveWith((states) {
             final disabled = states.contains(WidgetState.disabled);
-            return BorderSide(
-              color: disabled ? ink.withOpacity(0.14) : line,
-              width: AppStrokes.hairline,
-            );
+            return disabled
+                ? BorderSide(color: ink.withValues(alpha: 0.12), width: 0.8)
+                : rim;
           }),
         ),
       ),
-      // `.text-button`: accent text, 13 px, 600, 44 tall.
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(
-            _textButtonHeight,
-            _textButtonHeight,
-          ),
+          minimumSize: const Size(_textButtonHeight, _textButtonHeight),
           foregroundColor: accent.text,
           disabledForegroundColor: disabledInk,
           textStyle: AppTextStyles.body(
-            fontSize: 13,
+            fontSize: 15,
             height: 1.25,
+            letterSpacing: -0.1,
             fontWeight: FontWeight.w600,
           ),
-          shape: controlShape,
+          shape: capsule,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
         ).copyWith(overlayColor: accentOverlay),
       ),
-      // `.icon-button`: 44 px circle with a 1 px line border.
+      // A 44pt circular glass button with a lit rim.
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           minimumSize: const Size.square(_iconButtonSize),
           fixedSize: const Size.square(_iconButtonSize),
           padding: EdgeInsets.zero,
           iconSize: 20,
-          backgroundColor: paper,
+          backgroundColor: regular.fill,
           foregroundColor: ink,
           disabledForegroundColor: disabledInk,
           shape: const CircleBorder(),
-          side: BorderSide(color: line, width: AppStrokes.hairline),
-        ).copyWith(overlayColor: accentOverlay),
+          side: rim,
+        ).copyWith(overlayColor: inkOverlay),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: selectedFill(GlassTokens.thumb(brightness), well),
+          foregroundColor: selectedFill(accent.text, muted),
+          side: WidgetStatePropertyAll(BorderSide(color: separator)),
+          shape: const WidgetStatePropertyAll(capsule),
+          textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: AppLayout.navigationBarHeight,
         elevation: 0,
-        backgroundColor: paper,
+        backgroundColor: chrome.fill,
         surfaceTintColor: Colors.transparent,
         shadowColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
+        indicatorColor: accent.fill.withValues(alpha: isDark ? 0.26 : 0.12),
+        indicatorShape: capsule,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return AppTextStyles.body(
             fontSize: 11,
             height: 1.2,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ).copyWith(color: selected ? accent.text : muted);
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
@@ -367,99 +449,171 @@ class AppTheme {
           );
         }),
       ),
+      // Sheets: heavy glass, 34 corners, a grabber.
       bottomSheetTheme: BottomSheetThemeData(
         elevation: 0,
         modalElevation: 0,
-        backgroundColor: paper,
-        modalBackgroundColor: paper,
+        backgroundColor: floating,
+        modalBackgroundColor: floating,
         surfaceTintColor: Colors.transparent,
-        modalBarrierColor: AppColors.ink.withOpacity(isDark ? 0.56 : 0.32),
-        shape: const RoundedRectangleBorder(
+        modalBarrierColor: scrim,
+        shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadii.sheet),
           ),
         ),
         showDragHandle: true,
-        dragHandleColor: line,
-        dragHandleSize: const Size(38, 4),
+        dragHandleColor: ink.withValues(alpha: isDark ? 0.30 : 0.20),
+        dragHandleSize: const Size(36, 5),
       ),
-      // Dialog radius 27. The design's `0 15px 60px` shade is approximated by
-      // a high Material elevation with a faint warm shadow colour, because
-      // DialogThemeData takes an elevation rather than a BoxShadow.
+      // Alerts: a heavy glass card with continuous corners and a lit rim.
       dialogTheme: DialogThemeData(
-        elevation: 24,
-        backgroundColor: paper,
+        elevation: 18,
+        backgroundColor: floating,
         surfaceTintColor: Colors.transparent,
-        shadowColor: AppColors.ink.withOpacity(isDark ? 0.40 : 0.14),
-        barrierColor: AppColors.ink.withOpacity(isDark ? 0.56 : 0.32),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.sheet),
-          side: BorderSide(color: line, width: AppStrokes.hairline),
-        ),
-        titleTextStyle: AppTextStyles.heading(
-          fontSize: 22,
-          height: 1.2,
-          letterSpacing: -0.5,
-        ).copyWith(color: ink),
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: muted),
+        shadowColor: AppColors.ink.withValues(alpha: isDark ? 0.50 : 0.18),
+        barrierColor: scrim,
+        shape: dialogShape,
+        titleTextStyle: AppTextStyles.title3.copyWith(color: ink),
+        contentTextStyle: AppTextStyles.subheadline.copyWith(color: muted),
       ),
-      // `.toast`: ink background, canvas text, radius 14, floating 24 in.
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: floating,
+        surfaceTintColor: Colors.transparent,
+        elevation: 18,
+        shadowColor: AppColors.ink.withValues(alpha: isDark ? 0.50 : 0.18),
+        shape: dialogShape,
+        headerBackgroundColor: Colors.transparent,
+        headerForegroundColor: ink,
+        headerHeadlineStyle: AppTextStyles.title2.copyWith(color: ink),
+        headerHelpStyle: AppTextStyles.footnote.copyWith(color: muted),
+        weekdayStyle: AppTextStyles.footnote.copyWith(color: muted),
+        dayStyle: AppTextStyles.subheadline,
+        dayForegroundColor: WidgetStateProperty.resolveWith((s) {
+          if (s.contains(WidgetState.disabled)) return disabledInk;
+          return s.contains(WidgetState.selected) ? accent.onFill : ink;
+        }),
+        dayBackgroundColor: selectedFill(accent.fill, null),
+        todayForegroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? accent.onFill : accent.text,
+        ),
+        todayBackgroundColor: selectedFill(accent.fill, null),
+        todayBorder: BorderSide(color: accent.border, width: 1.2),
+        yearForegroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? accent.onFill : ink,
+        ),
+        yearBackgroundColor: selectedFill(accent.fill, null),
+        rangePickerBackgroundColor: floating,
+        rangePickerHeaderBackgroundColor: Colors.transparent,
+        rangePickerHeaderForegroundColor: ink,
+        rangeSelectionBackgroundColor:
+            accent.fill.withValues(alpha: isDark ? 0.22 : 0.14),
+        dividerColor: separator,
+        cancelButtonStyle: TextButton.styleFrom(foregroundColor: muted),
+        confirmButtonStyle: TextButton.styleFrom(foregroundColor: accent.text),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: floating,
+        elevation: 18,
+        shape: dialogShape,
+        dialBackgroundColor: well,
+        dialHandColor: accent.fill,
+        dialTextColor: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? accent.onFill : ink,
+        ),
+        hourMinuteColor: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? GlassTokens.tintedFill(accent.surface, brightness)
+              : well,
+        ),
+        hourMinuteTextColor: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? accent.onSurface : ink,
+        ),
+        hourMinuteShape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(AppRadii.control),
+        ),
+        dayPeriodColor: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? GlassTokens.tintedFill(accent.surface, brightness)
+              : Colors.transparent,
+        ),
+        dayPeriodTextColor: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? accent.onSurface : muted,
+        ),
+        dayPeriodBorderSide: BorderSide(color: separator),
+        entryModeIconColor: muted,
+        helpTextStyle: AppTextStyles.footnote.copyWith(color: muted),
+        cancelButtonStyle: TextButton.styleFrom(foregroundColor: muted),
+        confirmButtonStyle: TextButton.styleFrom(foregroundColor: accent.text),
+      ),
+      // A floating glass capsule. `showAppToast` adds the real blur.
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         elevation: 0,
-        backgroundColor: ink,
+        backgroundColor: floating,
         contentTextStyle: AppTextStyles.body(
-          fontSize: 13,
+          fontSize: 15,
           height: 1.4,
-          fontWeight: FontWeight.w600,
-        ).copyWith(color: canvas),
-        actionTextColor: inverseAccent.text,
-        disabledActionTextColor: canvas.withOpacity(0.38),
-        closeIconColor: canvas,
+          fontWeight: FontWeight.w500,
+        ).copyWith(color: ink),
+        actionTextColor: accent.text,
+        disabledActionTextColor: disabledInk,
+        closeIconColor: ink,
         insetPadding: const EdgeInsets.fromLTRB(
-          AppSpacing.xxl,
+          AppSpacing.lg,
           0,
-          AppSpacing.xxl,
-          AppSpacing.xxl,
+          AppSpacing.lg,
+          AppSpacing.lg,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(_toastRadius),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: faintRim,
         ),
       ),
       tabBarTheme: TabBarThemeData(
-        dividerColor: line,
-        dividerHeight: AppStrokes.hairline,
-        indicatorColor: accent.fill,
-        labelColor: accent.text,
+        dividerColor: separator,
+        dividerHeight: 0.5,
+        indicator: ShapeDecoration(
+          shape: capsule,
+          color: GlassTokens.tintedFill(accent.surface, brightness),
+        ),
+        indicatorSize: TabBarIndicatorSize.tab,
+        labelColor: accent.onSurface,
         unselectedLabelColor: muted,
         labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         unselectedLabelStyle: textTheme.labelLarge?.copyWith(
           fontWeight: FontWeight.w500,
         ),
         overlayColor: accentOverlay,
-        indicatorSize: TabBarIndicatorSize.label,
+        splashFactory: NoSplash.splashFactory,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: accent.fill,
-        linearTrackColor: line,
-        circularTrackColor: line,
-        refreshBackgroundColor: paper,
+        linearTrackColor: well,
+        circularTrackColor: Colors.transparent,
+        refreshBackgroundColor: floating,
         linearMinHeight: AppSpacing.xs,
       ),
       sliderTheme: SliderThemeData(
         activeTrackColor: accent.fill,
-        inactiveTrackColor: line,
-        thumbColor: accent.fill,
-        overlayColor: accent.fill.withOpacity(0.12),
+        inactiveTrackColor: well,
+        thumbColor: isDark ? AppColors.darkText : Colors.white,
+        overlayColor: accent.fill.withValues(alpha: 0.12),
+        trackHeight: 4,
+        thumbShape: const RoundSliderThumbShape(
+          enabledThumbRadius: 12,
+          elevation: 3,
+          pressedElevation: 5,
+        ),
+        valueIndicatorColor: floating,
+        valueIndicatorTextStyle: AppTextStyles.footnote.copyWith(color: ink),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? accent.fill : null,
-        ),
+        fillColor: selectedFill(accent.fill, null),
         checkColor: WidgetStatePropertyAll(accent.onFill),
         side: BorderSide(color: subtle, width: AppStrokes.selected),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.connected),
+          borderRadius: BorderRadius.circular(6),
         ),
       ),
       radioTheme: RadioThemeData(
@@ -468,8 +622,8 @@ class AppTheme {
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: line,
-        thickness: AppStrokes.hairline,
+        color: separator,
+        thickness: 0.5,
         space: AppStrokes.hairline,
       ),
       listTileTheme: ListTileThemeData(
@@ -478,47 +632,93 @@ class AppTheme {
         textColor: ink,
         tileColor: Colors.transparent,
         selectedColor: accent.text,
-        selectedTileColor: accent.surface,
+        selectedTileColor: accent.fill.withValues(alpha: isDark ? 0.18 : 0.08),
         titleTextStyle: AppTextStyles.body(
-          fontSize: 14,
+          fontSize: 16,
           height: 1.35,
-          fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
+          fontWeight: FontWeight.w500,
         ).copyWith(color: ink),
-        subtitleTextStyle: AppTextStyles.body(
-          fontSize: 12,
-          height: 1.4,
-        ).copyWith(color: muted),
-        shape: controlShape,
+        subtitleTextStyle: AppTextStyles.footnote.copyWith(color: muted),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(AppRadii.control),
+        ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.xs,
         ),
       ),
+      // Disclosure rows: no Material dividers or fill; the chevron and the
+      // open title take the accent, the way a grouped iOS disclosure does.
+      expansionTileTheme: ExpansionTileThemeData(
+        backgroundColor: Colors.transparent,
+        collapsedBackgroundColor: Colors.transparent,
+        shape: const Border(),
+        collapsedShape: const Border(),
+        iconColor: accent.text,
+        collapsedIconColor: muted,
+        textColor: ink,
+        collapsedTextColor: ink,
+        tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),
+        expandedAlignment: Alignment.topLeft,
+      ),
       popupMenuTheme: PopupMenuThemeData(
-        color: paper,
+        color: floating,
         surfaceTintColor: Colors.transparent,
-        elevation: 8,
-        shadowColor: AppColors.ink.withOpacity(isDark ? 0.40 : 0.14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          side: BorderSide(color: line, width: AppStrokes.hairline),
+        elevation: 12,
+        shadowColor: AppColors.ink.withValues(alpha: isDark ? 0.50 : 0.16),
+        shape: menuShape,
+        textStyle: AppTextStyles.body(fontSize: 16, letterSpacing: -0.2)
+            .copyWith(color: ink),
+      ),
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(floating),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          elevation: const WidgetStatePropertyAll(12),
+          shadowColor: WidgetStatePropertyAll(
+            AppColors.ink.withValues(alpha: isDark ? 0.50 : 0.16),
+          ),
+          shape: WidgetStatePropertyAll(menuShape),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(vertical: AppSpacing.sm),
+          ),
         ),
-        textStyle: textTheme.bodyMedium?.copyWith(color: ink),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        textStyle: AppTextStyles.body(fontSize: 16).copyWith(color: ink),
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(floating),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          elevation: const WidgetStatePropertyAll(12),
+          shape: WidgetStatePropertyAll(menuShape),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: fieldFill,
+          border: field(fieldEdge),
+          enabledBorder: field(fieldEdge),
+        ),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(
-          color: ink,
-          borderRadius: BorderRadius.circular(AppRadii.compact),
+        decoration: ShapeDecoration(
+          color: isDark
+              ? const Color(0xFF3B3441).withValues(alpha: 0.96)
+              : AppColors.ink.withValues(alpha: 0.92),
+          shape: capsule,
         ),
-        textStyle: AppTextStyles.body(fontSize: 12, height: 1.35)
-            .copyWith(color: canvas),
+        textStyle: AppTextStyles.footnote.copyWith(
+          color: isDark ? AppColors.darkText : Colors.white,
+        ),
       ),
-      // Matches AppToggle: sage when on, line when off, a white knob (dark
-      // mode's knob is the dark ink, because white on pale sage fails 3:1).
+      // Matches AppToggle: sage when on, a recessed well when off, a white
+      // knob (dark mode's knob is the dark ink, because white on pale sage
+      // fails 3:1).
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) {
-            return paper.withOpacity(0.7);
+            return paper.withValues(alpha: 0.7);
           }
           return states.contains(WidgetState.selected) && isDark
               ? AppColors.darkOnAccent
@@ -526,9 +726,11 @@ class AppTheme {
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.disabled)) {
-            return ink.withOpacity(0.10);
+            return ink.withValues(alpha: 0.10);
           }
-          return states.contains(WidgetState.selected) ? sage : line;
+          return states.contains(WidgetState.selected)
+              ? sage
+              : ink.withValues(alpha: isDark ? 0.24 : 0.16);
         }),
         trackOutlineColor:
             const WidgetStatePropertyAll<Color>(Colors.transparent),
@@ -538,8 +740,8 @@ class AppTheme {
   }
 }
 
-/// An outline border that adds the design's 3 px soft focus ring outside the
-/// accent stroke (`box-shadow: 0 0 0 3px <accent-soft>`).
+/// An outline border that adds a 3 px soft focus ring outside the accent
+/// stroke.
 ///
 /// OutlineInputBorder paints one stroke; the ring is drawn first, just outside
 /// it, so the field's own geometry and label gap are unchanged.
@@ -567,7 +769,9 @@ class _RingedInputBorder extends OutlineInputBorder {
   @override
   ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
     if (a is OutlineInputBorder) {
-      final from = a is _RingedInputBorder ? a.ringColor : ringColor.withOpacity(0);
+      final from = a is _RingedInputBorder
+          ? a.ringColor
+          : ringColor.withValues(alpha: 0);
       return _RingedInputBorder(
         borderSide: BorderSide.lerp(a.borderSide, borderSide, t),
         borderRadius: BorderRadius.lerp(a.borderRadius, borderRadius, t)!,

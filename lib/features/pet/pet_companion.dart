@@ -9,6 +9,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../core/theme/app_motion.dart';
 import 'pet_models.dart';
+import '../../core/theme/app_icons.dart';
 
 enum PetAction {
   water,
@@ -606,8 +607,8 @@ class _PetCompanionState extends State<PetCompanion>
             ),
             icon: Icon(
               _control.isPlaying
-                  ? Icons.pause_rounded
-                  : Icons.play_arrow_rounded,
+                  ? AppIcons.pause
+                  : AppIcons.play,
             ),
             label: Text(_control.isPlaying ? 'Pause motion' : 'Play motion'),
           ),

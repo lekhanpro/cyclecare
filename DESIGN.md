@@ -19,6 +19,37 @@ The current companion motion reference is [`redesign/NATURAL_PET_MOTION.md`](red
 
 **Pet appearance:** preserve the approved original soft 3D clay PNG look. Flat SVG redraws and visibly rotating image cutouts are superseded. The browser reference uses `redesign/pet-natural.js` and the local films in `redesign/assets/pets/films/`, retaining original character faces/material through a continuous mesh. Head strokes, holds, ear touches and paw taps must respond differently and interrupt playback. Do not reintroduce the rejected vector appearance or large cutout rotations in new features. Native review work uses `lib/features/pet/pet_companion.dart` and `assets/pets/films/`; see the review document before claiming production verification.
 
+**Icon family (2026-12-12):** one professional family everywhere — Lucide
+(ISC licence, `tool/icons/LUCIDE_LICENSE`) compiled with a few CycleCare
+body-specific drawings into the bundled `CycleCareIcons` font. Call sites use
+semantic `AppIcons` names only. To add or remap a meaning, edit
+`tool/icons/lucide_map.json`, then run `py -3 -I tool/icons/import_lucide.py
+<lucide-static>/icons` and `py -3 tool/icons/build_icon_font.py`. Material
+`Icons.*` and emoji are forbidden in `lib/` and enforced by
+`test/unit/icon_family_guard_test.dart`.
+
+**Liquid Glass engine (2026-12-12):** floating chrome (tab bar, top bar,
+sheets, toasts, blurred icon buttons) stacks a real backdrop blur and
+saturation boost with `LiquidLens`, a fragment-shader refraction pass
+(`shaders/liquid_glass.frag`: edge lensing along a rounded-rect bevel, subtle
+red/blue dispersion, a top-lit specular rim). The lens only builds when
+`ImageFilter.isShaderFilterSupported` (Impeller) is true and neither Reduce
+Transparency nor high contrast is on; otherwise the frosted blur alone is
+shown, and Reduce Transparency makes every surface opaque. Content cards never
+get the lens: they are lit glass panes (top-lit gradient fill, sweep-lit rim,
+soft inner glow) over the drifting `LiquidBackdrop`. Selections move as one
+fluid, stretching pill (`FluidSelection`, `AppCurves.liquid`), presses swell
+with a highlight bloom, and toggles have a glass knob. Reduced motion makes
+every one of these instant and stops the backdrop drift. On-device rendering
+of the shader must be verified on an Impeller device before it is described
+as shipped.
+
+**Secondary pages:** pushed pages use `GlassPageScaffold` (clear top bar that
+turns to chrome glass under scrolled content, responsive gutter, 720pt reading
+width, optional pinned action) and `GlassGroup` inset-grouped lists. Modals use
+`showAppSheet` (blurred glass sheet) and `showGlassDialog` (blurred, dimmed
+page behind a glass alert); never raw `showDialog`.
+
 Every future feature, screen, dialog, dropdown, state and project addition must retain the same typography, colours, spacing, components, icon family and motion language. Extend this design system instead of creating a new visual style for each addition.
 
 Before implementing UI, read:

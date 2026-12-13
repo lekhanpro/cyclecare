@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static launcher shortcuts. Each is an explicit intent into MainActivity
+     with a cyclecare:// URI that Dart checks against its allow-list and opens
+     only after the app lock and onboarding. "Period started" opens a
+     confirmation on Home; it never records anything by itself.
+     targetPackage follows the build's application ID (see build.gradle
+     resValue "cyclecare_package"), so debug and side-by-side builds work. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_log"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="log_today"
+        android:shortcutLongLabel="@string/shortcut_log_long"
+        android:shortcutShortLabel="@string/shortcut_log_short">
+        <intent
+            android:action="com.lekhanpro.cyclecare.action.OPEN_ROUTE"
+            android:data="cyclecare://log"
+            android:targetClass="com.lekhanpro.cyclecare.MainActivity"
+            android:targetPackage="@string/cyclecare_package" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_period"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="period_started"
+        android:shortcutLongLabel="@string/shortcut_period_long"
+        android:shortcutShortLabel="@string/shortcut_period_short">
+        <intent
+            android:action="com.lekhanpro.cyclecare.action.OPEN_ROUTE"
+            android:data="cyclecare://period-start"
+            android:targetClass="com.lekhanpro.cyclecare.MainActivity"
+            android:targetPackage="@string/cyclecare_package" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_calendar"
+        android:shortcutDisabledMessage="@string/shortcut_disabled"
+        android:shortcutId="calendar"
+        android:shortcutLongLabel="@string/shortcut_calendar_long"
+        android:shortcutShortLabel="@string/shortcut_calendar_short">
+        <intent
+            android:action="com.lekhanpro.cyclecare.action.OPEN_ROUTE"
+            android:data="cyclecare://calendar"
+            android:targetClass="com.lekhanpro.cyclecare.MainActivity"
+            android:targetPackage="@string/cyclecare_package" />
+    </shortcut>
+</shortcuts>

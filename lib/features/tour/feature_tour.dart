@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../../core/theme/app_icons.dart';
 
 class FeatureTourStep {
   const FeatureTourStep(this.title, this.route, this.overview);
@@ -190,70 +191,115 @@ class _FeatureTourScreenState extends ConsumerState<FeatureTourScreen> {
     }
   }
 
+  static const List<IconData> _stepIcons = [
+    AppIcons.cycle,
+    AppIcons.calendar,
+    AppIcons.notes,
+    AppIcons.insights,
+    AppIcons.paw,
+    AppIcons.reminders,
+    AppIcons.library,
+    AppIcons.conditions,
+    AppIcons.partnerPair,
+    AppIcons.settings,
+  ];
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Explore CycleCare')),
-    body: ref
-        .watch(featureTourProvider)
-        .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => Center(
-            child: TextButton(
-              onPressed: () => ref.invalidate(featureTourProvider),
-              child: const Text('Try again'),
-            ),
+  Widget build(BuildContext context) {
+    final tour = ref.watch(featureTourProvider);
+    return GlassPageScaffold(
+      title: 'Explore CycleCare',
+      children: [
+        tour.when(
+          loading: () => const SkeletonListRows(),
+          error: (_, __) => ErrorRetryView(
+            noteTitle: 'Could not open the tour',
+            noteMessage: 'Nothing was changed. Try again.',
+            retryLabel: 'Try again',
+            onRetry: () => ref.invalidate(featureTourProvider),
           ),
-          data: (tour) => ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                'A quick look around',
-                style: AppTextStyles.heading(fontSize: 30),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Visit 10 features, with a short guide on each page. Explore at your pace, skip or resume anytime.',
-              ),
-              const SizedBox(height: 20),
-              for (var i = 0; i < featureTourSteps.length; i++)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Text('${i + 1}'),
-                  title: Text(featureTourSteps[i].title),
-                  trailing:
-                      i < tour.step ||
-                          tour.status == FeatureTourStatus.completed
-                      ? const Icon(Icons.check_rounded)
-                      : null,
-                ),
-              const SizedBox(height: 16),
-              if (_error != null)
+          data: (tour) {
+            final done = tour.status == FeatureTourStatus.completed;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  'A quick look around',
+                  style: AppTextStyles.heading(fontSize: 30),
                 ),
-              PrimaryButton(
-                label: tour.status == FeatureTourStatus.completed
-                    ? 'Replay tour'
-                    : tour.step > 0
-                    ? 'Resume at step ${tour.step + 1}'
-                    : 'Start tour',
-                loading: _busy,
-                onPressed: _busy ? null : () => _begin(),
-              ),
-              if (tour.step > 0 && tour.status != FeatureTourStatus.completed)
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Visit 10 features, with a short guide on each page. Explore '
+                  'at your pace, skip or resume anytime.',
+                  style: AppTextStyles.body(
+                    fontSize: 15,
+                    height: 1.45,
+                  ).copyWith(color: context.mutedColor),
+                ),
+                const SectionGap(),
+                GlassGroup(
+                  children: [
+                    for (var i = 0; i < featureTourSteps.length; i++)
+                      ListRow(
+                        icon: i < _stepIcons.length
+                            ? _stepIcons[i]
+                            : AppIcons.compass,
+                        title: featureTourSteps[i].title,
+                        subtitle: 'Step ${i + 1}',
+                        showDivider: false,
+                        semanticValue: i < tour.step || done
+                            ? 'Visited'
+                            : 'Not visited yet',
+                        trailing: i < tour.step || done
+                            ? Icon(
+                                AppIcons.checkCircle,
+                                size: 20,
+                                color: context.accent.text,
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
+                ),
+                const SectionGap(),
+                if (_error != null) ...[
+                  InfoBanner(
+                    icon: AppIcons.error,
+                    tone: AppColors.error,
+                    message: _error!,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                PrimaryButton(
+                  label: done
+                      ? 'Replay tour'
+                      : tour.step > 0
+                      ? 'Resume at step ${tour.step + 1}'
+                      : 'Start tour',
+                  icon: AppIcons.play,
+                  loading: _busy,
+                  onPressed: _busy ? null : () => _begin(),
+                ),
+                if (tour.step > 0 && !done) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  PrimaryButton(
+                    label: 'Start from the beginning',
+                    icon: AppIcons.restore,
+                    outlined: true,
+                    onPressed: _busy ? null : () => _begin(replay: true),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.sm),
                 TextButton(
-                  onPressed: _busy ? null : () => _begin(replay: true),
-                  child: const Text('Start from the beginning'),
+                  onPressed: _busy ? null : () => context.go('/mode'),
+                  child: const Text('Maybe later · open my dashboard'),
                 ),
-              TextButton(
-                onPressed: _busy ? null : () => context.go('/mode'),
-                child: const Text('Maybe later · open my dashboard'),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
-  );
+      ],
+    );
+  }
 }
 
 /// Mount inside the app-lock boundary. It never writes health records or asks
@@ -342,7 +388,7 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
           context == null)
         return;
       _dialogOpen = true;
-      await showDialog<void>(
+      await showGlassDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           scrollable: true,

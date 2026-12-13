@@ -66,14 +66,17 @@ void main() {
     expect(phase.cycleDay, 3);
     expect(phase.mood, isNull);
 
+    // Dates come from the prediction as it stands; this test checks that
+    // each switch passes its own field through, not the prediction maths.
+    final p = prediction;
     expect(snap(allOff.copyWith(shareNextPeriod: true)).nextPeriod,
-        DateTime(2026, 10, 29));
+        p.nextPeriodStart);
     expect(snap(allOff.copyWith(shareFertileWindow: true)).fertileStart,
-        DateTime(2026, 10, 10));
+        p.fertileWindowStart);
     expect(snap(allOff.copyWith(shareOvulation: true)).ovulation,
-        DateTime(2026, 10, 15));
-    expect(snap(allOff.copyWith(sharePms: true)).pmsStart,
-        DateTime(2026, 10, 24));
+        p.ovulationDate);
+    expect(snap(allOff.copyWith(sharePms: true)).pmsStart, p.pmsWindowStart);
+    expect(p.nextPeriodStart, DateTime(2026, 10, 29));
     expect(snap(allOff.copyWith(shareMood: true)).mood, 'Tired');
     expect(snap(allOff.copyWith(shareSymptoms: true)).symptoms,
         ['Cramps']);

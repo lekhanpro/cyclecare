@@ -7,6 +7,7 @@ import '../../core/utils/date_helpers.dart';
 import '../../widgets/widgets.dart';
 import 'application/health_controller.dart';
 import '../tracking/domain/tracking_options.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Health
@@ -76,18 +77,6 @@ TextStyle? _readingStyle(BuildContext context, {Color? color}) =>
 
 /// The first paragraph of a condition card.
 ///
-/// One step up in size and a stronger ink than the detail copy below it. That
-/// paragraph answers "what is this?", so it gets to lead the card instead of
-/// being the first of four interchangeable grey blocks — which is most of why
-/// the expanded card used to read as a wall of prose.
-TextStyle? _leadStyle(BuildContext context) =>
-    Theme.of(context).textTheme.bodyLarge?.copyWith(
-      height: _readingLeading,
-      color: context.isDark
-          ? context.inkColor.withOpacity(0.92)
-          : AppColors.inkLight,
-    );
-
 /// The palette accent, corrected for use as text or an icon.
 ///
 /// `context.accentColor` is the raw palette seed. Several of the eight land
@@ -98,55 +87,6 @@ TextStyle? _leadStyle(BuildContext context) =>
 Color _accentInk(BuildContext context) => context.isDark
     ? Color.lerp(context.accentColor, Colors.white, 0.34)!
     : Color.lerp(context.accentColor, AppColors.ink, 0.42)!;
-
-/// Vertical space the floating tab bar occupies, so each tab body can pad its
-/// scroll view by exactly what the chrome covers.
-const double _tabBarExtent =
-    AppLayout.minTouchTarget + AppSpacing.sm + AppSpacing.md;
-
-/// Holds a paragraph to a comfortable measure.
-///
-/// Inside the 720dp content column, 14pt body copy runs to roughly 85
-/// characters a line — well past the 45–75 that keeps a reader's eye from
-/// losing its place between lines. Phones are narrower than this cap already,
-/// so it only bites on tablets, which is exactly where the old layout turned
-/// a condition summary into a page of legal text.
-class _Prose extends StatelessWidget {
-  const _Prose({required this.child});
-
-  final Widget child;
-
-  static const double measure = 560;
-
-  @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: measure),
-      child: child,
-    );
-  }
-}
-
-/// Hairline between the blocks of an expanded card.
-///
-/// The expanded copy is three distinct things — what to look for, when to act,
-/// what logging here contributes. Without a rule between them they run together
-/// into one column of grey text and the headings stop doing any work.
-class _BlockRule extends StatelessWidget {
-  const _BlockRule();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-      child: Divider(
-        height: AppStrokes.hairline,
-        thickness: AppStrokes.hairline,
-        color: context.lineColor,
-      ),
-    );
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Content
@@ -321,7 +261,7 @@ const _conditions = <_Condition>[
     subtitle: 'Absent periods',
     // No AppIcons entry fits "a period that did not arrive"; the struck-out
     // calendar is the one glyph that reads as absence rather than illness.
-    icon: Icons.event_busy_rounded,
+    icon: AppIcons.calendarOff,
     tone: _Tone.period,
     summary:
         'Menstruation that has not started, or has stopped. Pregnancy, '
@@ -459,8 +399,21 @@ const _screeners = <_Screener>[
 /// the pinned notice instead of hiding under it.
 EdgeInsets _tabPadding(double width) {
   final gutter = AppLayout.pageGutterFor(width);
-  return EdgeInsets.fromLTRB(gutter, AppSpacing.sm, gutter, AppSpacing.xxl);
+  return EdgeInsets.fromLTRB(
+    gutter,
+    _tabBarExtent + AppSpacing.sm,
+    gutter,
+    AppSpacing.xxl,
+  );
 }
+
+/// Height the floating tab bar covers: its outer padding (xs above, md below),
+/// the glass track's xs inset on both sides and the 48pt segment row. The tab
+/// bodies start below it, so nothing begins life underneath the glass.
+const double _tabBarExtent = AppSpacing.xs +
+    AppSpacing.xs * 2 +
+    AppLayout.minTouchTarget +
+    AppSpacing.md;
 
 /// Holds a scroll body to a readable measure and centres it on wide screens.
 ///
@@ -608,7 +561,6 @@ class _CardHeader extends StatelessWidget {
     required this.collapseHint,
     this.subtitleColor,
     this.tintedGlyph = false,
-    this.badge,
   });
 
   final IconData icon;
@@ -621,11 +573,6 @@ class _CardHeader extends StatelessWidget {
   final String collapseHint;
   final Color? subtitleColor;
   final bool tintedGlyph;
-
-  /// Optional status pill between the title block and the chevron. Used by a
-  /// marked condition, where the state needs naming in words next to the title
-  /// rather than only at the foot of the card.
-  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -669,7 +616,7 @@ class _CardHeader extends StatelessWidget {
                         // longer carrying it, so it is set to lead the row.
                         style: text.titleLarge?.copyWith(
                           fontSize: 18,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: -0.2,
                           color: context.inkColor,
                         ),
@@ -685,17 +632,13 @@ class _CardHeader extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (badge != null) ...[
-                  const SizedBox(width: AppSpacing.sm),
-                  badge!,
-                ],
                 const SizedBox(width: AppSpacing.sm),
                 AnimatedRotation(
                   turns: open ? 0.5 : 0,
                   duration: motion(AppDurations.fast),
                   curve: AppCurves.out,
                   child: Icon(
-                    Icons.expand_more_rounded,
+                    AppIcons.expand,
                     size: AppSpacing.xl,
                     color: context.mutedColor,
                   ),
@@ -825,8 +768,8 @@ class _HealthScreenState extends ConsumerState<HealthScreen> {
     };
 
     return Scaffold(
-      backgroundColor: context.canvasColor,
-      appBar: AppBar(title: const Text('Health')),
+      backgroundColor: Colors.transparent,
+      appBar: GlassAppBar(title: const Text('Health')),
       body: Column(
         children: [
           Expanded(
@@ -1071,7 +1014,7 @@ class _PinnedDisclaimer extends StatelessWidget {
                 constraints: BoxConstraints(maxHeight: cap),
                 child: const SingleChildScrollView(
                   child: InfoBanner(
-                    icon: Icons.medical_information_rounded,
+                    icon: AppIcons.medicalInfo,
                     tone: AppColors.info,
                     message:
                         'Educational only, not diagnosis or treatment. Talk to '
@@ -1149,7 +1092,7 @@ class _ConditionsTab extends ConsumerWidget {
                   Reveal(
                     index: ordered.length + 1,
                     child: ActionTile(
-                      icon: Icons.edit_note_rounded,
+                      icon: AppIcons.notes,
                       title: 'Keep a pain diary',
                       subtitle:
                           'Record dates, levels and locations for your care team',
@@ -1241,8 +1184,8 @@ class _ConditionCard extends StatelessWidget {
                   child: SelectableChip(
                     label: 'This applies to me',
                     icon: mine
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
+                        ? AppIcons.checkCircle
+                        : AppIcons.radioOff,
                     selected: mine,
                     accent: swatch.fill,
                     onSelected: (_) => onMarkChanged(),
@@ -1294,7 +1237,7 @@ class _ConditionDetail extends StatelessWidget {
             children: [
               ExcludeSemantics(
                 child: Icon(
-                  Icons.insights_rounded,
+                  AppIcons.insights,
                   size: AppSpacing.lg,
                   color: swatch.text,
                 ),
@@ -1492,14 +1435,14 @@ class _DiarySummary extends StatelessWidget {
       StatTile(
         label: 'Entries',
         value: '${entries.length}',
-        icon: Icons.event_note_rounded,
+        icon: AppIcons.notes,
         caption: 'since ${shortDate(entries.last.date)}',
       ),
       StatTile(
         label: 'Average level',
         value: average.toStringAsFixed(1),
         unit: '/10',
-        icon: Icons.show_chart_rounded,
+        icon: AppIcons.chart,
         accent: _severitySwatch(context, average.round()).fill,
         caption: 'worst logged $worst/10',
       ),
@@ -1548,7 +1491,7 @@ class _DiarySummary extends StatelessWidget {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: MetricPill(
-                    icon: Icons.my_location_rounded,
+                    icon: AppIcons.location,
                     value: topLocation,
                     label: 'most logged location',
                   ),
@@ -1557,7 +1500,7 @@ class _DiarySummary extends StatelessWidget {
               const SizedBox(height: AppSpacing.lg),
               PrimaryButton(
                 label: 'Log pain',
-                icon: Icons.add_rounded,
+                icon: AppIcons.plus,
                 outlined: true,
                 onPressed: onLogPain,
               ),
@@ -1741,7 +1684,7 @@ class _DeleteBackground extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              Icons.delete_outline_rounded,
+              AppIcons.trash,
               color: AppColors.error,
               size: AppSpacing.xl,
             ),
@@ -1845,7 +1788,7 @@ class _PainSheetState extends ConsumerState<_PainSheet> {
               children: [
                 ExcludeSemantics(
                   child: Icon(
-                    Icons.calendar_today_rounded,
+                    AppIcons.calendar,
                     size: AppSpacing.lg,
                     color: context.accentColor,
                   ),
@@ -1949,7 +1892,7 @@ class _PainSheetState extends ConsumerState<_PainSheet> {
         PrimaryButton(
           label: 'Save entry',
           loading: _saving,
-          icon: Icons.check_rounded,
+          icon: AppIcons.check,
           // A level is the one thing an entry cannot be summarised without.
           onPressed: _severity == 0 || _saving ? null : _save,
         ),
@@ -2018,7 +1961,7 @@ class _ScreeningTab extends StatelessWidget {
                   const Reveal(
                     index: 1,
                     child: InfoBanner(
-                      icon: Icons.warning_amber_rounded,
+                      icon: AppIcons.warning,
                       tone: AppColors.warning,
                       title: 'These questions cannot diagnose anything',
                       message:
@@ -2175,8 +2118,8 @@ class _ScreenerCard extends StatelessWidget {
                           liveRegion: true,
                           child: InfoBanner(
                             icon: flagged
-                                ? Icons.flag_rounded
-                                : Icons.info_rounded,
+                                ? AppIcons.flag
+                                : AppIcons.info,
                             tone: flagged ? AppColors.warning : AppColors.info,
                             title: flagged
                                 ? 'Worth raising with a clinician'
@@ -2339,8 +2282,8 @@ class _AnswerButton extends StatelessWidget {
           children: [
             Icon(
               selected
-                  ? Icons.check_circle_rounded
-                  : Icons.radio_button_unchecked_rounded,
+                  ? AppIcons.checkCircle
+                  : AppIcons.radioOff,
               size: AppSpacing.lg,
               color: selected ? accent : context.subtleColor,
             ),

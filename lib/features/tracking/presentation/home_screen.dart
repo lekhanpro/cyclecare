@@ -19,6 +19,7 @@ import '../domain/cycle_phase_model.dart';
 import '../domain/phase_guidance.dart';
 import 'home_cycle_dial.dart';
 import 'home_hormone_chart.dart';
+import 'home_water_card.dart';
 
 part 'home_sections.dart';
 part 'home_week.dart';
@@ -204,7 +205,7 @@ IconData _phaseIcon(CyclePhase phase) => switch (phase) {
 
 /// How much history the estimate rests on, in plain words.
 String _confidenceCopy(CyclePrediction p) {
-  return p.estimateExplanation;
+  return '${p.estimateExplanation}\n\nOvulation: ${p.ovulationBasis}';
 }
 
 // ─── Body ────────────────────────────────────────────────────────────────────
@@ -265,33 +266,58 @@ class _HomeBody extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
           ],
 
-          if (prediction != null && model != null) ...[
-            reveal(_ExplorerBlock(
+          // 1. Today and the next-period range (the dial), with the two
+          //    logging actions directly beneath.
+          // 2. Today's check-in and water.
+          // 3. The phase bar and every phase and window.
+          // 4. How the estimate is made: reference figures and the
+          //    illustrative hormone explorer, linked to the dial's day.
+          if (prediction != null && model != null)
+            _ExplorerBlock(
               data: data,
               prediction: prediction,
               model: model,
-            )),
-            const SizedBox(height: AppSpacing.lg),
-            reveal(_CycleMapCard(
-              model: model,
-              phaseBar: (selected, onSelected) =>
-                  _phaseBarSlot(model, selected, onSelected),
-            )),
-            const SizedBox(height: AppSpacing.lg),
-          ] else ...[
+              reveal: reveal,
+              between: [
+                reveal(_HomeSectionHeading(
+                  title: 'Today',
+                  subtitle: data.logFor(today) == null
+                      ? 'Nothing logged yet'
+                      : 'Checked in',
+                )),
+                reveal(_CheckInCard(data: data, today: today)),
+                const SizedBox(height: AppSpacing.md),
+                reveal(HomeWaterCard(today: today)),
+                const SizedBox(height: AppSpacing.xl),
+                reveal(_HomeSectionHeading(
+                  title: 'This cycle',
+                  subtitle:
+                      'Day ${model.cycleDay} of ${model.cycleLength} · estimates',
+                )),
+                reveal(_CycleMapCard(
+                  model: model,
+                  phaseBar: (selected, onSelected) =>
+                      _phaseBarSlot(model, selected, onSelected),
+                )),
+                const SizedBox(height: AppSpacing.lg),
+                reveal(_AllWindowsCard(
+                  data: data,
+                  prediction: prediction,
+                  model: model,
+                )),
+                const SizedBox(height: AppSpacing.xl),
+                reveal(const _HomeSectionHeading(
+                  title: 'How this estimate is made',
+                  subtitle: 'From your records, with an honest range',
+                )),
+              ],
+            )
+          else ...[
             reveal(_NoHistoryCard(today: today)),
             const SizedBox(height: AppSpacing.lg),
-          ],
-
-          reveal(_CheckInCard(data: data, today: today)),
-
-          if (prediction != null && model != null) ...[
-            const SizedBox(height: AppSpacing.xxl),
-            reveal(_AllWindowsCard(
-              data: data,
-              prediction: prediction,
-              model: model,
-            )),
+            reveal(_CheckInCard(data: data, today: today)),
+            const SizedBox(height: AppSpacing.md),
+            reveal(HomeWaterCard(today: today)),
           ],
 
           ListSectionLabel(
@@ -520,11 +546,18 @@ class _ExplorerBlock extends StatefulWidget {
     required this.data,
     required this.prediction,
     required this.model,
+    required this.reveal,
+    this.between = const [],
   });
 
   final CycleTrackerState data;
   final CyclePrediction prediction;
   final CyclePhaseModel model;
+  final Widget Function(Widget) reveal;
+
+  /// Sections laid out between the dial and the estimate card. The dial and
+  /// the hormone chart below them still share one explored day.
+  final List<Widget> between;
 
   @override
   State<_ExplorerBlock> createState() => _ExplorerBlockState();
@@ -548,23 +581,44 @@ class _ExplorerBlockState extends State<_ExplorerBlock> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _DialCard(
+        widget.reveal(_DialCard(
           data: widget.data,
           prediction: widget.prediction,
           model: model,
           selectedDay: day,
           onDayChanged: _select,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        _ReferenceStrip(prediction: widget.prediction, model: model),
-        const SizedBox(height: AppSpacing.lg),
-        _HomeDetails(
-          title: 'Explore hormone patterns',
-          subtitle: 'Illustrative · not your hormone levels',
-          child: HormoneChart(
-            model: model,
-            selectedDay: day,
-            onDayChanged: _select,
+        )),
+        const SizedBox(height: AppSpacing.xl),
+        ...widget.between,
+        // The reference figures and the hormone explorer share one glass
+        // card, so nothing on Home sits loose on the backdrop.
+        AppCard(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.sm,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _ReferenceStrip(prediction: widget.prediction, model: model),
+              const SizedBox(height: AppSpacing.md),
+              Divider(
+                height: AppStrokes.hairline,
+                thickness: AppStrokes.hairline,
+                color: context.lineColor,
+              ),
+              _HomeDetails(
+                title: 'Explore hormone patterns',
+                subtitle: 'Illustrative · not your hormone levels',
+                child: HormoneChart(
+                  model: model,
+                  selectedDay: day,
+                  onDayChanged: _select,
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -628,7 +682,7 @@ class _DialCard extends ConsumerWidget {
           crossAxisAlignment: MediaQuery.textScalerOf(context).scale(14) > 18
               ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
           children: [
-            Flexible(
+            _ActionSlot(
               child: FilledButton.icon(
                 onPressed: () {
                   controller.selectDate(model.today);
@@ -641,7 +695,7 @@ class _DialCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm, height: AppSpacing.sm),
-            Flexible(
+            _ActionSlot(
               child: loggedToday
                   ? const _QuietNote(
                       icon: AppIcons.check,
@@ -666,6 +720,63 @@ class _DialCard extends ConsumerWidget {
         ),
       ],
     );
+  }
+}
+
+/// A Home section heading: a title and a quiet one-line status, announced as
+/// a heading so screen-reader users can jump between sections.
+class _HomeSectionHeading extends StatelessWidget {
+  const _HomeSectionHeading({required this.title, this.subtitle});
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.only(
+          left: AppSpacing.xxs,
+          bottom: AppSpacing.sm + 2,
+        ),
+        // A Wrap, not a Row: at large text sizes the status drops under the
+        // title instead of pushing it off the edge.
+        child: Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xxs,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            Text(
+              title,
+              style: AppTextStyles.body(
+                fontSize: 17,
+                height: 1.3,
+                letterSpacing: -0.4,
+                fontWeight: FontWeight.w600,
+              ).copyWith(color: context.inkColor),
+            ),
+            if (subtitle != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(subtitle!, style: _caption(context)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the two Home actions: an equal share of the row, or the full width
+/// when large text stacks them.
+class _ActionSlot extends StatelessWidget {
+  const _ActionSlot({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final stacked = MediaQuery.textScalerOf(context).scale(14) > 18;
+    return stacked ? child : Expanded(child: child);
   }
 }
 

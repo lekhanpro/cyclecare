@@ -11,6 +11,7 @@ import 'pet_care.dart';
 import 'pet_companion.dart';
 import 'pet_models.dart';
 import 'pet_provider.dart';
+import '../../core/theme/app_icons.dart';
 
 /// User-confirmed water observations. Each operation reads the latest log and
 /// changes only its water field; repeated taps are serialized within this scope.
@@ -99,7 +100,7 @@ class _PetCareTasksState extends ConsumerState<PetCareTasks> {
   }
 
   Future<void> _water() async {
-    final amount = await showDialog<int>(
+    final amount = await showGlassDialog<int>(
       context: context,
       builder: (context) => const _WaterAmountDialog(),
     );
@@ -172,7 +173,7 @@ class _PetCareTasksState extends ConsumerState<PetCareTasks> {
                     if (goal.id == 'water')
                       TextButton.icon(
                         onPressed: _busy ? null : _water,
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const Icon(AppIcons.plus),
                         label: const Text('Add water'),
                       ),
                     if (goal.done &&
@@ -203,7 +204,7 @@ class _PetCareTasksState extends ConsumerState<PetCareTasks> {
                   ),
                   TextButton.icon(
                     onPressed: () => context.push('/education'),
-                    icon: const Icon(Icons.menu_book_outlined),
+                    icon: const Icon(AppIcons.book),
                     label: const Text('Learn'),
                   ),
                 ],

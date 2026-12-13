@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/services/security_service.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // App lock gate
@@ -293,7 +294,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
     // the home screen undercuts the one thing it exists to communicate. The
     // craft here goes into the badge, the type and the field instead.
     return Scaffold(
-      backgroundColor: context.canvasColor,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -346,7 +347,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
                                 ),
                                 child: Icon(
                                   _biometricPath
-                                      ? Icons.fingerprint_rounded
+                                      ? AppIcons.fingerprint
                                       : AppIcons.privacy,
                                   size: AppSpacing.xxxl,
                                   color: context.accentColor,
@@ -385,7 +386,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
                               container: true,
                               liveRegion: true,
                               child: InfoBanner(
-                                icon: Icons.info_rounded,
+                                icon: AppIcons.info,
                                 tone: AppColors.warning,
                                 message: _notice!,
                               ),
@@ -419,7 +420,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
                               helperText: 'The PIN you set in CycleCare',
                               errorText: _pinError,
                               counterText: '',
-                              prefixIcon: const Icon(Icons.pin_rounded),
+                              prefixIcon: const Icon(AppIcons.pin),
                             ),
                             onSubmitted: (_) => _verifyPin(),
                           ),
@@ -430,7 +431,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
                           offsetY: AppSpacing.md,
                           child: PrimaryButton(
                             label: 'Unlock',
-                            icon: Icons.lock_open_rounded,
+                            icon: AppIcons.unlock,
                             loading: _verifying,
                             onPressed: _verifyPin,
                           ),
@@ -446,7 +447,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
                             offsetY: AppSpacing.md,
                             child: PrimaryButton(
                               label: 'Use biometric unlock',
-                              icon: Icons.fingerprint_rounded,
+                              icon: AppIcons.fingerprint,
                               outlined: true,
                               loading: _promptInFlight,
                               onPressed: _verifying ? null : _authenticate,
@@ -488,7 +489,7 @@ class _CheckingSurface extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: context.canvasColor,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Center(
           child: Padding(

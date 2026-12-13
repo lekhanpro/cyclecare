@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../../core/utils/date_helpers.dart';
 import 'cycle_models.dart';
+import 'ovulation_signals.dart';
 import 'cycle_samples.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -505,7 +506,17 @@ class CycleAnalytics {
     if (starts.length < 2) return const {};
 
     final result = <DateTime, CyclePhase>{};
-    final luteal = preferences.lutealPhaseLength;
+    // A cycle with a logged LH test or temperature rise uses its own dated
+    // ovulation; others use the person's (possibly learned) luteal length.
+    final luteal = estimateLutealLength(
+      preferences: preferences,
+      periods: periods,
+      logs: logs,
+    ).days;
+    final dated = {
+      for (final e in estimateOvulations(periods: periods, logs: logs))
+        if (e.isComplete) e.cycleStart: e.date,
+    };
 
     for (var i = 0; i < starts.length - 1; i++) {
       final start = starts[i + 1];
@@ -522,7 +533,10 @@ class CycleAnalytics {
       final periodLength =
           _periodLengthFor(start) ??
           preferences.averagePeriodLength.clamp(2, 10);
-      final ovulationDay = length - luteal;
+      final datedOvulation = dated[start];
+      final ovulationDay = datedOvulation != null
+          ? datedOvulation.difference(start).inDays + 1
+          : length - luteal;
 
       for (var day = 1; day <= length; day++) {
         final date = start.add(Duration(days: day - 1));

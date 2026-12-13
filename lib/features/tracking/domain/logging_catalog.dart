@@ -38,7 +38,9 @@ class LogOption {
   /// Semantic icon name from the catalogue.
   final String icon;
 
-  /// False when the option is planned in the design.
+  /// Provenance, not availability: true for the choices the app offered
+  /// before the catalogue expansion, false for the ones the expansion added.
+  /// Every option is stored, read and offered on the Log screen either way.
   final bool implemented;
 }
 
@@ -68,10 +70,15 @@ class LogField {
   final String label;
   final String icon;
   final LogFieldKind kind;
+
+  /// True when `DailyLog` persists the field and it has a binding; every
+  /// catalogue field does since DailyLog schema 2.
   final bool implemented;
 
   /// The `DailyLog` JSON key holding this field. Equal to [id] except for the
-  /// four symptom groups and custom tags, which share `symptoms`.
+  /// four symptom groups and custom tags, which share `symptoms`. Mood keeps
+  /// `mood` (the primary mood, and the key its aliases are filed under); the
+  /// full selection is also written to `moods`.
   final String jsonKey;
 
   /// Display unit, e.g. '°C', 'kg', 'cm', 'h', 'ml', 'min'.
@@ -187,7 +194,7 @@ logFieldBindings = Map.unmodifiable(<String, LogFieldBinding>{
     clear: (_) => throw UnsupportedError('The log date is required.'),
   ),
   'flow': _value<FlowIntensity>((l) => l.flow, (l, v) => l.copyWith(flow: v)),
-  'mood': _text((l) => l.mood, (l, v) => l.copyWith(mood: v)),
+  'mood': _moods(),
   'symptomsBody': _symptomGroup(bodySymptomOptions),
   'symptomsDigestion': _symptomGroup(digestionSymptomOptions),
   'symptomsSkin': _symptomGroup(skinSymptomOptions),
@@ -336,6 +343,30 @@ List<String> _strings(Object value) {
     return List<String>.unmodifiable(value.cast<String>().toSet());
   }
   throw ArgumentError.value(value, 'value', 'expected a list of text');
+}
+
+/// Mood is multi-select and stored in `DailyLog.moods` (with the first one
+/// repeated in `mood`). Reads a non-empty list. A single label is accepted
+/// on write as a one-item list, so older single-select callers keep working;
+/// blank labels are dropped.
+LogFieldBinding _moods() {
+  return LogFieldBinding(
+    read: (log) {
+      final value = log.moods;
+      return value.isEmpty ? null : value;
+    },
+    write: (log, value) {
+      if (value == null) return log.copyWith(moods: const []);
+      final selected = _strings(value is String ? [value] : value);
+      return log.copyWith(
+        moods: [
+          for (final mood in selected)
+            if (mood.trim().isNotEmpty) mood,
+        ],
+      );
+    },
+    clear: (log) => log.copyWith(moods: const []),
+  );
 }
 
 LogFieldBinding _list(

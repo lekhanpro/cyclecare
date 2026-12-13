@@ -6,7 +6,10 @@ import '../core/theme/app_contrast.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_text_styles.dart';
 import '../core/theme/app_tokens.dart';
+import '../core/theme/app_icons.dart';
 import '../core/theme/phase_colors.dart';
+import 'fluid_selection.dart';
+import 'glass.dart';
 import 'motion.dart';
 
 /// Palette-aware selectable chip with fixed geometry and explicit semantics.
@@ -18,7 +21,6 @@ class SelectableChip extends StatelessWidget {
     required this.onSelected,
     this.icon,
     this.accent,
-    this.emoji,
   });
 
   final String label;
@@ -27,9 +29,6 @@ class SelectableChip extends StatelessWidget {
   final IconData? icon;
   final Color? accent;
 
-  /// Accepted but **not rendered** — pass an `AppIcons` value to [icon]
-  /// instead. See the identical note on `ActionTile.emoji` in app_display.dart.
-  final String? emoji;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +73,8 @@ class SelectableChip extends StatelessWidget {
       semanticHint: selected ? 'Tap to deselect' : 'Tap to select',
       excludeChildSemantics: true,
       inMutuallyExclusiveGroup: false,
-      scale: 0.96,
+      scale: 1.04,
+      bloom: true,
       borderRadius: radius,
       child: AnimatedContainer(
         duration: motion(AppDurations.fast),
@@ -86,21 +86,23 @@ class SelectableChip extends StatelessWidget {
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.sm,
         ),
-        decoration: BoxDecoration(
-          color: selected ? selectedFill : context.cardColor,
+        // Glass capsules: thin clear glass at rest, the accent's wash as glass
+        // with an accent edge when selected. Selection is also carried by
+        // weight and the check glyph, never by colour alone.
+        decoration: GlassDecoration.of(
+          context,
+          material: selected ? GlassMaterial.thick : GlassMaterial.thin,
           borderRadius: radius,
-          border: Border.all(
-            color: selected ? selectedBorder : context.lineColor,
-            width: AppStrokes.hairline,
-          ),
+          tint: selected ? selectedFill : null,
+          borderColor: selected ? selectedBorder : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[
+            if (icon != null || selected) ...[
               Icon(
-                icon,
+                icon ?? AppIcons.check,
                 size: 16,
                 color: selected ? selectedText : context.mutedColor,
               ),
@@ -182,34 +184,31 @@ class SegmentedSelector<T> extends StatelessWidget {
         const trackPadding = AppSpacing.xs;
         final slotWidth =
             (constraints.maxWidth - trackPadding * 2) / keys.length;
-        final radius = BorderRadius.circular(AppRadii.control);
 
         return Container(
           height: AppLayout.minTouchTarget,
           padding: const EdgeInsets.all(trackPadding),
-          decoration: BoxDecoration(
-            // The segmented track is the canvas inside a hairline, as in
-            // SegmentedTabs, so both segmented controls read as one family.
-            color: context.canvasColor,
-            borderRadius: radius,
-            border: Border.all(color: context.lineColor),
+          // A recessed glass well with a sliding glass thumb, the same family
+          // as SegmentedTabs.
+          decoration: ShapeDecoration(
+            color: GlassTokens.well(Theme.of(context).brightness),
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: GlassTokens.separator(Theme.of(context).brightness),
+                width: 0.5,
+              ),
+            ),
           ),
           child: Stack(
             children: [
-              AnimatedPositionedDirectional(
-                duration: motion(AppDurations.fast),
-                curve: AppCurves.inOut,
-                start: slotWidth * index,
-                top: 0,
-                bottom: 0,
+              FluidSelection(
+                start: Directionality.of(context) == TextDirection.rtl
+                    ? slotWidth * (keys.length - 1 - index)
+                    : slotWidth * index,
                 width: slotWidth,
+                squash: 0.12,
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: context.cardColor,
-                    borderRadius: BorderRadius.circular(AppRadii.compact),
-                    border: Border.all(color: context.lineColor),
-                    boxShadow: AppElevation.low(context.isDark),
-                  ),
+                  decoration: glassThumbDecoration(context),
                 ),
               ),
               Row(
@@ -233,7 +232,7 @@ class SegmentedSelector<T> extends StatelessWidget {
                         inMutuallyExclusiveGroup: true,
                         scale: 0.97,
                         borderRadius:
-                            BorderRadius.circular(AppRadii.compact),
+                            BorderRadius.circular(AppRadii.pill),
                         minimumSize: Size.zero,
                         child: Center(
                           child: AnimatedDefaultTextStyle(
