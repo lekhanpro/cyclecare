@@ -84,6 +84,9 @@ secrets.properties
 api_keys.properties
 *.env
 
+# Claude local settings
+.claude/settings.local.json
+
 # OS Files
 .DS_Store
 Thumbs.db
