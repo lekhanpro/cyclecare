@@ -7,11 +7,14 @@
 #
 # Many agents work in parallel worktrees on one 16 GB machine. A test compile
 # (frontend_server) or an analysis server can take about 1 GB each, so at most
-# CC_FLUTTER_SLOTS (default 3) flutter commands run at once and the rest wait
+# CC_FLUTTER_SLOTS (default 3) run at once and the rest wait. Three is not
+# arbitrary: this machine idles with about 3 GB free, so a fourth concurrent
+# compile swaps and makes every agent slower. The way to avoid starving a
+# large fan-out is fewer runs per agent, not more slots.
 # for a free slot. `flutter test` defaults to --concurrency=2 here unless -j or
 # --concurrency is given.
 set -u
-SLOTS="${CC_FLUTTER_SLOTS:-5}"
+SLOTS="${CC_FLUTTER_SLOTS:-3}"
 ROOT=/d/tmp/cc-flutter-slots
 mkdir -p "$ROOT"
 slot=""
