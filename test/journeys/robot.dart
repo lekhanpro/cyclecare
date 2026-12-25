@@ -10,6 +10,9 @@ import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/utils/date_helpers.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/app/cyclecare_app.dart';
+import 'package:cyclecare/features/pet/pet_models.dart';
+import 'package:cyclecare/features/pet/pet_provider.dart';
+import 'package:cyclecare/features/pet/presentation/pet_actor.dart';
 import 'package:cyclecare/features/pregnancy/pregnancy_screen.dart';
 import 'package:cyclecare/widgets/cycle_calendar.dart';
 import 'package:cyclecare/widgets/glass_sheet.dart';
@@ -122,6 +125,9 @@ class Robot {
 
   DateTime get today => ShotSeed.today;
 
+  CompanionVisibility? get companionVisibility =>
+      _container.read(petProvider).valueOrNull?.visibility;
+
   // ── Finders ────────────────────────────────────────────────────────────────
 
   Finder get getStartedButton => find.text('Track my cycle');
@@ -158,6 +164,21 @@ class Robot {
   Finder get calendarTab => find.text('Calendar');
   Finder get logTab => find.text('Log');
   Finder get anyScrollable => find.byType(Scrollable);
+  Finder get careTab => find.text('Care');
+  Finder get noCompanionOption => find.text('No companion, thanks');
+  Finder get companionOnHome => find.byKey(const ValueKey('home-companion'));
+  Finder get companionCharacter => find.byType(PetActor);
+  Finder get editPeriodDaysButton =>
+      find.byKey(const ValueKey('calendar-edit-periods'));
+  Finder get savePaintingButton => find.text('Save');
+  Finder get undoButton => find.text('Undo');
+  Finder get endPeriodLink => find.byKey(const ValueKey('log-period-end'));
+  Finder quickChip(String label) => find.byKey(ValueKey('quick-$label'));
+  Finder get gardenButton => find.byKey(const ValueKey('care-garden'));
+  Finder gardenPlant(DateTime day) =>
+      find.byKey(ValueKey('plant-${day.month}-${day.day}'));
+  Finder get openGardenDayButton =>
+      find.byKey(const ValueKey('garden-open-day'));
 
   /// A calendar cell, found by the label a screen reader hears.
   Finder calendarDay(DateTime day) => find.descendant(
@@ -245,6 +266,47 @@ class Robot {
     await tap(chooseDateField);
     await tap(datePickerOk);
     await tap(startTrackingButton);
+  }
+
+  /// Calendar, Edit period days, one finger from [from] to [to], Save.
+  Future<void> paintPeriodDays(DateTime from, DateTime to) async {
+    await goTo('/calendar');
+    await tap(editPeriodDaysButton);
+    final start = calendarDay(from);
+    await _centre(start);
+    final finger = await tester.startGesture(tester.getCenter(start.first));
+    await tester.pump(const Duration(milliseconds: 50));
+    await finger.moveTo(tester.getCenter(calendarDay(to).first));
+    await tester.pump(const Duration(milliseconds: 50));
+    await finger.up();
+    await settle();
+    await tap(savePaintingButton);
+  }
+
+  /// Opens the Log for today, records light bleeding and says this was the
+  /// period's last day.
+  Future<void> endPeriodToday() async {
+    await goTo('/log');
+    await scrollTo(logOption('flow', 'Light'));
+    await tap(logOption('flow', 'Light'));
+    await waitForAutosave();
+    await scrollTo(endPeriodLink);
+    await tap(endPeriodLink);
+  }
+
+  /// Taps a chip under "How is today?" on Home.
+  Future<void> quickLog(String label) async {
+    await goTo('/home');
+    await scrollTo(quickChip(label));
+    await tap(quickChip(label));
+  }
+
+  /// Care tab, Your garden, then [day]'s plant.
+  Future<void> visitGarden(DateTime day) async {
+    await tap(careTab);
+    await scrollTo(gardenButton);
+    await tap(gardenButton);
+    await tap(gardenPlant(day));
   }
 
   Future<void> openCalendarDay(DateTime day) async {
