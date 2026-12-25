@@ -128,6 +128,7 @@ class PartnerShareSettings {
     this.paused = false,
     this.consentedAt,
     this.consentedStage,
+    this.stageHeld = false,
     this.lastSharedAt,
   });
 
@@ -173,6 +174,11 @@ class PartnerShareSettings {
   /// Which part of life that consent was given for; see [heldFor].
   final String? consentedStage;
 
+  /// Set once sharing was held for a change of stage. It stays held until the
+  /// owner answers, even when life returns to the stage they agreed in: cycles
+  /// coming back after a pregnancy must not restart sharing by themselves.
+  final bool stageHeld;
+
   /// When an update last left this phone (code shared or upload sent).
   final DateTime? lastSharedAt;
 
@@ -193,7 +199,7 @@ class PartnerShareSettings {
   /// starting or ending would otherwise show up on another phone by itself, so
   /// sharing waits until the owner has looked at it.
   bool heldFor(EstimatePolicy policy) =>
-      isSetUp && stageOf(policy) != (consentedStage ?? 'cycles');
+      isSetUp && (stageHeld || stageOf(policy) != (consentedStage ?? 'cycles'));
 
   /// The categories that actually apply now: none until consent, none while
   /// paused.
@@ -213,6 +219,7 @@ class PartnerShareSettings {
     bool? paused,
     Object? consentedAt = _keep,
     String? consentedStage,
+    bool? stageHeld,
     Object? lastSharedAt = _keep,
   }) => PartnerShareSettings(
     categories: categories ?? this.categories,
@@ -223,6 +230,7 @@ class PartnerShareSettings {
     reactions: reactions ?? this.reactions,
     paused: paused ?? this.paused,
     consentedStage: consentedStage ?? this.consentedStage,
+    stageHeld: stageHeld ?? this.stageHeld,
     consentedAt: identical(consentedAt, _keep)
         ? this.consentedAt
         : consentedAt as DateTime?,
@@ -243,6 +251,7 @@ class PartnerShareSettings {
     'reactions': reactions,
     'paused': paused,
     'consented_stage': consentedStage,
+    if (stageHeld) 'stage_held': true,
     'consented_at': consentedAt?.toUtc().toIso8601String(),
     'last_shared_at': lastSharedAt?.toUtc().toIso8601String(),
   };
@@ -272,6 +281,7 @@ class PartnerShareSettings {
       },
       reactions: json['reactions'] != false,
       consentedStage: json['consented_stage'] as String?,
+      stageHeld: json['stage_held'] == true,
       paused: json['paused'] == true,
       consentedAt: time(json['consented_at']),
       lastSharedAt: time(json['last_shared_at']),
