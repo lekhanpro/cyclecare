@@ -186,6 +186,24 @@ void main() {
 
     testWidgets('lengths move the estimate, and the luteal choice can be '
         'handed back', (tester) async {
+      // A recent start, so the estimate is still ahead whatever the date.
+      final clock = DateTime.now();
+      final start = DateTime(clock.year, clock.month, clock.day - 12);
+      SharedPreferences.setMockInitialValues({
+        'cyclecare.preferences.v1': jsonEncode(
+          const CyclePreferences(
+            onboardingCompleted: true,
+            profileBirthYear: 1990,
+          ).toJson(),
+        ),
+        'cyclecare.periods.v1': jsonEncode([
+          CycleEvent(
+            id: 'recent',
+            startDate: start,
+            endDate: DateTime(start.year, start.month, start.day + 4),
+          ).toJson(),
+        ]),
+      });
       final container = await pump(tester, const PredictionsSettingsPage());
       CycleTrackerState now() =>
           container.read(cycleTrackerControllerProvider).requireValue;

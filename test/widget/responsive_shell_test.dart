@@ -6,11 +6,12 @@ import 'package:cyclecare/features/tracking/presentation/calendar_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
 import 'package:cyclecare/features/tracking/presentation/home_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/insights_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/insights_section.dart';
+import 'package:cyclecare/features/tracking/presentation/log_header.dart';
 import 'package:cyclecare/features/tracking/presentation/log_screen.dart';
 import 'package:cyclecare/widgets/app_feedback.dart';
 import 'package:cyclecare/widgets/cycle_calendar.dart';
 import 'package:cyclecare/widgets/primary_button.dart';
-import 'package:cyclecare/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,9 +117,8 @@ void main() {
             isTrue,
           );
         } else if (route == 'insights') {
-          final group = find.byKey(
-            const PageStorageKey('insight-group-Your cycle, measured'),
-          );
+          // Insights is one page of sections since the redesign.
+          final group = find.byType(InsightSection).first;
           await tester.ensureVisible(group);
           expect(
             tester.getRect(group).center.dx,
@@ -126,7 +126,7 @@ void main() {
           );
         } else if (route == 'log') {
           expect(
-            tester.getRect(find.byType(PageHeader)).center.dx,
+            tester.getRect(find.byType(LogHeader)).center.dx,
             closeTo(viewport.center.dx, 0.1),
           );
         } else if (route == 'pet') {
