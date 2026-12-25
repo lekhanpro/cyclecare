@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/calendar_finders.dart';
 import '../unit/reminder_scheduling_test.dart' show FakeNotificationGateway;
 import 'shot_harness.dart';
 
@@ -44,7 +45,12 @@ void main() {
       await _tap(tester, 'Continue');
       await tester.tap(find.bySemanticsLabel(RegExp('^Previous month')));
       await settleShot(tester, frames: 4);
-      await _tap(tester, '14');
+      // The month grid is painted: find the day by its spoken label.
+      final now = DateTime.now();
+      final day = calendarDayCell(DateTime(now.year, now.month - 1, 14));
+      await tester.ensureVisible(day);
+      await tester.tap(day);
+      await settleShot(tester, frames: 6);
       await captureShot(tester, 'first-2-periods-$mode');
       await _tap(tester, 'Continue');
       await _tap(tester, 'About 28 days');

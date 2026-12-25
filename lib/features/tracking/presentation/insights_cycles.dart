@@ -443,9 +443,9 @@ class RegularitySection extends StatelessWidget {
       note:
           'Your last ${regularity.cycles} counted cycles, one dot each. '
           '${spread <= 7
-              ? 'Up to 7 to 9 days is usually described as regular.'
+              ? 'A difference of up to 7 to 9 days is usually described as regular.'
               : spread <= 9
-              ? 'Up to 7 to 9 days is usually described as regular, depending on age.'
+              ? 'A difference of up to 7 to 9 days is usually described as regular, depending on age.'
               : 'That is more than the 7 to 9 days usually described as regular. It is often harmless, but worth mentioning at an appointment, sooner if it is new for you.'}',
       children: [
         DotLine(values: lengths, label: (value) => countOf(value, 'day')),

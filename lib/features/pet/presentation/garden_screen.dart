@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
@@ -328,7 +329,9 @@ class _DayList extends ConsumerWidget {
           title: bed.isCycle
               ? 'Day ${plant.day}, ${_date(plant.date, day.today)}'
               : _date(plant.date, day.today),
-          subtitle: plant.record.summary,
+          subtitle: plant.record.describe(
+            volume: ref.watch(appSettingsSyncProvider).units.volume,
+          ),
           leading: GardenPicture.plant(plant.kind),
           onTap: () => showGardenDay(context, ref, plant, day, bed),
         );
@@ -358,7 +361,9 @@ Future<void> showGardenDay(
           Center(child: GardenPicture.plant(plant.kind, size: 132)),
           const SizedBox(height: AppSpacing.md),
           Text(
-            plant.record.summary,
+            plant.record.describe(
+              volume: ref.read(appSettingsSyncProvider).units.volume,
+            ),
             textAlign: TextAlign.center,
             style: AppTextStyles.bodyText.copyWith(color: sheet.inkColor),
           ),

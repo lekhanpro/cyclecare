@@ -1,3 +1,5 @@
+import 'package:cyclecare/core/utils/units.dart';
+import 'package:cyclecare/features/pet/domain/companion_record.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/daily_log_validator.dart';
 import 'package:cyclecare/features/tracking/domain/hydration.dart';
@@ -172,5 +174,20 @@ void main() {
       expect(edit.undoLeavesEmptyLog(), isTrue,
           reason: 'a log created only for water should be deleted on undo');
     });
+  });
+
+  test('amounts follow the chosen volume unit', () {
+    final log = DailyLog(date: day, waterMl: 473);
+    final oz = hydrationProgress(
+      log,
+      goalMl: VolumeUnit.ounces.toMillilitres(64),
+      unit: VolumeUnit.ounces,
+    );
+    expect(oz.summary, '16 oz of 64 oz');
+    expect(oz.semanticsLabel, contains('16 of 64 fluid ounces'));
+    expect(hydrationProgress(log).summary, '473 ml logged');
+    final record = CompanionRecord.from(log)!;
+    expect(record.describe(volume: VolumeUnit.ounces), contains('16 oz of water'));
+    expect(record.summary, contains('473 ml of water'));
   });
 }

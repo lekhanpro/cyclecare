@@ -169,9 +169,15 @@ class ListRow extends StatelessWidget {
               trailingWidget != null &&
               (constraints.maxWidth < 280 ||
                   (scale > 1.3 && constraints.maxWidth < 420));
+          // Large text on a narrow phone: the icon goes above the words, so
+          // a title is not broken inside a word.
+          final stackLeading =
+              leadingWidget != null &&
+              scale > 1.3 &&
+              constraints.maxWidth < 320;
           return Row(
             children: [
-              if (leadingWidget != null) ...[
+              if (leadingWidget != null && !stackLeading) ...[
                 leadingWidget,
                 const SizedBox(width: AppSpacing.md),
               ],
@@ -180,6 +186,10 @@ class ListRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (stackLeading) ...[
+                      leadingWidget,
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
                     Text(
                       title,
                       style: AppTextStyles.body(
