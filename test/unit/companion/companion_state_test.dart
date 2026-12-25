@@ -38,13 +38,10 @@ void main() {
     return container;
   }
 
-  CompanionState state(ProviderContainer c) =>
-      c.read(petProvider).requireValue;
+  CompanionState state(ProviderContainer c) => c.read(petProvider).requireValue;
 
   Future<Map<String, dynamic>> saved() async =>
-      jsonDecode(
-            (await SharedPreferences.getInstance()).getString(_key)!,
-          )
+      jsonDecode((await SharedPreferences.getInstance()).getString(_key)!)
           as Map<String, dynamic>;
 
   String logs(int days) => jsonEncode([
@@ -324,9 +321,7 @@ void main() {
     final tracker = c.read(cycleTrackerControllerProvider.notifier);
     await tracker.saveLog(DailyLog(date: today, libido: 'High'));
     expect(c.read(savedRecordProvider), 0);
-    await tracker.saveLog(
-      DailyLog(date: today, libido: 'High', mood: 'Calm'),
-    );
+    await tracker.saveLog(DailyLog(date: today, libido: 'High', mood: 'Calm'));
     expect(c.read(savedRecordProvider), 1);
     await tracker.selectDate(ago(3));
     expect(c.read(savedRecordProvider), 1);

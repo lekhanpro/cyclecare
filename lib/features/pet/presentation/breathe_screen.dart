@@ -199,9 +199,9 @@ class _BreatheScreenState extends ConsumerState<BreatheScreen> {
                 band: band,
                 still: _still,
                 gentle: day?.gentle ?? false,
-                horizon: .56,
-                petFoot: large ? .62 : .74,
-                petShare: large ? .42 : .62,
+                horizon: .50,
+                petFoot: large ? .50 : .68,
+                petShare: large ? .40 : .60,
                 rounded: false,
                 touchable: _stage != _Stage.breathing,
                 behindPet: IgnorePointer(
@@ -214,7 +214,7 @@ class _BreatheScreenState extends ConsumerState<BreatheScreen> {
                             : .35,
                         active: _stage == _Stage.breathing,
                         still: _still,
-                        centre: large ? .46 : .55,
+                        centre: large ? .40 : .51,
                         dark: palette.isDark,
                       ),
                     ),
@@ -250,7 +250,11 @@ class _BreatheScreenState extends ConsumerState<BreatheScreen> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.xxl,
                     ),
-                    child: _words(palette, state.name),
+                    // Large already: it grows a little more, not twice.
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1.3,
+                      child: _words(palette, state.name),
+                    ),
                   ),
                   const Spacer(),
                   Flexible(
@@ -432,7 +436,7 @@ class _RingPainter extends CustomPainter {
     // Without motion the ring moves in quarters, with the count.
     final now = still ? (level() * 4).round() / 4 : level();
     final c = Offset(size.width / 2, size.height * centre);
-    final full = math.min(size.width * .47, size.height * .27);
+    final full = math.min(size.width * .46, size.height * .235);
     final r = full * (.72 + .28 * now);
     final light = dark ? const Color(0xffffe6b8) : const Color(0xfffffaf0);
     final fill = Paint()..color = light.withValues(alpha: dark ? .16 : .34);

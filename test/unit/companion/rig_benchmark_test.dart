@@ -17,12 +17,15 @@ void main() {
 
   for (final type in PetType.values) {
     test('a frame of ${type.defaultName} fits its budget', () async {
-      final bytes = File('assets/pets/rig/${type.asset}.webp')
-          .readAsBytesSync();
+      final bytes = File(
+        'assets/pets/rig/${type.asset}.webp',
+      ).readAsBytesSync();
       final codec = await ui.instantiateImageCodec(bytes);
       final atlas = (await codec.getNextFrame()).image;
       final rig = PetRig.fromJson(
-        jsonDecode(File('assets/pets/rig/${type.asset}.json').readAsStringSync())
+        jsonDecode(
+              File('assets/pets/rig/${type.asset}.json').readAsStringSync(),
+            )
             as Map<String, dynamic>,
       );
       expect(rig.atlasW, atlas.width);
@@ -71,7 +74,9 @@ void main() {
   test('at rest it is the original artwork, vertex for vertex', () {
     for (final type in PetType.values) {
       final rig = PetRig.fromJson(
-        jsonDecode(File('assets/pets/rig/${type.asset}.json').readAsStringSync())
+        jsonDecode(
+              File('assets/pets/rig/${type.asset}.json').readAsStringSync(),
+            )
             as Map<String, dynamic>,
       );
       final deformer = PetDeformer(rig)..apply(PetPose());

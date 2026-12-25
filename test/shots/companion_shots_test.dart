@@ -23,8 +23,8 @@ Map<String, Object> _with(Map<String, Object> prefs, CompanionState state) => {
 CompanionState _pet(PetType type) => CompanionState(
   type: type,
   name: type.defaultName,
-  found: [for (final t in foundThings.take(12)) t.id],
-  placed: const {0: 'teapot', 1: 'lantern', 2: 'compass'},
+  found: [for (final t in foundThings.take(16)) t.id],
+  placed: const {0: 'teapot', 1: 'nest', 3: 'lantern', 5: 'star_chart'},
 );
 
 void main() {
@@ -81,7 +81,17 @@ void main() {
     await care(tester, 'day-dark', type: PetType.fox, dark: true);
   });
   testShot('care on a period day', (tester) async {
-    await care(tester, 'period', type: PetType.bear, cycleDay: 2, height: 1200);
+    final records = ShotSeed.typical(cycleDay: 2);
+    final logs =
+        jsonDecode(records['cyclecare.daily_logs.v1']! as String) as List;
+    (logs.first as Map)['flow'] = 'medium';
+    await care(
+      tester,
+      'period',
+      type: PetType.bear,
+      prefs: {...records, 'cyclecare.daily_logs.v1': jsonEncode(logs)},
+      height: 1200,
+    );
   });
   testShot('care without records', (tester) async {
     await care(tester, 'empty', prefs: ShotSeed.empty(), height: 1200);
@@ -218,7 +228,7 @@ void main() {
     await pumpShotApp(
       tester,
       route: '/home',
-      height: 3400,
+      height: 4200,
       prefs: _with(ShotSeed.typical(), _pet(PetType.fox)),
       overrides: [clockProvider.overrideWithValue(() => at(11))],
     );

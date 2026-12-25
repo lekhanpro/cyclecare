@@ -171,7 +171,10 @@ void main() {
         );
         expect(beds.any((b) => b.isCycle), isFalse);
         expect(beds.map((b) => b.title), ['December 2026', 'November 2026']);
-        expect(beds.expand((b) => b.plants).every((p) => p.phase == null), isTrue);
+        expect(
+          beds.expand((b) => b.plants).every((p) => p.phase == null),
+          isTrue,
+        );
       }
     });
 
@@ -218,19 +221,15 @@ void main() {
         isNull,
       );
       expect(
-        gardenFact(
-          companionDay(periods: periods(cycles: 1), logs: logs(5)),
-        ),
+        gardenFact(companionDay(periods: periods(cycles: 1), logs: logs(5))),
         isNull,
       );
     });
   });
 
   group('notes', () {
-    CompanionNote? note(
-      CompanionDay day, [
-      CompanionState state = _pet,
-    ]) => buildNote(day, state);
+    CompanionNote? note(CompanionDay day, [CompanionState state = _pet]) =>
+        buildNote(day, state);
 
     test('a hard day comes first, and before a note already shown', () {
       final day = companionDay(
@@ -283,10 +282,7 @@ void main() {
         note(companionDay(logs: nights(5)))!.text,
         'You slept about 7.5 hours a night across 5 recorded nights.',
       );
-      expect(
-        note(companionDay(logs: nights(4)))!.rule,
-        isNot(NoteRule.sleep),
-      );
+      expect(note(companionDay(logs: nights(4)))!.rule, isNot(NoteRule.sleep));
     });
 
     test('the next period is a range, and only where one may be shown', () {
@@ -325,7 +321,9 @@ void main() {
     });
 
     test('coming back is greeted once and never counted', () {
-      final day = companionDay(logs: [DailyLog(date: ago(60), mood: 'Sad')]);
+      final day = companionDay(
+        logs: [DailyLog(date: ago(60), mood: 'Sad')],
+      );
       final away = _pet.copyWith(lastVisit: dayKey(ago(40)));
       expect(
         note(day, away)!.text,
@@ -396,17 +394,13 @@ void main() {
   });
 
   test('small things fit the day, swap three times and leave on request', () {
-    var day = companionDay(periods: periods(cycleDay: 2), logs: [
-      DailyLog(date: today, flow: FlowIntensity.medium),
-    ]);
-    expect(
-      smallThingsFor(day).map((t) => t.id),
-      contains('feet_up'),
+    var day = companionDay(
+      periods: periods(cycleDay: 2),
+      logs: [DailyLog(date: today, flow: FlowIntensity.medium)],
     );
+    expect(smallThingsFor(day).map((t) => t.id), contains('feet_up'));
     expect(
-      smallThingsFor(
-        companionDay(logs: [DailyLog(date: today, painLevel: 7)]),
-      ),
+      smallThingsFor(companionDay(logs: [DailyLog(date: today, painLevel: 7)])),
       isEmpty,
     );
     day = companionDay(periods: periods());
@@ -428,13 +422,7 @@ void main() {
       swaps++;
     }
     expect(swaps, smallThingSwaps);
-    expect(
-      smallThingToday(
-        day,
-        state.copyWith(questDone: true),
-      ),
-      isNull,
-    );
+    expect(smallThingToday(day, state.copyWith(questDone: true)), isNull);
     // Offered this week already: something else today.
     final id = smallThingToday(day, _pet)!.id;
     expect(
@@ -551,10 +539,7 @@ void main() {
     expect(before.moods, {'Calm'});
     expect(before.symptoms, {'Cramps'});
     // Nothing was changed: nothing is written.
-    expect(
-      before.applyTo(stored, before: before).toJson(),
-      stored.toJson(),
-    );
+    expect(before.applyTo(stored, before: before).toJson(), stored.toJson());
     // Meanwhile water was added on Home. It stays.
     final latest = stored.copyWith(waterMl: 500);
     final after = before.copyWith(
@@ -593,7 +578,9 @@ void main() {
     expect(restingMood(period, at(12)), PetMood.tender);
     expect(
       restingMood(
-        companionDay(logs: [DailyLog(date: today, energy: 'Low')]),
+        companionDay(
+          logs: [DailyLog(date: today, energy: 'Low')],
+        ),
         at(12),
       ),
       PetMood.sleepy,
@@ -603,7 +590,9 @@ void main() {
   test('beds cross the clock change without losing a day', () {
     final day = companionDay(
       periods: [CycleEvent(id: 'a', startDate: ago(30))],
-      logs: [for (var i = 0; i <= 30; i++) DailyLog(date: ago(i), mood: 'Calm')],
+      logs: [
+        for (var i = 0; i <= 30; i++) DailyLog(date: ago(i), mood: 'Calm'),
+      ],
     );
     final bed = buildGarden(day).single;
     expect(bed.length, 31);

@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/phase_colors.dart';
+import '../../../core/utils/calendar_day.dart';
+import '../../tracking/domain/cycle_models.dart' show CyclePhase;
 import '../domain/companion_day.dart';
 import '../domain/garden.dart';
 import 'clay.dart';
@@ -22,16 +24,22 @@ class BedLayout {
   static const double rowHeight = 92;
   static const double topRoom = 78;
 
+  /// Kept clear at the sides, so a wide fern is not cut off.
+  static const double edge = 14;
+
   int get rows => math.max(1, (days / columns).ceil());
   double get height => topRoom + rows * rowHeight;
 
   Offset at(int day) {
     final row = (day - 1) ~/ columns, i = (day - 1) % columns;
     final column = row.isEven ? i : columns - 1 - i;
-    final step = width / columns;
+    final step = (width - edge * 2) / columns;
     // A slow wave, so a row is never a ruler line.
     final wave = math.sin((day - 1) * .9) * 7;
-    return Offset(step * (column + .5), topRoom + row * rowHeight + 44 + wave);
+    return Offset(
+      edge + step * (column + .5),
+      topRoom + row * rowHeight + 44 + wave,
+    );
   }
 
   /// Where a plant stands: a little to one side of the path.
@@ -177,21 +185,25 @@ class BedPainter extends CustomPainter {
     // The estimated phase colours the path a little. It is written out too,
     // on each plant's own card.
     if (!bed.isCycle) return;
-    for (var d = 1; d <= bed.length; d++) {
-      final phase = day.phaseOn(
-        DateTime(bed.start.year, bed.start.month, bed.start.day + d - 1),
-      );
-      if (phase == null) continue;
-      final from = d == 1 ? points[0] : (points[d - 2] + points[d - 1]) / 2;
-      final to = d == bed.length
-          ? points[d - 1]
-          : (points[d - 1] + points[d]) / 2;
-      canvas.drawPath(
-        Path()
-          ..moveTo(from.dx, from.dy)
-          ..quadraticBezierTo(points[d - 1].dx, points[d - 1].dy, to.dx, to.dy),
-        stroke(phases.phase(phase).fill.withValues(alpha: .26), 9),
-      );
+    CyclePhase? phaseAt(int d) =>
+        day.phaseOn(addCalendarDays(bed.start, d - 1));
+    var from = 1;
+    while (from <= bed.length) {
+      final phase = phaseAt(from);
+      var to = from;
+      while (to < bed.length && phaseAt(to + 1) == phase) {
+        to++;
+      }
+      final line = points.sublist(from - 1, math.min(to + 1, bed.length));
+      if (phase != null && line.length > 1) {
+        // One line for each phase, reaching the day after it.
+        canvas.drawPath(
+          through(line),
+          stroke(phases.phase(phase).fill.withValues(alpha: .30), 11)
+            ..strokeCap = StrokeCap.butt,
+        );
+      }
+      from = to + 1;
     }
   }
 

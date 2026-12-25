@@ -80,7 +80,7 @@ class CompanionOptionsPage extends ConsumerWidget {
               ListRow(
                 key: const ValueKey('companion-rename'),
                 title: 'Name',
-                value: state.name,
+                subtitle: state.name,
                 onTap: () async {
                   final name = await askCompanionName(context, state.name);
                   if (name != null && context.mounted) {

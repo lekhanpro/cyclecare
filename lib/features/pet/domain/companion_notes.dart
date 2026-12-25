@@ -64,7 +64,7 @@ CompanionNote? buildNote(CompanionDay day, CompanionState state) {
     _ when day.privacyMode && rule != NoteRule.idle => null,
     NoteRule.symptomPattern => _symptomPattern(day),
     NoteRule.periodDay =>
-      day.periodDay == null
+      !day.periodRecorded
           ? null
           : 'Day ${day.periodDay} of your period. Slow is allowed.',
     NoteRule.sleep => _sleep(day),

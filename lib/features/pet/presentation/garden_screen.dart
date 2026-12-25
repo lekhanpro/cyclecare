@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/providers/today_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
@@ -198,10 +197,8 @@ class _BedPageState extends ConsumerState<_BedPage> with UsesGardenArt {
   Widget build(BuildContext context) {
     final bed = widget.bed;
     final fact = bed.isCurrent ? gardenFact(widget.day) : null;
-    final palette = ScenePalette.of(
-      SkyBand.at(ref.read(clockProvider)()),
-      dark: context.isDark,
-    );
+    // Always by daylight: this is where the records are read.
+    final palette = ScenePalette.of(SkyBand.day, dark: context.isDark);
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         widget.gutter,

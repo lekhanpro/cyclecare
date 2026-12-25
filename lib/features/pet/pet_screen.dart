@@ -489,6 +489,9 @@ class _SceneHeader extends StatelessWidget {
             header: true,
             child: Text(
               name,
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: 1.3),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.heading(
@@ -527,9 +530,9 @@ class _Slip extends StatelessWidget {
     elevation: GlassElevation.resting,
     borderRadius: BorderRadius.circular(AppRadii.card),
     padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xl,
-          vertical: AppSpacing.lg,
-        ),
+      horizontal: AppSpacing.xl,
+      vertical: AppSpacing.lg,
+    ),
     child: child,
   );
 }
@@ -882,6 +885,9 @@ class _CareAloneState extends ConsumerState<_CareAlone> {
                             header: true,
                             child: Text(
                               'Care',
+                              textScaler: MediaQuery.textScalerOf(
+                                context,
+                              ).clamp(maxScaleFactor: 1.3),
                               style: AppTextStyles.heading(fontSize: 32)
                                   .copyWith(
                                     fontFamily: AppFonts.serif,

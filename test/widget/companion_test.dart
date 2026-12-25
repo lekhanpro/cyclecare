@@ -29,6 +29,15 @@ Map<String, Object> _seed(
   'cc.companion.v2': jsonEncode(state.toJson()),
 };
 
+/// Day 2 of a period, with bleeding recorded today.
+Map<String, Object> _period() {
+  final records = ShotSeed.typical(cycleDay: 2);
+  final logs =
+      jsonDecode(records['cyclecare.daily_logs.v1']! as String) as List;
+  (logs.first as Map)['flow'] = 'medium';
+  return {...records, 'cyclecare.daily_logs.v1': jsonEncode(logs)};
+}
+
 void main() {
   setUpAll(loadShotFonts);
 
@@ -78,7 +87,14 @@ void main() {
       ),
       findsOneWidget,
     );
-    for (final gone in ['XP', 'Level', 'streak', 'Claim', '%', 'not recorded']) {
+    for (final gone in [
+      'XP',
+      'Level',
+      'streak',
+      'Claim',
+      '%',
+      'not recorded',
+    ]) {
       expect(find.textContaining(gone), findsNothing);
     }
     await end(tester);
@@ -177,10 +193,7 @@ void main() {
     // Paused by the person, on this page.
     await tester.tap(find.byKey(const ValueKey('care-motion')));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(
-      c.read(petProvider).requireValue.motion,
-      CompanionMotion.pause,
-    );
+    expect(c.read(petProvider).requireValue.motion, CompanionMotion.pause);
     expect(await moves(), isFalse);
     expect(tester.binding.hasScheduledFrame, isFalse);
     await end(tester);
@@ -198,35 +211,37 @@ void main() {
     await end(tester);
   });
 
-  testWidgets('nothing moves by itself with reduced motion, touch still answers', (
-    tester,
-  ) async {
-    await care(tester);
-    final pet = actor(tester).controller;
-    expect(tester.binding.hasScheduledFrame, isFalse);
-    final open = pet.brain!.pose.happy;
-    final box = tester.getRect(find.byType(PetActor));
-    final s = box.width / PetPainter.viewW;
-    final rig = pet.brain!.rig;
-    final head = box.topLeft +
-        Offset(
-          (rig.hx - 60 + PetPainter.left) * s,
-          (rig.hy - 80 + PetPainter.top) * s,
-        );
-    final finger = await tester.startGesture(head);
-    await tester.pump(const Duration(milliseconds: 200));
-    await finger.moveBy(const Offset(24, 0));
-    await finger.moveBy(const Offset(-24, 0));
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(pet.brain!.region, PetRegion.head);
-    expect(pet.brain!.pose.hop, 0);
-    await finger.up();
-    await tester.pump();
-    expect(pet.brain!.pose.happy, greaterThan(open));
-    await tester.pump(const Duration(seconds: 2));
-    expect(pet.brain!.pose.happy, lessThan(.1));
-    await end(tester);
-  });
+  testWidgets(
+    'nothing moves by itself with reduced motion, touch still answers',
+    (tester) async {
+      await care(tester);
+      final pet = actor(tester).controller;
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      final open = pet.brain!.pose.happy;
+      final box = tester.getRect(find.byType(PetActor));
+      final s = box.width / PetPainter.viewW;
+      final rig = pet.brain!.rig;
+      final head =
+          box.topLeft +
+          Offset(
+            (rig.hx - 60 + PetPainter.left) * s,
+            (rig.hy - 80 + PetPainter.top) * s,
+          );
+      final finger = await tester.startGesture(head);
+      await tester.pump(const Duration(milliseconds: 200));
+      await finger.moveBy(const Offset(24, 0));
+      await finger.moveBy(const Offset(-24, 0));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(pet.brain!.region, PetRegion.head);
+      expect(pet.brain!.pose.hop, 0);
+      await finger.up();
+      await tester.pump();
+      expect(pet.brain!.pose.happy, greaterThan(open));
+      await tester.pump(const Duration(seconds: 2));
+      expect(pet.brain!.pose.happy, lessThan(.1));
+      await end(tester);
+    },
+  );
 
   testWidgets('scrolling that starts on the companion still scrolls', (
     tester,
@@ -253,7 +268,7 @@ void main() {
   ) async {
     for (final (records, hops) in [
       (ShotSeed.typical(), true),
-      (ShotSeed.typical(cycleDay: 2), false),
+      (_period(), false),
     ]) {
       final c = await care(tester, still: false, records: records);
       final pet = actor(tester).controller;
@@ -338,8 +353,11 @@ void main() {
     }
     c.read(appRouterProvider).go('/pet');
     await settleShot(tester);
-    expect(find.text('How are you today?').evaluate().length +
-        find.text('Add to today').evaluate().length, 1);
+    expect(
+      find.text('How are you today?').evaluate().length +
+          find.text('Add to today').evaluate().length,
+      1,
+    );
     expect(find.text('Breathing and comfort'), findsOneWidget);
     await end(tester);
   });
@@ -364,14 +382,11 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await care(tester, records: ShotSeed.typical(cycleDay: 2));
+    await care(tester, records: _period());
     final node = tester.getSemantics(
       find.bySemanticsLabel('Miso, resting in the garden. Day 2, period.'),
     );
-    expect(
-      node.getSemanticsData().customSemanticsActionIds,
-      hasLength(3),
-    );
+    expect(node.getSemanticsData().customSemanticsActionIds, hasLength(3));
     handle.dispose();
     await end(tester);
   });
@@ -430,10 +445,9 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
     expect(find.text('Notice how you feel.'), findsOneWidget);
-    expect(
-      c.read(petProvider).requireValue.bonus,
-      {dayKey(today): CompanionState.breathBit},
-    );
+    expect(c.read(petProvider).requireValue.bonus, {
+      dayKey(today): CompanionState.breathBit,
+    });
     await end(tester);
   });
 
@@ -444,9 +458,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('care-garden')));
     await settleShot(tester);
     expect(find.byType(GardenScreen), findsOneWidget);
-    await tester.tap(
-      find.byKey(ValueKey('plant-${today.month}-${today.day}')),
-    );
+    await tester.tap(find.byKey(ValueKey('plant-${today.month}-${today.day}')));
     await settleShot(tester);
     expect(find.textContaining('Day 23,'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('garden-open-day')));

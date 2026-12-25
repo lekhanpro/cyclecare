@@ -39,9 +39,7 @@ List<CycleEvent> periods({int cycleDay = 10, int cycles = 4}) => [
     CycleEvent(
       id: 'p$i',
       startDate: ago(cycleDay - 1 + i * 28),
-      endDate: i == 0 && cycleDay <= 5
-          ? null
-          : ago(cycleDay - 1 + i * 28 - 4),
+      endDate: i == 0 && cycleDay <= 5 ? null : ago(cycleDay - 1 + i * 28 - 4),
       confirmedThrough: i == 0 && cycleDay <= 5 ? today : null,
     ),
 ];

@@ -53,7 +53,7 @@ class PetPainter extends CustomPainter {
   final PetBrain brain;
   final bool dark;
 
-  /// Drawn between the body and the paws, about 150 art pixels across.
+  /// Drawn between the body and the paws, about 236 art pixels across.
   final void Function(Canvas canvas, Rect box)? held;
 
   final Paint _mesh, _blush, _shadow;
@@ -120,7 +120,7 @@ class PetPainter extends CustomPainter {
         ..rotate(f.holdR);
       object(
         canvas,
-        Rect.fromCenter(center: Offset.zero, width: 190, height: 190),
+        Rect.fromCenter(center: Offset.zero, width: 236, height: 236),
       );
       canvas.restore();
       _clay(canvas, _front);

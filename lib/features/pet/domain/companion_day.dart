@@ -20,6 +20,7 @@ class CompanionDay {
     this.phaseModel,
     this.cycleDay,
     this.periodDay,
+    this.periodRecorded = false,
     this.loss = false,
     this.privacyMode = false,
     this.showOvulation = true,
@@ -49,7 +50,15 @@ class CompanionDay {
     final day = starts.isEmpty || paused
         ? null
         : calendarDaysBetween(starts.last, today) + 1;
-    final period = paused ? null : tracker.periodFor(today);
+    final active = paused ? null : tracker.activePeriod;
+    final recorded = active?.recordedToday ?? false;
+    // The rest of a period that began is expected, until it should be over or
+    // today is recorded as a day without bleeding.
+    final expected =
+        active != null &&
+        !recorded &&
+        !active.askIfEnded &&
+        records[today]?.flow != FlowIntensity.none;
     return CompanionDay(
       today: today,
       policy: policy,
@@ -67,9 +76,8 @@ class CompanionDay {
             )
           : null,
       cycleDay: day != null && day <= longestBed ? day : null,
-      periodDay: period == null
-          ? null
-          : calendarDaysBetween(period.startDate, today) + 1,
+      periodDay: recorded || expected ? active!.day : null,
+      periodRecorded: recorded,
       loss: loss,
       privacyMode: privacyMode,
       showOvulation: policy.fertility && showOvulation,
@@ -98,8 +106,11 @@ class CompanionDay {
   /// Day of the cycle, when there is one worth naming.
   final int? cycleDay;
 
-  /// Day of the recorded period covering today.
+  /// Day of the period going on today.
   final int? periodDay;
+
+  /// Bleeding is recorded for today, not only expected.
+  final bool periodRecorded;
   final bool loss;
   final bool privacyMode;
   final bool showOvulation;
@@ -146,7 +157,9 @@ class CompanionDay {
   /// "Day 2, period" or "Day 16, luteal (estimated)". Null when there is
   /// nothing to say beyond the date.
   String? get label {
-    if (periodDay case final day?) return 'Day $day, period';
+    if (periodDay case final day?) {
+      return 'Day $day, period${periodRecorded ? '' : ' (expected)'}';
+    }
     final day = cycleDay;
     if (day == null) return null;
     return switch (phase) {

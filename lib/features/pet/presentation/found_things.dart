@@ -98,27 +98,34 @@ class _ShelfTile extends StatelessWidget {
           children: [
             GardenPicture.thing(thing.id, size: 72),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              thing.name,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.footnote.copyWith(
-                color: context.inkColor,
-                fontWeight: FontWeight.w600,
-              ),
+            // Two lines for every name, so the shelf stays level.
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                const Text('\n', style: _name),
+                Text(
+                  thing.name,
+                  textAlign: TextAlign.center,
+                  style: _name.copyWith(color: context.inkColor),
+                ),
+              ],
             ),
             if (placed)
-              Text(
-                'In the garden',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.caption.copyWith(
-                  color: context.mutedColor,
-                ),
-              ),
+              Icon(AppIcons.selfCare, size: 15, color: context.accent.text)
+            else
+              const SizedBox(height: 15),
           ],
         ),
       ),
     );
   }
+
+  static const TextStyle _name = TextStyle(
+    fontFamily: AppFonts.body,
+    fontSize: 13,
+    height: 1.35,
+    fontWeight: FontWeight.w600,
+  );
 }
 
 Future<void> showFoundThing(BuildContext context, FoundThing thing) =>

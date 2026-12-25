@@ -13,11 +13,11 @@ import 'scene_palette.dart';
 /// place is called.
 const List<({String name, double x, double y, double size})> gardenPlaces = [
   (name: 'Front left', x: .12, y: .90, size: .17),
-  (name: 'Front right', x: .90, y: .735, size: .14),
-  (name: 'Beside the pillow of moss', x: .29, y: .905, size: .13),
-  (name: 'Under the left tree', x: .19, y: .60, size: .085),
-  (name: 'Along the path', x: .70, y: .575, size: .075),
-  (name: 'By the little house', x: .885, y: .555, size: .07),
+  (name: 'Beside the path', x: .285, y: .91, size: .13),
+  (name: 'Where the path comes in', x: .725, y: .915, size: .12),
+  (name: 'Out in the meadow', x: .075, y: .74, size: .11),
+  (name: 'Under the trees', x: .185, y: .60, size: .08),
+  (name: 'By the little house', x: .80, y: .585, size: .08),
 ];
 
 /// Everything in the garden that holds still: sky, hills, path and the plants
@@ -54,12 +54,14 @@ class SceneryPainter extends CustomPainter {
   /// the middle where the companion sits.
   static final List<Offset> _spots = [
     for (final (y, xs) in const [
-      (.80, [.08, .93]),
-      (.72, [.04, .17, .82, .97]),
-      (.655, [.10, .22, .77, .90]),
-      (.605, [.04, .155, .265, .735, .84, .955]),
-      (.565, [.02, .10, .20, .79, .90, .985]),
-      (.54, [.06, .145, .25, .75, .855, .94]),
+      (.80, [.965]),
+      (.745, [.195, .80]),
+      (.70, [.925]),
+      (.665, [.115, .25, .765]),
+      (.63, [.035, .285, .715, .885, .975]),
+      (.59, [.085, .30, .69, .94]),
+      (.565, [.025, .13, .245, .74]),
+      (.545, [.075, .30, .69]),
     ])
       for (final x in xs) Offset(x, y),
   ];
@@ -67,22 +69,28 @@ class SceneryPainter extends CustomPainter {
   /// The spot belongs to the day, so a plant stays where it came up.
   static Offset spotFor(GardenPlant plant) {
     final n = _spots.length;
-    final i = (plant.day * 11 + (plant.day - 1) ~/ n) % n;
-    final spot = _spots[i];
+    final spot = _spots[plant.day * 11 % n];
+    // Later in a long bed the same spots are used again, a step to the side.
+    final again = (plant.day - 1) ~/ n;
     return Offset(
-      (spot.dx + plant.nudge * .018).clamp(.015, .985),
-      spot.dy + plant.nudge * .006,
+      (spot.dx + plant.nudge * .014 + again * .04).clamp(.015, .985),
+      spot.dy + plant.nudge * .005 + again * .012,
     );
   }
 
   /// Things farther up the meadow are smaller.
   static double heightAt(double y) =>
-      ui.lerpDouble(.085, .24, ((y - .53) / .34).clamp(0, 1))!;
+      ui.lerpDouble(.07, .20, ((y - .54) / .30).clamp(0, 1))!;
+
+  /// What the size of a cloud or a tree is measured in. Follows the height of
+  /// a scene as wide as it is tall, and the width of a taller one.
+  static double _unit(Size s) => math.min(s.height, s.width * 1.15);
 
   Path _hill(Size s, double base, double lift, double phase, double waves) {
-    final path = Path()..moveTo(0, s.height);
+    // Past both edges, so the lit rim never runs down the side of the scene.
+    final path = Path()..moveTo(-.03 * s.width, s.height * 1.02);
     for (var i = 0; i <= 40; i++) {
-      final x = i / 40;
+      final x = -.03 + i / 40 * 1.06;
       final y =
           base -
           lift *
@@ -92,7 +100,7 @@ class SceneryPainter extends CustomPainter {
       path.lineTo(x * s.width, y * s.height);
     }
     return path
-      ..lineTo(s.width, s.height)
+      ..lineTo(s.width * 1.03, s.height * 1.02)
       ..close();
   }
 
@@ -144,7 +152,7 @@ class SceneryPainter extends CustomPainter {
       p.mid,
       top - .04,
     );
-    _house(canvas, Offset(w * .895, h * (top + .005)), h * .085);
+    _house(canvas, Offset(w * .895, h * (top + .005)), _unit(size) * .085);
     _land(canvas, size, _hill(size, top + .075, .05, 5.2, 1.1), p.ground, top);
     _path(canvas, size, top);
     _tufts(canvas, size, top);
@@ -154,8 +162,8 @@ class SceneryPainter extends CustomPainter {
         Offset.zero & size,
         Paint()
           ..shader = ui.Gradient.linear(Offset.zero, Offset(0, h), [
-            tint.withValues(alpha: .14),
-            tint.withValues(alpha: .10),
+            tint.lighter(.4).withValues(alpha: .14),
+            tint.lighter(.4).withValues(alpha: .10),
           ]),
       );
     }
@@ -195,12 +203,17 @@ class SceneryPainter extends CustomPainter {
     if (p.isDark) {
       // Night falls on the plants as well.
       canvas.drawRect(
-        Rect.fromLTRB(0, h * (top - .02), w, h),
+        Rect.fromLTRB(0, h * (top - .12), w, h),
         Paint()
           ..shader = ui.Gradient.linear(
-            Offset(0, h * (top - .02)),
+            Offset(0, h * (top - .12)),
             Offset(0, h),
-            [p.skyTop.withValues(alpha: .30), p.skyTop.withValues(alpha: .16)],
+            [
+              p.skyTop.withValues(alpha: 0),
+              p.skyTop.withValues(alpha: .28),
+              p.skyTop.withValues(alpha: .14),
+            ],
+            const [0, .22, 1],
           ),
       );
     }
@@ -251,7 +264,8 @@ class SceneryPainter extends CustomPainter {
         );
       }
     }
-    final sun = Offset(w * .2, h * .27), r = h * .052;
+    final u = _unit(s);
+    final sun = Offset(w * .2, h * .27), r = u * .052;
     canvas.drawCircle(
       sun,
       r * 4.6,
@@ -261,22 +275,30 @@ class SceneryPainter extends CustomPainter {
           p.sun.withValues(alpha: 0),
         ]),
     );
-    clayBall(canvas, sun, r, p.sun);
-    if (p.stars == 1) {
-      // A crescent, cut with the sky it stands in.
-      canvas.drawCircle(
-        sun + Offset(r * .55, -r * .3),
-        r * .92,
-        Paint()..color = Color.lerp(p.skyTop, p.skyMid, .62)!,
-      );
-    }
+    final disc = Path()..addOval(Rect.fromCircle(center: sun, radius: r));
+    clay(
+      canvas,
+      p.stars < 1
+          ? disc
+          : Path.combine(
+              PathOperation.difference,
+              disc,
+              Path()..addOval(
+                Rect.fromCircle(
+                  center: sun + Offset(r * .55, -r * .3),
+                  radius: r * .92,
+                ),
+              ),
+            ),
+      p.sun,
+    );
     for (final (x, y, z) in const [
       (.80, .17, 1.0),
       (.42, .10, .62),
       (.985, .33, .7),
       (.05, .40, .6),
     ]) {
-      _cloud(canvas, Offset(x * w, y * h), h * .055 * z);
+      _cloud(canvas, Offset(x * w, y * h), u * .055 * z);
     }
   }
 
@@ -318,7 +340,8 @@ class SceneryPainter extends CustomPainter {
   }
 
   void _trees(Canvas canvas, Size s, double y) {
-    final green = Color.lerp(palette.far, palette.ground, .55)!;
+    final u = _unit(s);
+    final green = Color.lerp(palette.mid, palette.ground, .3)!;
     for (final (x, dy, r) in const [
       (.02, .004, .034),
       (.075, -.012, .046),
@@ -327,16 +350,16 @@ class SceneryPainter extends CustomPainter {
       (.645, .002, .034),
       (.70, -.004, .024),
     ]) {
-      final c = Offset(x * s.width, (y + dy - r) * s.height);
+      final c = Offset(x * s.width, (y + dy) * s.height - r * u);
       canvas.drawLine(
         c,
-        c + Offset(0, r * 1.7 * s.height),
+        c + Offset(0, r * 1.7 * u),
         Paint()
           ..strokeWidth = 2.6
           ..strokeCap = StrokeCap.round
           ..color = green.darker(.35),
       );
-      clayBall(canvas, c, r * s.height, green);
+      clayBall(canvas, c, r * u, green);
     }
   }
 
@@ -487,7 +510,7 @@ class SceneryPainter extends CustomPainter {
       final x = random.nextDouble();
       final near = ((y - top) / .48).clamp(.2, 1.0);
       final at = Offset(x * s.width, y * s.height);
-      final size = s.height * .017 * near;
+      final size = _unit(s) * .017 * near;
       if (i % 4 == 0) {
         // Small flowers nobody planted. They mean nothing.
         canvas.drawCircle(

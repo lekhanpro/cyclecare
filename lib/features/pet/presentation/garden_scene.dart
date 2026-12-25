@@ -245,8 +245,8 @@ class _TodayPainter extends CustomPainter {
     art.plant(
       canvas,
       plant.kind,
-      foot: Offset(size.width * .855, size.height * .925),
-      height: size.height * .27 * plant.scale * swell,
+      foot: Offset(size.width * .88, size.height * .915),
+      height: size.height * .23 * plant.scale * swell,
       stage: stage,
       lean: plant.lean * math.pi / 180 * .5 + sway,
     );
