@@ -1,24 +1,40 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../../core/theme/app_icons.dart';
+import '../../core/utils/calendar_day.dart';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Pet System Models
-//
-// Each of the three things this screen draws — the pet, its mood, a badge —
-// is an AppIcons glyph. Emoji are never used: they render differently on every
-// platform, ignore the palette and are read out by their Unicode names.
-// ─────────────────────────────────────────────────────────────────────────────
-
+/// The four companions. Stored by [id], never by a display name: the first
+/// version stored display names, so renaming one would have lost the pet.
 enum PetType {
-  bunny,
-  cat,
-  bear,
-  fox;
+  bunny('Luna', 'luna', ['Bunny']),
+  cat('Miso', 'miso', ['Kitty', 'Cat']),
+  bear('Maple', 'maple', ['Bear']),
+  fox('Pip', 'pip', ['Foxy', 'Fox']);
 
+  const PetType(this.defaultName, this.asset, this._oldNames);
 
-  /// The pet's face, resolved through the shared registry so it picks up the
-  /// palette, text scale, and semantics an emoji glyph cannot.
+  /// The name each character arrives with.
+  final String defaultName;
+
+  /// File name of its rig and still picture.
+  final String asset;
+  final List<String> _oldNames;
+
+  String get id => switch (this) {
+    PetType.bunny => 'bunny',
+    PetType.cat => 'cat',
+    PetType.bear => 'bear',
+    PetType.fox => 'fox',
+  };
+
+  /// What kind of animal it is, for people and screen readers.
+  String get name => switch (this) {
+    PetType.bunny => 'Bunny',
+    PetType.cat => 'Cat',
+    PetType.bear => 'Bear',
+    PetType.fox => 'Fox',
+  };
+
   IconData get icon => switch (this) {
     PetType.bunny => AppIcons.petBunny,
     PetType.cat => AppIcons.petCat,
@@ -26,230 +42,271 @@ enum PetType {
     PetType.fox => AppIcons.petFox,
   };
 
-  String get name => switch (this) {
-    PetType.bunny => 'Bunny',
-    PetType.cat => 'Kitty',
-    PetType.bear => 'Bear',
-    PetType.fox => 'Foxy',
+  String get stillAsset => 'assets/pets/still/$asset.webp';
+
+  static PetType? parse(Object? stored) {
+    for (final type in values) {
+      if (type.id == stored || type._oldNames.contains(stored)) return type;
+    }
+    return null;
+  }
+
+  static bool isDefaultName(String name) =>
+      values.any((type) => type.defaultName == name);
+}
+
+enum CompanionVisibility {
+  /// Everywhere it belongs.
+  show,
+
+  /// On the Care tab only, and without notes.
+  quiet,
+
+  /// No character, garden or pet word anywhere outside its own settings.
+  hide;
+
+  String get label => switch (this) {
+    CompanionVisibility.show => 'Show',
+    CompanionVisibility.quiet => 'Quiet',
+    CompanionVisibility.hide => 'Hide',
   };
 }
 
-enum PetMood {
-  happy,
-  neutral,
-  sad,
-  excited,
-  sleepy;
+enum CompanionMotion {
+  system,
+  play,
+  pause;
 
-  /// The face carries the expression in the glyph itself, so mood survives
-  /// without colour — the mood badge on the hero is a single icon.
-  IconData get icon => switch (this) {
-    PetMood.happy => AppIcons.moodHappy,
-    PetMood.excited => AppIcons.moodExcited,
-    PetMood.neutral => AppIcons.moodNeutral,
-    PetMood.sleepy => AppIcons.moodSleepy,
-    PetMood.sad => AppIcons.moodSad,
+  String get label => switch (this) {
+    CompanionMotion.system => 'System',
+    CompanionMotion.play => 'Play',
+    CompanionMotion.pause => 'Pause',
   };
 }
 
-class PetState {
-  const PetState({
+/// Everything stored about the companion, under `cc.companion.v2`.
+///
+/// The garden and the notes are worked out from the logs each time and are
+/// never stored, so they cannot disagree with the records.
+class CompanionState {
+  const CompanionState({
     this.type = PetType.bunny,
     this.name = 'Luna',
-    this.xp = 0,
-    this.level = 1,
-    this.happiness = 80,
-    this.streak = 0,
-    this.lastFed,
-    this.lastPetted,
-    this.achievements = const [],
-    this.careClaims = const [],
+    this.visibility = CompanionVisibility.show,
+    this.motion = CompanionMotion.system,
+    this.notesEnabled = true,
+    this.since,
+    this.importedMoments = 0,
+    this.bonus = const {},
+    this.found = const [],
+    this.placed = const {},
+    this.pendingFind,
+    this.noteHistory = const {},
+    this.questDay,
+    this.questShown = const [],
+    this.questHistory = const {},
+    this.questDone = false,
+    this.lastVisit,
+    this.introSeen = true,
   });
+
+  static const int version = 2;
+
+  /// Bits of [bonus].
+  static const int breathBit = 1;
+  static const int smallThingBit = 2;
+
+  static const int gardenSlots = 6;
 
   final PetType type;
   final String name;
-  final int xp;
-  final int level;
-  final int happiness; // 0–100
-  final int streak;
-  final DateTime? lastFed;
-  final DateTime? lastPetted;
-  final List<String> achievements;
+  final CompanionVisibility visibility;
+  final CompanionMotion motion;
+  final bool notesEnabled;
 
-  /// Local day + care task IDs, saved atomically with their XP reward.
-  final List<String> careClaims;
+  /// Records from this day on count as moments. Earlier ones are in
+  /// [importedMoments].
+  final DateTime? since;
+  final int importedMoments;
 
-  int get xpForNextLevel => level * 100;
-  double get xpProgress => (xp % xpForNextLevel) / xpForNextLevel;
+  /// Day key to [breathBit] and [smallThingBit].
+  final Map<String, int> bonus;
 
-  PetMood get mood {
-    if (happiness >= 80) return PetMood.happy;
-    if (happiness >= 60) return PetMood.neutral;
-    if (happiness >= 40) return PetMood.sleepy;
-    return PetMood.sad;
-  }
+  /// Ids of found things, in the order they were found. Only ever grows.
+  final List<String> found;
 
+  /// Garden slot to found thing.
+  final Map<int, String> placed;
 
-  /// The mood face, already resolved — call sites should never re-derive the
-  /// happiness thresholds to pick an icon.
-  IconData get moodIcon => mood.icon;
+  /// Brought back and waiting to be picked up.
+  final String? pendingFind;
 
-  PetState copyWith({
+  /// Note rule to the last day it was shown.
+  final Map<String, String> noteHistory;
+
+  /// The day [questShown] and [questDone] belong to.
+  final String? questDay;
+  final List<String> questShown;
+
+  /// Small thing to the last day it was offered.
+  final Map<String, String> questHistory;
+  final bool questDone;
+  final String? lastVisit;
+
+  /// False only for someone who used the earlier companion.
+  final bool introSeen;
+
+  bool get visible => visibility != CompanionVisibility.hide;
+  bool get showsNotes => visibility == CompanionVisibility.show && notesEnabled;
+
+  CompanionState copyWith({
     PetType? type,
     String? name,
-    int? xp,
-    int? level,
-    int? happiness,
-    int? streak,
-    DateTime? lastFed,
-    DateTime? lastPetted,
-    List<String>? achievements,
-    List<String>? careClaims,
-  }) => PetState(
+    CompanionVisibility? visibility,
+    CompanionMotion? motion,
+    bool? notesEnabled,
+    DateTime? since,
+    int? importedMoments,
+    Map<String, int>? bonus,
+    List<String>? found,
+    Map<int, String>? placed,
+    Object? pendingFind = _keep,
+    Map<String, String>? noteHistory,
+    Object? questDay = _keep,
+    List<String>? questShown,
+    Map<String, String>? questHistory,
+    bool? questDone,
+    Object? lastVisit = _keep,
+    bool? introSeen,
+  }) => CompanionState(
     type: type ?? this.type,
     name: name ?? this.name,
-    xp: xp ?? this.xp,
-    level: level ?? this.level,
-    happiness: happiness ?? this.happiness,
-    streak: streak ?? this.streak,
-    lastFed: lastFed ?? this.lastFed,
-    lastPetted: lastPetted ?? this.lastPetted,
-    achievements: achievements ?? this.achievements,
-    careClaims: careClaims ?? this.careClaims,
+    visibility: visibility ?? this.visibility,
+    motion: motion ?? this.motion,
+    notesEnabled: notesEnabled ?? this.notesEnabled,
+    since: since ?? this.since,
+    importedMoments: importedMoments ?? this.importedMoments,
+    bonus: bonus ?? this.bonus,
+    found: found ?? this.found,
+    placed: placed ?? this.placed,
+    pendingFind: identical(pendingFind, _keep)
+        ? this.pendingFind
+        : pendingFind as String?,
+    noteHistory: noteHistory ?? this.noteHistory,
+    questDay: identical(questDay, _keep) ? this.questDay : questDay as String?,
+    questShown: questShown ?? this.questShown,
+    questHistory: questHistory ?? this.questHistory,
+    questDone: questDone ?? this.questDone,
+    lastVisit: identical(lastVisit, _keep)
+        ? this.lastVisit
+        : lastVisit as String?,
+    introSeen: introSeen ?? this.introSeen,
   );
+
+  static const Object _keep = Object();
+
+  /// Without anything that says when the app was used. Choices and found things
+  /// stay. [moments] is what the found things were worth, as one number with no
+  /// dates in it, so the next one is neither lost nor suddenly close.
+  CompanionState withoutHistory(DateTime today, {required int moments}) =>
+      copyWith(
+        since: today,
+        importedMoments: moments,
+        bonus: const {},
+        noteHistory: const {},
+        questDay: null,
+        questShown: const [],
+        questHistory: const {},
+        questDone: false,
+        lastVisit: null,
+      );
 
   Map<String, dynamic> toJson() => {
-    'type': type.name,
+    'version': version,
+    'type': type.id,
     'name': name,
-    'xp': xp,
-    'level': level,
-    'happiness': happiness,
-    'streak': streak,
-    'lastFed': lastFed?.toIso8601String(),
-    'lastPetted': lastPetted?.toIso8601String(),
-    'achievements': achievements,
-    'careClaims': careClaims,
+    'visibility': visibility.name,
+    'motion': motion.name,
+    'notesEnabled': notesEnabled,
+    'since': since == null ? null : dayKey(since!),
+    'importedMoments': importedMoments,
+    'bonus': bonus,
+    'found': found,
+    'placed': {for (final e in placed.entries) '${e.key}': e.value},
+    'pendingFind': pendingFind,
+    'noteHistory': noteHistory,
+    'questDay': questDay,
+    'questShown': questShown,
+    'questHistory': questHistory,
+    'questDone': questDone,
+    'lastVisit': lastVisit,
+    'introSeen': introSeen,
   };
 
-  factory PetState.fromJson(Map<String, dynamic> json) => PetState(
-    type: PetType.values.firstWhere(
-      (t) => t.name == json['type'],
-      orElse: () => PetType.bunny,
-    ),
-    name: json['name'] as String? ?? 'Luna',
-    xp: json['xp'] as int? ?? 0,
-    level: json['level'] as int? ?? 1,
-    happiness: json['happiness'] as int? ?? 80,
-    streak: json['streak'] as int? ?? 0,
-    lastFed: json['lastFed'] != null
-        ? DateTime.tryParse(json['lastFed'] as String)
-        : null,
-    lastPetted: json['lastPetted'] != null
-        ? DateTime.tryParse(json['lastPetted'] as String)
-        : null,
-    achievements:
-        (json['achievements'] as List<dynamic>?)?.cast<String>() ?? const [],
-    careClaims:
-        (json['careClaims'] as List<dynamic>?)?.whereType<String>().toList() ??
-        const [],
-  );
+  /// Reads version 2. Throws [FormatException] when it is not that, so the
+  /// caller can keep the original text.
+  factory CompanionState.fromJson(Object? json) {
+    if (json is! Map<String, dynamic> || json['version'] != version) {
+      throw const FormatException('Not a companion record');
+    }
+    final type = PetType.parse(json['type']);
+    if (type == null) throw const FormatException('Unknown companion');
+    final name = json['name'];
+    return CompanionState(
+      type: type,
+      name: name is String && name.trim().isNotEmpty ? name : type.defaultName,
+      visibility:
+          CompanionVisibility.values.asNameMap()[json['visibility']] ??
+          CompanionVisibility.show,
+      motion:
+          CompanionMotion.values.asNameMap()[json['motion']] ??
+          CompanionMotion.system,
+      notesEnabled: json['notesEnabled'] as bool? ?? true,
+      since: DateTime.tryParse('${json['since']}'),
+      importedMoments: json['importedMoments'] as int? ?? 0,
+      bonus: _map(json['bonus'], (v) => v is int ? v : null),
+      found: _strings(json['found']),
+      placed: {
+        for (final e in _map(json['placed'], _string).entries)
+          if (int.tryParse(e.key) case final slot?
+              when slot >= 0 && slot < gardenSlots)
+            slot: e.value,
+      },
+      pendingFind: _string(json['pendingFind']),
+      noteHistory: _map(json['noteHistory'], _string),
+      questDay: _string(json['questDay']),
+      questShown: _strings(json['questShown']),
+      questHistory: _map(json['questHistory'], _string),
+      questDone: json['questDone'] as bool? ?? false,
+      lastVisit: _string(json['lastVisit']),
+      introSeen: json['introSeen'] as bool? ?? true,
+    );
+  }
+
+  static String? _string(Object? value) => value is String ? value : null;
+
+  static List<String> _strings(Object? value) =>
+      value is List ? value.whereType<String>().toList() : const [];
+
+  static Map<String, T> _map<T extends Object>(
+    Object? value,
+    T? Function(Object? value) read,
+  ) => {
+    if (value is Map)
+      for (final e in value.entries)
+        if (e.key case final String key)
+          if (read(e.value) case final T read) key: read,
+  };
 }
 
-// ─── XP rewards ──────────────────────────────────────────────────────────────
-class PetXP {
-  static const int dailyLogComplete = 20;
-  static const int periodStart = 30;
-  static const int streakMilestone = 50;
-  static const int firstBBT = 25;
-  static const int aiChatSession = 15;
-  static const int partnerInviteAccepted = 40;
-  static const int achievementUnlocked = 60;
-  static const int feedPet = 10;
-  static const int petPet = 5;
+/// A calendar day as stored: `2026-12-26`.
+String dayKey(DateTime day) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${day.year}-${two(day.month)}-${two(day.day)}';
 }
 
-// ─── Achievements ─────────────────────────────────────────────────────────────
-class Achievement {
-  const Achievement({
-    required this.id,
-    required this.title,
-    required this.description,
-    required this.icon,
-    required this.xpReward,
-  });
-
-  final String id;
-  final String title;
-  final String description;
-
-  /// What the badge actually renders.
-  final IconData icon;
-
-  final int xpReward;
+/// Whole days from the stored [key] to [day], or null for an unreadable key.
+int? daysSinceKey(String? key, DateTime day) {
+  final then = key == null ? null : DateTime.tryParse(key);
+  return then == null ? null : calendarDaysBetween(then, day);
 }
-
-const kAchievements = [
-  Achievement(
-    id: 'first_log',
-    title: 'First Log',
-    description: 'Logged your first daily entry',
-    icon: AppIcons.notes,
-    xpReward: 60,
-  ),
-  Achievement(
-    id: 'streak_7',
-    title: '7-Day Streak',
-    description: 'Logged 7 days in a row',
-    icon: AppIcons.streak,
-    xpReward: 100,
-  ),
-  Achievement(
-    id: 'streak_30',
-    title: 'Monthly Champion',
-    description: 'Logged 30 days in a row',
-    icon: AppIcons.trophy,
-    xpReward: 300,
-  ),
-  Achievement(
-    id: 'first_period',
-    title: 'Cycle Starter',
-    description: 'Logged your first period',
-    icon: AppIcons.period,
-    xpReward: 60,
-  ),
-  Achievement(
-    id: 'first_bbt',
-    title: 'Temp Tracker',
-    description: 'Logged your first BBT reading',
-    icon: AppIcons.temperature,
-    xpReward: 60,
-  ),
-  Achievement(
-    id: 'ai_chat',
-    title: 'AI Explorer',
-    description: 'Had your first AI chat session',
-    icon: AppIcons.ai,
-    xpReward: 60,
-  ),
-  Achievement(
-    id: 'partner_invite',
-    title: 'Together',
-    description: 'Invited a partner',
-    icon: AppIcons.partnerPair,
-    xpReward: 60,
-  ),
-  Achievement(
-    id: 'level_5',
-    title: 'Level 5',
-    description: 'Reached level 5',
-    icon: AppIcons.star,
-    xpReward: 0,
-  ),
-  Achievement(
-    id: 'level_10',
-    title: 'Level 10',
-    description: 'Reached level 10',
-    icon: AppIcons.premium,
-    xpReward: 0,
-  ),
-];

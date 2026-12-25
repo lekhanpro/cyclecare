@@ -1,6 +1,6 @@
 import 'package:cyclecare/core/theme/app_theme.dart';
 import 'package:cyclecare/features/app/main_shell.dart';
-import 'package:cyclecare/features/pet/pet_companion.dart';
+import 'package:cyclecare/features/pet/presentation/pet_actor.dart';
 import 'package:cyclecare/features/pet/pet_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/calendar_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
@@ -131,7 +131,7 @@ void main() {
           );
         } else if (route == 'pet') {
           expect(
-            tester.getRect(find.byType(PetCompanion)).center.dx,
+            tester.getRect(find.byType(PetActor)).center.dx,
             closeTo(viewport.center.dx, 0.1),
           );
         }

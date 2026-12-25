@@ -9,9 +9,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/phase_bar.dart';
 import '../../../widgets/widgets.dart';
-import '../../pet/pet_models.dart';
-import '../../pet/pet_companion.dart';
-import '../../pet/pet_provider.dart';
+import '../../pet/presentation/home_companion_card.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/amenorrhea_result.dart';
@@ -351,8 +349,9 @@ class _HomeBody extends ConsumerWidget {
           const ListSectionLabel(label: 'Your space'),
           const _FeatureGrid(),
           const SizedBox(height: AppSpacing.xl),
-          const _CompanionSection(),
-          const SizedBox(height: AppSpacing.xl),
+          const CompanionHomeCard(
+            margin: EdgeInsets.only(bottom: AppSpacing.xl),
+          ),
           const _PrivacyLine(),
         ],
       ),
