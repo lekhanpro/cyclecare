@@ -121,12 +121,12 @@ class Robot {
 
   // ── Finders ────────────────────────────────────────────────────────────────
 
-  Finder get getStartedButton => find.text('Get started');
+  Finder get getStartedButton => find.text('Track my cycle');
+  Finder get skipButton => find.text('Skip');
   Finder get continueButton => find.text('Continue');
-  Finder get startCycleCareButton => find.text('Start CycleCare');
+  Finder get startCycleCareButton => find.text('Open CycleCare');
   Finder goalOption(String label) => find.text(label);
   Finder companionOption(String label) => find.text(label);
-  Finder get skipTourButton => find.text('Maybe later · open my dashboard');
   /// Home with no history, or with a late period, offers this one action.
   Finder get logMyPeriodButton => find.text('Log my period');
   Finder get logPeriodButton => find.text('Log period');
@@ -139,12 +139,11 @@ class Robot {
   Finder get editLogButton => find.text('Edit log');
   Finder get addLogButton => find.text('Add log');
   Finder get homeHeadline => find.text('Your day, at a glance.');
-  Finder get allCycleToolsLink => find.text('All cycle tools');
   Finder get pregnancyRowInSettings => find.text('Pregnancy');
-  Finder get setDueDateButton => find.text('Set your due date');
-  Finder get chooseDateField => find.text('Choose a date');
+  Finder get setDueDateButton => find.text('Set your dates');
+  Finder get chooseDateField => find.byKey(const ValueKey('pregnancy-date'));
   Finder get datePickerOk => find.text('OK');
-  Finder get startTrackingButton => find.text('Start tracking');
+  Finder get startTrackingButton => find.text('Save dates');
   Finder get lateAlert => find.byKey(const ValueKey('home-late-alert'));
   Finder get homeTab => find.text('Today');
   Finder get calendarTab => find.text('Calendar');
@@ -211,20 +210,19 @@ class Robot {
   /// Walks first-run: landing, the five onboarding pages, the mode screen and
   /// the tour (paused), ending on Home.
   Future<void> completeFirstRun({
-    String goal = 'Track periods',
-    String companion = 'Bunny',
+    String goal = 'Follow my cycle',
+    String companion = 'Luna',
   }) async {
-    await tap(getStartedButton);
-    await tap(continueButton); // welcome → goal
+    await tap(getStartedButton); // landing: "Track my cycle"
     await tap(goalOption(goal));
-    await tap(continueButton); // goal → cycle
-    await tap(continueButton); // cycle → companion
+    await tap(continueButton); // goal → periods
+    // Periods, lengths, changes and reminders are all optional.
+    for (var i = 0; i < 4; i++) {
+      await tap(skipButton);
+    }
     await tap(companionOption(companion));
-    await tap(continueButton); // companion → review
-    await tap(startCycleCareButton);
-    await tap(continueButton); // mode introduction
-    await tap(skipTourButton);
-    await tap(allCycleToolsLink);
+    await tap(continueButton); // companion → result
+    await tap(startCycleCareButton); // "Open CycleCare" lands on Home
   }
 
   /// Turns pregnancy mode on from its screen, with a due date ~6 months out
