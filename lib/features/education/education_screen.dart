@@ -4,34 +4,26 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../health/presentation/get_help_sheet.dart';
+import 'application/article_picks_provider.dart';
 import 'application/education_controller.dart';
 import 'article_sources.dart';
 import 'domain/article.dart';
 import 'domain/article_block.dart';
-import 'domain/core_articles.dart';
-import 'domain/library_articles.dart';
+import 'domain/article_library.dart';
+import 'domain/article_picks.dart';
+import 'domain/article_search.dart';
 
 export 'domain/article.dart';
+export 'domain/article_library.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The library
 //
-// Forty-five articles, every one checked against sources fetched and read in
-// the December 2026 review (see article_sources.dart and
-// docs/research/article-sources.md). Search is the primary control; category
-// chips and the saved filter narrow it. With no filter the library is grouped
-// by category under a short "Start here" row, so a first visit has somewhere
-// obvious to begin.
-//
-// Content rules: describe, say what is worth getting checked and how urgently,
-// and stop there. No dosages, no diagnoses, no "you have".
+// Every article is checked against the sources listed under it. Search comes
+// first, then up to three articles picked from what was logged, then the
+// whole library by category.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Every article: the original 26, then the library expansion.
-final List<Article> kArticles = List.unmodifiable([
-  ...kCoreArticles,
-  ...kLibraryArticles,
-]);
 
 /// The articles a first visit is pointed to, in order.
 const List<String> kStartHereIds = [
@@ -73,12 +65,23 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
       _query.trim().isNotEmpty || _category != null || _savedOnly;
 
   List<Article> _visible(List<String> bookmarks) {
-    final needle = _query.trim().toLowerCase();
-    return kArticles.where((article) {
-      if (_category != null && article.category != _category) return false;
-      if (_savedOnly && !bookmarks.contains(article.id)) return false;
-      return article.matches(needle);
-    }).toList();
+    final pool = [
+      for (final article in kArticles)
+        if ((_category == null || article.category == _category) &&
+            (!_savedOnly || bookmarks.contains(article.id)))
+          article,
+    ];
+    final needle = _query.trim();
+    if (needle.isEmpty) return pool;
+    final ranked = searchArticles(
+      needle,
+      pool,
+      limit: pool.length,
+      typing: true,
+    );
+    if (ranked.isNotEmpty) return [for (final hit in ranked) hit.article];
+    // A single letter or an exact phrase the ranking ignores.
+    return pool.where((a) => a.matches(needle.toLowerCase())).toList();
   }
 
   void _clearFilters() {
@@ -182,6 +185,12 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
         for (final id in kStartHereIds)
           ...kArticles.where((article) => article.id == id),
       ];
+      final picks = ref.watch(articlePicksProvider);
+      if (picks.isNotEmpty) {
+        children
+          ..add(const ListSectionLabel(label: 'For you today', topSpacing: 8))
+          ..add(_Picks(picks: picks, onOpen: _open));
+      }
       children
         ..add(const ListSectionLabel(label: 'Start here', topSpacing: 8))
         ..add(_StartHereRow(articles: startHere, onOpen: _open));
@@ -424,6 +433,28 @@ class _SearchField extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Suggested articles, each with the reason it is there.
+class _Picks extends StatelessWidget {
+  const _Picks({required this.picks, required this.onOpen});
+
+  final List<ArticlePick> picks;
+  final ValueChanged<Article> onOpen;
+
+  @override
+  Widget build(BuildContext context) => GlassGroup(
+    children: [
+      for (final pick in picks)
+        ListRow(
+          icon: pick.article.icon,
+          title: pick.article.title,
+          subtitle: pick.reason,
+          showDivider: false,
+          onTap: () => onOpen(pick.article),
+        ),
+    ],
+  );
 }
 
 /// Four short, foundational reads as a horizontal row of glass cards.
@@ -726,6 +757,41 @@ class ArticleReaderScreen extends ConsumerStatefulWidget {
 }
 
 class ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
+  /// How far down the page the reader is, 0 to 1. A notifier, so scrolling
+  /// repaints the thin line and never rebuilds the article.
+  final _progress = ValueNotifier<double>(0);
+
+  /// One key per section heading, for jumping to it.
+  late final Map<ArticleHeading, GlobalKey> _sections = {
+    for (final block in widget.article.blocks.whereType<ArticleHeading>())
+      block: GlobalKey(),
+  };
+
+  bool _onScroll(ScrollNotification notification) {
+    final metrics = notification.metrics;
+    if (metrics.axis == Axis.vertical && metrics.maxScrollExtent > 0) {
+      _progress.value = (metrics.pixels / metrics.maxScrollExtent).clamp(0, 1);
+    }
+    return false;
+  }
+
+  void _jumpTo(ArticleHeading heading) {
+    final target = _sections[heading]?.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: Motion.of(context)(AppDurations.normal),
+      curve: AppCurves.out,
+      alignment: 0.05,
+    );
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -760,13 +826,7 @@ class ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
         .watch(educationBookmarksProvider)
         .contains(article.id);
 
-    final related = kArticles
-        .where(
-          (other) =>
-              other.category == article.category && other.id != article.id,
-        )
-        .take(3)
-        .toList();
+    final related = relatedArticles(article, kArticles);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -786,144 +846,183 @@ class ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final gutter = AppLayout.pageGutterFor(constraints.maxWidth);
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              gutter,
-              AppSpacing.xs,
-              gutter,
-              AppSpacing.huge + MediaQuery.paddingOf(context).bottom,
-            ),
+          return Column(
             children: [
-              Center(
-                child: ConstrainedBox(
-                  // A comfortable reading measure on tablets.
-                  constraints: const BoxConstraints(maxWidth: 640),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+              ExcludeSemantics(
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _progress,
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    value: value,
+                    minHeight: 2,
+                    color: tone,
+                    backgroundColor: Colors.transparent,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _onScroll,
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      gutter,
+                      AppSpacing.xs,
+                      gutter,
+                      AppSpacing.huge + MediaQuery.paddingOf(context).bottom,
+                    ),
                     children: [
-                      Reveal(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: _IconTile(
-                            icon: article.icon,
-                            tone: tone,
-                            size: 64,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Reveal(
-                        index: 1,
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            article.title,
-                            style: AppTextStyles.heading(
-                              fontSize: 30,
-                            ).copyWith(color: context.inkColor),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Reveal(
-                        index: 2,
-                        child: Text(
-                          article.standfirst,
-                          style: AppTextStyles.body(
-                            fontSize: 16,
-                            height: 1.45,
-                            fontWeight: FontWeight.w500,
-                          ).copyWith(color: context.mutedColor),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Reveal(
-                        index: 2,
-                        child: Wrap(
-                          spacing: AppSpacing.md,
-                          runSpacing: AppSpacing.xs,
-                          children: [
-                            _MetaItem(
-                              icon: AppIcons.clock,
-                              label: '${article.readMinutes} min read',
-                              style: _readerMeta(context, ink),
-                            ),
-                            _MetaItem(
-                              icon: AppIcons.checkCircle,
-                              label: article.reviewedLabel,
-                              style: _readerMeta(context, ink),
-                            ),
-                            _MetaItem(
-                              icon: AppIcons.cloudOff,
-                              label: 'Readable offline',
-                              style: _readerMeta(context, context.mutedColor),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 20),
-                        child: Divider(
-                          height: AppStrokes.hairline,
-                          thickness: AppStrokes.hairline,
-                          color: context.lineColor,
-                        ),
-                      ),
-                      Reveal(
-                        index: 3,
-                        child: _ArticleBody(blocks: article.blocks, tone: tone),
-                      ),
-                      if (article.sources.isNotEmpty) ...[
-                        const SizedBox(height: 24),
-                        _SourcesSection(sources: article.sources, tone: tone),
-                      ],
-                      const SizedBox(height: 24),
-                      const InfoBanner(
-                        icon: AppIcons.medicalInfo,
-                        title: 'Educational information only',
-                        message:
-                            'This article describes how things generally '
-                            'work. It is not a diagnosis, a treatment plan, or a '
-                            'substitute for a clinician who can examine you.',
-                        tone: AppColors.info,
-                      ),
-                      const SizedBox(height: 16),
-                      PrimaryButton(
-                        label: bookmarked
-                            ? 'Saved to bookmarks'
-                            : 'Save for later',
-                        icon: bookmarked
-                            ? AppIcons.bookmarkFilled
-                            : AppIcons.bookmark,
-                        outlined: true,
-                        onPressed: _toggleBookmark,
-                      ),
-                      if (related.isNotEmpty) ...[
-                        const SizedBox(height: 30),
-                        SectionHeader(
-                          title:
-                              'More on ${article.category.label.toLowerCase()}',
-                          subtitle: 'Related reading',
-                          padding: const EdgeInsets.only(bottom: 12),
-                        ),
-                        for (final other in related)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: ActionTile(
-                              icon: other.icon,
-                              title: other.title,
-                              subtitle: '${other.readMinutes} min read',
-                              accent: tone,
-                              onTap: () =>
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          ArticleReaderScreen(article: other),
+                      Center(
+                        child: ConstrainedBox(
+                          // A comfortable reading measure on tablets.
+                          constraints: const BoxConstraints(maxWidth: 640),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Reveal(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _IconTile(
+                                    icon: article.icon,
+                                    tone: tone,
+                                    size: 64,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              Reveal(
+                                index: 1,
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    article.title,
+                                    style: AppTextStyles.heading(
+                                      fontSize: 30,
+                                    ).copyWith(color: context.inkColor),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Reveal(
+                                index: 2,
+                                child: Text(
+                                  article.standfirst,
+                                  style: AppTextStyles.body(
+                                    fontSize: 16,
+                                    height: 1.45,
+                                    fontWeight: FontWeight.w500,
+                                  ).copyWith(color: context.mutedColor),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Reveal(
+                                index: 2,
+                                child: Wrap(
+                                  spacing: AppSpacing.md,
+                                  runSpacing: AppSpacing.xs,
+                                  children: [
+                                    _MetaItem(
+                                      icon: AppIcons.clock,
+                                      label: '${article.readMinutes} min read',
+                                      style: _readerMeta(context, ink),
+                                    ),
+                                    _MetaItem(
+                                      icon: AppIcons.checkCircle,
+                                      label: article.reviewedLabel,
+                                      style: _readerMeta(context, ink),
+                                    ),
+                                    _MetaItem(
+                                      icon: AppIcons.cloudOff,
+                                      label: 'Readable offline',
+                                      style: _readerMeta(
+                                        context,
+                                        context.mutedColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 20,
+                                ),
+                                child: Divider(
+                                  height: AppStrokes.hairline,
+                                  thickness: AppStrokes.hairline,
+                                  color: context.lineColor,
+                                ),
+                              ),
+                              if (_sections.length >= 3) ...[
+                                _Contents(
+                                  headings: _sections.keys.toList(),
+                                  onTap: _jumpTo,
+                                ),
+                                const SizedBox(height: AppSpacing.lg),
+                              ],
+                              Reveal(
+                                index: 3,
+                                child: _ArticleBody(
+                                  blocks: article.blocks,
+                                  tone: tone,
+                                  sections: _sections,
+                                ),
+                              ),
+                              if (article.sources.isNotEmpty) ...[
+                                const SizedBox(height: 24),
+                                _SourcesSection(
+                                  sources: article.sources,
+                                  tone: tone,
+                                ),
+                              ],
+                              const SizedBox(height: 24),
+                              const InfoBanner(
+                                icon: AppIcons.medicalInfo,
+                                title: 'Educational information only',
+                                message:
+                                    'This article describes how things generally '
+                                    'work. It is not a diagnosis, a treatment plan, or a '
+                                    'substitute for a clinician who can examine you.',
+                                tone: AppColors.info,
+                              ),
+                              const SizedBox(height: 16),
+                              PrimaryButton(
+                                label: bookmarked
+                                    ? 'Saved to bookmarks'
+                                    : 'Save for later',
+                                icon: bookmarked
+                                    ? AppIcons.bookmarkFilled
+                                    : AppIcons.bookmark,
+                                outlined: true,
+                                onPressed: _toggleBookmark,
+                              ),
+                              if (related.isNotEmpty) ...[
+                                const SizedBox(height: 30),
+                                const SectionHeader(
+                                  title: 'Read next',
+                                  padding: EdgeInsets.only(bottom: 12),
+                                ),
+                                for (final other in related)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: ActionTile(
+                                      icon: other.icon,
+                                      title: other.title,
+                                      subtitle: '${other.readMinutes} min read',
+                                      accent: tone,
+                                      onTap: () =>
+                                          Navigator.of(context).pushReplacement(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  ArticleReaderScreen(
+                                                    article: other,
+                                                  ),
+                                            ),
+                                          ),
                                     ),
                                   ),
-                            ),
+                              ],
+                            ],
                           ),
-                      ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -943,9 +1042,14 @@ TextStyle _readerMeta(BuildContext context, Color color) => AppTextStyles.body(
 
 /// Typed offline content; callouts and lists remain distinct semantic blocks.
 class _ArticleBody extends StatelessWidget {
-  const _ArticleBody({required this.blocks, required this.tone});
+  const _ArticleBody({
+    required this.blocks,
+    required this.tone,
+    this.sections = const {},
+  });
   final List<ArticleBlock> blocks;
   final Color tone;
+  final Map<ArticleHeading, GlobalKey> sections;
 
   @override
   Widget build(BuildContext context) {
@@ -980,6 +1084,7 @@ class _ArticleBody extends StatelessWidget {
             ),
             child: switch (block) {
               ArticleHeading(:final text) => Semantics(
+                key: sections[block],
                 header: true,
                 child: Text(
                   text,
@@ -1049,7 +1154,8 @@ class _Callout extends StatelessWidget {
       ),
       ArticleCalloutKind.pullQuote => ('Remember', AppIcons.quote, tone),
     };
-    return MergeSemantics(
+    return Semantics(
+      container: true,
       child: GlassPanel(
         material: GlassMaterial.thin,
         borderRadius: BorderRadius.circular(AppRadii.card - 6),
@@ -1096,6 +1202,12 @@ class _Callout extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     child,
+                    if (kind == ArticleCalloutKind.caution)
+                      TextButton.icon(
+                        onPressed: () => showGetHelpSheet(context),
+                        icon: const Icon(AppIcons.help, size: 18),
+                        label: const Text('Get help'),
+                      ),
                   ],
                 ),
               ),
@@ -1105,6 +1217,53 @@ class _Callout extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The article's sections, as a list of jumps.
+class _Contents extends StatelessWidget {
+  const _Contents({required this.headings, required this.onTap});
+
+  final List<ArticleHeading> headings;
+  final ValueChanged<ArticleHeading> onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    label: 'In this article',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final heading in headings)
+          Pressable(
+            onTap: () => onTap(heading),
+            scale: 0.99,
+            semanticLabel: 'Go to ${heading.text}',
+            excludeChildSemantics: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppLayout.minTouchTarget,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      heading.text,
+                      style: AppTextStyles.body(
+                        fontSize: 15,
+                        height: 1.35,
+                        fontWeight: FontWeight.w600,
+                      ).copyWith(color: context.accent.text),
+                    ),
+                  ),
+                  Icon(AppIcons.down, size: 16, color: context.mutedColor),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 // ─── Sources ─────────────────────────────────────────────────────────────────
@@ -1131,8 +1290,7 @@ class _SourcesSection extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Every statement above comes from these. Tap one to open it in your '
-          'browser.',
+          'Tap one to open it in your browser.',
           style: AppTextStyles.body(
             fontSize: 13,
             height: 1.4,

@@ -50,10 +50,10 @@ void main() {
     expect(cleared.largeClots, isNull);
     expect(cleared.cupMl, 40);
     final bad = log.copyWith(padCount: 61, changeRate: 'often');
-    expect(
-      DailyLogValidator.validate(bad).map((i) => i.field),
-      ['padCount', 'changeRate'],
-    );
+    expect(DailyLogValidator.validate(bad).map((i) => i.field), [
+      'padCount',
+      'changeRate',
+    ]);
   });
 
   test('pain context is private in a spreadsheet export', () {
