@@ -3,6 +3,7 @@
 # of the public site. docs/site/check.py fails when something in docs/ is
 # neither published on purpose nor listed here. pages.yml does not use this.
 exclude:
+  - play-store
   - architecture
   - SUPABASE_SETUP.md
   - assistant-models.md
