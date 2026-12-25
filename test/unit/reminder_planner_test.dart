@@ -143,6 +143,62 @@ void main() {
       expect('${notice.title} ${notice.body}'.toLowerCase(), isNot(contains('pregnan')));
     });
 
+    group('as the days pass without a period', () {
+      final last = DateTime(2026, 9, 1);
+      CyclePrediction forecast(DateTime day) =>
+          const CyclePredictionService().buildPrediction(
+            periods: [
+              for (var i = 0; i < 6; i++)
+                CycleEvent(id: 'p$i', startDate: addCalendarDays(last, -28 * i)),
+            ],
+            preferences: const CyclePreferences(),
+            referenceDate: day,
+          )!;
+      ReminderPlan on(DateTime day, ReminderType type) => planReminder(
+        builtIn(type),
+        now: DateTime(day.year, day.month, day.day, 0, 5),
+        facts: ReminderFacts(
+          prediction: forecast(day),
+          policy: const EstimatePolicy(stage: LifeStage.cycling),
+        ),
+      );
+      final promptDay = addCalendarDays(
+        forecast(addCalendarDays(last, 10)).originalPeriodLatest!,
+        1,
+      );
+
+      test('the prompt keeps its day instead of moving with the forecast', () {
+        for (final day in calendarDayRange(
+          addCalendarDays(last, 10),
+          promptDay,
+        )) {
+          final notice = on(day, ReminderType.latePeriodReminder).notices.single;
+          expect(calendarDay(notice.when), promptDay, reason: '$day');
+          expect(notice.body, contains('29 Sep'));
+        }
+      });
+
+      test('it arrives as Home turns late, once, and the count stops', () {
+        expect(forecast(promptDay).isLate, isTrue);
+        expect(forecast(addCalendarDays(promptDay, -1)).isLate, isFalse);
+        final after = addCalendarDays(promptDay, 1);
+        expect(on(after, ReminderType.latePeriodReminder).notices, isEmpty);
+        expect(
+          on(after, ReminderType.periodReminder).waiting,
+          contains('later than estimated'),
+        );
+      });
+
+      test('once timing is unknown, reminders ask for the missing date', () {
+        final day = addCalendarDays(last, 45);
+        expect(forecast(day).isTimingUnknown, isTrue);
+        expect(
+          on(day, ReminderType.periodReminder).waiting,
+          forecast(day).timingUnknownReason,
+        );
+      });
+    });
+
     test('stays quiet in perimenopause', () {
       expect(
         plan(reminder, policy: policy(goal: TrackingGoal.perimenopause)).notices,

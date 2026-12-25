@@ -161,8 +161,14 @@ class CycleTrackerState {
       if (isSameDate(target, forecast.ovulationDate)) {
         return DayStatus.ovulation;
       }
-      if (within(forecast.fertileWindowStart, forecast.fertileWindowEnd)) {
+      if (within(
+        forecast.likelyFertileStart ?? forecast.fertileWindowStart,
+        forecast.likelyFertileEnd ?? forecast.fertileWindowEnd,
+      )) {
         return DayStatus.fertile;
+      }
+      if (within(forecast.fertileWindowStart, forecast.fertileWindowEnd)) {
+        return DayStatus.fertilePossible;
       }
     }
     if (allowed.period &&
@@ -181,7 +187,9 @@ class CycleTrackerState {
       }
       if (allowed.fertility &&
           within(cycle.fertileWindowStart, cycle.fertileWindowEnd)) {
-        return DayStatus.fertile;
+        return within(cycle.likelyFertileStart, cycle.likelyFertileEnd)
+            ? DayStatus.fertile
+            : DayStatus.fertilePossible;
       }
       if (allowed.phases && within(cycle.pmsWindowStart, cycle.pmsWindowEnd)) {
         return DayStatus.pms;

@@ -165,8 +165,22 @@ class PhaseBar extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: overlay.kind == CycleOverlayKind.fertile
-                              ? colors.fertile.band
+                              ? colors.fertile.band.withValues(alpha: 0.4)
                               : colors.pms.band,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                  if (model.likelyFertile case final likely?)
+                    Positioned(
+                      key: const ValueKey('phase-lane-fertile-likely'),
+                      top: labelZone + trackHeight + 3,
+                      left: likely.fractionStart * width,
+                      width: likely.fractionWidth * width,
+                      height: laneBarHeight + 2,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.fertile.fill,
                           borderRadius: BorderRadius.circular(6),
                         ),
                       ),

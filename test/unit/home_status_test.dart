@@ -104,6 +104,13 @@ void main() {
     expect(status.cycleDay, 32);
   });
 
+  test('a long wait turns into a question, not a bigger number', () {
+    final status = HomeStatus.of(_state(45), _policy());
+    expect(status.moment, HomeMoment.countOnly);
+    expect(status.sentence, 'Cycle day 45');
+    expect(status.detail, contains('If one came, add it'));
+  });
+
   test('on hormones and in perimenopause nothing is ever late', () {
     for (final policy in [
       _policy(hormonal: true),
@@ -139,6 +146,11 @@ void main() {
     expect(
       HomeStatus.of(inside, policy, fertile: false).sentence,
       startsWith('Period in about'),
+    );
+    final early = _state(7, goal: TrackingGoal.tryingToConceive);
+    expect(
+      HomeStatus.of(early, policy).sentence,
+      startsWith('Most fertile days in about'),
     );
     final after = _state(24, goal: TrackingGoal.tryingToConceive);
     expect(HomeStatus.of(after, policy).sentence, startsWith('Period in'));

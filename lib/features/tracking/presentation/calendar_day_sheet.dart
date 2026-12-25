@@ -40,6 +40,12 @@ final periodLikelihoodProvider = Provider<double? Function(DateTime day)>((
 /// a little bit possible says nothing.
 const _worthMarking = 0.15;
 
+const _fertility = {
+  DayStatus.fertile,
+  DayStatus.fertilePossible,
+  DayStatus.ovulation,
+};
+
 /// How a day is marked on the calendar and the week strip: [dayStatusProvider],
 /// with the likely days on both sides of the estimate shown as well.
 final markedStatusProvider = Provider<DayStatus Function(DateTime day)>((ref) {
@@ -59,7 +65,7 @@ final markedStatusProvider = Provider<DayStatus Function(DateTime day)>((ref) {
     var status = statusFor(day);
     if (lateUntil != null &&
         !day.isAfter(lateUntil) &&
-        (status == DayStatus.fertile || status == DayStatus.ovulation)) {
+        _fertility.contains(status)) {
       status = DayStatus.normal;
     }
     if (status != DayStatus.normal && status != DayStatus.pms) return status;
@@ -332,8 +338,9 @@ class _DaySheet extends ConsumerWidget {
             ? 'Period estimated'
             : 'Chance of period bleeding: about $percent%, estimated',
       ],
-      DayStatus.fertile => ['In your estimated fertile days'],
-      DayStatus.ovulation => ['Estimated ovulation day, not confirmed'],
+      DayStatus.fertile => ['One of your most likely fertile days, estimated'],
+      DayStatus.fertilePossible => ['Could be fertile, estimated'],
+      DayStatus.ovulation => ['Estimated ovulation day, not confirmed', 'Most likely fertile'],
       DayStatus.pms => ['Premenstrual days, estimated'],
       DayStatus.normal => const [],
     };

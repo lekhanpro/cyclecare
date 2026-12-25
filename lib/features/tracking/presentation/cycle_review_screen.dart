@@ -105,57 +105,29 @@ class _StorySection extends StatelessWidget {
           ).copyWith(color: context.mutedColor),
         ),
         const SizedBox(height: AppSpacing.sm),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: StatTile(
-                  label: 'Periods started',
-                  value: '${story.periodsStarted}',
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: StatTile(
-                  label: 'Days logged',
-                  value: '${story.loggedDays}',
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (cycle != null || period != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (cycle != null)
-                  Expanded(
-                    child: StatTile(
-                      label: 'Average cycle',
-                      value: _days(cycle),
-                      unit: 'days',
-                      caption: 'From ${story.cyclesRecorded} cycles',
-                    ),
-                  ),
-                if (cycle != null && period != null)
-                  const SizedBox(width: AppSpacing.sm),
-                if (period != null)
-                  Expanded(
-                    child: StatTile(
-                      label: 'Average period',
-                      value: _days(period),
-                      unit: 'days',
-                      caption:
-                          'From ${story.periodLengthSamples} with an end day',
-                    ),
-                  ),
-              ],
+        StatGrid(
+          children: [
+            StatTile(
+              label: 'Periods started',
+              value: '${story.periodsStarted}',
             ),
-          ),
-        ],
+            StatTile(label: 'Days logged', value: '${story.loggedDays}'),
+            if (cycle != null)
+              StatTile(
+                label: 'Average cycle',
+                value: _days(cycle),
+                unit: 'days',
+                caption: 'From ${story.cyclesRecorded} cycles',
+              ),
+            if (period != null)
+              StatTile(
+                label: 'Average period',
+                value: _days(period),
+                unit: 'days',
+                caption: 'From ${story.periodLengthSamples} with an end day',
+              ),
+          ],
+        ),
         if (cycle == null) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(

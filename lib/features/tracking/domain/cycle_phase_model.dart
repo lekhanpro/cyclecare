@@ -193,6 +193,7 @@ class CyclePhaseModel {
     required this.wasClamped,
     int? dayToday,
     this.fertile,
+    this.likelyFertile,
     this.pms,
     this.nextPeriodEarliest,
     this.nextPeriodLatest,
@@ -246,6 +247,9 @@ class CyclePhaseModel {
 
   /// Null when [showsFertileWindow] is false.
   final CycleOverlay? fertile;
+
+  /// The most likely six days inside [fertile]. Null when that is.
+  final CycleOverlay? likelyFertile;
 
   /// First and last day the next period most likely starts on (a nominal
   /// 80% range). Null when the prediction carried no range.
@@ -333,7 +337,10 @@ class CyclePhaseModel {
       'Cycle day $dayToday of $cycleLength.',
       if (parts.isNotEmpty) '${parts.join(', ')}.',
       for (final overlay in overlays)
-        '${overlay.kind.label} ${overlay.dayRangeLabel}.',
+        overlay.kind == CycleOverlayKind.fertile && likelyFertile != null
+            ? 'Fertile window, most likely ${likelyFertile!.dayRangeLabel}, '
+                  'possible ${overlay.dayRangeLabel}.'
+            : '${overlay.kind.label} ${overlay.dayRangeLabel}.',
     ];
     return sentences.join(' ');
   }
@@ -476,6 +483,13 @@ class CyclePhaseModel {
               CycleOverlayKind.fertile,
               fertileWindow?.start,
               fertileWindow?.end,
+            )
+          : null,
+      likelyFertile: showFertileWindow && fertileWindow != null
+          ? overlay(
+              CycleOverlayKind.fertile,
+              prediction.likelyFertileStart,
+              prediction.likelyFertileEnd,
             )
           : null,
       pms: overlay(CycleOverlayKind.pms, pmsWindow?.start, pmsWindow?.end),

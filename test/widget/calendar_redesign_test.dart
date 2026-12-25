@@ -222,6 +222,42 @@ void main() {
     expect(chance(june(30))!, greaterThan(chance(june(28))!));
   });
 
+  testWidgets('six days stand out as fertile, the rest only as possible', (
+    tester,
+  ) async {
+    await pump(tester);
+    final marked = container.read(markedStatusProvider);
+    final prediction = container
+        .read(cycleTrackerControllerProvider)
+        .requireValue
+        .prediction!;
+    List<DateTime> days(Set<DayStatus> wanted, DateTime from, DateTime to) => [
+      for (final day in calendarDayRange(from, to))
+        if (wanted.contains(marked(day))) day,
+    ];
+    const likely = {DayStatus.fertile, DayStatus.ovulation};
+    final start = prediction.fertileWindowStart;
+    final end = prediction.fertileWindowEnd;
+    expect(days(likely, start, end), hasLength(6));
+    expect(days({DayStatus.fertilePossible}, start, end), isNotEmpty);
+    // The same rule a cycle further on.
+    final next = prediction.upcomingCycles.first;
+    expect(
+      days(likely, next.fertileWindowStart, next.fertileWindowEnd),
+      hasLength(6),
+    );
+    expect(find.text('Fertile, most likely'), findsOneWidget);
+    expect(find.text('Fertile, possible'), findsOneWidget);
+    expect(
+      find.text('You can be fertile on days with no mark, too.'),
+      findsOneWidget,
+    );
+    final possible = days({DayStatus.fertilePossible}, start, end).last;
+    await tapCalendarDay(tester, possible);
+    await tester.pumpAndSettle();
+    expect(find.text('Could be fertile, estimated'), findsOneWidget);
+  });
+
   testWidgets('predictions off leaves only what was recorded', (tester) async {
     await pump(tester, prefs: const {'cc.predict_periods': false});
     final marked = container.read(markedStatusProvider);
@@ -229,7 +265,7 @@ void main() {
       expect(marked(day), DayStatus.normal);
     }
     expect(marked(june(3)), DayStatus.period);
-    expect(find.text('Fertile'), findsNothing);
+    expect(find.textContaining('Fertile'), findsNothing);
     expect(find.text('You turned period predictions off.'), findsOneWidget);
   });
 

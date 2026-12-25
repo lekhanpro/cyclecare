@@ -296,101 +296,107 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
       value: palette.isDark
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
-      child: ListView(
-        padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
-        children: [
-          SizedBox(
-            height: sceneHeight - (large ? 0 : overlap),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: sceneHeight,
-                  child: GardenScene(
-                    key: const ValueKey('care-scene'),
-                    type: state.type,
-                    controller: _pet,
-                    band: band,
-                    still: still,
-                    gentle: day?.gentle ?? false,
-                    tint: phase == null
-                        ? null
-                        : PhaseColors.of(context).phase(phase).fill,
-                    plants: beds.isEmpty ? const [] : beds.first.plants,
-                    today: day?.today,
-                    growth: _growth,
-                    placed: state.placed,
-                    held: find?.id,
-                    semanticLabel: _spoken(state, day, mood),
-                    semanticActions: {
-                      const CustomSemanticsAction(label: 'Greet'): _pet.greet,
-                      const CustomSemanticsAction(label: 'Open garden'): () =>
-                          GardenScreen.open(context),
-                      const CustomSemanticsAction(label: 'Breathe'): () =>
-                          BreatheScreen.open(context),
-                    },
-                    onTapGround: () => GardenScreen.open(context),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: SafeArea(
-                    bottom: false,
-                    child: _SceneHeader(
-                      name: state.name,
-                      ink: palette.ink,
+      child: StatusBarScrim(
+        clearUntil: sceneHeight * .5,
+        child: ListView(
+          padding: EdgeInsets.only(
+            bottom: AppSpacing.xxl + media.padding.bottom,
+          ),
+          children: [
+            SizedBox(
+              height: sceneHeight - (large ? 0 : overlap),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: sceneHeight,
+                    child: GardenScene(
+                      key: const ValueKey('care-scene'),
+                      type: state.type,
+                      controller: _pet,
+                      band: band,
                       still: still,
-                      onMotion: () => _save(
-                        context,
-                        () => ref
-                            .read(petProvider.notifier)
-                            .setMotion(
-                              still
-                                  ? CompanionMotion.play
-                                  : CompanionMotion.pause,
-                            ),
-                      ),
-                      onMenu: () => _openMenu(state),
+                      gentle: day?.gentle ?? false,
+                      tint: phase == null
+                          ? null
+                          : PhaseColors.of(context).phase(phase).fill,
+                      plants: beds.isEmpty ? const [] : beds.first.plants,
+                      today: day?.today,
+                      growth: _growth,
+                      placed: state.placed,
+                      held: find?.id,
+                      semanticLabel: _spoken(state, day, mood),
+                      semanticActions: {
+                        const CustomSemanticsAction(label: 'Greet'): _pet.greet,
+                        const CustomSemanticsAction(label: 'Open garden'): () =>
+                            GardenScreen.open(context),
+                        const CustomSemanticsAction(label: 'Breathe'): () =>
+                            BreatheScreen.open(context),
+                      },
+                      onTapGround: () => GardenScreen.open(context),
                     ),
                   ),
-                ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: SafeArea(
+                      bottom: false,
+                      child: _SceneHeader(
+                        name: state.name,
+                        ink: palette.ink,
+                        still: still,
+                        onMotion: () => _save(
+                          context,
+                          () => ref
+                              .read(petProvider.notifier)
+                              .setMotion(
+                                still
+                                    ? CompanionMotion.play
+                                    : CompanionMotion.pause,
+                              ),
+                        ),
+                        onMenu: () => _openMenu(state),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _Page(
+              children: [
+                if (large) const SizedBox(height: AppSpacing.lg),
+                if (!state.introSeen)
+                  _Intro(state: state)
+                else if (find != null)
+                  _BroughtBack(thing: find, name: state.name)
+                else
+                  const _NoteCard(),
+                if (tracker.hasError && day == null) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  InfoBanner(
+                    icon: AppIcons.warning,
+                    tone: AppColors.error,
+                    message:
+                        'Could not load your garden. Your records are safe.',
+                    actionLabel: 'Try again',
+                    onAction: () =>
+                        ref.invalidate(cycleTrackerControllerProvider),
+                  ),
+                ],
+                if (day != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _DayLine(day: day),
+                  const SizedBox(height: AppSpacing.xs),
+                  ..._actions(state, day),
+                ],
               ],
             ),
-          ),
-          _Page(
-            children: [
-              if (large) const SizedBox(height: AppSpacing.lg),
-              if (!state.introSeen)
-                _Intro(state: state)
-              else if (find != null)
-                _BroughtBack(thing: find, name: state.name)
-              else
-                const _NoteCard(),
-              if (tracker.hasError && day == null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                InfoBanner(
-                  icon: AppIcons.warning,
-                  tone: AppColors.error,
-                  message: 'Could not load your garden. Your records are safe.',
-                  actionLabel: 'Try again',
-                  onAction: () =>
-                      ref.invalidate(cycleTrackerControllerProvider),
-                ),
-              ],
-              if (day != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                _DayLine(day: day),
-                const SizedBox(height: AppSpacing.xs),
-                ..._actions(state, day),
-              ],
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -851,92 +857,97 @@ class _CareAloneState extends ConsumerState<_CareAlone> {
       value: palette.isDark
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
-      child: ListView(
-        padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
-        children: [
-          SizedBox(
-            height: height,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: ExcludeSemantics(
-                    child: BakedScenery(
-                      painter: SceneryPainter(
-                        palette: palette,
-                        art: GardenArt.drawn,
-                        horizon: .62,
+      child: StatusBarScrim(
+        clearUntil: height * .5,
+        child: ListView(
+          padding: EdgeInsets.only(
+            bottom: AppSpacing.xxl + media.padding.bottom,
+          ),
+          children: [
+            SizedBox(
+              height: height,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ExcludeSemantics(
+                      child: BakedScenery(
+                        painter: SceneryPainter(
+                          palette: palette,
+                          art: GardenArt.drawn,
+                          horizon: .62,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppLayout.pageGutterFor(media.size.width),
-                      AppSpacing.xs,
-                      AppSpacing.md,
-                      0,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              'Care',
-                              textScaler: MediaQuery.textScalerOf(
-                                context,
-                              ).clamp(maxScaleFactor: 1.3),
-                              style: AppTextStyles.heading(fontSize: 32)
-                                  .copyWith(
-                                    fontFamily: AppFonts.serif,
-                                    color: palette.ink,
-                                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        AppLayout.pageGutterFor(media.size.width),
+                        AppSpacing.xs,
+                        AppSpacing.md,
+                        0,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                'Care',
+                                textScaler: MediaQuery.textScalerOf(
+                                  context,
+                                ).clamp(maxScaleFactor: 1.3),
+                                style: AppTextStyles.heading(fontSize: 32)
+                                    .copyWith(
+                                      fontFamily: AppFonts.serif,
+                                      color: palette.ink,
+                                    ),
+                              ),
                             ),
                           ),
-                        ),
-                        GlassIconButton(
-                          key: const ValueKey('care-options'),
-                          icon: AppIcons.sliders,
-                          semanticLabel: 'Care options',
-                          material: GlassMaterial.thick,
-                          onTap: () => CompanionSettingsPage.open(context),
-                        ),
-                      ],
+                          GlassIconButton(
+                            key: const ValueKey('care-options'),
+                            icon: AppIcons.sliders,
+                            semanticLabel: 'Care options',
+                            material: GlassMaterial.thick,
+                            onTap: () => CompanionSettingsPage.open(context),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+                ],
+              ),
+            ),
+            _Page(
+              children: [
+                const SizedBox(height: AppSpacing.lg),
+                if (day?.label case final label?) ...[
+                  Text(
+                    label,
+                    style: AppTextStyles.subheadline.copyWith(
+                      color: context.mutedColor,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                _CheckInButton(logged: day?.loggedToday ?? false),
+                const SizedBox(height: AppSpacing.md),
+                GlassButton(
+                  label: 'Breathing and comfort',
+                  icon: AppIcons.breath,
+                  kind: GlassButtonKind.tonal,
+                  expand: true,
+                  onPressed: () => context.push(AppRoutes.selfCare),
                 ),
+                if (day != null) _SmallThingCard(day: day, state: state),
+                const SectionGap(large: true),
+                const _CareLinks(comfort: false),
               ],
             ),
-          ),
-          _Page(
-            children: [
-              const SizedBox(height: AppSpacing.lg),
-              if (day?.label case final label?) ...[
-                Text(
-                  label,
-                  style: AppTextStyles.subheadline.copyWith(
-                    color: context.mutedColor,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              _CheckInButton(logged: day?.loggedToday ?? false),
-              const SizedBox(height: AppSpacing.md),
-              GlassButton(
-                label: 'Breathing and comfort',
-                icon: AppIcons.breath,
-                kind: GlassButtonKind.tonal,
-                expand: true,
-                onPressed: () => context.push(AppRoutes.selfCare),
-              ),
-              if (day != null) _SmallThingCard(day: day, state: state),
-              const SectionGap(large: true),
-              const _CareLinks(comfort: false),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

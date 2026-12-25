@@ -151,29 +151,40 @@ class HomeStatus {
     if (fertile &&
         policy.stage == LifeStage.tryingToConceive &&
         policy.fertility) {
-      final first = forecast.fertileWindowStart;
-      final end = forecast.fertileWindowEnd;
+      final first = forecast.likelyFertileStart ?? forecast.fertileWindowStart;
+      final last = forecast.likelyFertileEnd ?? forecast.fertileWindowEnd;
+      final possible = !today.isBefore(forecast.fertileWindowStart);
       final until = calendarDaysBetween(today, first);
       if (until > 0) {
         return HomeStatus(
           moment: HomeMoment.ahead,
-          before: 'Fertile days in about',
+          before: 'Most fertile days in about',
           big: _days(until),
-          detail: 'Estimated ${_range(first, end)}',
+          detail: possible
+              ? 'You could be fertile already'
+              : 'Estimated ${_range(first, last)}',
           cycleDay: cycleDay,
           canExplain: true,
         );
       }
-      if (calendarDaysBetween(today, end) >= 0) {
+      if (!today.isAfter(last)) {
         return HomeStatus(
           moment: HomeMoment.ahead,
           before: 'Estimated',
           big: 'Fertile days',
           spoken: 'You are in your estimated fertile days',
-          detail: 'Most likely ${_range(
-            forecast.likelyFertileStart ?? first,
-            forecast.likelyFertileEnd ?? end,
-          )}',
+          detail: 'Most likely ${_range(first, last)}',
+          cycleDay: cycleDay,
+          canExplain: true,
+        );
+      }
+      if (!today.isAfter(forecast.fertileWindowEnd)) {
+        return HomeStatus(
+          moment: HomeMoment.ahead,
+          before: 'Could still be',
+          big: 'Fertile',
+          detail:
+              'Possible until about ${shortDate(forecast.fertileWindowEnd)}',
           cycleDay: cycleDay,
           canExplain: true,
         );

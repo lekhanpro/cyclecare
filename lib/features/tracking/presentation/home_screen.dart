@@ -83,7 +83,10 @@ class _PageShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: onRefresh,
-    child: LayoutBuilder(
+    child: StatusBarScrim(child: _scroll()),
+  );
+
+  Widget _scroll() => LayoutBuilder(
       builder: (context, constraints) {
         final gutter = constraints.maxWidth < AppLayout.narrowWidth
             ? AppSpacing.lg
@@ -106,8 +109,7 @@ class _PageShell extends StatelessWidget {
           ),
         );
       },
-    ),
-  );
+    );
 }
 
 /// The page's own outline while it loads, announced once.

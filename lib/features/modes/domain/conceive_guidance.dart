@@ -83,13 +83,36 @@ FertileDays? fertileDaysFrom(CyclePrediction? prediction, DateTime today) {
   return null;
 }
 
+/// The six most likely days inside [days].
+({DateTime start, DateTime end}) mostLikelyFertile(
+  CyclePrediction prediction,
+  FertileDays days,
+) {
+  final start = prediction.likelyFertileStart;
+  final end = prediction.likelyFertileEnd;
+  return days.start == prediction.fertileWindowStart &&
+          start != null &&
+          end != null
+      ? (start: start, end: end)
+      : (start: addCalendarDays(days.ovulation, -5), end: days.ovulation);
+}
+
 String _day(DateTime d) => DateFormat.MMMd().format(d);
 
 String dayRange(DateTime a, DateTime b) => '${_day(a)} to ${_day(b)}';
 
-/// Where today sits against the estimated fertile days.
-String fertileStatus(FertileDays days, DateTime today) {
-  final until = calendarDaysBetween(today, days.start);
+/// Where today sits against the most [likely] days and the wider window.
+String fertileStatus(
+  FertileDays days,
+  DateTime today, {
+  ({DateTime start, DateTime end})? likely,
+}) {
+  if (likely != null && !today.isBefore(days.start)) {
+    if (today.isBefore(likely.start) || today.isAfter(likely.end)) {
+      return 'You could be fertile today too.';
+    }
+  }
+  final until = calendarDaysBetween(today, likely?.start ?? days.start);
   if (until > 1) return 'They start in $until days.';
   if (until == 1) return 'They start tomorrow.';
   return 'Today is one of them.';

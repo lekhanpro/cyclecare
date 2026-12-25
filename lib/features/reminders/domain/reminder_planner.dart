@@ -112,13 +112,18 @@ ReminderPlan planReminder(
     if (facts.prediction == null) {
       return const ReminderPlan.waiting('Waiting for your first period date.');
     }
-    // Later cycles are counted from the next one. Once that is past its whole
-    // range there is nothing to count from until a start is recorded.
+    // Later cycles are counted from the next one. Once that is late, or its
+    // timing is unknown, there is nothing to count from until a start is
+    // recorded. The forecast itself moves on a day at a time, so its current
+    // range never looks passed.
     if (type != ReminderType.latePeriodReminder &&
         type != ReminderType.periodEndReminder &&
-        facts.prediction!.isBeyondRange(now)) {
-      return const ReminderPlan.waiting(
-        'Your period is later than estimated. Waiting for its start date.',
+        (facts.prediction!.isLate ||
+            facts.prediction!.isTimingUnknown ||
+            facts.prediction!.isBeyondRange(now))) {
+      return ReminderPlan.waiting(
+        facts.prediction!.timingUnknownReason ??
+            'Your period is later than estimated. Waiting for its start date.',
       );
     }
   }
@@ -207,11 +212,21 @@ ReminderPlan planReminder(
       );
 
     case ReminderType.latePeriodReminder:
+      // The range first expected. The current one moves on every day a period
+      // does not come, and a prompt tied to it would never arrive.
+      final expected = forecast!.originalPeriodStart;
       return dated([
         notice(
-          release(at(addCalendarDays(forecast!.periodRangeEnd, 1))),
+          release(
+            at(
+              addCalendarDays(
+                forecast.originalPeriodLatest ?? forecast.periodRangeEnd,
+                1,
+              ),
+            ),
+          ),
           'Has your period started?',
-          'It was estimated ${_range(forecast.periodRangeStart, forecast.periodRangeEnd)}. '
+          'It was estimated ${expected == null ? _range(forecast.periodRangeStart, forecast.periodRangeEnd) : 'around ${_day(expected)}'}. '
               'Add the date if it has.',
         ),
       ], 'Sent once for this cycle. Waiting for your next period date.');

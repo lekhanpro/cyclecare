@@ -247,6 +247,12 @@ class _MiniMonthPainter extends CustomPainter {
           ring(phases.period.fill);
         case DayStatus.fertile:
           ring(phases.fertile.fill);
+        case DayStatus.fertilePossible:
+          canvas.drawCircle(
+            c,
+            r * 0.5,
+            Paint()..color = phases.fertile.fill.withValues(alpha: 0.6),
+          );
         case DayStatus.ovulation:
           ring(phases.ovulation.fill);
           canvas.drawCircle(c, r * 0.35, Paint()..color = phases.ovulation.fill);
