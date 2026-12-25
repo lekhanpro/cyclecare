@@ -1,28 +1,199 @@
-# Prediction implementation and evaluation
+# Prediction method and evaluation
 
-CycleCare estimates period, ovulation and fertile-window dates locally, from
+CycleCare estimates periods, ovulation and fertile days on the phone, from
 what the person logged. Estimates are never a probability of pregnancy, never
-a contraceptive guide and never "safe days". This document records the v2.4
-method, the evidence it rests on, and a reproducible comparison with the v2.3
-method. The comparison uses synthetic data and supports engineering choices
-only; it is not a real-world accuracy claim.
+a contraceptive guide and never "safe days".
 
-## Evidence the method follows
+Every accuracy figure here comes from **synthetic people**. The figures
+support engineering choices. They are not a claim about real accuracy, and
+the app must not make one.
+
+## Evidence
 
 | Finding | Source | Used for |
 | --- | --- | --- |
-| 612,613 ovulatory cycles: mean cycle 29.3 days, only 13% exactly 28; mean follicular 16.9 d (population range 10-30), mean luteal 12.4 ± 2.4 d (range 7-17); cycle-length differences come mainly from the follicular phase; 18% of cycles had a luteal phase under 11 days. | Bull et al. 2019, *npj Digital Medicine* 2:83 ([PMC6710244](https://pmc.ncbi.nlm.nih.gov/articles/PMC6710244)) | Ranges instead of dates; luteal default below 14; luteal learning |
-| 75,981 LH-dated cycles: in 28-day cycles ovulation fell on day 15 (27%), 16 (21%) and only then 14 (20%); luteal 12.77 ± 1.86 d; follicular length correlates with cycle length (r = 0.77), luteal only weakly (r = 0.37); 52% of users' cycles varied by 5+ days; predictions stabilised by about the fourth cycle. Ovulation taken as the day after the LH surge. | Soumpasis, Grace & Johnson 2020, *Hum Reprod Open* hoaa011 ([PubMed 32328534](https://pubmed.ncbi.nlm.nih.gov/32328534/)) | LH → ovulation + 1 day; low confidence before ~4 cycles; self-reported length only as a seed |
-| Only about 30% of women have a fertile window entirely within days 10-17; at least a 10% chance of being fertile on every day from 6 to 21, even with regular cycles. | Wilcox, Dunson & Baird 2000, *BMJ* 321:1259 ([PMC27529](https://pmc.ncbi.nlm.nih.gov/articles/PMC27529)) | Fertile window widens with uncertainty; no fixed day-14 assumption |
-| Apple Cycle Tracking: six-day fertile window = next start minus a 13-day luteal phase (calendar method); a positive LH test shifts the window so its fifth day falls on the first positive. Four on-device deviation checks over six months (irregular ≥17-day spread; 1-2 periods; bleeding ≥10 days twice; spotting in ≥2 cycles). | [Apple HT210407](https://support.apple.com/en-us/HT210407), [HealthKit docs](https://developer.apple.com/documentation/healthkit/hkcategorytypeidentifier/irregularmenstrualcycles) | 13-day default; LH re-anchoring; `cycle_deviations.dart` thresholds |
+| 186,106 people. Predicting at the start of a cycle, a neural network and a skip-aware model (error 7.40 and 7.38 days) barely beat a mean (7.50). By day 40 the skip-aware model had about half the error (11.77 against 21.92). Cycle order made no significant difference. | Li et al. 2022, [PMC8714275](https://pmc.ncbi.nlm.nih.gov/articles/PMC8714275) | Updating the estimate every day; allowing for unlogged periods; weak recency weighting |
+| 43,683 people. Length modelled as log-normal with one, two or three cycles per interval; about 4% of records flagged as possible missed logs. | Duttweiler et al. 2025, [arXiv 2508.05845](https://arxiv.org/html/2508.05845v1) (preprint) | The shape of the model |
+| 165,668 cycles. Mean 28.7 days (SD 6.1); length, spread and share of long cycles by age. | Li et al. 2023, [PMC10226714](https://pmc.ncbi.nlm.nih.gov/articles/PMC10226714/) | Starting beliefs by age |
+| 612,613 cycles. Luteal phase 12.4 ± 2.4 days, shorter in short cycles (8.0 at 15-20 days, 12.9 from 31). Bleeding 4.0 ± 1.5 days. | Bull et al. 2019, [PMC6710244](https://pmc.ncbi.nlm.nih.gov/articles/PMC6710244) | Luteal length by cycle length; period length |
+| 75,981 LH-dated cycles. Luteal 12.77 ± 1.86 days with ovulation taken as the day after the surge. | Soumpasis et al. 2020, [PMC7164578](https://pmc.ncbi.nlm.nih.gov/articles/PMC7164578) | The app's dating convention |
+| The urinary LH surge came 0.81 days before ultrasound ovulation. | Johnson et al. 2015, [PubMed 25720077](https://pubmed.ncbi.nlm.nih.gov/25720077/) (abstract) | How far a positive test can date ovulation |
+| A positive test gave a 50-60% chance of ovulation within 24 hours. | Leiva et al. 2017, [PMC5712333](https://pmc.ncbi.nlm.nih.gov/articles/PMC5712333) (abstract) | A positive test does not close the fertile window |
+| Temperature shift about 0.36 °C; missing readings degrade but do not prevent estimation. | Symul et al. 2019, [PMC6635432](https://pmc.ncbi.nlm.nih.gov/articles/PMC6635432) | Reading temperatures with gaps |
+| Every day from 6 to 21 has at least a 10% chance of being fertile. | Wilcox et al. 2000, [PubMed 11082086](https://pubmed.ncbi.nlm.nih.gov/11082086/) (abstract) | A wide fertile window when little is known |
+| Cycles stayed longer through the ninth cycle after stopping the pill. | Gnoth et al. 2002, [PubMed 12396560](https://pubmed.ncbi.nlm.nih.gov/12396560/) (abstract) | Wider ranges after hormones |
 
-Caveats carried from the research: Bull 2019 was funded by Natural Cycles and
-Soumpasis 2020 by SPD/Clearblue; both cohorts are self-selected app or test
-users with ovulation inferred from BBT or LH, not ultrasound. No source
-validates one particular estimation algorithm, which is why the estimator
-below was chosen by replay against a documented synthetic cohort.
+## The v3 method
 
-## The v2.4 method
+Code: `cycle_length_model.dart` (the length model), `ovulation_signals.dart`
+(luteal length, LH and temperature), `day_probabilities.dart`, and
+`cycle_prediction_service.dart`, which joins them. All under
+`lib/features/tracking/domain/`.
+
+**1. Length.** A recorded interval is one ordinary cycle, a cycle from a long
+tail, or two or three cycles with a period that was not logged. The model
+holds 1,120 combinations of typical length (15 to 100 days) and spread, and
+four rates of unlogged periods. Each recorded cycle makes some combinations
+likelier. Older cycles count half as much after twelve. The length in settings
+is a weak clue. The result is a probability for every length from 10 to 200
+days, so nothing is clamped to 21-45 days any more.
+
+**2. Today.** Lengths already ruled out are removed and the rest rescaled, so
+no estimate is ever in the past. If the person says "not yet", today goes too.
+The first estimate for the cycle is kept: the period is **late** only after
+the end of its first 80% range, and days late count from its middle.
+
+**3. A period that may not have been logged.** The longer the wait, the
+likelier it is that the period came unrecorded. At 50% the app stops counting
+and asks (`isTimingUnknown`). Past gaps that look like two cycles are listed in
+`missedPeriodGaps`, to ask about, never to edit.
+
+**4. Ovulation.** Every pairing of a next start and a luteal length is
+weighted by this cycle's LH tests and temperatures. A dated ovulation
+therefore replaces the calendar guess. In v2.4 the two were averaged, which
+could put a period a day after ovulation. 5% of belief is kept for a false
+positive test, and a later surge outweighs an earlier one.
+
+**5. What is shown.** The middle is the median. The range is the shortest run
+of days holding 80%. The fertile window runs from five days before the early
+end of the 80% range for ovulation to its late end, and
+`likelyFertileStart`/`End` are the best six days in it.
+
+**Special situations.** Bleeds on hormonal contraception are not used as
+cycles. For nine cycles afterwards, with PCOS, and in perimenopause, the
+spread and the long tail start wider. An 80% range wider than 21 days is
+called unpredictable instead of getting a date.
+
+**Choices, not evidence.** The spread between people (0.12 on the log scale),
+the tail share (8%), the missed-log rates, the half-life, the special-situation
+factors and the temperature noise (0.15 °C) are engineering choices. The age
+table comes from published data but has only been tested on people drawn from
+the same table.
+
+## v3 against v2.4
+
+```sh
+flutter test --no-pub test/unit/prediction_skip_aware_benchmark_test.dart
+```
+
+Each cell is **v2.4 / v3**. Lower is better except coverage, which should be
+near 80%. The log score and CRPS judge the whole distribution: they punish
+both a wrong estimate and a false certainty.
+
+- **A**: the v2.4 benchmark's recipe (500 people).
+- **B**: built differently from the model on purpose. Gamma follicular phase,
+  normal luteal phase, each person with their own rate of long cycles and
+  unlogged periods, and an inexact length in settings (700 people). *Drifting*
+  moves half a day per cycle in one direction. *60-day* and *20-day* have those
+  typical lengths.
+- **C**: drawn from the Li et al. 2023 age tables. The model starts from the
+  same tables, so C checks calibration and is not a fair contest.
+
+A is scored on the next recorded start, B and C on the next true start.
+
+| Cohort | Group | Forecasts | MAE | Median | P90 | 80% coverage | Width | Log score | CRPS |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A | all | 7894 | 3.34 / 3.20 | 2 / 2 | 7 / 6 | 79.0 / 81.5% | 8.8 / 8.6 | 3.20 / 2.71 | 2.65 / 2.45 |
+| A | 0 cycles | 500 | 3.77 / 3.77 | 3 / 3 | 7 / 7 | 71.4 / 78.8% | 9.0 / 10.0 | 3.27 / 2.95 | 2.87 / 2.70 |
+| A | 1-2 cycles | 1000 | 4.23 / 3.52 | 3 / 2 | 10 / 8 | 62.8 / 79.0% | 7.0 / 9.1 | 4.10 / 2.87 | 3.47 / 2.70 |
+| A | 3-5 cycles | 1500 | 3.32 / 3.12 | 2 / 2 | 7 / 6 | 80.9 / 81.5% | 9.7 / 8.7 | 3.20 / 2.71 | 2.64 / 2.40 |
+| A | 6+ cycles | 4894 | 3.12 / 3.10 | 2 / 2 | 6 / 6 | 82.5 / 82.3% | 8.8 / 8.4 | 3.01 / 2.65 | 2.47 / 2.39 |
+| B | all | 8600 | 4.10 / 3.49 | 2 / 2 | 9 / 7 | 74.7 / 80.0% | 9.6 / 9.0 | 3.54 / 2.79 | 3.25 / 2.68 |
+| B | 0 cycles | 700 | 4.54 / 4.18 | 3 / 3 | 9 / 8 | 69.3 / 77.7% | 9.0 / 10.2 | 3.64 / 3.03 | 3.59 / 3.21 |
+| B | 1-2 cycles | 1400 | 5.05 / 3.58 | 3 / 2 | 13 / 7 | 56.9 / 78.9% | 7.0 / 9.2 | 4.65 / 2.84 | 4.25 / 2.74 |
+| B | 3-5 cycles | 1977 | 4.28 / 3.51 | 2 / 2 | 10 / 7 | 76.0 / 79.6% | 10.6 / 8.8 | 3.50 / 2.80 | 3.38 / 2.70 |
+| B | 6+ cycles | 4523 | 3.66 / 3.35 | 2 / 2 | 8 / 7 | 80.5 / 80.8% | 10.0 / 8.8 | 3.19 / 2.73 | 2.84 / 2.57 |
+| B | regular | 2217 | 3.00 / 2.43 | 1 / 1 | 6 / 4 | 82.0 / 88.3% | 7.4 / 7.4 | 2.95 / 2.37 | 2.43 / 1.95 |
+| B | typical spread | 4287 | 3.92 / 3.37 | 2 / 2 | 8 / 6 | 75.6 / 80.6% | 9.3 / 8.8 | 3.53 / 2.78 | 3.12 / 2.59 |
+| B | irregular | 2096 | 5.63 / 4.85 | 4 / 3 | 12 / 10 | 65.2 / 69.9% | 12.5 / 11.0 | 4.17 / 3.25 | 4.38 / 3.64 |
+| B | often unlogged | 1212 | 5.52 / 3.81 | 3 / 2 | 14 / 8 | 67.5 / 78.8% | 11.0 / 9.6 | 4.10 / 2.88 | 4.41 / 2.91 |
+| B drifting | all | 2912 | 4.46 / 4.22 | 3 / 3 | 10 / 8 | 70.6 / 71.8% | 10.0 / 9.8 | 3.69 / 3.07 | 3.49 / 3.18 |
+| B drifting | 0 cycles | 250 | 4.29 / 3.89 | 3 / 2 | 10 / 8 | 69.2 / 78.4% | 9.0 / 10.2 | 3.54 / 3.01 | 3.39 / 3.04 |
+| B drifting | 1-2 cycles | 500 | 5.00 / 3.59 | 3 / 2 | 12 / 7 | 55.4 / 76.6% | 7.0 / 9.2 | 4.63 / 2.89 | 4.17 / 2.74 |
+| B drifting | 3-5 cycles | 702 | 4.56 / 4.02 | 3 / 2 | 11 / 9 | 72.6 / 72.6% | 10.9 / 9.2 | 3.58 / 2.98 | 3.55 / 3.09 |
+| B drifting | 6+ cycles | 1460 | 4.26 / 4.59 | 3 / 3 | 8 / 9 | 75.1 / 68.6% | 10.8 / 10.2 | 3.46 / 3.18 | 3.25 / 3.39 |
+| B drifting | regular | 858 | 3.53 / 3.45 | 2 / 2 | 8 / 6 | 76.8 / 78.0% | 8.4 / 8.6 | 3.35 / 2.83 | 2.83 / 2.61 |
+| B drifting | typical spread | 1240 | 3.91 / 3.70 | 3 / 3 | 7 / 7 | 73.4 / 73.9% | 9.8 / 9.5 | 3.38 / 2.97 | 2.98 / 2.76 |
+| B drifting | irregular | 814 | 6.30 / 5.83 | 4 / 4 | 14 / 12 | 59.8 / 62.2% | 12.0 / 11.5 | 4.54 / 3.47 | 4.95 / 4.40 |
+| B drifting | often unlogged | 493 | 5.04 / 4.27 | 3 / 3 | 13 / 8 | 65.3 / 72.4% | 10.1 / 10.0 | 3.95 / 3.09 | 3.99 / 3.19 |
+| B 60-day | all | 2373 | 15.83 / 3.57 | 15 / 2 | 21 / 8 | 1.6 / 89.4% | 8.9 / 13.8 | 12.07 / 2.88 | 14.26 / 2.79 |
+| B 60-day | 0 cycles | 200 | 15.79 / 5.66 | 15 / 4 | 22 / 11 | 0.5 / 87.0% | 9.0 / 21.0 | 11.92 / 3.47 | 14.10 / 4.17 |
+| B 60-day | 1-2 cycles | 400 | 15.75 / 3.81 | 15 / 2 | 21 / 8 | 1.0 / 92.5% | 7.1 / 17.3 | 13.16 / 3.04 | 14.45 / 3.02 |
+| B 60-day | 3-5 cycles | 561 | 15.87 / 3.35 | 15 / 2 | 21 / 8 | 1.6 / 87.5% | 9.4 / 13.9 | 11.64 / 2.91 | 14.18 / 2.66 |
+| B 60-day | 6+ cycles | 1212 | 15.84 / 3.24 | 15 / 2 | 21 / 7 | 1.9 / 89.6% | 9.2 / 11.5 | 11.93 / 2.72 | 14.27 / 2.55 |
+| B 60-day | regular | 683 | 16.19 / 2.59 | 15 / 1 | 19 / 5 | 0.0 / 93.1% | 6.9 / 12.0 | 13.38 / 2.59 | 15.06 / 2.18 |
+| B 60-day | typical spread | 1074 | 15.55 / 3.18 | 15 / 2 | 20 / 6 | 0.0 / 91.0% | 8.5 / 13.3 | 12.53 / 2.82 | 14.08 / 2.50 |
+| B 60-day | irregular | 616 | 15.92 / 5.31 | 15 / 4 | 24 / 11 | 6.0 / 82.5% | 11.9 / 16.7 | 9.81 / 3.32 | 13.70 / 3.98 |
+| B 60-day | often unlogged | 441 | 15.82 / 3.20 | 15 / 2 | 21 / 7 | 0.7 / 90.7% | 8.6 / 13.5 | 12.23 / 2.80 | 14.28 / 2.55 |
+| B 20-day | all | 2391 | 4.03 / 3.45 | 2 / 2 | 9 / 7 | 74.8 / 77.5% | 9.1 / 8.0 | 3.47 / 2.76 | 3.16 / 2.62 |
+| B 20-day | 0 cycles | 200 | 4.11 / 4.79 | 2 / 4 | 7 / 8 | 77.0 / 63.5% | 9.0 / 9.0 | 3.30 / 3.27 | 3.21 / 3.66 |
+| B 20-day | 1-2 cycles | 400 | 5.45 / 3.86 | 3 / 2 | 17 / 7 | 57.5 / 73.8% | 7.0 / 8.1 | 4.70 / 2.95 | 4.66 / 3.00 |
+| B 20-day | 3-5 cycles | 562 | 4.16 / 3.14 | 2 / 2 | 10 / 6 | 76.5 / 78.6% | 10.6 / 7.9 | 3.27 / 2.67 | 3.20 / 2.38 |
+| B 20-day | 6+ cycles | 1229 | 3.50 / 3.24 | 2 / 2 | 7 / 7 | 79.3 / 80.6% | 9.1 / 7.8 | 3.18 / 2.66 | 2.65 / 2.44 |
+| B 20-day | regular | 571 | 2.78 / 2.55 | 2 / 2 | 5 / 5 | 83.2 / 86.0% | 7.3 / 6.8 | 2.91 / 2.41 | 2.20 / 1.95 |
+| B 20-day | typical spread | 1150 | 3.88 / 3.17 | 2 / 2 | 8 / 6 | 73.6 / 77.4% | 9.0 / 8.0 | 3.44 / 2.75 | 3.04 / 2.39 |
+| B 20-day | irregular | 670 | 5.35 / 4.69 | 3 / 3 | 13 / 10 | 69.7 / 70.6% | 10.7 / 9.0 | 3.98 / 3.09 | 4.20 / 3.59 |
+| B 20-day | often unlogged | 400 | 4.52 / 3.24 | 3 / 2 | 12 / 7 | 73.5 / 78.8% | 9.5 / 8.3 | 3.55 / 2.69 | 3.51 / 2.38 |
+| C | all | 8505 | 3.74 / 3.32 | 2 / 2 | 9 / 7 | 76.8 / 83.0% | 9.4 / 9.8 | 3.32 / 2.70 | 2.93 / 2.49 |
+| C | 0 cycles | 700 | 4.09 / 3.93 | 3 / 3 | 8 / 8 | 68.1 / 80.9% | 9.0 / 11.3 | 3.46 / 2.97 | 3.15 / 2.91 |
+| C | 1-2 cycles | 1400 | 4.59 / 3.44 | 2 / 2 | 12 / 7 | 61.6 / 83.9% | 7.0 / 10.3 | 4.47 / 2.77 | 3.85 / 2.60 |
+| C | 3-5 cycles | 1987 | 3.98 / 3.33 | 2 / 2 | 10 / 7 | 77.2 / 81.3% | 10.4 / 9.7 | 3.28 / 2.73 | 3.07 / 2.51 |
+| C | 6+ cycles | 4418 | 3.31 / 3.19 | 2 / 2 | 8 / 7 | 82.7 / 83.9% | 9.8 / 9.5 | 2.95 / 2.63 | 2.53 / 2.39 |
+| C | under 25 | 2183 | 4.15 / 3.66 | 2 / 2 | 10 / 8 | 73.6 / 81.6% | 9.7 / 10.1 | 3.64 / 2.84 | 3.29 / 2.77 |
+| C | 25 to 44 | 4144 | 2.71 / 2.37 | 2 / 1 | 6 / 5 | 83.1 / 85.4% | 8.2 / 7.7 | 2.83 / 2.42 | 2.10 / 1.78 |
+| C | 45 and over | 2178 | 5.27 / 4.81 | 3 / 3 | 13 / 11 | 67.8 / 79.9% | 11.4 / 13.5 | 3.92 / 3.10 | 4.14 / 3.57 |
+
+**Better.** Overall and with any amount of history, in every cohort except the
+cases below. The gain is largest with one or two cycles (B: 5.05 to 3.58 days,
+coverage 56.9% to 78.9%), when periods go unlogged (5.52 to 3.81), and for
+cycles outside 21-45 days, where v2.4 could not reach the right answer at all.
+
+**Little changed.** Regular logging with six or more cycles: 3.12 to 3.10 days
+in A. No method using dates alone gets past natural variation.
+
+**Worse.** Two cases, both kept visible in the benchmark:
+
+- Cycles that keep moving in one direction, with six or more recorded: 4.26 to
+  4.59 days, and only 68.6% inside the range. v3 follows a trend more slowly.
+  Halving the memory to six cycles only recovered 0.07 days, so the longer one
+  stayed.
+- A 20-day cycle before any cycle is recorded: 4.11 to 4.79 days. v3 trusts the
+  length in settings less. It is ahead from the first recorded cycle.
+
+**Coverage is not even.** Very regular people get ranges a little too wide
+(88%), irregular people a little too narrow (70%).
+
+### While the period has not come
+
+Three or more earlier cycles, evening of the day, cohort B.
+
+| Days past the first estimate | Forecasts | MAE | 80% coverage | Range wholly past |
+| --- | --- | --- | --- | --- |
+| 0 | 1780 | 5.15 / 3.53 | 67.0 / 78.4% | 0 / 0% |
+| 2 | 969 | 8.27 / 4.65 | 39.4 / 81.1% | 17 / 0% |
+| 4 | 550 | 11.98 / 6.02 | 14.4 / 79.6% | 62 / 0% |
+| 7 | 308 | 16.88 / 7.47 | 5.2 / 81.2% | 86 / 0% |
+
+### The day after a positive LH test
+
+250 people, forecasts from the fourth cycle, through the whole service.
+
+| After a positive LH test | Forecasts | MAE | P90 | 80% coverage | Width |
+| --- | --- | --- | --- | --- | --- |
+| All | 1750 | 1.72 / 1.45 | 3 / 3 | 82.7 / 85.4% | 5.7 / 5.3 |
+| Ovulation 5+ days late | 160 | 4.19 / 1.71 | 10 / 3 | 48.8 / 86.9% | 5.8 / 7.0 |
+
+The day of ovulation fell inside the fertile window shown in 77.8% of these
+forecasts with v2.4 and 97.3% with v3. The v3 window is wider: it no longer
+ends on the estimated day.
+
+### Speed
+
+`test/unit/tracking_performance_test.dart` opens, saves and draws ten years of
+daily logs (3,650 days, 130 periods). See the test output for the timings on
+the machine at hand. Not measured on a phone.
+
+## The v2.4 method (kept for comparison)
 
 Code: `lib/features/tracking/domain/cycle_prediction_service.dart`
 (`estimateCycleLength`, `buildPrediction`) and `ovulation_signals.dart`.
@@ -86,7 +257,7 @@ chosen" (now 13) and any other stored value as the person's choice. A person
 who deliberately picked exactly 14 before v2.4 cannot be told apart and will
 see 13 until they set it again; Settings shows the value in use.
 
-## Evaluation
+### v2.4 against v2.3
 
 Reproduce with:
 
@@ -94,7 +265,7 @@ Reproduce with:
 flutter test --no-pub test/unit/prediction_benchmark_test.dart
 ```
 
-### Synthetic cohort (`syntheticCohort`, seed 20261212)
+#### Synthetic cohort (`syntheticCohort`, seed 20261212)
 
 2,000 people, 8-24 cycles each. Person mean ~ N(29.0, 2.6²) held to 22-38;
 within-person SD log-normal (median 2.4 d, so about half see a 5+ day spread
@@ -117,7 +288,7 @@ long outlier cycles; the median error is unchanged. The linear-weighted median
 was rejected: with three cycles its newest cycle holds half the weight, so a
 single short cycle could become the forecast.
 
-### Forecast after a positive LH test (300 synthetic people)
+#### Forecast after a positive LH test (300 synthetic people)
 
 Luteal person mean ~ N(12.6, 1.4²) held to 9-16 with a cycle-to-cycle SD of
 0.9 days; follicular person mean ~ N(16.5, 2.5²), within-person SD log-normal
@@ -135,7 +306,7 @@ A learned luteal length was in use for all 2,100 forecasts. This shows the
 mechanism works as designed when tests are logged consistently; real-world
 benefit depends on how often and how accurately people test.
 
-### Historical replay of the person's own records
+#### Historical replay of the person's own records
 
 `PredictionEvaluation.run` (used by Insights) walks forward through the
 person's recorded starts using the same live service, only earlier starts,

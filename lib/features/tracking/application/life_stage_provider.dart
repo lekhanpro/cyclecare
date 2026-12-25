@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
+import '../../../core/providers/today_provider.dart';
 import '../../birth_control/application/birth_control_controller.dart';
 import '../../pregnancy/application/pregnancy_controller.dart';
 import '../domain/cycle_models.dart';
@@ -66,6 +67,49 @@ final bleedingContextProvider = FutureProvider<BleedingContext>((ref) async {
       ? BleedingContext.cycle
       : BleedingContext.postpartum;
 });
+
+/// The last span on hormonal contraception, noticed as the method changes.
+/// The cycles in it are not natural cycles, and those after it settle slowly.
+final hormoneSpanProvider =
+    AsyncNotifierProvider<HormoneSpanNotifier, HormoneSpan?>(
+      HormoneSpanNotifier.new,
+    );
+
+class HormoneSpan {
+  const HormoneSpan({required this.from, this.until});
+  final DateTime from;
+
+  /// Null while still using it.
+  final DateTime? until;
+}
+
+class HormoneSpanNotifier extends AsyncNotifier<HormoneSpan?> {
+  static const fromKey = 'cc.life.hormones_from';
+  static const untilKey = 'cc.life.hormones_until';
+
+  @override
+  Future<HormoneSpan?> build() async {
+    // Reruns when the method changes; nothing here depends on the tracker.
+    final hormonal = (await ref.watch(
+          birthControlProvider.future,
+        )).method.hormoneTag ==
+        'Hormonal';
+    final prefs = await SharedPreferences.getInstance();
+    final today = ref.read(todayProvider);
+    var from = DateTime.tryParse(prefs.getString(fromKey) ?? '');
+    var until = DateTime.tryParse(prefs.getString(untilKey) ?? '');
+    if (hormonal && (from == null || until != null)) {
+      from = today;
+      until = null;
+      await prefs.setString(fromKey, from.toIso8601String());
+      await prefs.remove(untilKey);
+    } else if (!hormonal && from != null && until == null) {
+      until = today;
+      await prefs.setString(untilKey, until.toIso8601String());
+    }
+    return from == null ? null : HormoneSpan(from: from, until: until);
+  }
+}
 
 /// How each day is marked, with the estimates the policy allows. Calendars
 /// and week strips use this rather than [CycleTrackerState.statusFor].

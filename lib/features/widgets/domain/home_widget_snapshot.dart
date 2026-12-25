@@ -159,6 +159,7 @@ class HomeWidgetSnapshotBuilder {
     bool showOvulation = true,
     bool discreet = false,
     int days = kHomeWidgetDays,
+    PredictionContext context = const PredictionContext(),
   }) {
     final start = dateOnly(today);
     final dates = [
@@ -200,6 +201,7 @@ class HomeWidgetSnapshotBuilder {
         preferences: preferences,
         referenceDate: date,
         logs: logs,
+        context: context,
       );
       final model = CyclePhaseModel.maybeFromPrediction(
         prediction,
