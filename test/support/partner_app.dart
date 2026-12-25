@@ -1,4 +1,3 @@
-import 'package:cyclecare/core/providers/app_settings_provider.dart';
 import 'package:cyclecare/core/theme/cyclecare_theme.dart';
 import 'package:cyclecare/features/partner/application/partner_live_controller.dart';
 import 'package:cyclecare/features/partner/application/partner_policy.dart';
