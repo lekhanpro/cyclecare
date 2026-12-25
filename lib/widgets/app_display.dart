@@ -223,6 +223,15 @@ class StatTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = _toneOn(context, accent, context.cardColor);
+    final figure =
+        AppTextStyles.heading(
+          fontSize: _hasNumber ? 28 : 17,
+          height: 1.1,
+          letterSpacing: _hasNumber ? -0.8 : -0.3,
+        ).copyWith(
+          color: context.inkColor,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
 
     return AppCard(
       emphasis: CardEmphasis.outlined,
@@ -261,18 +270,14 @@ class StatTile extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.end,
                 spacing: 3,
                 children: [
-                  Text(
-                    value,
-                    style:
-                        AppTextStyles.heading(
-                          fontSize: _hasNumber ? 28 : 17,
-                          height: 1.1,
-                          letterSpacing: _hasNumber ? -0.8 : -0.3,
-                        ).copyWith(
-                          color: context.inkColor,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                  ),
+                  _hasNumber
+                      // A number is never broken: "43" over two lines reads as
+                      // a 4 and a 3.
+                      ? FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(value, softWrap: false, style: figure),
+                        )
+                      : Text(value, style: figure),
                   if (unit != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 3),
@@ -302,6 +307,51 @@ class StatTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lays [StatTile]s out in equal rows, with as many across as their words have
+/// room for: [columns] at normal text size, fewer as text grows.
+class StatGrid extends StatelessWidget {
+  const StatGrid({super.key, required this.children, this.columns = 2});
+
+  final List<Widget> children;
+  final int columns;
+
+  /// The narrowest a tile can be at normal text size and keep its label whole.
+  static const double _minTile = 96;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      const gap = AppSpacing.md;
+      final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+      final fit = ((constraints.maxWidth + gap) / (_minTile * scale + gap))
+          .floor();
+      final across = fit.clamp(1, columns);
+      return Column(
+        children: [
+          for (var i = 0; i < children.length; i += across) ...[
+            if (i > 0) const SizedBox(height: gap),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = i; j < i + across; j++) ...[
+                    if (j > i) const SizedBox(width: gap),
+                    Expanded(
+                      child: j < children.length
+                          ? children[j]
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    },
+  );
 }
 
 /// Tappable row with a leading icon tile — the shape used for settings,
