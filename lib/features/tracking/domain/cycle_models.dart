@@ -1,4 +1,5 @@
 import 'ovulation_signals.dart';
+import '../../../core/utils/calendar_day.dart';
 
 /// Identifies the JSON envelope written by CycleCare backups.
 ///
@@ -38,7 +39,14 @@ enum FlowIntensity {
 }
 
 enum DayStatus {
+  /// Bleeding recorded as part of a period.
   period,
+
+  /// Spotting logged outside a period. Recorded, but not a period day.
+  spotting,
+
+  /// Estimated, never recorded: the next period, or the days still expected
+  /// in the one in progress.
   predictedPeriod,
   fertile,
   ovulation,
@@ -82,6 +90,22 @@ enum CyclePhase {
       };
 }
 
+/// The phase of one cycle day. Every screen, chart and shared summary asks
+/// here, so they cannot disagree.
+///
+/// [ovulationDay] is the estimated day, 1-based. It is one day on purpose: the
+/// uncertainty around it is the fertile window, not a longer phase.
+CyclePhase cyclePhaseOnDay({
+  required int cycleDay,
+  required int periodLength,
+  required int ovulationDay,
+}) {
+  if (cycleDay <= periodLength) return CyclePhase.menstrual;
+  if (cycleDay < ovulationDay) return CyclePhase.follicular;
+  if (cycleDay == ovulationDay) return CyclePhase.ovulation;
+  return CyclePhase.luteal;
+}
+
 enum TrackingGoal {
   trackPeriods,
   tryingToConceive,
@@ -110,10 +134,15 @@ class CycleEvent {
     this.notes = '',
     this.excludeFromPredictions = false,
     this.predictionExclusionReason,
+    this.confirmedThrough,
+    this.lengthConfirmed = false,
   });
 
   final String id;
   final DateTime startDate;
+
+  /// The last day of bleeding, once the person said it ended. Null means the
+  /// end is unknown, never that the period lasted one day.
   final DateTime? endDate;
   final FlowIntensity flow;
   final List<String> symptoms;
@@ -122,20 +151,45 @@ class CycleEvent {
   final bool excludeFromPredictions;
   final String? predictionExclusionReason;
 
+  /// While the end is unknown: the latest day bleeding was recorded, when
+  /// that is later than [startDate].
+  final DateTime? confirmedThrough;
+
+  /// The person said the cycle beginning here really was that long, so a long
+  /// gap is not read as a period that went unlogged.
+  final bool lengthConfirmed;
+
+  /// The last day known to belong to this period. Not an end date: see
+  /// [endDate].
+  DateTime get lastRecordedDay {
+    final start = calendarDay(startDate);
+    final last = calendarDay(endDate ?? confirmedThrough ?? startDate);
+    return last.isBefore(start) ? start : last;
+  }
+
+  bool covers(DateTime date) {
+    final day = calendarDay(date);
+    return !day.isBefore(calendarDay(startDate)) &&
+        !day.isAfter(lastRecordedDay);
+  }
+
+  /// Pass null for [endDate] or [confirmedThrough] to clear it.
   CycleEvent copyWith({
     String? id,
     DateTime? startDate,
-    DateTime? endDate,
+    Object? endDate = _keep,
     FlowIntensity? flow,
     List<String>? symptoms,
     String? notes,
     bool? excludeFromPredictions,
     Object? predictionExclusionReason = _keep,
+    Object? confirmedThrough = _keep,
+    bool? lengthConfirmed,
   }) {
     return CycleEvent(
       id: id ?? this.id,
       startDate: startDate ?? this.startDate,
-      endDate: endDate ?? this.endDate,
+      endDate: _pick<DateTime>(endDate, this.endDate),
       flow: flow ?? this.flow,
       symptoms: symptoms ?? this.symptoms,
       notes: notes ?? this.notes,
@@ -143,6 +197,8 @@ class CycleEvent {
           excludeFromPredictions ?? this.excludeFromPredictions,
       predictionExclusionReason:
           _pick<String>(predictionExclusionReason, this.predictionExclusionReason),
+      confirmedThrough: _pick<DateTime>(confirmedThrough, this.confirmedThrough),
+      lengthConfirmed: lengthConfirmed ?? this.lengthConfirmed,
     );
   }
 
@@ -156,6 +212,10 @@ class CycleEvent {
       'notes': notes,
       'excludeFromPredictions': excludeFromPredictions,
       'predictionExclusionReason': predictionExclusionReason,
+      // Added in 3.0 and written only when set, so older exports are unchanged.
+      if (confirmedThrough != null)
+        'confirmedThrough': confirmedThrough!.toIso8601String(),
+      if (lengthConfirmed) 'lengthConfirmed': true,
     };
   }
 
@@ -171,6 +231,10 @@ class CycleEvent {
       notes: json['notes'] as String? ?? '',
       excludeFromPredictions: json['excludeFromPredictions'] as bool? ?? false,
       predictionExclusionReason: json['predictionExclusionReason'] as String?,
+      confirmedThrough: json['confirmedThrough'] == null
+          ? null
+          : DateTime.parse(json['confirmedThrough'] as String),
+      lengthConfirmed: json['lengthConfirmed'] as bool? ?? false,
     );
   }
 }
@@ -1062,7 +1126,7 @@ class CyclePrediction {
   int? daysUntilPms(DateTime from) {
     final start = pmsWindowStart;
     if (start == null) return null;
-    return start.difference(DateTime(from.year, from.month, from.day)).inDays;
+    return calendarDaysBetween(from, start);
   }
 
   /// Plain-language confidence bucket, so the UI never shows a bare percentage

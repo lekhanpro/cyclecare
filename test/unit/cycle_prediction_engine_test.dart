@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
 
@@ -19,9 +20,7 @@ void main() {
       for (var i = 0; i < count; i++)
         CycleEvent(
           id: '$i',
-          startDate: today.subtract(
-            Duration(days: daysAgo + cycleLength * i),
-          ),
+          startDate: addCalendarDays(today, -(daysAgo + cycleLength * i)),
         ),
     ];
   }
@@ -33,7 +32,7 @@ void main() {
     });
 
     test('predicts from single period', () {
-      final start = DateTime.now().subtract(const Duration(days: 14));
+      final start = addCalendarDays(DateTime.now(), -14);
       final periods = [CycleEvent(id: '1', startDate: start)];
       final result =
           service.buildPrediction(periods: periods, preferences: prefs);
@@ -42,7 +41,7 @@ void main() {
     });
 
     test('detects late period', () {
-      final start = DateTime.now().subtract(const Duration(days: 40));
+      final start = addCalendarDays(DateTime.now(), -40);
       final periods = [CycleEvent(id: '1', startDate: start)];
       final result =
           service.buildPrediction(periods: periods, preferences: prefs);
@@ -51,7 +50,7 @@ void main() {
     });
 
     test('fertile window sits before ovulation', () {
-      final start = DateTime.now().subtract(const Duration(days: 14));
+      final start = addCalendarDays(DateTime.now(), -14);
       final periods = [CycleEvent(id: '1', startDate: start)];
       final result =
           service.buildPrediction(periods: periods, preferences: prefs);
@@ -83,13 +82,13 @@ void main() {
       // Gaps of 22, 45, 26 and 38 days — a standard deviation well past the
       // 4.5-day threshold.
       final today = DateTime.now();
-      var cursor = today.subtract(const Duration(days: 4));
+      var cursor = addCalendarDays(today, -4);
       final gaps = [22, 45, 26, 38];
       final periods = <CycleEvent>[
         CycleEvent(id: 'latest', startDate: cursor),
       ];
       for (var i = 0; i < gaps.length; i++) {
-        cursor = cursor.subtract(Duration(days: gaps[i]));
+        cursor = addCalendarDays(cursor, -(gaps[i]));
         periods.add(CycleEvent(id: '$i', startDate: cursor));
       }
 
@@ -107,13 +106,13 @@ void main() {
         // 7 days inclusive.
         CycleEvent(
           id: '1',
-          startDate: today.subtract(const Duration(days: 6)),
+          startDate: addCalendarDays(today, -6),
           endDate: today,
         ),
         CycleEvent(
           id: '2',
-          startDate: today.subtract(const Duration(days: 34)),
-          endDate: today.subtract(const Duration(days: 28)),
+          startDate: addCalendarDays(today, -34),
+          endDate: addCalendarDays(today, -28),
         ),
       ];
       final result =
@@ -122,7 +121,7 @@ void main() {
     });
 
     test('PMS window is the five days before the next period', () {
-      final start = DateTime.now().subtract(const Duration(days: 10));
+      final start = addCalendarDays(DateTime.now(), -10);
       final periods = [CycleEvent(id: '1', startDate: start)];
       final result =
           service.buildPrediction(periods: periods, preferences: prefs);
@@ -131,12 +130,12 @@ void main() {
       expect(result.pmsWindowEnd, isNotNull);
       // Ends the day before bleeding is expected.
       expect(
-        result.nextPeriodStart.difference(result.pmsWindowEnd!).inDays,
+        calendarDaysBetween(result.pmsWindowEnd!, result.nextPeriodStart),
         1,
       );
       // Spans five days inclusive.
       expect(
-        result.pmsWindowEnd!.difference(result.pmsWindowStart!).inDays,
+        calendarDaysBetween(result.pmsWindowStart!, result.pmsWindowEnd!),
         4,
       );
       expect(result.isPmsOn(result.pmsWindowStart!), isTrue);
@@ -154,7 +153,7 @@ void main() {
       final first = result.upcomingCycles[0];
       final second = result.upcomingCycles[1];
       expect(
-        second.periodStart.difference(first.periodStart).inDays,
+        calendarDaysBetween(first.periodStart, second.periodStart),
         result.averageCycleLength,
       );
       // Ovulation stays anchored to the luteal phase before the *following*
@@ -170,7 +169,7 @@ void main() {
         periods: [
           CycleEvent(
             id: '1',
-            startDate: DateTime.now().subtract(const Duration(days: 5)),
+            startDate: addCalendarDays(DateTime.now(), -5),
           ),
         ],
         preferences: prefs,
@@ -188,13 +187,13 @@ void main() {
     test('ignores implausible gaps when learning cycle length', () {
       final today = DateTime.now();
       final periods = [
-        CycleEvent(id: '1', startDate: today.subtract(const Duration(days: 3))),
-        CycleEvent(id: '2', startDate: today.subtract(const Duration(days: 31))),
+        CycleEvent(id: '1', startDate: addCalendarDays(today, -3)),
+        CycleEvent(id: '2', startDate: addCalendarDays(today, -31)),
         // A 400-day gap: almost certainly a mis-logged year, and must not drag
         // the average.
         CycleEvent(
           id: '3',
-          startDate: today.subtract(const Duration(days: 431)),
+          startDate: addCalendarDays(today, -431),
         ),
       ];
       final result =
@@ -207,7 +206,7 @@ void main() {
       final periods = [
         CycleEvent(
           id: '1',
-          startDate: DateTime.now().subtract(const Duration(days: 1)),
+          startDate: addCalendarDays(DateTime.now(), -1),
         ),
       ];
       final result =

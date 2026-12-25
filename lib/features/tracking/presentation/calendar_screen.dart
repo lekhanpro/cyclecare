@@ -12,6 +12,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
+import '../application/life_stage_provider.dart';
 import '../domain/cycle_models.dart';
 import '../domain/month_summary.dart';
 import 'calendar_year_view.dart';
@@ -217,7 +218,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     Reveal(
                       child: CalendarYearView(
                         year: _year,
-                        statusFor: data.statusFor,
+                        statusFor: ref.watch(dayStatusProvider),
                         weekStart: weekStart,
                         onOpenMonth: _openMonth,
                         onYearChanged: (y) => setState(() => _year = y),
@@ -230,7 +231,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       child: _MonthSummaryStrip(
                         summary: MonthSummary.of(
                           _month,
-                          statusFor: data.statusFor,
+                          statusFor: ref.watch(dayStatusProvider),
                           hasLogFor: data.hasLogFor,
                         ),
                       ),
@@ -296,7 +297,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             child: CycleCalendar(
               month: _monthForPage(page),
               selectedDate: data.selectedDate,
-              statusFor: data.statusFor,
+              statusFor: ref.watch(dayStatusProvider),
               hasLogFor: data.hasLogFor,
               weekStart: weekStart,
               // The key lives below the grid instead, where it can explain
@@ -640,6 +641,13 @@ class _DayMarker {
           outlined: false,
           swatch: phases.period,
         ),
+        DayStatus.spotting => _DayMarker(
+          title: 'Spotting',
+          note: 'Logged outside a period',
+          icon: AppIcons.period,
+          outlined: true,
+          swatch: phases.predicted,
+        ),
         // Same glyph as a recorded period on purpose: the forecast is the same
         // event, and what separates it is the outlined treatment the grid and
         // this badge both use. A second glyph would imply a second thing.
@@ -705,7 +713,7 @@ class _DayDetail extends ConsumerWidget {
     final selected = data.selectedDate;
     final log = data.logFor(selected);
     final period = data.periodFor(selected);
-    final marker = _DayMarker.of(data.statusFor(selected), phases);
+    final marker = _DayMarker.of(ref.watch(dayStatusProvider)(selected), phases);
     final cycleDay = _cycleDayFor(selected);
     final isToday = isSameDate(selected, DateTime.now());
 
@@ -862,7 +870,7 @@ class _DayDetail extends ConsumerWidget {
 
     for (final start in starts) {
       if (!start.isAfter(target)) {
-        return target.difference(start).inDays + 1;
+        return calendarDaysBetween(start, target) + 1;
       }
     }
     return null;
@@ -1251,7 +1259,7 @@ Future<void> _openPeriodEditor(
   );
   if (result == null) return;
 
-  await controller.upsertPeriod(
+  final change = await controller.upsertPeriod(
     existingId: existing?.id,
     startDate: result.start,
     endDate: result.end,
@@ -1265,7 +1273,7 @@ Future<void> _openPeriodEditor(
   if (!context.mounted) return;
   showAppToast(
     context,
-    message: existing == null ? 'Period saved' : 'Period updated',
+    message: change.message,
   );
 }
 
@@ -1330,11 +1338,12 @@ class _PeriodEditorState extends State<_PeriodEditor> {
 
   Future<void> _pick({required bool isStart}) async {
     final initial = isStart ? _start : _end;
+    final today = dateOnly(DateTime.now());
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime.now().subtract(const Duration(days: 730)),
-      lastDate: DateTime.now().add(const Duration(days: 60)),
+      firstDate: DateTime(1970),
+      lastDate: initial.isAfter(today) ? initial : today,
     );
     if (picked == null) return;
 
@@ -1354,7 +1363,7 @@ class _PeriodEditorState extends State<_PeriodEditor> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final days = _end.difference(_start).inDays + 1;
+    final days = calendarDaysBetween(_start, _end) + 1;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

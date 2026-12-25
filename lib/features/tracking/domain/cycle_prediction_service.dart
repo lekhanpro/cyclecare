@@ -114,7 +114,7 @@ class CyclePredictionService {
       if (current.isNotEmpty) {
         final signal = current.first;
         final signalLength =
-            signal.date.difference(lastStart).inDays + luteal.days.toDouble();
+            calendarDaysBetween(lastStart, signal.date) + luteal.days.toDouble();
         // A signal dates ovulation to about ±1 day; the luteal length adds
         // its own spread. Both are far steadier than the follicular phase.
         final signalSigma =
@@ -164,17 +164,17 @@ class CyclePredictionService {
         ? _addDays(ovulationDate, 1)
         : _addDays(ovulationDate, widen);
 
-    final cycleDay = today.difference(lastStart).inDays + 1;
-    final ovulationCycleDay = ovulationDate.difference(lastStart).inDays + 1;
-    final phase = _phaseFor(
+    final cycleDay = calendarDaysBetween(lastStart, today) + 1;
+    final ovulationCycleDay = calendarDaysBetween(lastStart, ovulationDate) + 1;
+    final phase = cyclePhaseOnDay(
       cycleDay: cycleDay,
       periodLength: averagePeriodLength,
       ovulationDay: ovulationCycleDay,
-    );
+    ).label;
     final stdDev = _standardDeviation(cycleLengths);
     final variabilityScore = (1 - (stdDev / 12)).clamp(0.05, 1).toDouble();
     final sampleScore = (cycleLengths.length / 6).clamp(0.25, 1).toDouble();
-    final daysLate = isLate ? today.difference(expectedPeriodStart).inDays : 0;
+    final daysLate = isLate ? calendarDaysBetween(expectedPeriodStart, today) : 0;
 
     // The premenstrual window: the days immediately before bleeding starts,
     // when symptoms cluster. Five days is the common clinical framing for
@@ -195,7 +195,7 @@ class CyclePredictionService {
           .toDouble(),
       isIrregular: stdDev >= 4.5,
       cycleDay: cycleDay < 1 ? 1 : cycleDay,
-      daysUntilPeriod: isLate ? 0 : nextPeriodStart.difference(today).inDays,
+      daysUntilPeriod: isLate ? 0 : calendarDaysBetween(today, nextPeriodStart),
       phase: phase,
       isLate: isLate,
       daysLate: daysLate,
@@ -298,17 +298,6 @@ class CyclePredictionService {
     return forecasts;
   }
 
-  String _phaseFor({
-    required int cycleDay,
-    required int periodLength,
-    required int ovulationDay,
-  }) {
-    if (cycleDay <= periodLength) return 'Menstrual';
-    if (cycleDay < ovulationDay - 2) return 'Follicular';
-    if (cycleDay <= ovulationDay + 1) return 'Ovulation';
-    return 'Luteal';
-  }
-
   CycleLengthEstimate _legacyEstimate(List<int> lengths, int fallback) {
     final length = _legacyAverage(lengths, fallback);
     return CycleLengthEstimate(
@@ -345,9 +334,7 @@ class CyclePredictionService {
         .where((period) => period.endDate != null)
         .map(
           (period) =>
-              dateOnly(
-                period.endDate!,
-              ).difference(dateOnly(period.startDate)).inDays +
+              calendarDaysBetween(period.startDate, period.endDate!) +
               1,
         )
         .where((length) => length >= 1 && length <= 14)
@@ -373,7 +360,7 @@ class CyclePredictionService {
   }
 
   static DateTime _addDays(DateTime day, int days) =>
-      DateTime(day.year, day.month, day.day + days);
+      addCalendarDays(day, days);
 }
 
 /// The next cycle length and how unsure it is.

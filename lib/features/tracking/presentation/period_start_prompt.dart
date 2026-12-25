@@ -7,6 +7,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
+import '../domain/period_editing.dart';
 
 /// Query value the "Period started" launcher shortcut and home-screen widget
 /// open Home with (`/home?action=period-start`, see launch_routes.dart).
@@ -66,6 +67,75 @@ class _PeriodStartActionHandlerState
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Records a period start on [date], asking when it may be the last period
+/// still going, and offers an undo. Returns true when something was saved.
+Future<bool> recordPeriodStart(
+  BuildContext context,
+  WidgetRef ref,
+  DateTime date,
+) async {
+  final controller = ref.read(cycleTrackerControllerProvider.notifier);
+  var change = await controller.startPeriod(date);
+  if (!context.mounted) return change.changed;
+  final nearby = change.nearby;
+  if (change.outcome == PeriodOutcome.needsDecision && nearby != null) {
+    final decision = await showAppSheet<PeriodDecision>(
+      context: context,
+      title: 'Is this the same period?',
+      child: Builder(
+        builder: (sheet) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'You recorded a period starting ${shortDate(nearby.startDate)}.',
+              style: AppTextStyles.body(
+                fontSize: 15,
+                height: 1.45,
+              ).copyWith(color: sheet.mutedColor),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            PrimaryButton(
+              label: 'Same period',
+              onPressed: () =>
+                  Navigator.of(sheet).pop(PeriodDecision.samePeriod),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            PrimaryButton(
+              label: 'A new period',
+              outlined: true,
+              onPressed: () =>
+                  Navigator.of(sheet).pop(PeriodDecision.newPeriod),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (decision == null || !context.mounted) return false;
+    change = await controller.startPeriod(date, decision: decision);
+    if (!context.mounted) return change.changed;
+  }
+  showPeriodChangeToast(context, controller, change);
+  return change.changed;
+}
+
+/// Says what changed, with an undo when something did.
+void showPeriodChangeToast(
+  BuildContext context,
+  CycleTrackerController controller,
+  PeriodChange change,
+) => showAppToast(
+  context,
+  message: change.message,
+  kind: change.changed ? ToastKind.success : ToastKind.info,
+  action: change.changed
+      ? SnackBarAction(
+          label: 'Undo',
+          onPressed: () => controller.undoPeriodChange(change),
+        )
+      : null,
+);
+
 /// Asks whether a period started today and records it on confirmation.
 /// Returns true when a period start was saved.
 Future<bool> confirmPeriodStartToday(
@@ -74,7 +144,7 @@ Future<bool> confirmPeriodStartToday(
 ) async {
   final tracker = await ref.read(cycleTrackerControllerProvider.future);
   if (!context.mounted) return false;
-  final today = dateOnly(DateTime.now());
+  final today = tracker.today;
   final current = tracker.periodFor(today);
   if (current != null) {
     showAppToast(
@@ -120,13 +190,7 @@ Future<bool> confirmPeriodStartToday(
   );
   if (confirmed != true || !context.mounted) return false;
   try {
-    await ref
-        .read(cycleTrackerControllerProvider.notifier)
-        .logPeriodStart(today);
-    if (context.mounted) {
-      showAppToast(context, message: 'Period start recorded for today');
-    }
-    return true;
+    return await recordPeriodStart(context, ref, today);
   } catch (_) {
     if (context.mounted) {
       showAppToast(

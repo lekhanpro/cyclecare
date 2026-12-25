@@ -87,7 +87,7 @@ class PredictionCheck {
   final DateTime actualNext;
 
   /// Positive when the period came later than predicted.
-  int get errorDays => actualNext.difference(predictedNext).inDays;
+  int get errorDays => calendarDaysBetween(predictedNext, actualNext);
 }
 
 class PredictionAccuracy {
@@ -235,7 +235,7 @@ SymptomHeatmap? symptomHeatmap(CycleAnalytics a, {int top = 6}) {
     final day = dateOnly(log.date);
     for (final cycle in history) {
       if (day.isBefore(cycle.start) || day.isAfter(cycle.end)) continue;
-      final cd = day.difference(cycle.start).inDays; // 0-based
+      final cd = calendarDaysBetween(cycle.start, day); // 0-based
       if (cd >= length) break;
       for (final s in log.symptoms) {
         (counts[s] ??= List.filled(length, 0))[cd]++;
@@ -291,12 +291,12 @@ CycleComparison? cycleComparison(CycleAnalytics a, {DateTime? today}) {
   final now = dateOnly(today ?? DateTime.now());
   final starts = a.periods.map((p) => dateOnly(p.startDate)).toList()..sort();
   final current = starts.lastWhere((s) => !s.isAfter(now), orElse: () => now);
-  final day = now.difference(current).inDays + 1;
+  final day = calendarDaysBetween(current, now) + 1;
 
   bool hasSymptom(DailyLog l) => l.symptoms.isNotEmpty;
   bool within(DailyLog l, DateTime start, int days) {
     final d = dateOnly(l.date);
-    return !d.isBefore(start) && d.difference(start).inDays < days;
+    return !d.isBefore(start) && calendarDaysBetween(start, d) < days;
   }
 
   final thisCycle = a.logs.where((l) => within(l, current, day)).toList();

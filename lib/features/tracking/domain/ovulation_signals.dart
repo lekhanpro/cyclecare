@@ -97,12 +97,13 @@ class OvulationEstimate {
   final DateTime? nextCycleStart;
 
   /// Cycle day (1-based) of the estimated ovulation.
-  int get cycleDay => date.difference(cycleStart).inDays + 1;
+  int get cycleDay => calendarDaysBetween(cycleStart, date) + 1;
 
   /// Days from estimated ovulation to the next period start, for a completed
   /// cycle. Null while the cycle is still running.
-  int? get lutealDays =>
-      nextCycleStart?.difference(date).inDays;
+  int? get lutealDays => nextCycleStart == null
+      ? null
+      : calendarDaysBetween(date, nextCycleStart!);
 
   bool get isComplete => nextCycleStart != null;
 }
@@ -154,7 +155,7 @@ DateTime? sustainedTemperatureRise(Map<DateTime, double> readings) {
     final window = days.sublist(i - lookback, i + sustained);
     var consecutive = true;
     for (var j = 1; j < window.length; j++) {
-      if (window[j].difference(window[j - 1]).inDays != 1) {
+      if (calendarDaysBetween(window[j - 1], window[j]) != 1) {
         consecutive = false;
         break;
       }
@@ -203,7 +204,7 @@ List<OvulationEstimate> estimateOvulations({
     final nextStart = i == 0 ? null : dateOnly(starts[i - 1].startDate);
     final lastDay = nextStart == null
         ? today
-        : nextStart.subtract(const Duration(days: 1));
+        : addCalendarDays(nextStart, -1);
     if (lastDay.isBefore(cycleStart)) continue;
 
     DateTime? firstPositive;
@@ -213,7 +214,7 @@ List<OvulationEstimate> estimateOvulations({
         day = DateTime(day.year, day.month, day.day + 1)) {
       final log = byDay[day];
       if (log == null) continue;
-      final cycleDay = day.difference(cycleStart).inDays + 1;
+      final cycleDay = calendarDaysBetween(cycleStart, day) + 1;
       if (firstPositive == null && cycleDay > 3 && isPositiveLhTest(log)) {
         firstPositive = day;
       }
