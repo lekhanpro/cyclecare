@@ -70,6 +70,8 @@ Widget _app() => ProviderScope(
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 800));
+  // The app opens a tab only after settings load; here the screen is first.
+  await tester.pump();
 }
 
 void main() {
