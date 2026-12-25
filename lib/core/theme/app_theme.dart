@@ -116,9 +116,7 @@ class AppTheme {
     final paper = isDark ? AppColors.darkPaper : AppColors.paper;
     final ink = isDark ? AppColors.darkText : AppColors.ink;
     final muted = isDark ? AppColors.darkMuted : AppColors.muted;
-    final subtle = isDark
-        ? AppColors.darkMuted.withValues(alpha: 0.62)
-        : AppColors.subtle;
+    final subtle = isDark ? AppColors.darkSubtle : AppColors.subtle;
     final sage = isDark ? AppColors.darkSage : AppColors.sage;
 
     // ── Glass roles ────────────────────────────────────────────────────────

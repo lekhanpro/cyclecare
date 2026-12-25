@@ -74,6 +74,15 @@ void main() {
           );
         });
 
+        test('${palette.label} captions on cards', () {
+          final card = _over(
+            GlassTokens.spec(GlassMaterial.regular, brightness).fill,
+            GlassTokens.worstBackdrop(brightness, accent: palette.seed),
+          );
+          final caption = dark ? AppColors.darkSubtle : AppColors.subtle;
+          expect(AppContrast.ratio(caption, card), greaterThanOrEqualTo(4.5));
+        });
+
         test('${palette.label} accent ink on cards', () {
           final accent = AccentRoles.resolve(palette.seed, brightness);
           final card = _over(
