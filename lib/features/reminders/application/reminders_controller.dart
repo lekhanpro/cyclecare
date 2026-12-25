@@ -12,6 +12,9 @@ import '../../../core/services/notification_actions.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../birth_control/application/birth_control_controller.dart';
+import '../../birth_control/application/method_schedule_controller.dart';
+import '../../birth_control/domain/birth_control_method.dart';
+import '../../birth_control/domain/method_schedule.dart';
 import '../../pregnancy/pregnancy_screen.dart' show pregnancyProvider;
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
@@ -38,6 +41,7 @@ final reminderFactsProvider = Provider<ReminderFacts>((ref) {
   final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
   final today = ref.watch(todayProvider);
   final checkIns = ref.watch(birthControlCheckInsProvider);
+  final schedules = ref.watch(methodSchedulesProvider).valueOrNull ?? const {};
   final pack = ref.watch(pillPackProvider);
   final latest = tracker?.periods
       .where((p) => !p.startDate.isAfter(today))
@@ -57,6 +61,10 @@ final reminderFactsProvider = Provider<ReminderFacts>((ref) {
     ),
     openPeriodStart: open ? latest : null,
     pillTakenToday: checkIns[bcDateKey(today)] == true,
+    scheduledElsewhere: {
+      for (final method in schedules.keys)
+        if (_reminderTypeOf(method) case final type?) type,
+    },
     isPillBreakDay: !pack.isConfigured
         ? null
         : (day) {
@@ -65,6 +73,13 @@ final reminderFactsProvider = Provider<ReminderFacts>((ref) {
           },
   );
 });
+
+ReminderType? _reminderTypeOf(BirthControlMethod method) => switch (method) {
+  BirthControlMethod.patch => ReminderType.patchReminder,
+  BirthControlMethod.ring => ReminderType.ringReminder,
+  BirthControlMethod.injection => ReminderType.injectionReminder,
+  _ => null,
+};
 
 /// Result of flipping a reminder. A reminder never turns on while the phone
 /// would throw it away.
@@ -87,8 +102,9 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
     );
     ref.onDispose(lifecycle.dispose);
 
-    final facts = await _facts();
     final reminders = await _load();
+    await _carryOverMethodReminders(reminders);
+    final facts = await _facts();
     ref.read(reminderScheduleReportProvider.notifier).state = await _service
         .reschedule(reminders, facts: facts);
     ref.listen(reminderFactsProvider, (_, __) => _refreshSoon());
@@ -102,6 +118,61 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
     return _service.loadReminders(preferences: tracker.preferences);
   }
 
+  /// Patch, ring and injection dates live on the birth control schedule. A
+  /// reminder an older version stored for one of them, switched on with a date
+  /// and with no schedule yet, becomes that schedule once; after that the
+  /// schedule decides and the old reminder stays stored but quiet.
+  Future<void> _carryOverMethodReminders(List<Reminder> reminders) async {
+    final schedules = await ref.read(methodSchedulesProvider.future);
+    for (final reminder in reminders) {
+      final (method, interval, withBreak) = switch (reminder.type) {
+        ReminderType.patchReminder => (
+          BirthControlMethod.patch,
+          const MethodInterval.weeks(1),
+          true,
+        ),
+        ReminderType.ringReminder => (
+          BirthControlMethod.ring,
+          const MethodInterval.weeks(3),
+          true,
+        ),
+        ReminderType.injectionReminder => (
+          BirthControlMethod.injection,
+          _nearestInjection(reminder.everyDays ?? 91),
+          false,
+        ),
+        _ => (null, null, false),
+      };
+      final start = reminder.startDate;
+      if (method == null ||
+          interval == null ||
+          !reminder.enabled ||
+          start == null ||
+          schedules.containsKey(method)) {
+        continue;
+      }
+      await ref
+          .read(methodSchedulesProvider.notifier)
+          .save(
+            MethodSchedule(
+              method: method,
+              start: calendarDay(start),
+              interval: interval,
+              withBreak: withBreak,
+              remind: true,
+            ),
+          );
+    }
+  }
+
+  static MethodInterval _nearestInjection(int days) {
+    final options = MethodSchedule.optionsFor(BirthControlMethod.injection);
+    return options.reduce(
+      (a, b) =>
+          (a.count * 7 - days).abs() <= (b.count * 7 - days).abs() ? a : b,
+    );
+  }
+
   /// The policy is permissive until its sources have loaded, so all of them
   /// are awaited before anything is scheduled from it.
   Future<ReminderFacts> _facts() async {
@@ -111,6 +182,7 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
       ref.read(pregnancyProvider.future),
       ref.read(postpartumProvider.future),
       ref.read(birthControlProvider.future),
+      ref.read(methodSchedulesProvider.future),
     ]);
     return ref.read(reminderFactsProvider);
   }
@@ -161,8 +233,9 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
 
   Future<void> refreshSchedule() => _serialize(() async {
     _refreshQueued = false;
-    final facts = await _facts();
     final reminders = await _load();
+    await _carryOverMethodReminders(reminders);
+    final facts = await _facts();
     final report = await _service.reschedule(reminders, facts: facts);
     state = AsyncData(reminders);
     ref.read(reminderScheduleReportProvider.notifier).state = report;
@@ -259,6 +332,16 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
       return;
     }
     await ref.read(reminderHistoryProvider.notifier).record(reminder.id, day);
+    final scheduled = switch (reminder.type) {
+      ReminderType.patchReminder => BirthControlMethod.patch,
+      ReminderType.ringReminder => BirthControlMethod.ring,
+      ReminderType.injectionReminder => BirthControlMethod.injection,
+      _ => null,
+    };
+    if (scheduled != null) {
+      // The schedule is the one source: it moves on too.
+      await ref.read(methodSchedulesProvider.notifier).markDone(scheduled);
+    }
     if (reminder.type == ReminderType.injectionReminder) {
       await _change((r) => r.copyWith(startDate: day), reminder.id);
     }
