@@ -9,11 +9,9 @@
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/utils/date_helpers.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
-import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/app/cyclecare_app.dart';
 import 'package:cyclecare/features/pregnancy/pregnancy_screen.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';

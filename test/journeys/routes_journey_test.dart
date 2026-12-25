@@ -1,7 +1,6 @@
 // Every route, in the conditions that break layouts first: a 320 px phone at
 // 200% text, dark mode, and with reduced motion on and off. An overflow, a
 // thrown build error or an unreachable screen fails the journey.
-import 'package:flutter/rendering.dart' show EnginePhase;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shots/shot_harness.dart';
