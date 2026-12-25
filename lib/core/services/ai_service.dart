@@ -1,75 +1,12 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import '../../features/tracking/domain/cycle_models.dart';
+import '../../features/tracking/domain/life_stage.dart';
 
+/// Sends a conversation to a model the person connected themselves.
 abstract class AIClient {
   Future<String> sendMessage({
     required String systemPrompt,
     required List<Map<String, String>> messages,
   });
-}
-
-class OpenAICompatibleClient implements AIClient {
-  OpenAICompatibleClient({
-    required this.apiKey,
-    required this.baseUrl,
-    this.model = 'gpt-4o-mini',
-  });
-
-  final String apiKey;
-  final String baseUrl;
-  final String model;
-
-  @override
-  Future<String> sendMessage({
-    required String systemPrompt,
-    required List<Map<String, String>> messages,
-  }) async {
-    final body = jsonEncode({
-      'model': model,
-      'messages': [
-        {'role': 'system', 'content': systemPrompt},
-        ...messages,
-      ],
-      'temperature': 0.7,
-      'max_tokens': 1024,
-    });
-
-    final response = await http.post(
-      Uri.parse('$baseUrl/v1/chat/completions'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $apiKey',
-      },
-      body: body,
-    );
-
-    if (response.statusCode != 200) {
-      throw AIException('API error: ${response.statusCode} ${response.body}');
-    }
-
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final choices = data['choices'] as List<dynamic>?;
-    if (choices == null || choices.isEmpty) {
-      throw AIException('No response from AI');
-    }
-    final message = choices.first['message'] as Map<String, dynamic>;
-    return message['content'] as String;
-  }
-}
-
-class UnavailableAIClient implements AIClient {
-  const UnavailableAIClient();
-
-  @override
-  Future<String> sendMessage({
-    required String systemPrompt,
-    required List<Map<String, String>> messages,
-  }) async {
-    throw AIException(
-      'AI is not configured. Add an API key in Settings > AI Assistant > API key.',
-    );
-  }
 }
 
 class AIException implements Exception {
@@ -85,108 +22,97 @@ class AIContextBuilder {
   String buildSystemPrompt({
     required bool allowPersonalData,
     required String trackingMode,
-  }) {
-    final buffer = StringBuffer();
-    buffer.writeln(
-        'You are CycleCare AI, a friendly, knowledgeable health-education assistant specialized in menstrual health, hormonal cycles, fertility awareness, and general wellness. You are NOT a medical doctor. You never diagnose conditions or prescribe treatments. You always encourage users to consult qualified healthcare professionals for medical concerns.');
-    buffer.writeln();
-    if (allowPersonalData) {
-      buffer.writeln(
-          'You have access to the user\'s own cycle tracking data (periods, symptoms, moods, and predictions). Use this data to personalize explanations and highlight patterns when relevant. Do NOT mention specific intimate details unless the user explicitly asks about them. Keep summaries high-level and educational.');
-    } else {
-      buffer.writeln(
-          'You do NOT have access to the user\'s personal tracking data. Provide general, evidence-based educational information only.');
-    }
-    buffer.writeln();
-    buffer.writeln('Tracking mode: $trackingMode');
-    buffer.writeln();
-    buffer.writeln('Guidelines:');
-    buffer.writeln(
-        '- Always include a brief disclaimer that this is educational, not medical advice.');
-    buffer.writeln('- Keep responses concise, warm, and easy to understand.');
-    buffer.writeln(
-        '- Avoid explicit sexual instructions beyond general health and relationship context.');
-    buffer.writeln(
-        '- If the user reports severe pain, very heavy bleeding, unusual symptoms, missed periods with concern, pregnancy concerns, fainting, fever, or anything urgent, recommend speaking with a doctor, guardian, or trusted adult promptly.');
-    buffer.writeln('- Use inclusive language where possible.');
-    return buffer.toString();
-  }
+  }) => [
+    'You explain menstrual health in plain, short language inside the '
+        'CycleCare app. You are not a doctor.',
+    'Never diagnose, prescribe, give doses, confirm ovulation or say that a '
+        'day is safe for sex without contraception.',
+    'If the question describes severe pain, very heavy bleeding, bleeding or '
+        'pain in pregnancy, fainting, fever or thoughts of self-harm, say '
+        'first that they should get medical help now.',
+    'Use "they" for partners and "people" rather than assuming gender. Do '
+        'not claim that mood, focus or energy follow cycle phases.',
+    'Say when you do not know. Do not invent sources.',
+    if (allowPersonalData)
+      'The person chose to share a summary of their own records. Call them '
+          'recorded or estimated, never certain.'
+    else
+      'You have none of the person\'s records. Do not guess them.',
+    'They use CycleCare for: $trackingMode.',
+  ].join('\n');
 
+  /// The records that go with a question, only when the person switched
+  /// sharing on. [policy] keeps paused estimates out, for example a fertile
+  /// window during pregnancy.
   List<Map<String, String>> buildUserContext({
     required List<CycleEvent> periods,
     required List<DailyLog> recentLogs,
     required CyclePrediction? prediction,
-    required bool includeIntimacy,
+    EstimatePolicy policy = const EstimatePolicy(stage: LifeStage.cycling),
   }) {
-    final context = <Map<String, String>>[];
-    final summary = StringBuffer();
+    String day(DateTime d) => d.toIso8601String().split('T').first;
+    final lines = <String>[];
 
     if (periods.isNotEmpty) {
-      final sorted = List<CycleEvent>.from(periods)
+      final sorted = [...periods]
         ..sort((a, b) => b.startDate.compareTo(a.startDate));
-      summary.writeln('Recent periods:');
-      for (final p in sorted.take(3)) {
-        summary.writeln('- ${p.startDate.toIso8601String().split("T").first}');
+      lines.add('Recent recorded period starts:');
+      lines.addAll(sorted.take(3).map((p) => '- ${day(p.startDate)}'));
+    }
+    if (prediction != null && policy.period) {
+      lines
+        ..add('Estimates:')
+        ..add('- Cycle day: ${prediction.cycleDay}')
+        ..add('- Days until next period: ${prediction.daysUntilPeriod}');
+      if (policy.fertility) {
+        lines.add(
+          '- Fertile window: ${day(prediction.fertileWindowStart)} to '
+          '${day(prediction.fertileWindowEnd)}',
+        );
       }
     }
-
-    if (prediction != null) {
-      summary.writeln();
-      summary.writeln('Current prediction:');
-      summary.writeln('- Cycle day: ${prediction.cycleDay}');
-      summary
-          .writeln('- Days until next period: ${prediction.daysUntilPeriod}');
-      summary.writeln(
-          '- Fertile window: ${prediction.fertileWindowStart.toIso8601String().split("T").first} to ${prediction.fertileWindowEnd.toIso8601String().split("T").first}');
-    }
-
     if (recentLogs.isNotEmpty) {
-      summary.writeln();
-      summary.writeln('Recent daily logs (last 7 days):');
-      for (final log in recentLogs.take(7)) {
+      final sorted = [...recentLogs]..sort((a, b) => b.date.compareTo(a.date));
+      lines.add('Recent daily logs:');
+      for (final log in sorted.take(7)) {
         final parts = <String>[
           if (log.flow != null && log.flow != FlowIntensity.none)
             'flow: ${log.flow!.name}',
           if (log.moods.isNotEmpty) 'mood: ${log.moods.join(", ")}',
           if (log.symptoms.isNotEmpty) 'symptoms: ${log.symptoms.join(", ")}',
           if ((log.painLevel ?? 0) > 0) 'pain level: ${log.painLevel}/10',
-          // Privacy: intimacy, protection, libido, pregnancyTest,
-          // ovulationTest and testNote are never sent to an AI service, not
-          // even with includeIntimacy. test/unit/private_fields_test.dart.
+          // Never sent, whatever is switched on: intimacy, protection,
+          // libido, tests, test notes, pain context and free-text notes.
+          // test/unit/private_fields_test.dart checks this.
           if (log.sleepHours != null)
             'sleep: ${log.sleepHours!.toStringAsFixed(1)} hours',
         ];
         if (parts.isNotEmpty) {
-          summary.writeln(
-              '- ${log.date.toIso8601String().split("T").first}: ${parts.join(", ")}');
+          lines.add('- ${day(log.date)}: ${parts.join(", ")}');
         }
       }
     }
-
-    if (summary.isNotEmpty) {
-      context.add({
-        'role': 'user',
-        'content': 'Here is my current cycle context:\n$summary',
-      });
-      context.add({
-        'role': 'assistant',
-        'content':
-            'Thank you for sharing. I\'ll keep this context in mind for our conversation.',
-      });
-    }
-
-    return context;
+    if (lines.isEmpty) return const [];
+    return [
+      {'role': 'user', 'content': 'My records:\n${lines.join('\n')}'},
+      {'role': 'assistant', 'content': 'Thank you. I have your summary.'},
+    ];
   }
 }
 
 class AIService {
-  AIService({
+  const AIService({
     required this.client,
-    required this.contextBuilder,
+    this.contextBuilder = const AIContextBuilder(),
   });
 
   final AIClient client;
   final AIContextBuilder contextBuilder;
+
+  /// Earlier turns sent with a question, so follow-ups make sense. Bounded:
+  /// a long chat must not grow the request, or the bill, without limit.
+  static const maxHistoryTurns = 8;
+  static const maxHistoryCharacters = 8000;
 
   Future<String> ask({
     required String question,
@@ -195,29 +121,38 @@ class AIService {
     required List<CycleEvent> periods,
     required List<DailyLog> recentLogs,
     required CyclePrediction? prediction,
-    required bool includeIntimacy,
-  }) async {
-    final systemPrompt = contextBuilder.buildSystemPrompt(
+    EstimatePolicy policy = const EstimatePolicy(stage: LifeStage.cycling),
+    List<Map<String, String>> history = const [],
+  }) => client.sendMessage(
+    systemPrompt: contextBuilder.buildSystemPrompt(
       allowPersonalData: allowPersonalData,
       trackingMode: trackingMode,
-    );
-
-    final messages = <Map<String, String>>[
+    ),
+    messages: [
       if (allowPersonalData)
         ...contextBuilder.buildUserContext(
           periods: periods,
           recentLogs: recentLogs,
           prediction: prediction,
-          includeIntimacy: includeIntimacy,
+          policy: policy,
         ),
+      ..._recent(history),
       {'role': 'user', 'content': question},
-    ];
+    ],
+  );
 
-    final response = await client.sendMessage(
-      systemPrompt: systemPrompt,
-      messages: messages,
-    );
-
-    return '$response\n\n_Disclaimer: This is educational information, not medical advice. Please consult a healthcare professional for diagnosis or treatment._';
+  static List<Map<String, String>> _recent(List<Map<String, String>> history) {
+    final kept = <Map<String, String>>[];
+    var characters = 0;
+    for (final turn in history.reversed.take(maxHistoryTurns)) {
+      characters += turn['content']?.length ?? 0;
+      if (characters > maxHistoryCharacters) break;
+      kept.insert(0, turn);
+    }
+    // Providers expect a conversation to open with the person.
+    while (kept.isNotEmpty && kept.first['role'] != 'user') {
+      kept.removeAt(0);
+    }
+    return kept;
   }
 }

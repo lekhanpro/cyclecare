@@ -1,10 +1,14 @@
 import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+
+import '../../core/providers/today_provider.dart';
 import '../../core/services/ai_service.dart';
-import '../education/domain/article.dart';
-import '../education/domain/core_articles.dart';
+import '../education/domain/article_library.dart';
+import '../education/domain/article_search.dart';
+import '../tracking/application/cycle_tracker_controller.dart';
 
 enum AssistantProvider { library, gemini, compatible }
 
@@ -13,19 +17,40 @@ class AIConnection {
     this.provider = AssistantProvider.library,
     this.key = '',
     this.endpoint = '',
-    this.model = 'gemini-3.8-flash',
+    this.model = defaultGeminiModel,
+    this.termsAccepted = false,
+    this.paidTier = false,
   });
+
+  static const defaultGeminiModel = 'gemini-3.8-flash';
+
   final AssistantProvider provider;
   final String key, endpoint, model;
-  String get label => switch (provider) {
-    AssistantProvider.library => 'Offline learning helper',
-    AssistantProvider.gemini => 'Gemini · $model',
-    AssistantProvider.compatible => 'Hosted model · $model',
-  };
+
+  /// The person confirmed they are 18 or over and accept their provider's
+  /// terms. Google's Gemini API terms require both.
+  final bool termsAccepted;
+
+  /// The person confirmed their Gemini key is on a paid tier. Google's terms
+  /// say not to send personal information to the unpaid one.
+  final bool paidTier;
+
+  bool get isRemote => provider != AssistantProvider.library;
+
+  /// Nothing is sent to a model until this is true.
+  bool get ready => !isRemote || termsAccepted;
+
+  /// Whether records may be offered for sharing at all.
+  bool get mayShareRecords =>
+      isRemote &&
+      ready &&
+      (provider == AssistantProvider.compatible || paidTier);
+
   void validate() {
-    if (provider == AssistantProvider.library) return;
-    if (model.trim().isEmpty || model.length > 160)
+    if (!isRemote) return;
+    if (model.trim().isEmpty || model.length > 160) {
       throw const FormatException('Enter a model name.');
+    }
     if (provider == AssistantProvider.gemini && key.trim().isEmpty) {
       throw const FormatException('Enter your Gemini API key.');
     }
@@ -42,6 +67,11 @@ class AIConnection {
         );
       }
     }
+    if (!termsAccepted) {
+      throw const FormatException(
+        'Confirm your age and the provider terms first.',
+      );
+    }
   }
 
   Map<String, dynamic> toJson() => {
@@ -49,7 +79,12 @@ class AIConnection {
     'key': key,
     'endpoint': endpoint,
     'model': model,
+    'termsAccepted': termsAccepted,
+    'paidTier': paidTier,
   };
+
+  /// A connection saved before the age and terms question reads as not
+  /// accepted, so it stays saved but unused until it is answered.
   factory AIConnection.fromJson(Map<String, dynamic> json) => AIConnection(
     provider: AssistantProvider.values.firstWhere(
       (p) => p.name == json['provider'],
@@ -57,11 +92,14 @@ class AIConnection {
     ),
     key: json['key'] as String? ?? '',
     endpoint: json['endpoint'] as String? ?? '',
-    model: json['model'] as String? ?? 'gemini-3.8-flash',
+    model: json['model'] as String? ?? defaultGeminiModel,
+    termsAccepted: json['termsAccepted'] as bool? ?? false,
+    paidTier: json['paidTier'] as bool? ?? false,
   );
 }
 
 final aiSecureStorageProvider = Provider((ref) => const FlutterSecureStorage());
+
 final aiConnectionProvider =
     AsyncNotifierProvider<AIConnectionNotifier, AIConnection>(
       AIConnectionNotifier.new,
@@ -69,15 +107,12 @@ final aiConnectionProvider =
 
 class AIConnectionNotifier extends AsyncNotifier<AIConnection> {
   static const storageKey = 'cc.assistant.connection.v1';
+
   @override
   Future<AIConnection> build() async {
     final raw = await ref.read(aiSecureStorageProvider).read(key: storageKey);
     if (raw == null) return const AIConnection();
-    final connection = AIConnection.fromJson(
-      jsonDecode(raw) as Map<String, dynamic>,
-    );
-    connection.validate();
-    return connection;
+    return AIConnection.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
   Future<void> save(AIConnection connection) async {
@@ -94,103 +129,75 @@ class AIConnectionNotifier extends AsyncNotifier<AIConnection> {
   }
 }
 
-/// Retrieval over bundled, sourced articles. This is explicitly not an LLM.
-List<Article> findLearningArticles(String question) {
-  const stop = {
-    'what',
-    'when',
-    'where',
-    'which',
-    'that',
-    'this',
-    'with',
-    'have',
-    'does',
-    'about',
-    'your',
-    'from',
-    'right',
-    'really',
-    'please',
-  };
-  final terms = RegExp(r'[a-z]{3,}')
-      .allMatches(question.toLowerCase())
-      .map((m) => m.group(0)!)
-      .where((w) => !stop.contains(w))
-      .toSet();
-  final scored = [
-    for (final a in kCoreArticles)
-      (
-        a,
-        terms.fold<int>(
-          0,
-          (v, t) =>
-              v +
-              (a.title.toLowerCase().contains(t) ? 5 : 0) +
-              (a.matches(t) ? 1 : 0),
-        ),
-      ),
-  ];
-  scored.sort((a, b) => b.$2.compareTo(a.$2));
-  return scored.where((s) => s.$2 > 0).take(3).map((s) => s.$1).toList();
-}
+/// True when the birth year in the profile says under 18. Connecting a model
+/// is not offered then, whatever is confirmed.
+final assistantMinorProvider = Provider<bool>((ref) {
+  final born = ref
+      .watch(cycleTrackerControllerProvider)
+      .valueOrNull
+      ?.preferences
+      .profileBirthYear;
+  return born != null && ref.watch(todayProvider).year - born < 18;
+});
 
-String learningExcerpt(Article a) {
-  final paragraphs = a.body
-      .split('\n')
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty && !s.startsWith('#'))
-      .take(2)
-      .join('\n\n');
-  return '${a.title}\n${a.summary}\n\n$paragraphs';
-}
-
-class LibraryAIClient implements AIClient {
-  const LibraryAIClient();
-  @override
-  Future<String> sendMessage({
-    required String systemPrompt,
-    required List<Map<String, String>> messages,
-  }) async {
-    final matches = findLearningArticles(messages.last['content'] ?? '');
-    if (matches.isEmpty)
-      return 'Offline library search · not an AI-generated answer.\n\nI could not find a relevant article. Try a topic such as period pain, sleep, fertility or stress, or open Learn. For a personal health concern, speak with a qualified clinician.';
-    return 'Offline library excerpts · not an AI-generated or personalised answer.\n\n${matches.map((a) => '${learningExcerpt(a)}\n\nSources:\n${a.sources.map((s) => '${s.publisher}: ${s.url}').join('\n')}').join('\n\n——\n\n')}\n\nOpen Learn to read the complete articles.';
+/// The model answers go to, or null when the offline library answers.
+final assistantClientProvider = Provider<AIClient?>((ref) {
+  final connection = ref.watch(aiConnectionProvider).valueOrNull;
+  if (connection == null ||
+      !connection.isRemote ||
+      !connection.ready ||
+      ref.watch(assistantMinorProvider)) {
+    return null;
   }
-}
+  return ConnectedAIClient(connection);
+});
 
-/// Both providers use the user's own connection, never an APK-embedded key.
+/// Talks to the provider with the person's own key. No key ships in the app.
 class ConnectedAIClient implements AIClient {
   ConnectedAIClient(this.connection, {http.Client? client}) : _client = client;
+
   final AIConnection connection;
   final http.Client? _client;
+
+  static const _timeout = Duration(seconds: 35);
+
   @override
   Future<String> sendMessage({
     required String systemPrompt,
     required List<Map<String, String>> messages,
   }) async {
     connection.validate();
-    final articles = findLearningArticles(messages.last['content'] ?? '');
-    final grounding = articles
-        .map(
-          (a) =>
-              '${learningExcerpt(a)}\n${a.sources.map((s) => s.url).join('\n')}',
-        )
-        .join('\n\n');
-    final prompt =
-        '$systemPrompt\nDo not diagnose, prescribe, confirm ovulation or invent source citations. Distinguish recorded observations from estimates. If the source excerpts do not answer a question, say so.\nBundled educational reference excerpts:\n$grounding';
+    final grounding = [
+      for (final hit in searchArticles(
+        messages.last['content'] ?? '',
+        kArticles,
+      ))
+        [
+          hit.article.title,
+          hit.article.summary,
+          hit.passage,
+          ...hit.cautions,
+          ...hit.article.sources.map((s) => s.url),
+        ].join('\n'),
+    ].join('\n\n');
+    final prompt = grounding.isEmpty
+        ? systemPrompt
+        : '$systemPrompt\n\nBundled educational reference excerpts. Say so if '
+              'they do not answer the question:\n$grounding';
+
     final gemini = connection.provider == AssistantProvider.gemini;
+    final base = connection.endpoint.trim().replaceAll(RegExp(r'/+$'), '');
     final uri = gemini
         ? Uri.https('generativelanguage.googleapis.com', '/v1beta/interactions')
         : Uri.parse(
-            '${connection.endpoint.trim().replaceAll(RegExp(r'/+$'), '')}${connection.endpoint.trim().replaceAll(RegExp(r'/+$'), '').endsWith('/v1') ? '' : '/v1'}/chat/completions',
+            '$base${base.endsWith('/v1') ? '' : '/v1'}/chat/completions',
           );
     final body = gemini
         ? {
             'model': connection.model,
             'store': false,
             'system_instruction': prompt,
-            'input': messages.map((m) => m['content'] ?? '').join('\n\n'),
+            'input': _transcript(messages),
             'generation_config': {'max_output_tokens': 1200},
           }
         : {
@@ -201,6 +208,7 @@ class ConnectedAIClient implements AIClient {
             ],
             'max_tokens': 1200,
           };
+
     final client = _client ?? http.Client();
     try {
       final request = http.Request('POST', uri)
@@ -214,42 +222,62 @@ class ConnectedAIClient implements AIClient {
         })
         ..body = jsonEncode(body);
       final response = await http.Response.fromStream(
-        await client.send(request).timeout(const Duration(seconds: 35)),
-      ).timeout(const Duration(seconds: 35));
-      if (response.statusCode < 200 || response.statusCode >= 300)
-        throw AIException(
-          'Provider request failed (${response.statusCode}). Check the model, key and quota.',
-        );
-      final json = jsonDecode(response.body) as Map<String, dynamic>;
-      final text = gemini
-          ? ((json['steps'] as List<dynamic>? ?? [])
-                .whereType<Map>()
-                .where((o) => o['type'] == 'model_output')
-                .expand(
-                  (o) =>
-                      (o['content'] as List<dynamic>? ?? []).whereType<Map>(),
-                )
-                .where((o) => o['type'] == 'text')
-                .map((o) => o['text'])
-                .whereType<String>()
-                .join('\n'))
-          : (((json['choices'] as List<dynamic>?)?.firstOrNull
-                        as Map?)?['message']
-                    as Map?)?['content']
-                as String?;
-      if (text == null || text.trim().isEmpty)
-        throw AIException(
-          'The provider returned no text. Try a different question or model.',
-        );
+        await client.send(request).timeout(_timeout),
+      ).timeout(_timeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw AIException(switch (response.statusCode) {
+          401 || 403 =>
+            'The provider refused the key (${response.statusCode}). Check it '
+                'in the assistant settings.',
+          404 =>
+            'The provider does not have that model (404). Check the model '
+                'name.',
+          429 => 'The provider says you are over its limit (429). Try later.',
+          _ => 'The provider could not answer (${response.statusCode}).',
+        });
+      }
+      final json = jsonDecode(utf8.decode(response.bodyBytes)) as Map;
+      final text = gemini ? _geminiText(json) : _compatibleText(json);
+      if (text == null || text.trim().isEmpty) {
+        throw AIException('The provider returned no text. Try asking again.');
+      }
       return text;
     } on AIException {
       rethrow;
     } catch (_) {
       throw AIException(
-        'Could not contact the provider. Check your connection and try again.',
+        'Could not reach the provider. Check your connection and try again.',
       );
     } finally {
       if (_client == null) client.close();
     }
+  }
+
+  /// One question goes as it is. A conversation goes as a labelled transcript,
+  /// because nothing is stored with the provider between questions.
+  static String _transcript(List<Map<String, String>> messages) =>
+      messages.length == 1
+      ? messages.single['content'] ?? ''
+      : messages
+            .map(
+              (m) =>
+                  '${m['role'] == 'assistant' ? 'Assistant' : 'User'}: '
+                  '${m['content'] ?? ''}',
+            )
+            .join('\n\n');
+
+  static String _geminiText(Map<dynamic, dynamic> json) => [
+    for (final step in (json['steps'] as List? ?? const []).whereType<Map>())
+      if (step['type'] == 'model_output')
+        for (final part
+            in (step['content'] as List? ?? const []).whereType<Map>())
+          if (part['type'] == 'text' && part['text'] is String)
+            part['text'] as String,
+  ].join('\n');
+
+  static String? _compatibleText(Map<dynamic, dynamic> json) {
+    final choice = (json['choices'] as List?)?.firstOrNull;
+    final message = choice is Map ? choice['message'] : null;
+    return message is Map ? message['content'] as String? : null;
   }
 }

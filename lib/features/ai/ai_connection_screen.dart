@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/cyclecare_theme.dart';
+import '../../core/services/ai_service.dart';
 import '../../widgets/widgets.dart';
+import '../health/presentation/get_help_sheet.dart';
 import 'ai_connection.dart';
 
 class AIConnectionScreen extends ConsumerStatefulWidget {
@@ -16,12 +18,15 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
       _model = TextEditingController();
   AssistantProvider _provider = AssistantProvider.library;
   bool _seeded = false, _busy = false;
+  bool _terms = false, _paid = false;
   String? _status;
   AIConnection get _connection => AIConnection(
     provider: _provider,
     key: _key.text.trim(),
     endpoint: _endpoint.text.trim(),
     model: _model.text.trim(),
+    termsAccepted: _terms,
+    paidTier: _paid,
   );
   @override
   void dispose() {
@@ -41,6 +46,7 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
         await ref.read(aiConnectionProvider.notifier).clear();
         _key.clear();
         _provider = AssistantProvider.library;
+        _terms = _paid = false;
       } else if (test) {
         _connection.validate();
         await ConnectedAIClient(_connection).sendMessage(
@@ -66,7 +72,9 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
         setState(
           () => _status = e is FormatException
               ? e.message
-              : 'Could not complete this action. Check your connection settings and try again.',
+              : e is AIException
+              ? e.message
+              : 'That did not work. Check the settings and try again.',
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -76,6 +84,7 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
   @override
   Widget build(BuildContext context) {
     final saved = ref.watch(aiConnectionProvider);
+    final minor = ref.watch(assistantMinorProvider);
     final value = saved.valueOrNull;
     if (!_seeded && value != null) {
       _seeded = true;
@@ -83,6 +92,8 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
       _key.text = value.key;
       _endpoint.text = value.endpoint;
       _model.text = value.model;
+      _terms = value.termsAccepted;
+      _paid = value.paidTier;
     }
     final muted = AppTextStyles.body(
       fontSize: 13,
@@ -91,12 +102,17 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
     return GlassPageScaffold(
       title: 'Assistant connection',
       children: [
-        Text('Choose how to learn', style: AppTextStyles.heading(fontSize: 30)),
+        Text(
+          'How questions are answered',
+          style: AppTextStyles.heading(fontSize: 28),
+        ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'The offline helper searches sourced articles. Connected models '
-          'generate answers and can make mistakes; they do not diagnose or '
-          'prescribe.',
+          minor
+              ? 'The library on your phone answers questions. Connecting a '
+                    'model is for people aged 18 and over.'
+              : 'The library on your phone works without setup. You can '
+                    'connect a model with your own key instead.',
           style: AppTextStyles.body(
             fontSize: 15,
             height: 1.45,
@@ -104,27 +120,31 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
         ),
         const SectionGap(),
         GlassGroup(
+          padding: EdgeInsets.zero,
+          dividerInset: 72,
           title: 'Provider',
           children: [
-            for (final option in const [
-              (
+            for (final option in [
+              const (
                 AssistantProvider.library,
                 AppIcons.library,
-                'Offline article helper',
-                'Searches the sourced library on this phone',
+                'Library on this phone',
+                'Offline. Nothing is sent',
               ),
-              (
-                AssistantProvider.gemini,
-                AppIcons.sparkle,
-                'Gemini · your API key',
-                'Google’s model, with a key you provide',
-              ),
-              (
-                AssistantProvider.compatible,
-                AppIcons.hub,
-                'Hosted open model · your server',
-                'Any OpenAI-compatible HTTPS server',
-              ),
+              if (!minor) ...const [
+                (
+                  AssistantProvider.gemini,
+                  AppIcons.sparkle,
+                  'Gemini, with your API key',
+                  'Google’s model, with a key you provide',
+                ),
+                (
+                  AssistantProvider.compatible,
+                  AppIcons.hub,
+                  'Your own server',
+                  'Any OpenAI-compatible HTTPS server',
+                ),
+              ],
             ])
               ListRow(
                 key: ValueKey('provider-${option.$1.name}'),
@@ -145,14 +165,16 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
                         if (_provider != p) _key.clear();
                         _provider = p;
                         _status = null;
+                        _paid = false;
+                        _terms = false;
                         if (p == AssistantProvider.gemini) {
-                          _model.text = 'gemini-3.8-flash';
+                          _model.text = AIConnection.defaultGeminiModel;
                         }
                       }),
               ),
           ],
         ),
-        if (_provider != AssistantProvider.library) ...[
+        if (_provider != AssistantProvider.library && !minor) ...[
           const SectionGap(),
           Semantics(
             header: true,
@@ -179,14 +201,6 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
                       helperText: 'OpenAI-compatible server, with optional /v1',
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'A model on GitHub or Hugging Face is not a running API. '
-                    'Your hosted model needs a server. MenstLLaMA is a '
-                    'menstrual-education research candidate; hosting and '
-                    'validation are still required.',
-                    style: muted,
-                  ),
                 ],
                 const SizedBox(height: AppSpacing.lg),
                 TextField(
@@ -202,18 +216,48 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'Stored in device secure storage, excluded from tracking '
-                  'backups. Questions go to this provider only when you send '
-                  'them. Personal-record sharing starts off on every chat '
-                  'visit. Provider retention and billing terms apply.',
+                  'Your key stays in this phone\'s secure storage and is not '
+                  'in backups. Each question you send goes to the provider, '
+                  'which may keep it under its own terms. It is not medical '
+                  'advice.',
                   style: muted,
                 ),
+                const SizedBox(height: AppSpacing.md),
+                SwitchRow(
+                  key: const ValueKey('assistant-terms'),
+                  title: 'I am 18 or over and accept the provider’s terms',
+                  description: _provider == AssistantProvider.gemini
+                      ? 'Google requires both for the Gemini API. In the EEA, '
+                            'UK and Switzerland it also requires a paid tier.'
+                      : null,
+                  value: _terms,
+                  showDivider: false,
+                  onChanged: (value) => setState(() => _terms = value),
+                ),
+                if (_provider == AssistantProvider.gemini) ...[
+                  SwitchRow(
+                    title: 'My key is on a paid tier',
+                    description:
+                        'Needed before you can share records. On the unpaid '
+                        'tier Google may use and read what you send.',
+                    value: _paid,
+                    showDivider: false,
+                    onChanged: (value) => setState(() => _paid = value),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => ref.read(helpLauncherProvider)(
+                      Uri.parse('https://aistudio.google.com/docs/terms'),
+                    ),
+                    icon: const Icon(AppIcons.external, size: 16),
+                    label: const Text('Read the Gemini API terms'),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 PrimaryButton(
                   label: 'Test with a generic greeting',
                   icon: AppIcons.chat,
                   outlined: true,
-                  onPressed: _busy ? null : () => _apply(test: true),
+                  onPressed: _busy || !_terms ? null : () => _apply(test: true),
                 ),
               ],
             ),
@@ -240,13 +284,15 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
         ],
         const SectionGap(),
         PrimaryButton(
-          label: _busy ? 'Working…' : 'Save connection',
+          label: 'Save',
           loading: _busy,
-          onPressed: _busy ? null : () => _apply(),
+          onPressed: _busy || (_connection.isRemote && !_terms)
+              ? null
+              : () => _apply(),
         ),
         const SizedBox(height: AppSpacing.sm),
         PrimaryButton(
-          label: 'Remove connection & key',
+          label: 'Remove connection and key',
           icon: AppIcons.trash,
           outlined: true,
           destructive: true,

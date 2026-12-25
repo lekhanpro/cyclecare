@@ -507,6 +507,96 @@ const _newsPmosRename = ArticleSource(
       'pcos-is-renamed-pmos-what-you-need-to-know',
 );
 
+// ── Added for the December 2026 safety review ────────────────────────────────
+
+const _cdcContraceptionEligibility = ArticleSource(
+  title: 'Combined hormonal contraceptives: medical eligibility criteria',
+  publisher: 'US CDC',
+  url:
+      'https://www.cdc.gov/contraception/hcp/usmec/'
+      'combined-hormonal-contraceptives.html',
+);
+const _cdcEmergencyContraception = ArticleSource(
+  title: 'Emergency contraception: selected practice recommendations',
+  publisher: 'US CDC',
+  url:
+      'https://www.cdc.gov/contraception/hcp/usspr/'
+      'emergency-contraception.html',
+);
+const _cdcMaternalWarningSigns = ArticleSource(
+  title: 'Urgent maternal warning signs',
+  publisher: 'US CDC',
+  url: 'https://www.cdc.gov/hearher/maternal-warning-signs/index.html',
+);
+const _clevelandHeavy = ArticleSource(
+  title: 'Menorrhagia (heavy menstrual bleeding)',
+  publisher: 'Cleveland Clinic',
+  url:
+      'https://my.clevelandclinic.org/health/diseases/'
+      '17734-menorrhagia-heavy-menstrual-bleeding',
+);
+const _cochraneExercise = ArticleSource(
+  title: 'Exercise for dysmenorrhoea',
+  publisher: 'Cochrane Database of Systematic Reviews',
+  year: 2019,
+  type: ArticleSourceType.research,
+  url: 'https://www.cochrane.org/evidence/CD004142_exercise-dysmenorrhoea',
+);
+const _cochraneNsaids = ArticleSource(
+  title: 'Nonsteroidal anti-inflammatory drugs for dysmenorrhoea',
+  publisher: 'Cochrane Database of Systematic Reviews',
+  year: 2015,
+  type: ArticleSourceType.research,
+  url:
+      'https://www.cochrane.org/CD001751/'
+      'MENSTR_nonsteroidal-anti-inflammatory-drugs-dysmenorrhoea',
+);
+const _paperPhaseExercise = ArticleSource(
+  title:
+      'The Effects of Menstrual Cycle Phase on Exercise Performance in '
+      'Eumenorrheic Women: A Systematic Review and Meta-Analysis',
+  publisher: 'Sports Medicine',
+  year: 2020,
+  type: ArticleSourceType.research,
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7497427/',
+);
+const _paperPhaseMuscle = ArticleSource(
+  title:
+      'Menstrual cycle phase does not influence muscle protein synthesis or '
+      'whole-body myofibrillar proteolysis in response to resistance exercise',
+  publisher: 'The Journal of Physiology',
+  year: 2025,
+  type: ArticleSourceType.research,
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11870050/',
+);
+const _paperPhaseCognition = ArticleSource(
+  title: 'Menstrual cycle effects on cognitive performance: A meta-analysis',
+  publisher: 'PLOS ONE',
+  year: 2025,
+  type: ArticleSourceType.research,
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11913300/',
+);
+const _paperSeedCycling = ArticleSource(
+  title:
+      'Efficacy of Seed Cycling as an Integrative Therapy for Premenstrual '
+      'Syndrome and Polycystic Ovary Syndrome in Reproductive-Aged Women: A '
+      'Systematic Review',
+  publisher: 'Cureus',
+  year: 2025,
+  type: ArticleSourceType.research,
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12461132/',
+);
+const _paperIrregularByAge = ArticleSource(
+  title: 'Obesity and Polycystic Ovary Syndrome',
+  publisher: 'Journal of Obesity & Metabolic Syndrome',
+  year: 2024,
+  type: ArticleSourceType.research,
+  url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11704221/',
+);
+
+/// Behind the period-pain notes beside "What helped".
+const kReliefSources = [_nhsPain, _cochraneExercise, _cochraneNsaids];
+
 /// Every source in the library, for the bibliography test and export.
 const kAllArticleSources = <ArticleSource>[
   _nhsPeriods,
@@ -572,6 +662,17 @@ const kAllArticleSources = <ArticleSource>[
   _paperIronHmb,
   _paperSleep,
   _newsPmosRename,
+  _cdcContraceptionEligibility,
+  _cdcEmergencyContraception,
+  _cdcMaternalWarningSigns,
+  _clevelandHeavy,
+  _cochraneExercise,
+  _cochraneNsaids,
+  _paperPhaseExercise,
+  _paperPhaseMuscle,
+  _paperPhaseCognition,
+  _paperSeedCycling,
+  _paperIrregularByAge,
 ];
 
 /// Sources by article id. Every article has an entry; a source is attached
@@ -606,9 +707,20 @@ const kArticleSources = <String, List<ArticleSource>>{
     _nhsFertilityCycle,
   ],
   'lh-tests': [_medlineOvulationTest, _paperOvulationTracking, _owhCycle],
-  'cramps': [_nhsPain, _medlineDysmenorrhea, _owhPeriodProblems, _nhsEndo],
+  'cramps': [
+    _nhsPain,
+    _cochraneNsaids,
+    _cochraneExercise,
+    _medlineDysmenorrhea,
+    _owhPeriodProblems,
+    _nhsEndo,
+  ],
   'pms-pmdd': [_nhsPms, _owhPms, _paperPmsRhythms],
-  'cycle-headaches': [_nhsMigraine, _nhsCombinedPill],
+  'cycle-headaches': [
+    _nhsMigraine,
+    _nhsCombinedPill,
+    _cdcContraceptionEligibility,
+  ],
   'eating-with-cycle': [_nhsIronNutrient, _nhsPms, _nhsIronAnaemia],
   'iron-energy': [_nhsIronAnaemia, _nhsIronNutrient, _paperIronHmb],
   'bloating-fluid': [_nhsBloating, _nhsPms],
@@ -620,7 +732,7 @@ const kArticleSources = <String, List<ArticleSource>>{
   'stress-late': [_nhsMissed, _nhsStress, _paperRealWorldCycles],
   'real-world-cycles': [_paperRealWorldCycles, _paperFertileWindow],
   'irregular-periods': [_nhsIrregular, _paperRealWorldCycles],
-  'heavy-periods': [_nhsHeavy, _niceHmb, _paperIronHmb],
+  'heavy-periods': [_nhsHeavy, _niceHmb, _paperIronHmb, _clevelandHeavy],
   'perimenopause': [_nhsMenopause, _paperStraw, _nhsHrtAbout],
   'contraception-basics': [_nhsContraception, _nhsNfp],
   'fertility-awareness': [_nhsNfp, _paperRealWorldCycles, _paperFertileWindow],
@@ -650,11 +762,30 @@ const kArticleSources = <String, List<ArticleSource>>{
     _nhsEarlyMenopause,
   ],
   'contraception-effectiveness': [_nhsContraception, _nhsNfp],
-  'emergency-contraception': [_nhsEmergency],
+  'emergency-contraception': [_nhsEmergency, _cdcEmergencyContraception],
   'pregnancy-tests': [_nhsPregnancyTest],
   'early-pregnancy': [_nhsPregnancySigns, _nhsPregnancyBleeding, _nhsEctopic],
   'pregnancy-week-guide': [_nhsWeekByWeek],
-  'after-birth': [_nhsBodyAfterBirth, _nhsSexAfterBirth, _nhsNfp],
+  'after-birth': [
+    _nhsBodyAfterBirth,
+    _nhsSexAfterBirth,
+    _nhsNfp,
+    _cdcMaternalWarningSigns,
+  ],
+  'cycle-syncing': [
+    _paperPhaseExercise,
+    _paperPhaseMuscle,
+    _paperPhaseCognition,
+    _paperSeedCycling,
+  ],
+  'first-three-years': [_paperIrregularByAge, _nhsStartingPeriods, _nhsMissed],
+  'periods-at-school': [
+    _nhsStartingPeriods,
+    _nhsPain,
+    _nhsPeriodProblems,
+    _nhsEndo,
+    _nhsTss,
+  ],
   'first-periods': [_nhsStartingPeriods, _nhsPeriodProblems, _nhsMissed],
   'period-products': [_nhsPeriods, _nhsStartingPeriods, _nhsTss, _owhCycle],
   'sexual-health': [

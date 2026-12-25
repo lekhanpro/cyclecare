@@ -338,3 +338,21 @@ const temperatureContextOptions = <String>[
   'Alcohol',
   'Other disturbance',
 ];
+
+/// `changeRate`: how often full protection was changed on a day, least first.
+/// The levels match the ones health services use when deciding how soon
+/// someone needs help (Cleveland Clinic, heavy menstrual bleeding).
+const changeRateOptions = <String>[
+  'Every 3 hours or longer',
+  'Every 1 to 2 hours',
+  'Every hour, for more than 2 hours',
+  'Two or more an hour',
+];
+
+/// `painContext` (multi select, private).
+const painContextOptions = <String>[
+  'During or after sex',
+  'With bowel movements',
+  'When peeing',
+  'Missed work or school',
+];

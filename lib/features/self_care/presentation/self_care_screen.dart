@@ -3,12 +3,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../education/article_sources.dart';
+import '../../health/presentation/get_help_sheet.dart';
 import '../domain/breathing_pattern.dart';
 import '../domain/comfort_tips.dart';
 
@@ -55,7 +56,7 @@ class _SelfCareScreenState extends State<SelfCareScreen>
     final step = position.completedCycles * 100 + position.stepIndex;
     if (step != _lastStep) {
       _lastStep = step;
-      if (_lastStep != 0) HapticFeedback.selectionClick();
+      if (_lastStep != 0) Haptics.selection();
     }
     setState(() => _elapsed = elapsed);
   }
@@ -132,7 +133,7 @@ class _SelfCareScreenState extends State<SelfCareScreen>
                 _running
                     ? '${position.countdown}  ·  ${_clock(remaining)} left'
                     : _finished
-                    ? 'Nicely done. Notice how you feel now.'
+                    ? 'Notice how you feel now.'
                     : '${_pattern.rhythm}  ·  ${_clock(_session)}',
                 textAlign: TextAlign.center,
                 style:
@@ -411,6 +412,8 @@ class _ComfortSection extends StatelessWidget {
             ...ComfortCareGuidance.points,
             ComfortCareGuidance.disclaimer,
           ].join('\n\n'),
+          actionLabel: 'Get help',
+          onAction: () => showGetHelpSheet(context),
         ),
       ],
     );

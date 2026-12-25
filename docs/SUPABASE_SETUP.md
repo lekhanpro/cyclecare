@@ -29,7 +29,6 @@ supabase db push
 ## 4. Deploy Edge Functions
 
 ```bash
-supabase functions deploy ai-assistant
 supabase functions deploy send-push
 supabase functions deploy partner-sync
 ```
@@ -37,9 +36,6 @@ supabase functions deploy partner-sync
 ## 5. Set secrets
 
 ```bash
-# Groq API key (get from console.groq.com)
-supabase secrets set GROQ_API_KEY=gsk_your_groq_key
-
 # FCM server key (from Firebase Console → Project Settings → Cloud Messaging)
 supabase secrets set FCM_SERVER_KEY=your_fcm_key
 ```
