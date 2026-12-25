@@ -183,31 +183,6 @@ class CycleAnalytics {
     return records;
   }
 
-  List<TrendPoint> cycleLengthTrend() {
-    final history = cycleHistory().reversed.toList();
-    return [
-      for (final record in history)
-        TrendPoint(
-          label: shortDate(record.start),
-          value: record.length.toDouble(),
-          date: record.start,
-        ),
-    ];
-  }
-
-  List<TrendPoint> periodLengthTrend() {
-    final history = cycleHistory().reversed.toList();
-    return [
-      for (final record in history)
-        if (record.periodLength != null)
-          TrendPoint(
-            label: shortDate(record.start),
-            value: record.periodLength!.toDouble(),
-            date: record.start,
-          ),
-    ];
-  }
-
   // ── Symptom / phase correlation ───────────────────────────────────────────
 
   /// Symptoms ranked by how strongly they cluster in a single phase.
@@ -409,23 +384,6 @@ class CycleAnalytics {
         TrendPoint(
           label: shortDate(log.date),
           value: log.weightKg!,
-          date: log.date,
-        ),
-    ];
-  }
-
-  /// Recorded pain ratings, explicit 0 included, oldest first.
-  List<TrendPoint> painTrend({int limit = 30}) {
-    final entries = logs.where((log) => log.painLevel != null).toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
-    final recent = entries.length > limit
-        ? entries.sublist(entries.length - limit)
-        : entries;
-    return [
-      for (final log in recent)
-        TrendPoint(
-          label: shortDate(log.date),
-          value: log.painLevel!.toDouble(),
           date: log.date,
         ),
     ];
