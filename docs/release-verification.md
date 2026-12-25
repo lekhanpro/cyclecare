@@ -28,8 +28,8 @@ channel.
 
 Not yet verified:
 
-- The Liquid Glass refraction shader on a device. Test renders show the
-  frosted-blur fallback.
+- The Liquid Glass lens on a real phone (Vulkan). It has been checked on an
+  emulator (OpenGL ES); test renders show the frosted-blur fallback.
 - Privacy mode (FLAG_SECURE) and home-screen widgets on a device.
 - Live partner sync with the history window. It needs
   `supabase/migrations/003_partner_history_and_range.sql` deployed and a

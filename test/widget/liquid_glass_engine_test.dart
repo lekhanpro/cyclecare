@@ -1,7 +1,10 @@
 // The glass system itself: which tier draws what, and what a tier may cost.
 
+import 'dart:ui' as ui;
+
 import 'package:cyclecare/core/theme/cyclecare_theme.dart';
 import 'package:cyclecare/widgets/refractive_pane.dart';
+import 'package:cyclecare/widgets/soft_shadow.dart';
 import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderContainer;
@@ -30,22 +33,24 @@ void main() {
     child: SizedBox(width: 120, height: 40),
   );
 
+  /// How many surfaces read the page behind them right now.
+  int reads(WidgetTester tester) => tester
+      .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+      .where((filter) => filter.enabled)
+      .length;
+
   testWidgets('each tier reads the backdrop as often as it says', (
     tester,
   ) async {
-    await tester.pumpWidget(_host(chrome, tier: GlassTier.solid));
-    expect(find.byType(BackdropFilter), findsNothing);
-
-    await tester.pumpWidget(_host(chrome, tier: GlassTier.painted));
-    expect(find.byType(BackdropFilter), findsNothing);
-
-    await tester.pumpWidget(_host(chrome));
-    expect(find.byType(BackdropFilter), findsOneWidget);
-    expect(find.byType(RefractivePane), findsNothing);
-
-    await tester.pumpWidget(_host(chrome, tier: GlassTier.refractive));
-    expect(find.byType(RefractivePane), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    for (final (tier, expected) in [
+      (GlassTier.solid, 0),
+      (GlassTier.painted, 0),
+      (GlassTier.frosted, 1),
+      (GlassTier.refractive, 1),
+    ]) {
+      await tester.pumpWidget(_host(chrome, tier: tier));
+      expect(reads(tester), expected, reason: tier.name);
+    }
   });
 
   testWidgets('reduce transparency wins over every tier', (tester) async {
@@ -53,8 +58,7 @@ void main() {
       await tester.pumpWidget(
         _host(chrome, tier: tier, reduceTransparency: true),
       );
-      expect(find.byType(BackdropFilter), findsNothing, reason: tier.name);
-      expect(find.byType(RefractivePane), findsNothing, reason: tier.name);
+      expect(reads(tester), 0, reason: tier.name);
     }
   });
 
@@ -67,52 +71,45 @@ void main() {
         tier: GlassTier.refractive,
       ),
     );
-    expect(find.byType(BackdropFilter), findsNothing);
-    expect(find.byType(RefractivePane), findsNothing);
+    expect(reads(tester), 0);
   });
 
-  testWidgets('a toast stays frosted on a phone that can refract', (
+  testWidgets('a surface that stops reading keeps the state inside it', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _host(
-        Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showAppToast(context, message: 'Saved'),
-            child: const Text('Save'),
-          ),
-        ),
-        tier: GlassTier.refractive,
+    Widget surface({required bool readsBackdrop}) => _host(
+      GlassSurface(
+        tone: GlassTone.chrome,
+        readsBackdrop: readsBackdrop,
+        child: const _Counter(),
       ),
     );
-    await tester.tap(find.text('Save'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Saved'), findsOneWidget);
-    expect(find.byType(RefractivePane), findsNothing);
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(surface(readsBackdrop: true));
+    await tester.tap(find.text('0'));
+    await tester.pumpWidget(surface(readsBackdrop: false));
+    expect(find.text('1'), findsOneWidget);
+    expect(reads(tester), 0);
   });
 
   testWidgets('a cluster shares one capture between its panes', (tester) async {
-    Widget pair(GlassTier tier) => _host(
-      GlassCluster(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final icon in [AppIcons.search, AppIcons.close])
-              GlassIconButton(
-                icon: icon,
-                semanticLabel: 'Button',
-                blur: true,
-                onTap: () {},
-              ),
-          ],
+    await tester.pumpWidget(
+      _host(
+        GlassCluster(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final icon in [AppIcons.search, AppIcons.close])
+                GlassIconButton(
+                  icon: icon,
+                  semanticLabel: 'Button',
+                  blur: true,
+                  onTap: () {},
+                ),
+            ],
+          ),
         ),
       ),
-      tier: tier,
     );
-    await tester.pumpWidget(pair(GlassTier.frosted));
     final keys = tester
         .widgetList<BackdropFilter>(find.byType(BackdropFilter))
         .map((w) => tester.element(find.byWidget(w)))
@@ -120,11 +117,37 @@ void main() {
         .toSet();
     expect(keys, hasLength(1));
     expect(keys.single, isNotNull);
+  });
 
-    await tester.pumpWidget(pair(GlassTier.refractive));
-    expect(find.byType(RefractiveCluster), findsOneWidget);
-    expect(find.byType(RefractivePane), findsNWidgets(2));
-    expect(tester.takeException(), isNull);
+  testWidgets('the lens shader compiles and takes every value it is given', (
+    tester,
+  ) async {
+    final program = await tester.runAsync(
+      () => ui.FragmentProgram.fromAsset(LensProgram.asset),
+    );
+    final shader = program!.fragmentShader();
+    addTearDown(shader.dispose);
+    // Two floats for the input size, then the 24 the pane sets.
+    shader.setFloat(25, 1);
+    expect(() => shader.setFloat(26, 1), throwsA(anything));
+  });
+
+  testWidgets('cards of every size share a few shadow images', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    final before = debugShadowPatchCount;
+    await tester.pumpWidget(
+      _host(
+        SingleChildScrollView(
+          child: Column(
+            children: [
+              for (var i = 0; i < 24; i++)
+                AppCard(child: SizedBox(width: 200, height: 150.0 + i * 7)),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(debugShadowPatchCount - before, lessThanOrEqualTo(1));
   });
 
   group('the tier policy', () {
@@ -141,7 +164,7 @@ void main() {
     );
 
     test('follows the choice, and the renderer has the last word', () {
-      expect(resolve(GlassQuality.solid), GlassTier.solid);
+      expect(resolve(GlassQuality.simple), GlassTier.painted);
       expect(resolve(GlassQuality.frosted), GlassTier.frosted);
       expect(resolve(GlassQuality.clear), GlassTier.refractive);
       expect(resolve(GlassQuality.clear, canRefract: false), GlassTier.frosted);
@@ -160,7 +183,7 @@ void main() {
 
     test('the testing override wins over the choice', () {
       expect(
-        resolve(GlassQuality.solid, forced: GlassTier.frosted),
+        resolve(GlassQuality.simple, forced: GlassTier.frosted),
         GlassTier.frosted,
       );
     });
@@ -185,6 +208,12 @@ void main() {
       expect(run(budget, 5, FrameBudget.windowSize), isFalse);
       expect(run(budget, 24, FrameBudget.windowSize), isFalse);
       expect(run(budget, 24, FrameBudget.windowSize), isTrue);
+    });
+
+    test('a phone far behind steps down after one window', () {
+      final budget = FrameBudget(refreshRate: 60);
+      expect(run(budget, 5, FrameBudget.warmUp), isFalse);
+      expect(run(budget, 45, FrameBudget.windowSize), isTrue);
     });
 
     test('opening frames are not counted', () {
@@ -219,9 +248,26 @@ void main() {
     addTearDown(container.dispose);
     await container
         .read(glassQualityProvider.notifier)
-        .choose(GlassQuality.solid);
-    expect(container.read(glassQualityProvider).tier, GlassTier.solid);
+        .choose(GlassQuality.simple);
+    expect(container.read(glassQualityProvider).tier, GlassTier.painted);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('cc.glass_quality'), 'solid');
+    expect(prefs.getString('cc.glass_quality'), 'simple');
   });
+}
+
+class _Counter extends StatefulWidget {
+  const _Counter();
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<_Counter> {
+  int _count = 0;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => setState(() => _count++),
+    child: Text('$_count'),
+  );
 }

@@ -5,8 +5,8 @@ import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/glass.dart';
-import '../../widgets/glass_licenses.dart';
 import '../../widgets/liquid_backdrop.dart';
+import '../../widgets/refractive_pane.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'app_lock_screen.dart';
 import '../reminders/application/reminders_controller.dart';
@@ -21,7 +21,7 @@ class CycleCareApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    registerGlassLicenses();
+    LensProgram.ensureLoaded();
     ref.watch(remindersControllerProvider);
     final router = ref.watch(appRouterProvider);
     final settingsState = ref.watch(appSettingsProvider);

@@ -1,148 +1,301 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as lg;
+import 'package:flutter/rendering.dart';
 
-import '../core/theme/glass_tokens.dart';
+import 'glass_outline.dart';
 
-/// The refractive body of a floating surface.
-///
-/// `GlassSurface` uses this on the refractive tier; nothing else should. It is
-/// the only file that imports the lens package, so replacing the package means
-/// changing this file.
-class RefractivePane extends StatelessWidget {
-  const RefractivePane({
-    super.key,
-    required this.child,
-    required this.borderRadius,
-    this.circle = false,
-    this.platter = false,
-    this.tint,
-  });
+// ─────────────────────────────────────────────────────────────────────────────
+// The lens
+//
+// Clear glass is one fragment shader (shaders/glass_lens.frag) that frosts,
+// bends, tints and lights the page behind a pane in a single pass. It costs
+// less than a plain blur, which needs three passes of its own.
+//
+// The frosted tier uses the same shader without the bend. It runs only where
+// shader image filters do (Impeller); elsewhere, and until it has loaded, glass
+// is an ordinary blur.
+// ─────────────────────────────────────────────────────────────────────────────
 
-  final Widget child;
-  final BorderRadius borderRadius;
-  final bool circle;
+/// The compiled lens, loaded once at start-up.
+abstract final class LensProgram {
+  static const String asset = 'shaders/glass_lens.frag';
 
-  /// Sheets and menus: full frost and a denser veil under the text.
-  final bool platter;
-  final Color? tint;
+  static final ValueNotifier<ui.FragmentProgram?> _program = ValueNotifier(
+    null,
+  );
+  static bool _asked = false;
 
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final top = borderRadius.topLeft.x;
-    final bottom = borderRadius.bottomLeft.x;
-    final lg.LiquidShape shape = circle
-        ? const lg.LiquidOval()
-        : top == bottom
-        ? lg.LiquidRoundedSuperellipse(borderRadius: top)
-        : lg.LiquidVerticalRoundedSuperellipse(
-            topRadius: top,
-            bottomRadius: bottom,
-          );
-    return lg.AdaptiveGlass(
-      shape: shape,
-      settings: _settings(brightness, platter: platter, tint: tint),
-      quality: lg.GlassQuality.premium,
-      // Beside others in a cluster it joins their layer and melts into them. A
-      // tint is its own colour, so it keeps its own.
-      useOwnLayer: tint != null || !_ClusterScope.covers(context),
-      child: CustomPaint(
-        painter: VeilPainter(
-          borderRadius: borderRadius,
-          circle: circle,
-          color: GlassTokens.veil(brightness, platter: platter),
-        ),
-        child: child,
+  /// Null until the shader is ready, and for good if it cannot be.
+  static ValueListenable<ui.FragmentProgram?> get program => _program;
+
+  /// Starts loading. Never throws: without the lens, glass is frosted.
+  static void ensureLoaded() {
+    if (_asked || !ui.ImageFilter.isShaderFilterSupported) return;
+    _asked = true;
+    unawaited(
+      ui.FragmentProgram.fromAsset(asset).then<void>(
+        (program) => _program.value = program,
+        onError: (Object _) {},
       ),
     );
   }
 }
 
-/// The package's calibrated glass for this appearance.
-///
-/// Its own glass colour stays unless a caller tints it: a different neutral
-/// switches off the calibrated face. The shadow is ours, painted by
-/// `GlassShadow`, so it matches the other tiers.
-lg.LiquidGlassSettings _settings(
-  Brightness brightness, {
-  bool platter = false,
-  Color? tint,
-}) =>
-    (brightness == Brightness.dark
-            ? lg.LiquidGlassSettings.ios27Dark
-            : lg.LiquidGlassSettings.ios27Light)
-        .copyWith(
-          frostOpacity: platter ? 1 : null,
-          glassColor: tint,
-          shadow: const <BoxShadow>[],
-        );
-
-/// One lens layer for up to four panes that sit within a few points of each
-/// other. They share its reads of the backdrop and blend where they nearly
-/// touch. `GlassCluster` uses it on the refractive tier.
-class RefractiveCluster extends StatelessWidget {
-  const RefractiveCluster({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => lg.AdaptiveLiquidGlassLayer(
-    settings: _settings(Theme.of(context).brightness),
-    quality: lg.GlassQuality.premium,
-    child: _ClusterScope(child: child),
-  );
-}
-
-class _ClusterScope extends InheritedWidget {
-  const _ClusterScope({required super.child});
-
-  static bool covers(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_ClusterScope>() != null;
-
-  @override
-  bool updateShouldNotify(_ClusterScope old) => false;
-}
-
-/// The soft veil under the ink of a refractive pane. It stops short of the
-/// edge, so the rim keeps bending light while text gets a calm ground.
-class VeilPainter extends CustomPainter {
-  const VeilPainter({
-    required this.borderRadius,
-    required this.color,
+/// The clear pane a lens draws: its outline, and the glass colour it lays over
+/// the page, thinner toward the rim.
+@immutable
+class LensShape {
+  const LensShape({
+    required this.radius,
+    required this.fill,
     this.circle = false,
   });
 
-  final BorderRadius borderRadius;
-  final Color color;
+  final BorderRadius radius;
+  final Color fill;
   final bool circle;
+}
+
+/// Frosts the page behind its child, and with a [lens] bends it at the edge.
+/// Clip it to the pane's shape.
+///
+/// [builder] is told whether the lens is drawing the pane's face. If not (no
+/// lens was asked for, or it cannot run here) the child has to paint its own.
+class GlassBackdrop extends StatelessWidget {
+  const GlassBackdrop({
+    super.key,
+    required this.enabled,
+    required this.sigma,
+    required this.builder,
+    this.lens,
+  });
+
+  /// False reads nothing and draws only the child.
+  final bool enabled;
+
+  /// Strength of the ordinary blur, where the shader cannot run.
+  final double sigma;
+  final LensShape? lens;
+  final Widget Function(BuildContext context, bool lensed) builder;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final short = size.shortestSide;
-    final inset = math.min(short * 0.10, 6.0);
-    final rect = (Offset.zero & size).deflate(inset);
-    if (rect.isEmpty) return;
-    final radius = circle
-        ? rect.shortestSide / 2
-        : math.min(
-            math.max(0.0, borderRadius.topLeft.x - inset),
-            rect.shortestSide / 2,
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<ui.FragmentProgram?>(
+        valueListenable: LensProgram.program,
+        builder: (context, program, _) {
+          if (program == null) {
+            // The blur alone. Adding a colour filter to it costs another full
+            // pass, and under this much fill it could not be seen.
+            final filter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
+            final child = builder(context, false);
+            return BackdropGroup.of(context) != null
+                ? BackdropFilter.grouped(
+                    filter: filter,
+                    enabled: enabled,
+                    child: child,
+                  )
+                : BackdropFilter(
+                    filter: filter,
+                    enabled: enabled,
+                    child: child,
+                  );
+          }
+          return _Lens(
+            program: program,
+            enabled: enabled,
+            shape: lens,
+            dark: Theme.of(context).brightness == Brightness.dark,
+            ratio: MediaQuery.devicePixelRatioOf(context),
+            screen: View.of(context).physicalSize,
+            child: builder(context, enabled && lens != null),
           );
-    // One radius on all corners keeps this on the renderer's analytic blur,
-    // which needs no offscreen pass.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
-      Paint()
-        ..color = color
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, inset * 0.5),
-    );
+        },
+      );
+}
+
+class _Lens extends SingleChildRenderObjectWidget {
+  const _Lens({
+    required this.program,
+    required this.enabled,
+    required this.shape,
+    required this.dark,
+    required this.ratio,
+    required this.screen,
+    required super.child,
+  });
+
+  final ui.FragmentProgram program;
+  final bool enabled;
+  final LensShape? shape;
+  final bool dark;
+  final double ratio;
+  final Size screen;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderLens(this);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderLens render) =>
+      render.config = this;
+}
+
+class _RenderLens extends RenderProxyBox {
+  _RenderLens(this._config) : _shader = _config.program.fragmentShader();
+
+  final ui.FragmentShader _shader;
+  final LayerHandle<_LensLayer> _lens = LayerHandle<_LensLayer>();
+  _Lens _config;
+
+  set config(_Lens value) {
+    if (value.enabled != _config.enabled) markNeedsCompositingBitsUpdate();
+    _config = value;
+    _lens.layer?.invalidate();
+    markNeedsPaint();
   }
 
   @override
-  bool shouldRepaint(VeilPainter old) =>
-      old.color != color ||
-      old.borderRadius != borderRadius ||
-      old.circle != circle;
+  bool get alwaysNeedsCompositing => _config.enabled;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!_config.enabled || size.isEmpty) {
+      _lens.layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    final layer = _lens.layer ??= _LensLayer(this);
+    layer.invalidate();
+    context.pushLayer(layer, super.paint, offset);
+  }
+
+  /// The filter for this pane at [rect], in physical pixels.
+  ui.ImageFilter _filterAt(Rect rect) {
+    final r = _config.ratio;
+    final short = rect.shortestSide;
+    final shape = _config.shape;
+    final radius = shape?.radius ?? BorderRadius.zero;
+    final corners = shape?.circle ?? false
+        ? List<double>.filled(4, short / 2)
+        : [
+            radius.topLeft.x * r,
+            radius.topRight.x * r,
+            radius.bottomRight.x * r,
+            radius.bottomLeft.x * r,
+          ];
+    final fill = shape?.fill ?? const Color(0x00000000);
+    // A sheet's fill hides nearly all of the page, and there are many more of
+    // its pixels to fill.
+    final large =
+        rect.width * rect.height >
+        _config.screen.width * _config.screen.height / 5;
+    final values = <double>[
+      _config.screen.width,
+      _config.screen.height,
+      rect.left,
+      rect.top,
+      rect.width,
+      rect.height,
+      ...corners,
+      20 * r, // frost
+      shape == null ? 0 : math.min(short * 0.28, 18 * r), // bevel
+      math.min(short * 0.40, 34 * r), // pull
+      r,
+      fill.r,
+      fill.g,
+      fill.b,
+      fill.a,
+      0.35, // fill left at the rim
+      0.95, // light
+      0.16, // shade
+      large ? 5 : 14, // samples
+      ..._config.dark ? const [0, 0.48] : const [0.56, 1],
+    ];
+    // The first two floats are the input size, set by the engine.
+    for (var i = 0; i < values.length; i++) {
+      _shader.setFloat(i + 2, values[i]);
+    }
+    return ui.ImageFilter.shader(_shader);
+  }
+
+  @override
+  void dispose() {
+    _lens.layer = null;
+    _shader.dispose();
+    super.dispose();
+  }
+}
+
+/// A backdrop filter that finds its pane while the scene is put together, so
+/// the lens stays with the pane when only a layer above it moves: a page push,
+/// a sheet under a finger, a press.
+///
+/// Always re-adding the layer and reading the live transform follows
+/// GeometryTransformTrackingLayer in liquid_glass_renderer (MIT, Tim Lehmann).
+class _LensLayer extends ContainerLayer {
+  _LensLayer(this._render);
+
+  final _RenderLens _render;
+  Rect? _last;
+  ui.ImageFilter? _filter;
+
+  /// Something other than the position changed.
+  void invalidate() => _last = null;
+
+  @override
+  bool get alwaysNeedsAddToScene => true;
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    if (_render.attached && _render.hasSize) {
+      final rect = MatrixUtils.transformRect(
+        _render.getTransformTo(null),
+        Offset.zero & _render.size,
+      );
+      final r = _render._config.ratio;
+      final physical = Rect.fromLTRB(
+        rect.left * r,
+        rect.top * r,
+        rect.right * r,
+        rect.bottom * r,
+      );
+      if (physical != _last) {
+        _last = physical;
+        _filter = _render._filterAt(physical);
+      }
+    }
+    final filter = _filter;
+    if (filter == null) {
+      addChildrenToScene(builder);
+      return;
+    }
+    engineLayer = builder.pushBackdropFilter(
+      filter,
+      oldLayer: engineLayer as ui.BackdropFilterEngineLayer?,
+    );
+    addChildrenToScene(builder);
+    builder.pop();
+  }
+}
+
+/// The outline a [GlassBackdrop] is clipped to.
+class GlassClipper extends CustomClipper<Path> {
+  const GlassClipper({required this.radius, required this.shape});
+
+  final BorderRadius radius;
+  final BoxShape shape;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    GlassOutline(Offset.zero & size, radius, shape).addTo(path);
+    return path;
+  }
+
+  @override
+  bool shouldReclip(GlassClipper oldClipper) =>
+      oldClipper.radius != radius || oldClipper.shape != shape;
 }

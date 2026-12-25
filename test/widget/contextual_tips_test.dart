@@ -1,5 +1,6 @@
 import 'package:cyclecare/core/theme/app_theme.dart';
 import 'package:cyclecare/features/tour/contextual_tips.dart';
+import 'package:cyclecare/widgets/app_feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +66,23 @@ void main() {
     final state = await reopened.read(contextualTipsProvider.future);
     expect(state.tipFor('/calendar'), isNull);
     expect(state.tipFor('/log'), isNotNull);
+  });
+
+  testWidgets('a tip steps aside for a sheet and comes back', (tester) async {
+    final container = await pump(tester, '/calendar');
+    await container.read(contextualTipsProvider.notifier).restart();
+    await tester.pumpAndSettle();
+    final tip = find.text(contextualTips['/calendar']!);
+    showAppSheet<void>(
+      context: tester.element(find.text('Page')),
+      title: 'Edit',
+      child: const SizedBox(height: 200),
+    );
+    await tester.pumpAndSettle();
+    expect(tip, findsNothing);
+    Navigator.of(tester.element(find.text('Edit'))).pop();
+    await tester.pumpAndSettle();
+    expect(tip, findsOneWidget);
   });
 
   testWidgets('a tip can be swiped away', (tester) async {

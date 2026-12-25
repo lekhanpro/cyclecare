@@ -118,14 +118,6 @@ void main() {
           greaterThanOrEqualTo(4.5),
         );
       });
-
-      test('a refractive sheet holds ink at its worst', () {
-        final sheet = _over(
-          GlassTokens.veil(brightness, platter: true),
-          GlassTokens.refractedWorst(brightness),
-        );
-        expect(AppContrast.ratio(ink, sheet), greaterThanOrEqualTo(4.5));
-      });
     });
   }
 

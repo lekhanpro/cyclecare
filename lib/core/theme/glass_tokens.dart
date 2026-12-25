@@ -51,7 +51,6 @@ class GlassSpec {
     required this.rimBottom,
     required this.sheen,
     required this.blur,
-    required this.saturation,
     this.glow = 0,
   });
 
@@ -71,9 +70,6 @@ class GlassSpec {
 
   /// Blur sigma, used only by surfaces that really blur (chrome, sheets).
   final double blur;
-
-  /// Saturation boost applied to the sampled backdrop before blurring.
-  final double saturation;
 
   /// Alpha of the soft inner glow just inside the lit top edge — the light
   /// caught inside the thickness of the pane.
@@ -158,6 +154,14 @@ class GlassTokens {
     ];
   }
 
+  /// The wallpaper's colour along the top of the page, for anything that has to
+  /// blend into it there.
+  static Color skyline(Brightness brightness, Color accent) => Color.lerp(
+    base(brightness),
+    accentBlob(accent, brightness),
+    0.7,
+  )!;
+
   /// The worst colour glass can find itself over.
   ///
   /// Blobs overlap and alpha-blend, so the darkest (light mode) or brightest
@@ -224,7 +228,6 @@ class GlassTokens {
         GlassMaterial.thick => 30,
         GlassMaterial.chrome => 24,
       },
-      saturation: dark ? 1.4 : 1.7,
     );
   }
 
@@ -232,41 +235,21 @@ class GlassTokens {
 
   /// The fill of chrome that reads nothing behind it (the painted tier). With
   /// no blur to calm what is underneath, only a heavier pane keeps ink legible.
-  static Color paintedFill(Color fill) =>
-      fill.withValues(alpha: fill.a < 0.93 ? 0.93 : fill.a);
-
-  /// The veil laid under the ink of a refractive pane. It stops short of the
-  /// edge, so the rim keeps bending light while the text area stays calm.
-  static Color veil(Brightness brightness, {bool platter = false}) =>
-      brightness == Brightness.dark
-      ? darkSmoke.withValues(alpha: platter ? 0.80 : 0.74)
-      : Colors.white.withValues(alpha: platter ? 0.66 : 0.56);
-
-  /// What refraction itself can hand the veil at worst: the light preset never
-  /// goes darker than this grey, the dark preset never brighter. Computed from
-  /// the liquid_glass_widgets 1.33.0 shader; see DESIGN.md.
-  static Color refractedWorst(Brightness brightness) =>
-      brightness == Brightness.dark
-      ? const Color(0xFFB9B9B9)
-      : const Color(0xFF858585);
+  /// Near opaque: sharp text showing through a pane reads as a mistake, and in
+  /// the dark appearance white text shows through very little.
+  static Color paintedFill(Color fill) {
+    final least = fill.computeLuminance() < 0.5 ? 0.985 : 0.97;
+    return fill.withValues(alpha: fill.a < least ? least : fill.a);
+  }
 
   /// The worst surface ink on floating chrome can land on, whatever scrolls
-  /// underneath: black content in the light appearance, white in the dark, on
-  /// whichever tier comes out worse.
-  static Color worstChrome(Brightness brightness) {
-    final dark = brightness == Brightness.dark;
-    final frosted = Color.alphaBlend(
-      spec(GlassMaterial.chrome, brightness).fill,
-      dark ? Colors.white : Colors.black,
-    );
-    final refracted = Color.alphaBlend(
-      veil(brightness),
-      refractedWorst(brightness),
-    );
-    final frostedIsWorse =
-        frosted.computeLuminance() > refracted.computeLuminance() == dark;
-    return frostedIsWorse ? frosted : refracted;
-  }
+  /// underneath: black content in the light appearance, white in the dark. The
+  /// lens lays the same fill over the page as the frosted tier does wherever
+  /// there is text, and thins it only at the rim.
+  static Color worstChrome(Brightness brightness) => Color.alphaBlend(
+    spec(GlassMaterial.chrome, brightness).fill,
+    brightness == Brightness.dark ? Colors.white : Colors.black,
+  );
 
   /// The selection pill on floating chrome: the accent as a wash.
   static Color chromeSelection(Color accentFill, Brightness brightness) =>

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tz;
 
 import 'core/platform/app_restart.dart';
 import 'core/platform/launch_route_bridge.dart';
@@ -24,14 +23,14 @@ import 'features/settings/application/full_backup_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Timezone data for local notifications
-  tz.initializeTimeZones();
-
-  // Portrait only
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
+  // Portrait only. Not awaited: it is on its way to Android long before the
+  // records are open, and the first frame waits for those.
+  unawaited(
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]),
+  );
 
   // Android 15 and later always draw behind the system bars. Asking for it
   // makes older versions look the same.

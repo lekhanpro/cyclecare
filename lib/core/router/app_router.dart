@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../providers/app_settings_provider.dart';
 import '../../features/app/main_shell.dart';
+import '../../features/app/tab_gate.dart';
 import '../../features/auth/landing_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/tracking/presentation/home_screen.dart';
@@ -182,25 +183,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   child: const HomeScreen(),
                 )),
           ]),
-          StatefulShellBranch(routes: [
+          StatefulShellBranch(preload: TabGate.buildsAhead, routes: [
             GoRoute(
                 path: AppRoutes.calendar,
-                builder: (_, __) => const CalendarScreen()),
+                builder: (_, __) => const TabGate(child: CalendarScreen())),
           ]),
-          StatefulShellBranch(routes: [
+          StatefulShellBranch(preload: TabGate.buildsAhead, routes: [
             GoRoute(
                 path: AppRoutes.log,
-                builder: (_, __) => const LogScreen()),
+                builder: (_, __) => const TabGate(child: LogScreen())),
           ]),
-          StatefulShellBranch(routes: [
+          StatefulShellBranch(preload: TabGate.buildsAhead, routes: [
             GoRoute(
                 path: AppRoutes.insights,
-                builder: (_, __) => const InsightsScreen()),
+                builder: (_, __) => const TabGate(child: InsightsScreen())),
           ]),
-          StatefulShellBranch(routes: [
+          StatefulShellBranch(preload: TabGate.buildsAhead, routes: [
             GoRoute(
                 path: AppRoutes.pet,
-                builder: (_, __) => const PetScreen()),
+                builder: (_, __) => const TabGate(child: PetScreen())),
           ]),
         ],
       ),

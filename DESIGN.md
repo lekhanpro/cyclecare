@@ -62,10 +62,10 @@ Rules, in the order they matter.
 2. **One accent, for actions.** The accent fills one button per screen and
    marks what is selected. Rose, sage and violet belong to cycle data and are
    never decoration, which is why the wallpaper has none of them.
-3. **At rest: at most two refractive surfaces and three that read the backdrop
-   per screen.** Never glass inside refractive glass.
-4. **Never fade a blur that shares a capture** (flutter#196726), never animate a
-   blur's strength, never wrap refractive glass in `Opacity`.
+3. **One surface that reads the backdrop per screen, two while something is
+   opening.** Never glass inside refractive glass.
+4. **Never fade a blur that shares a capture** (flutter#196726) and never animate
+   a blur's strength.
 5. **Ink on floating chrome is full ink**, not muted, and accent ink there comes
    from `GlassTokens.chromeAccentInk`. Anything can scroll underneath.
 
@@ -73,37 +73,54 @@ Rules, in the order they matter.
 
 | Tier | Draws | Used |
 |---|---|---|
-| `refractive` | `liquid_glass_widgets` lens, a veil under the text | Automatic, where the renderer supports shader filters |
-| `frosted` | One blur with saturation, a painted rim | The fallback, and Android 9 and older |
-| `painted` | A heavier fill, no blur | Automatic, on phones that measured too slow |
-| `solid` | Opaque, a hairline | Reduce Transparency, high contrast, or chosen |
+| `refractive` | The lens: frost, a bend at the edge and a lit rim in one pass | Automatic, where the renderer supports shader filters |
+| `frosted` | The same frost behind a painted rim. An ordinary blur without shader filters | By choice, and Android 9 and older |
+| `painted` | A heavier fill. Reads nothing | Automatic, on phones that measured too slow. The "Simple" choice |
+| `solid` | Opaque, a hairline | Reduce Transparency and high contrast |
 
 `GlassPreferences.tierOf(context)` is the only question a widget asks.
 `glassQualityProvider` decides: accessibility first, then
-`--dart-define=GLASS=solid|painted|frosted|refractive`, then the person's choice
-(`GlassQuality.auto`, `clear`, `frosted`, `solid`, saved as `cc.glass_quality`),
-then measurement. In release builds, automatic mode watches raster times and
-steps down after two slow windows of 120 frames. The result is kept for 30 days
-in `cc.glass_measured`. It never steps up while the app is open.
+`--dart-define=GLASS=solid|painted|frosted|refractive`, then the choice in
+Settings > Appearance (`cc.glass_quality`), then measurement. Outside debug
+builds, automatic mode watches raster times and goes to painted after two slow
+windows of 60 frames, or one very slow one. The result is kept for 30 days in
+`cc.glass_measured`. It never steps up while the app is open.
 
-Only `lib/widgets/refractive_pane.dart` imports the lens package. It is pinned
-exactly; read its changelog before moving it.
+The lens is `shaders/glass_lens.frag`, run by `lib/widgets/refractive_pane.dart`.
+
+## What glass may cost
+
+A render pass is the unit that matters on a phone. Budget: six per frame while
+a page scrolls, three on the painted tier.
+
+- A read of the backdrop is about three passes with the lens and six or more
+  with a blur. Only `GlassBackdrop` and the alert may do it, and a test
+  (`glass_cost_guard_test.dart`) says so.
+- A bar over a page that never stops moving does not read it
+  (`readsBackdrop: false`): the tab bar on Care, a tip above the tab bar.
+- Shadows of cards, chips and buttons are painted once into a small image and
+  stretched (`soft_shadow.dart`). So is the wallpaper. Never put a `MaskFilter`
+  or a clip in something a page repeats.
+- A pane's face is one gradient fill and one rim stroke.
+- No `ShaderMask`, `ColorFiltered`, `ImageFiltered` or `saveLayer` in `lib/`.
+- The four other tabs are built ahead in quiet moments (`TabGate`).
+
+Measure with `tool/dev/frame_timeline.dart` on a profile build.
 
 ## Glass checks
 
-Widget tests and shots run without Impeller, so they prove the frosted tier only.
-Before calling refraction verified, in a profile build:
+Widget tests and shots run without Impeller, so they show the blurred fallback.
+The lens has been checked on an emulator, which always uses OpenGL ES: the right
+way up, on its pane, in both appearances. Still to do on real phones:
 
-- [ ] Emulator (always OpenGL ES): tab bar, a sheet, a round button over content,
-      light and dark, nothing missing or upside down.
-- [ ] A real phone on Vulkan, Adreno and Mali: the same picture.
+- [ ] Vulkan, on Adreno and on Mali: the same picture.
 - [ ] Ten seconds of scrolling on each tab on a mid-range phone: 90 percent of
       raster times under 9 ms at 60 Hz.
 - [ ] Page push, edge swipe, sheet drag, rotation: the rim never lags the shape.
-- [ ] Images still load after glass appears (an Adreno 6xx on OpenGL).
 
-If refraction is wrong on any phone, set `kRefractiveByDefault` to false in
-`glass_quality.dart`. Everybody starts at frosted and Clear stays a choice.
+If the lens is wrong on any phone, set `kRefractiveByDefault` to false in
+`glass_quality.dart`. Everybody starts at frosted, which uses the same shader, so
+also return early from `LensProgram.ensureLoaded` if the frost is wrong too.
 
 # Motion
 

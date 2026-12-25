@@ -213,7 +213,7 @@ flowchart LR
 | `tool/` | Icon-font and brand asset generators, device seeding |
 
 Stack: Flutter, Riverpod, go_router, SharedPreferences, flutter_secure_storage,
-flutter_local_notifications, fl_chart, cryptography and liquid_glass_widgets.
+flutter_local_notifications, fl_chart and cryptography.
 
 ## Documentation
 

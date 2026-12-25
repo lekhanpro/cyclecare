@@ -5,6 +5,7 @@ import 'package:cyclecare/core/providers/app_settings_provider.dart';
 import 'package:cyclecare/core/services/haptics.dart';
 import 'package:cyclecare/core/services/notification_service.dart';
 import 'package:cyclecare/core/theme/app_colors.dart';
+import 'package:cyclecare/core/theme/glass_quality.dart';
 import 'package:cyclecare/core/theme/app_theme.dart';
 import 'package:cyclecare/features/birth_control/application/birth_control_controller.dart';
 import 'package:cyclecare/features/birth_control/domain/birth_control_method.dart';
@@ -126,7 +127,14 @@ void main() {
       expect(now().palette, other);
       await tapText(tester, 'Reduced');
       expect(now().motionPreference, AppMotionPreference.pause);
+      await tapText(tester, 'Simple');
+      expect(
+        container.read(glassQualityProvider).choice,
+        GlassQuality.simple,
+      );
+      expect(find.text(GlassQuality.simple.description), findsOneWidget);
       await tapText(tester, 'Reduce transparency');
+      expect(find.text(GlassQuality.simple.description), findsNothing);
       expect(now().reduceTransparency, isTrue);
       await tapText(tester, 'Haptics');
       expect(now().hapticsEnabled, isFalse);

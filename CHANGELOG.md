@@ -34,8 +34,8 @@ Release notes: [docs/releases/3.0.0.md](docs/releases/3.0.0.md).
   that were not logged, updates while a period is late, and lets a positive
   ovulation test replace the calendar guess.
 - Today, Calendar, Log, Insights, first run and Settings redesigned.
-- Liquid Glass on a tested open-source renderer with automatic quality levels,
-  and spring motion for every press, switch, sheet and tab.
+- Liquid Glass drawn in a single pass, with automatic quality levels and a
+  choice in Settings, and spring motion for every press, switch, sheet and tab.
 - Targets Android 16 (API 36).
 
 ### Removed

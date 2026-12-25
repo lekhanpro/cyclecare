@@ -31,7 +31,7 @@ enum GlassTier {
   /// A heavier translucent fill and a lit rim, reading nothing behind it.
   painted,
 
-  /// Blur and saturation behind a lit rim. Works on every renderer.
+  /// Blur behind a lit rim. Works on every renderer.
   frosted,
 
   /// Refraction at the edge as well. Needs shader image filters (Impeller).
@@ -40,10 +40,10 @@ enum GlassTier {
 
 /// The person's choice in Settings. Stored by [name].
 enum GlassQuality {
-  auto('Automatic', 'The best your phone draws smoothly'),
-  clear('Clear', 'Edges bend what is behind them'),
-  frosted('Frosted', 'Soft blur, no bending'),
-  solid('Solid', 'No see-through surfaces');
+  auto('Auto', 'The best glass your phone draws smoothly.'),
+  clear('Clear', 'Bars and sheets bend what is behind them.'),
+  frosted('Frosted', 'Bars and sheets blur what is behind them.'),
+  simple('Simple', 'Painted glass. The lightest on the battery.');
 
   const GlassQuality(this.label, this.description);
 
@@ -95,7 +95,7 @@ class GlassQualityState {
     final wanted =
         forced ??
         switch (choice) {
-          GlassQuality.solid => GlassTier.solid,
+          GlassQuality.simple => GlassTier.painted,
           GlassQuality.frosted => GlassTier.frosted,
           GlassQuality.clear => GlassTier.refractive,
           GlassQuality.auto =>
@@ -122,7 +122,7 @@ class GlassQualityNotifier extends Notifier<GlassQualityState> {
 
   /// Raise this when the glass gets cheaper or dearer to draw, so a phone's old
   /// result is measured again.
-  static const int _engine = 1;
+  static const int _engine = 2;
 
   /// A result is kept this long. A phone that was hot or saving power on the
   /// day it was measured gets another chance.
@@ -197,7 +197,8 @@ class GlassQualityNotifier extends Notifier<GlassQualityState> {
     if (budget == null) return;
     for (final timing in timings) {
       if (!budget.add(timing.rasterDuration)) continue;
-      final lower = GlassTier.values[state.tier.index - 1];
+      // Straight to painted: frost costs the same read of the page as the lens.
+      const lower = GlassTier.painted;
       state = state.copyWith(measured: lower);
       unawaited(_remember(lower));
       _measure();
@@ -232,7 +233,8 @@ class GlassQualityNotifier extends Notifier<GlassQualityState> {
 ///
 /// It looks at windows of [windowSize] frames and says "too slow" after two
 /// slow windows running, so one heavy screen or a pause for a shader does not
-/// change how the app looks.
+/// change how the app looks. A window at more than twice the limit is enough on
+/// its own: a phone that far behind should not have to stutter through another.
 class FrameBudget {
   FrameBudget({required double refreshRate})
     : limit = Duration(
@@ -241,10 +243,10 @@ class FrameBudget {
             .round(),
       );
 
-  static const int windowSize = 120;
+  static const int windowSize = 60;
 
   /// Frames skipped first: the opening frames compile shaders and load images.
-  static const int warmUp = 60;
+  static const int warmUp = 30;
 
   /// Four frames in five have to be at least this quick.
   final Duration limit;
@@ -261,6 +263,7 @@ class FrameBudget {
     _window.sort();
     final p80 = _window[(windowSize * 0.8).floor()];
     _window.clear();
+    if (p80 > limit.inMicroseconds * 2) return true;
     _slowWindows = p80 > limit.inMicroseconds ? _slowWindows + 1 : 0;
     return _slowWindows >= 2;
   }

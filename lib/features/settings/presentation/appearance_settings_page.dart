@@ -14,6 +14,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsSyncProvider);
+    final glass = ref.watch(glassQualityProvider.select((q) => q.choice));
     final notifier = ref.read(appSettingsProvider.notifier);
     void save(Future<void> Function() write) => saveSetting(context, write);
 
@@ -56,6 +57,17 @@ class AppearanceSettingsPage extends ConsumerWidget {
               },
               value: settings.motionPreference,
               onChanged: (v) => save(() => notifier.setMotionPreference(v)),
+            ),
+            SettingsChoiceRow<GlassQuality>(
+              label: 'Glass',
+              segments: {for (final q in GlassQuality.values) q: q.label},
+              value: glass,
+              description: settings.reduceTransparency
+                  ? 'Reduce transparency is on, so surfaces stay solid.'
+                  : glass.description,
+              onChanged: (v) => save(
+                () => ref.read(glassQualityProvider.notifier).choose(v),
+              ),
             ),
             SettingsSwitchRow(
               icon: AppIcons.contrast,

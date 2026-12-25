@@ -73,6 +73,7 @@ enum SettingsSection {
       (title: 'Theme', words: 'dark light mode night'),
       (title: 'Colours', words: 'palette'),
       (title: 'Motion', words: 'animation reduce'),
+      (title: 'Glass', words: 'clear frosted simple blur battery smooth slow'),
       (title: 'Reduce transparency', words: 'glass blur contrast'),
       (title: 'Haptics', words: 'vibration touch'),
       (title: 'Temperature', words: 'celsius fahrenheit units'),

@@ -159,11 +159,8 @@ void _showToast(
             offset: Offset(0, 22 * (1 - t)),
             child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
           ),
-          // Frosted on every phone: it is gone before a second read of the
-          // backdrop would be worth it.
           child: GlassSurface(
             tone: GlassTone.chrome,
-            refracts: false,
             borderRadius: BorderRadius.circular(22),
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.lg,
