@@ -5,7 +5,9 @@
 //   adb shell am start -n com.lekhanpro.cyclecare/.MainActivity
 //   dart run tool/dev/frame_timeline.dart [--device emulator-5580] [step ...]
 //
-// Steps: home, tabs, care, idle, or cmd:"<adb shell command>". Default: all.
+// Steps: home, scroll, tabs, care, idle, first-calendar (and -log, -insights,
+// -care-tab), or cmd:"<adb shell command>". Default: home, tabs and care.
+// Add --spans to list every span in the trace.
 // The VM service address is read from logcat and forwarded for you.
 //
 // Render passes and saveLayers per frame depend only on what the app draws, so
@@ -20,7 +22,7 @@ import 'dart:convert';
 import 'dart:io';
 
 const _tabs = [142, 345, 540, 743, 937];
-const _tabY = 2230;
+const _tabY = 2180;
 
 const _scroll =
     'for i in 1 2 3; do input swipe 540 1700 540 500 250; '
@@ -33,6 +35,15 @@ final Map<String, String> _steps = {
     for (final x in [_tabs[1], _tabs[3], _tabs[4], _tabs[0]])
       'input tap $x $_tabY; sleep 0.8',
   ].join('; '),
+  // The first visit to each tab, so start the app afresh before this one.
+  for (final (i, name) in [
+    'today',
+    'calendar',
+    'log',
+    'insights',
+    'care-tab',
+  ].indexed)
+    'first-$name': 'input tap ${_tabs[i]} $_tabY; sleep 1.2',
   'care': 'input tap ${_tabs[4]} $_tabY; sleep 2; echo; sleep 4',
   'idle': 'sleep 4',
 };
@@ -135,21 +146,23 @@ Future<void> _measure(_Vm vm, String name, String command, bool all) async {
       .fold(0, (sum, e) => sum + e.value.length);
   final passes = count((n) => n.startsWith('RenderPass'));
   final layers = count((n) => n.contains('saveLayer'));
-  final build = spans['BUILD'] ?? const [0.0];
-  final layout = spans['LAYOUT'] ?? const [0.0];
+  // Everything Dart does for one frame: build, layout, paint and semantics.
+  final dart = spans['Animator::BeginFrame'] ?? const [0.0];
   String ms(double value) => value.toStringAsFixed(1);
   stdout.writeln(
     '${name.padRight(10)} frames ${'${raster.length}'.padLeft(3)}'
     '   passes/frame ${(passes / raster.length).toStringAsFixed(1)}'
     '   saveLayers/frame ${(layers / raster.length).toStringAsFixed(1)}'
     '   raster ${ms(_at(raster, .5))} p90 ${ms(_at(raster, .9))}'
-    '   build p95 ${ms(_at(build, .95))} layout p95 ${ms(_at(layout, .95))}',
+    '   dart p95 ${ms(_at(dart, .95))} worst ${ms(_at(dart, 1))}',
   );
   if (!all) return;
   final rows = spans.entries.toList()
-    ..sort((a, b) => b.value.fold<double>(0, (x, y) => x + y).compareTo(
-      a.value.fold<double>(0, (x, y) => x + y),
-    ));
+    ..sort(
+      (a, b) => b.value
+          .fold<double>(0, (x, y) => x + y)
+          .compareTo(a.value.fold<double>(0, (x, y) => x + y)),
+    );
   for (final row in rows.take(40)) {
     stdout.writeln(
       '  ${row.key.padRight(46)} n ${'${row.value.length}'.padLeft(5)}'

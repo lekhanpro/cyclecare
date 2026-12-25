@@ -311,7 +311,10 @@ class _StatusBarScrimState extends State<StatusBarScrim> {
                       key: const ValueKey('status-bar-scrim'),
                       painter: StatusBarScrimPainter(
                         amount: _amount,
-                        color: GlassTokens.base(Theme.of(context).brightness),
+                        color: GlassTokens.skyline(
+                          Theme.of(context).brightness,
+                          Theme.of(context).colorScheme.primary,
+                        ),
                         solid: top,
                       ),
                     ),

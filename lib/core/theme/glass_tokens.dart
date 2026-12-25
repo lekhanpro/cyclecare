@@ -154,6 +154,14 @@ class GlassTokens {
     ];
   }
 
+  /// The wallpaper's colour along the top of the page, for anything that has to
+  /// blend into it there.
+  static Color skyline(Brightness brightness, Color accent) => Color.lerp(
+    base(brightness),
+    accentBlob(accent, brightness),
+    0.7,
+  )!;
+
   /// The worst colour glass can find itself over.
   ///
   /// Blobs overlap and alpha-blend, so the darkest (light mode) or brightest

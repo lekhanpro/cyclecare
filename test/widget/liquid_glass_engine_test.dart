@@ -164,7 +164,7 @@ void main() {
     );
 
     test('follows the choice, and the renderer has the last word', () {
-      expect(resolve(GlassQuality.solid), GlassTier.solid);
+      expect(resolve(GlassQuality.simple), GlassTier.painted);
       expect(resolve(GlassQuality.frosted), GlassTier.frosted);
       expect(resolve(GlassQuality.clear), GlassTier.refractive);
       expect(resolve(GlassQuality.clear, canRefract: false), GlassTier.frosted);
@@ -183,7 +183,7 @@ void main() {
 
     test('the testing override wins over the choice', () {
       expect(
-        resolve(GlassQuality.solid, forced: GlassTier.frosted),
+        resolve(GlassQuality.simple, forced: GlassTier.frosted),
         GlassTier.frosted,
       );
     });
@@ -208,6 +208,12 @@ void main() {
       expect(run(budget, 5, FrameBudget.windowSize), isFalse);
       expect(run(budget, 24, FrameBudget.windowSize), isFalse);
       expect(run(budget, 24, FrameBudget.windowSize), isTrue);
+    });
+
+    test('a phone far behind steps down after one window', () {
+      final budget = FrameBudget(refreshRate: 60);
+      expect(run(budget, 5, FrameBudget.warmUp), isFalse);
+      expect(run(budget, 45, FrameBudget.windowSize), isTrue);
     });
 
     test('opening frames are not counted', () {
@@ -242,10 +248,10 @@ void main() {
     addTearDown(container.dispose);
     await container
         .read(glassQualityProvider.notifier)
-        .choose(GlassQuality.solid);
-    expect(container.read(glassQualityProvider).tier, GlassTier.solid);
+        .choose(GlassQuality.simple);
+    expect(container.read(glassQualityProvider).tier, GlassTier.painted);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('cc.glass_quality'), 'solid');
+    expect(prefs.getString('cc.glass_quality'), 'simple');
   });
 }
 
