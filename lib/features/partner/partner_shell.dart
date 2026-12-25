@@ -670,8 +670,11 @@ class _PartnerNavigationBar extends StatelessWidget {
             builder: (context, constraints) {
               final scaler = MediaQuery.textScalerOf(context);
               final inner = constraints.maxWidth - _padding * 2;
-              final widest = scaler.scale(11) * 0.62 * 'Calendar'.length + 12;
-              final columns = widest * _Tab.values.length <= inner ? 4 : 2;
+              final widest = _widestLabel(context, scaler) + 12;
+              final columns = [4, 2, 1].firstWhere(
+                (n) => widest * n <= inner,
+                orElse: () => 1,
+              );
               final width = inner / columns;
               final height = math.max(
                 58.0,
@@ -729,6 +732,23 @@ class _PartnerNavigationBar extends StatelessWidget {
       ),
     ),
   );
+
+  static double _widestLabel(BuildContext context, TextScaler scaler) {
+    var widest = 0.0;
+    for (final tab in _Tab.values) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: tab.label,
+          style: AppTextStyles.body(fontSize: 11, fontWeight: FontWeight.w700),
+        ),
+        textScaler: scaler,
+        textDirection: Directionality.of(context),
+      )..layout();
+      widest = math.max(widest, painter.width.ceilToDouble());
+      painter.dispose();
+    }
+    return widest;
+  }
 
   Widget _item(BuildContext context, _Tab tab) {
     final on = tab == selected;
