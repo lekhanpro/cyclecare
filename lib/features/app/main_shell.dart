@@ -154,7 +154,6 @@ class CycleNavigationBar extends StatefulWidget {
 
 class _CycleNavigationBarState extends State<CycleNavigationBar> {
   static const double _barPadding = 5;
-  static const double _labelGutter = 5;
 
   static final TextStyle _label = AppTextStyles.body(
     fontSize: 12,
@@ -185,11 +184,11 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
       natural.add(painter.width);
       painter.dispose();
     }
-    List<double> at(double scale) => [
-      for (final w in natural)
+    List<double> at(double scale, [double gutter = 5]) => [
+      for (final width in natural)
         math.max(
           AppLayout.minTouchTarget,
-          (w * scale).ceilToDouble() + _labelGutter * 2,
+          (width * scale).ceilToDouble() + gutter * 2,
         ),
     ];
     double total(List<double> widths) => widths.fold(0, (a, b) => a + b);
@@ -200,19 +199,23 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
       scale = math.max(1, scale - 0.05);
       widths = at(scale);
     }
+    if (total(widths) > inner) widths = at(scale, 1);
     final spare = (inner - total(widths)) / widths.length;
     return (scale, [for (final w in widths) w + spare]);
   }
 
   @override
   Widget build(BuildContext context) {
+    final side = MediaQuery.sizeOf(context).width < AppLayout.narrowWidth
+        ? 8.0
+        : 14.0;
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: 'Main navigation',
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+        minimum: EdgeInsets.fromLTRB(side, 6, side, 12),
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
@@ -402,7 +405,7 @@ class _LogMark extends StatelessWidget {
     return DecoratedBox(
       decoration: prominentGlass(context, accent.fill),
       child: SizedBox(
-        width: size * 1.9,
+        width: size * 1.8,
         height: size + 6,
         child: Icon(icon, size: size * 0.86, color: accent.onFill),
       ),

@@ -390,9 +390,8 @@ class _SkeletonShimmerState extends State<SkeletonShimmer>
   }
 
   @override
-  Widget build(BuildContext context) => _runs
-      ? _ShimmerScope(sweep: _sweep, child: widget.child)
-      : widget.child;
+  Widget build(BuildContext context) =>
+      _runs ? _ShimmerScope(sweep: _sweep, child: widget.child) : widget.child;
 }
 
 class _ShimmerScope extends InheritedWidget {
@@ -468,7 +467,11 @@ class _ShimmerPainter extends CustomPainter {
         ..shader = ui.Gradient.linear(
           Offset(x, 0),
           Offset(x + 180, 36),
-          <Color>[shine.withValues(alpha: 0), shine, shine.withValues(alpha: 0)],
+          <Color>[
+            shine.withValues(alpha: 0),
+            shine,
+            shine.withValues(alpha: 0),
+          ],
           const <double>[0, 0.5, 1],
         ),
     );

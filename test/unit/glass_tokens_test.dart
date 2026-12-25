@@ -17,7 +17,10 @@ void main() {
 
     group('${brightness.name} glass', () {
       for (final palette in AppPalette.values) {
-        final worst = GlassTokens.worstBackdrop(brightness, accent: palette.seed);
+        final worst = GlassTokens.worstBackdrop(
+          brightness,
+          accent: palette.seed,
+        );
 
         for (final material in GlassMaterial.values) {
           final spec = GlassTokens.spec(material, brightness);
@@ -34,7 +37,8 @@ void main() {
               expect(
                 ratio,
                 greaterThanOrEqualTo(4.5),
-                reason: '${material.name} ($where) over the worst '
+                reason:
+                    '${material.name} ($where) over the worst '
                     '${brightness.name} backdrop measures '
                     '${ratio.toStringAsFixed(2)}:1',
               );

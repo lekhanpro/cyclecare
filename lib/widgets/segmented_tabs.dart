@@ -104,23 +104,25 @@ class SegmentedTabs<T> extends StatelessWidget {
             return MediaQuery.withClampedTextScaling(
               maxScaleFactor: scale,
               child: FluidTrack(
-              widths: List<double>.filled(count, segmentWidth),
-              selected: selectedIndex,
-              onSelected: enabled ? (i) => onChanged!(segments[i].value) : null,
-              pill: DecoratedBox(decoration: glassThumbDecoration(context)),
-              slotBuilder: (context, i, highlighted) => _Segment<T>(
-                segment: segments[i],
-                position: '${i + 1} of $count',
-                selected: segments[i].value == value,
-                highlighted: highlighted,
-                enabled: enabled,
-                onTap: () {
-                  if (segments[i].value == value) return;
-                  Haptics.selection();
-                  onChanged!(segments[i].value);
-                },
+                widths: List<double>.filled(count, segmentWidth),
+                selected: selectedIndex,
+                onSelected: enabled
+                    ? (i) => onChanged!(segments[i].value)
+                    : null,
+                pill: DecoratedBox(decoration: glassThumbDecoration(context)),
+                slotBuilder: (context, i, highlighted) => _Segment<T>(
+                  segment: segments[i],
+                  position: '${i + 1} of $count',
+                  selected: segments[i].value == value,
+                  highlighted: highlighted,
+                  enabled: enabled,
+                  onTap: () {
+                    if (segments[i].value == value) return;
+                    Haptics.selection();
+                    onChanged!(segments[i].value);
+                  },
+                ),
               ),
-            ),
             );
           },
         ),
@@ -180,32 +182,29 @@ class _Segment<T> extends StatelessWidget {
       child: Center(
         heightFactor: 1,
         child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: gutter,
-              vertical: 9,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (segment.icon != null) ...[
-                  Icon(segment.icon, size: 15, color: color),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(
-                    segment.label,
-                    textAlign: TextAlign.center,
-                    style: labelStyle.copyWith(
-                      color: color,
-                      fontWeight: highlighted ? FontWeight.w700 : null,
-                    ),
+          padding: const EdgeInsets.symmetric(horizontal: gutter, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (segment.icon != null) ...[
+                Icon(segment.icon, size: 15, color: color),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  segment.label,
+                  textAlign: TextAlign.center,
+                  style: labelStyle.copyWith(
+                    color: color,
+                    fontWeight: highlighted ? FontWeight.w700 : null,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    );
   }
 }

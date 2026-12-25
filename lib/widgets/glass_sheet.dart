@@ -267,7 +267,8 @@ class _SheetScaffoldState extends State<SheetScaffold> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final title = widget.title;
-    final gutter = widget.padding ??
+    final gutter =
+        widget.padding ??
         EdgeInsets.fromLTRB(
           AppSpacing.xl,
           title == null ? AppSpacing.lg : AppSpacing.sm,

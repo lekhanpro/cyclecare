@@ -177,7 +177,9 @@ class GlassButton extends StatelessWidget {
       glowColor: look.solid ? Colors.white.withValues(alpha: 0.30) : null,
       glowInset: compact ? 4 : 0,
       borderRadius: radius,
-      child: compact ? Center(widthFactor: 1, heightFactor: 1, child: body) : body,
+      child: compact
+          ? Center(widthFactor: 1, heightFactor: 1, child: body)
+          : body,
     );
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
@@ -269,11 +271,11 @@ GlassDecoration prominentGlass(
     fill: fill,
     borderRadius: BorderRadius.circular(AppRadii.pill),
     shape: shape,
-    rimTop: Colors.white.withValues(alpha: dark ? 0.55 : 0.50),
+    rimTop: Colors.white.withValues(alpha: dark ? 0.55 : 0.42),
     rimBottom: Colors.white.withValues(alpha: 0.05),
     rimWidth: plain ? 0 : 1,
-    sheen: plain ? 0 : (dark ? 0.10 : 0.12),
-    glow: plain ? 0 : 0.22,
+    sheen: plain ? 0 : (dark ? 0.08 : 0.07),
+    glow: plain ? 0 : 0.14,
     shadows: plain
         ? const <BoxShadow>[]
         : [
@@ -302,11 +304,7 @@ class _MorphingCapsule extends StatelessWidget {
         spring: AppSprings.snap,
         builder: (context, t, child) => Center(
           child: SizedBox(
-            width: lerpDouble(
-              constraints.maxWidth,
-              height,
-              t.clamp(0.0, 1.0),
-            ),
+            width: lerpDouble(constraints.maxWidth, height, t.clamp(0.0, 1.0)),
             height: height,
             child: child,
           ),
@@ -379,6 +377,7 @@ class GlassFab extends StatelessWidget {
                   builder: (context, t, child) => ClipRect(
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
+                      heightFactor: 1,
                       widthFactor: t.clamp(0.0, 1.0),
                       child: child,
                     ),

@@ -170,6 +170,9 @@ class CycleCalendar extends StatelessWidget {
           _WeekHeader(weekStart: weekStart),
           const SizedBox(height: AppSpacing.xs),
           GridView.builder(
+            // Without this the grid takes the page's own bottom padding, which
+            // under the floating tab bar is the bar's height.
+            padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: days.length,
@@ -446,6 +449,9 @@ class _DayCell extends StatelessWidget {
   final bool connectsRight;
   final VoidCallback onTap;
 
+  /// Weight of a forecast's outline.
+  static const double _outline = 1.5;
+
   @override
   Widget build(BuildContext context) {
     final motion = Motion.of(context);
@@ -520,8 +526,6 @@ class _DayCell extends StatelessWidget {
             color: filled ? swatch.onFill : context.accentColor,
             width: AppStrokes.selected,
           )
-        : isForecast && swatch != null && inMonth
-        ? Border.all(color: swatch.border, width: AppStrokes.hairline + 0.5)
         : null;
 
     Widget surface = AnimatedContainer(
@@ -582,7 +586,9 @@ class _DayCell extends StatelessWidget {
     if (isForecast && swatch != null) {
       surface = DecoratedBox(
         decoration: BoxDecoration(
-          color: swatch.border,
+          color: inMonth
+              ? swatch.border
+              : swatch.border.withValues(alpha: swatch.border.a * 0.4),
           borderRadius: pillRadius,
         ),
         child: Padding(
@@ -590,10 +596,10 @@ class _DayCell extends StatelessWidget {
           // same state, so a run of forecast days reads as one bar instead of
           // a row of boxes.
           padding: EdgeInsets.only(
-            left: connectsLeft ? 0 : AppStrokes.hairline,
-            right: connectsRight ? 0 : AppStrokes.hairline,
-            top: AppStrokes.hairline,
-            bottom: AppStrokes.hairline,
+            left: connectsLeft ? 0 : _outline,
+            right: connectsRight ? 0 : _outline,
+            top: _outline,
+            bottom: _outline,
           ),
           child: surface,
         ),
@@ -653,11 +659,7 @@ class _Legend extends StatelessWidget {
           label: 'Expected',
           outlined: true,
         ),
-        _LegendItem(
-          swatch: phases.fertile,
-          label: 'Fertile',
-          outlined: true,
-        ),
+        _LegendItem(swatch: phases.fertile, label: 'Fertile', outlined: true),
         _LegendItem(
           swatch: phases.ovulation,
           label: 'Ovulation',

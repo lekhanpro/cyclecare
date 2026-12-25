@@ -43,17 +43,17 @@ class SpringValue extends ChangeNotifier {
 
   /// Springs to [target]. Pass [velocity] when a finger just let go, otherwise
   /// the speed already in the spring is kept.
-  void animateTo(
-    double target,
-    SpringDescription spring, {
-    double? velocity,
-  }) {
+  void animateTo(double target, SpringDescription spring, {double? velocity}) {
     final speed = velocity ?? this.velocity;
     if (target == _target && _controller.isAnimating && velocity == null) {
       return;
     }
     _target = target;
-    if (value == target && speed == 0) return;
+    if (value == target && speed == 0) {
+      // Also ends a movement toward somewhere else that has yet to start.
+      _controller.stop();
+      return;
+    }
     _controller.animateWith(
       SpringSimulation(
         spring,

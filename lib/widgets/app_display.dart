@@ -455,10 +455,7 @@ class InfoBanner extends StatelessWidget {
                 ],
                 Text(
                   message,
-                  style: AppTextStyles.body(
-                    fontSize: 14,
-                    height: 1.4,
-                  ).copyWith(
+                  style: AppTextStyles.body(fontSize: 14, height: 1.4).copyWith(
                     // The tint takes a little contrast, so the copy is ink
                     // rather than muted.
                     color: context.inkColor.withValues(alpha: 0.88),

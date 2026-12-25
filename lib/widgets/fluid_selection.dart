@@ -107,7 +107,11 @@ class _Pill {
     required double left,
     required double width,
   }) : left = SpringValue(vsync: vsync, initial: left, tolerance: 0.05),
-       right = SpringValue(vsync: vsync, initial: left + width, tolerance: 0.05),
+       right = SpringValue(
+         vsync: vsync,
+         initial: left + width,
+         tolerance: 0.05,
+       ),
        lift = SpringValue(vsync: vsync),
        _rest = width;
 
@@ -151,7 +155,10 @@ class _Pill {
     if (reduced) {
       lift.jumpTo(0);
     } else {
-      lift.animateTo(held ? 1 : 0, held ? AppSprings.press : AppSprings.release);
+      lift.animateTo(
+        held ? 1 : 0,
+        held ? AppSprings.press : AppSprings.release,
+      );
     }
   }
 
@@ -303,6 +310,9 @@ class _FluidTrackState extends State<FluidTrack> with TickerProviderStateMixin {
   TextDirection _direction = TextDirection.ltr;
   bool _placed = false;
 
+  /// Where the dragging finger is, in the track's coordinates.
+  double _finger = 0;
+
   bool get _reduced => Motion.of(context).reduced;
   bool get _hasSelection =>
       widget.selected >= 0 && widget.selected < widget.widths.length;
@@ -346,8 +356,7 @@ class _FluidTrackState extends State<FluidTrack> with TickerProviderStateMixin {
     if (!_hasSelection || _scrub.value != null) return;
     final start = _start(widget.selected);
     final width = widget.widths[widget.selected];
-    final hadSelection =
-        old.selected >= 0 && old.selected < old.widths.length;
+    final hadSelection = old.selected >= 0 && old.selected < old.widths.length;
     if (widget.selected != old.selected && hadSelection && !_reduced) {
       _pill.settle(start, width);
     } else if (widget.selected != old.selected ||
@@ -365,6 +374,7 @@ class _FluidTrackState extends State<FluidTrack> with TickerProviderStateMixin {
   }
 
   void _hover(double x) {
+    _finger = x;
     final slot = _slotAt(x);
     if (_scrub.value != slot) {
       if (_scrub.value != null || slot != widget.selected) {
@@ -392,9 +402,8 @@ class _FluidTrackState extends State<FluidTrack> with TickerProviderStateMixin {
 
   void _dragEnd(DragEndDetails details) {
     final speed = details.velocity.pixelsPerSecond.dx;
-    final centre = (_pill.left.value + _pill.right.value) / 2;
     // Where the flick was heading, not only where it stopped.
-    _finish(_slotAt(centre + speed * 0.06), speed.clamp(-2400.0, 2400.0));
+    _finish(_slotAt(_finger + speed * 0.05), speed.clamp(-2400.0, 2400.0));
   }
 
   void _finish(int slot, double speed) {

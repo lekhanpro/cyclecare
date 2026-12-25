@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
+import 'list_row.dart' show RowDividers;
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -383,7 +384,7 @@ class SwitchRow extends StatelessWidget {
         growth: 0,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: showDivider
+            border: showDivider && RowDividers.of(context)
                 ? Border(
                     bottom: BorderSide(
                       color: GlassTokens.separator(

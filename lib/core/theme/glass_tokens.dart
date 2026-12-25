@@ -197,9 +197,9 @@ class GlassTokens {
       switch (material) {
         GlassMaterial.ultraThin => dark ? 0.34 : 0.30,
         GlassMaterial.thin => dark ? 0.48 : 0.62,
-        GlassMaterial.regular => dark ? 0.62 : 0.74,
+        GlassMaterial.regular => dark ? 0.62 : 0.78,
         GlassMaterial.thick => dark ? 0.78 : 0.86,
-        GlassMaterial.chrome => dark ? 0.78 : 0.80,
+        GlassMaterial.chrome => dark ? 0.78 : 0.74,
       };
 
   static GlassSpec spec(GlassMaterial material, Brightness brightness) {
@@ -239,7 +239,7 @@ class GlassTokens {
   /// edge, so the rim keeps bending light while the text area stays calm.
   static Color veil(Brightness brightness, {bool platter = false}) =>
       brightness == Brightness.dark
-      ? darkSmoke.withValues(alpha: platter ? 0.80 : 0.72)
+      ? darkSmoke.withValues(alpha: platter ? 0.80 : 0.74)
       : Colors.white.withValues(alpha: platter ? 0.66 : 0.56);
 
   /// What refraction itself can hand the veil at worst: the light preset never
@@ -270,7 +270,7 @@ class GlassTokens {
 
   /// The selection pill on floating chrome: the accent as a wash.
   static Color chromeSelection(Color accentFill, Brightness brightness) =>
-      accentFill.withValues(alpha: brightness == Brightness.dark ? 0.24 : 0.13);
+      accentFill.withValues(alpha: brightness == Brightness.dark ? 0.17 : 0.13);
 
   /// The accent as ink on floating chrome, deepened or lifted until it holds
   /// 4.5:1 on [worstChrome] with the selection pill under it.

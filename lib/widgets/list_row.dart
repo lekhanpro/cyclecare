@@ -25,6 +25,21 @@ import 'motion.dart';
 // into forty swipes for a screen-reader user.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Whether the rows beneath draw their own bottom hairline. A container that
+/// draws hairlines between its rows turns them off, or every line is doubled.
+class RowDividers extends InheritedWidget {
+  const RowDividers({super.key, required this.visible, required super.child});
+
+  final bool visible;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RowDividers>()?.visible ??
+      true;
+
+  @override
+  bool updateShouldNotify(RowDividers old) => old.visible != visible;
+}
+
 class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
@@ -218,7 +233,7 @@ class ListRow extends StatelessWidget {
 
     final bordered = DecoratedBox(
       decoration: BoxDecoration(
-        border: showDivider
+        border: showDivider && RowDividers.of(context)
             ? Border(
                 bottom: BorderSide(
                   color: context.lineColor,

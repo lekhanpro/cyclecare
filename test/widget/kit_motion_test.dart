@@ -63,11 +63,7 @@ void main() {
         _host(
           ListView(
             children: [
-              SpringPressable(
-                onTap: () => taps++,
-                growth: 8,
-                child: _child,
-              ),
+              SpringPressable(onTap: () => taps++, growth: 8, child: _child),
               const SizedBox(height: 2000),
             ],
           ),
@@ -349,37 +345,49 @@ void main() {
     testWidgets('twenty cards need no backdrop, clip or opacity layer', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _host(
-          SingleChildScrollView(
-            child: Column(
-              children: [
-                for (var i = 0; i < 20; i++)
-                  AppCard(
-                    onTap: i.isEven ? () {} : null,
-                    child: Text('Card $i'),
-                  ),
-              ],
+      Future<List<Layer>> layersWith(int cards) async {
+        await tester.pumpWidget(
+          _host(
+            SingleChildScrollView(
+              child: Column(
+                children: [
+                  for (var i = 0; i < cards; i++)
+                    AppCard(
+                      onTap: i.isEven ? () {} : null,
+                      child: Text('Card $i'),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-      final layers = <Layer>[];
-      void walk(Layer layer) {
-        layers.add(layer);
-        if (layer is ContainerLayer) {
-          for (var c = layer.firstChild; c != null; c = c.nextSibling) {
-            walk(c);
+        );
+        await tester.pumpAndSettle();
+        final layers = <Layer>[];
+        void walk(Layer layer) {
+          layers.add(layer);
+          if (layer is ContainerLayer) {
+            for (var c = layer.firstChild; c != null; c = c.nextSibling) {
+              walk(c);
+            }
           }
         }
+
+        walk(tester.binding.renderViews.first.debugLayer!);
+        return layers;
       }
 
-      walk(tester.binding.renderViews.first.debugLayer!);
-      expect(layers.whereType<BackdropFilterLayer>(), isEmpty);
-      expect(layers.whereType<OpacityLayer>(), isEmpty);
-      expect(layers.whereType<ClipPathLayer>(), isEmpty);
-      expect(layers.whereType<ShaderMaskLayer>(), isEmpty);
-      expect(layers.whereType<ColorFilterLayer>(), isEmpty);
+      bool isCostly(Layer layer) =>
+          layer is BackdropFilterLayer ||
+          layer is OpacityLayer ||
+          layer is ClipPathLayer ||
+          layer is ShaderMaskLayer ||
+          layer is ColorFilterLayer ||
+          layer is ImageFilterLayer;
+
+      // The empty page has a few of its own, for the route's transition.
+      final empty = (await layersWith(0)).where(isCostly).length;
+      final full = (await layersWith(20)).where(isCostly).length;
+      expect(full, empty);
     });
   });
 

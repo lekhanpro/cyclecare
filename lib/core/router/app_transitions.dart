@@ -17,16 +17,15 @@ import '../theme/app_springs.dart';
 /// theme's `LiquidPageTransitionsBuilder`, so `pushPage` routes and plain
 /// `Navigator.push(MaterialPageRoute(...))` routes move identically. Reduced
 /// motion turns the slide into a crossfade.
-Page<T> pushPage<T>({
-  required Widget child,
-  String? name,
-}) {
+Page<T> pushPage<T>({required Widget child, String? name}) {
   return MaterialPage<T>(name: name, child: child);
 }
 
 /// An interrupting task rises from the bottom on a spring, like a sheet.
-Page<T> modalPage<T>({required Widget child, String? name}) =>
-    _RisingPage<T>(name: name, child: LiquidPage(force: true, child: child));
+Page<T> modalPage<T>({required Widget child, String? name}) => _RisingPage<T>(
+  name: name,
+  child: LiquidPage(force: true, child: child),
+);
 
 class _RisingPage<T> extends Page<T> {
   const _RisingPage({required this.child, super.name});
@@ -96,10 +95,7 @@ class _RisingRoute<T> extends PageRoute<T> {
 
 /// Root-level swap with no spatial relationship to imply. Both pages are
 /// opaque, so this is a true crossfade.
-CustomTransitionPage<T> fadePage<T>({
-  required Widget child,
-  String? name,
-}) {
+CustomTransitionPage<T> fadePage<T>({required Widget child, String? name}) {
   return CustomTransitionPage<T>(
     name: name,
     child: LiquidPage(force: true, child: child),

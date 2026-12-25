@@ -43,9 +43,9 @@ class AppTheme {
   static GlassDecoration _litFill(Color fill, bool isDark) => GlassDecoration(
         fill: fill,
         borderRadius: _capsuleRadius,
-        rimTop: Colors.white.withValues(alpha: isDark ? 0.45 : 0.50),
+        rimTop: Colors.white.withValues(alpha: isDark ? 0.55 : 0.42),
         rimBottom: Colors.white.withValues(alpha: 0.05),
-        sheen: 0.10,
+        sheen: isDark ? 0.08 : 0.07,
       );
 
   /// Draws a Material button's body inside the press, so the whole button moves

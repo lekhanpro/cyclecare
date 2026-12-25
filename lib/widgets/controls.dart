@@ -198,10 +198,8 @@ class _GlassSliderState extends State<GlassSlider>
     final dark = context.isDark;
     final accent = context.accent;
     final enabled = _enabled;
-    double clamped(int direction) => (widget.value + direction * _step).clamp(
-      widget.min,
-      widget.max,
-    );
+    double clamped(int direction) =>
+        (widget.value + direction * _step).clamp(widget.min, widget.max);
 
     return Semantics(
       container: true,
@@ -649,7 +647,9 @@ class ChoiceTile extends StatelessWidget {
     Color readable(Color on, Color fallback) => tone == null
         ? fallback
         : AppContrast.readable(tone, surface: on, isDark: dark);
-    final ink = selected ? readable(surface, accent.onSurface) : context.inkColor;
+    final ink = selected
+        ? readable(surface, accent.onSurface)
+        : context.inkColor;
     final glyph = selected ? ink : readable(context.cardColor, accent.text);
     final radius = BorderRadius.circular(AppRadii.control + 4);
 
@@ -673,7 +673,7 @@ class ChoiceTile extends StatelessWidget {
         curve: AppCurves.out,
         constraints: const BoxConstraints(minHeight: 76),
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
+          horizontal: AppSpacing.xs,
           vertical: AppSpacing.md,
         ),
         decoration: GlassDecoration.of(
@@ -681,8 +681,11 @@ class ChoiceTile extends StatelessWidget {
           material: GlassMaterial.regular,
           borderRadius: radius,
           tint: selected ? surface : null,
-          borderColor: selected ? readable(context.cardColor, accent.border) : null,
+          borderColor: selected
+              ? readable(context.cardColor, accent.border)
+              : null,
         ),
+        foregroundDecoration: selected ? _CheckBadge(color: ink) : null,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -693,29 +696,71 @@ class ChoiceTile extends StatelessWidget {
                   : LevelIcon(icon: icon!, level: level!, color: glyph),
               const SizedBox(height: AppSpacing.sm - 2),
             ],
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (selected) ...[
-                  Icon(AppIcons.check, size: 13, color: ink),
-                  const SizedBox(width: 3),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.body(
-                      fontSize: 13,
-                      height: 1.25,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ).copyWith(color: ink),
-                  ),
-                ),
-              ],
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.body(
+                fontSize: 13,
+                height: 1.25,
+                letterSpacing: -0.1,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ).copyWith(color: ink),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A small tick in the top corner, so a selected tile reads without colour and
+/// its label keeps its full width.
+class _CheckBadge extends Decoration {
+  const _CheckBadge({required this.color});
+
+  final Color color;
+
+  @override
+  Decoration? lerpFrom(Decoration? a, double t) => this;
+
+  @override
+  Decoration? lerpTo(Decoration? b, double t) => t < 0.5 ? this : b;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _CheckBadgePainter(color);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CheckBadge && other.color == color;
+
+  @override
+  int get hashCode => color.hashCode;
+}
+
+class _CheckBadgePainter extends BoxPainter {
+  _CheckBadgePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size ?? Size.zero;
+    final end = configuration.textDirection == TextDirection.rtl
+        ? 13.0
+        : size.width - 13;
+    final centre = offset + Offset(end, 13);
+    canvas.drawPath(
+      Path()
+        ..moveTo(centre.dx - 4, centre.dy)
+        ..lineTo(centre.dx - 1, centre.dy + 3)
+        ..lineTo(centre.dx + 4.5, centre.dy - 3.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
     );
   }
 }
@@ -761,10 +806,10 @@ class ChoiceChipGroup<T> extends StatelessWidget {
 
   void _toggle(T value) {
     final on = selected.contains(value);
-    onChanged!(<T>{
-      if (!single) ...selected,
-      if (!on) value,
-    }..removeWhere((v) => on && v == value));
+    onChanged!(
+      <T>{if (!single) ...selected, if (!on) value}
+        ..removeWhere((v) => on && v == value),
+    );
   }
 
   @override
@@ -779,7 +824,7 @@ class ChoiceChipGroup<T> extends StatelessWidget {
     builder: (context, constraints) {
       const gap = AppSpacing.sm;
       final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
-      final fit = (constraints.maxWidth / (72 * scale)).floor();
+      final fit = (constraints.maxWidth / (62 * scale)).floor();
       final count = math.max(1, math.min(columns!, fit));
       final width = (constraints.maxWidth - gap * (count - 1)) / count;
       return Wrap(

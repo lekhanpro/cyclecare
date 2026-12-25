@@ -94,6 +94,39 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a cluster shares one capture between its panes', (tester) async {
+    Widget pair(GlassTier tier) => _host(
+      GlassCluster(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final icon in [AppIcons.search, AppIcons.close])
+              GlassIconButton(
+                icon: icon,
+                semanticLabel: 'Button',
+                blur: true,
+                onTap: () {},
+              ),
+          ],
+        ),
+      ),
+      tier: tier,
+    );
+    await tester.pumpWidget(pair(GlassTier.frosted));
+    final keys = tester
+        .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+        .map((w) => tester.element(find.byWidget(w)))
+        .map((e) => BackdropGroup.of(e)?.backdropKey)
+        .toSet();
+    expect(keys, hasLength(1));
+    expect(keys.single, isNotNull);
+
+    await tester.pumpWidget(pair(GlassTier.refractive));
+    expect(find.byType(RefractiveCluster), findsOneWidget);
+    expect(find.byType(RefractivePane), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
   group('the tier policy', () {
     GlassTier resolve(
       GlassQuality choice, {
@@ -111,10 +144,7 @@ void main() {
       expect(resolve(GlassQuality.solid), GlassTier.solid);
       expect(resolve(GlassQuality.frosted), GlassTier.frosted);
       expect(resolve(GlassQuality.clear), GlassTier.refractive);
-      expect(
-        resolve(GlassQuality.clear, canRefract: false),
-        GlassTier.frosted,
-      );
+      expect(resolve(GlassQuality.clear, canRefract: false), GlassTier.frosted);
     });
 
     test('automatic takes the measured tier; a choice ignores it', () {

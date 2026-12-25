@@ -84,8 +84,7 @@ class GlassPreferences extends InheritedWidget {
 
   /// How a floating surface is drawn here. The accessibility choice wins over
   /// everything, including the testing override.
-  static GlassTier tierOf(BuildContext context) =>
-      reduceTransparencyOf(context)
+  static GlassTier tierOf(BuildContext context) => reduceTransparencyOf(context)
       ? GlassTier.solid
       : maybeOf(context)?.tier ?? GlassTier.frosted;
 
@@ -281,9 +280,7 @@ class GlassDecoration extends Decoration {
       rimBottom: spec.rimBottom,
       // An opaque surface on an opaque page needs a visible edge instead of a
       // highlight, so Reduce Transparency draws the hairline.
-      stroke:
-          borderColor ??
-          (plain ? _solidEdge(brightness) : null),
+      stroke: borderColor ?? (plain ? _solidEdge(brightness) : null),
       sheen: plain ? 0 : spec.sheen,
       shadows: GlassTokens.shadow(elevation, brightness),
       // Light gathers at the top of an untinted pane; a tint keeps its flat
@@ -882,10 +879,12 @@ Color _solidEdge(Brightness brightness) => brightness == Brightness.dark
     ? const Color(0xFF5A4D59)
     : const Color(0xFFD9CFCC);
 
-/// Lets frosted surfaces that sit side by side share one read of the backdrop.
+/// Lets surfaces that sit side by side share one read of the backdrop.
 ///
-/// For things that appear and disappear together, such as two round buttons in
-/// a header. Never around a surface that fades on its own.
+/// For up to four things that appear and disappear together, such as two round
+/// buttons over a photo. Where glass refracts, they also melt together as they
+/// come close. Never around a surface that fades on its own, and never inside a
+/// scroll view.
 class GlassCluster extends StatefulWidget {
   const GlassCluster({super.key, required this.child});
 
@@ -900,7 +899,9 @@ class _GlassClusterState extends State<GlassCluster> {
 
   @override
   Widget build(BuildContext context) =>
-      BackdropGroup(backdropKey: _key, child: widget.child);
+      GlassPreferences.tierOf(context) == GlassTier.refractive
+      ? RefractiveCluster(child: widget.child)
+      : BackdropGroup(backdropKey: _key, child: widget.child);
 }
 
 class _OutlineClipper extends CustomClipper<Path> {
