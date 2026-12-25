@@ -31,6 +31,7 @@ class SceneryPainter extends CustomPainter {
     this.plants = const [],
     this.placed = const {},
     this.horizon = .52,
+    this.sun = usualSun,
     this.rounded = true,
   });
 
@@ -43,6 +44,11 @@ class SceneryPainter extends CustomPainter {
   /// Already grown, today's not among them: that one is alive.
   final List<GardenPlant> plants;
   final Map<int, String> placed;
+
+  static const Offset usualSun = Offset(.2, .27);
+
+  /// The sun or the moon, as shares of the scene.
+  final Offset sun;
 
   /// Where the land begins, from the top.
   final double horizon;
@@ -225,12 +231,13 @@ class SceneryPainter extends CustomPainter {
   void _lamp(Canvas canvas, Offset foot, double height) {
     if (!art.prop(canvas, 'lantern_post', foot: foot, height: height)) return;
     if (palette.lamps == 0) return;
-    final light = foot - Offset(0, height * .72);
+    // The lamp hangs to the right of its post.
+    final light = foot + Offset(height * .234, height * -.594);
     canvas.drawCircle(
       light,
-      height * .55,
+      height * .42,
       Paint()
-        ..shader = ui.Gradient.radial(light, height * .55, [
+        ..shader = ui.Gradient.radial(light, height * .42, [
           const Color(0xffffd98f).withValues(alpha: .45 * palette.lamps),
           const Color(0x00ffd98f),
         ]),
@@ -282,7 +289,8 @@ class SceneryPainter extends CustomPainter {
       }
     }
     final u = _unit(s);
-    final sun = Offset(w * .2, h * .27), r = u * .052;
+    final at = this.sun;
+    final sun = Offset(w * at.dx, h * at.dy), r = u * .052;
     canvas.drawCircle(
       sun,
       r * 4.6,
@@ -568,6 +576,7 @@ class SceneryPainter extends CustomPainter {
       old.art != art ||
       old.tint != tint ||
       old.horizon != horizon ||
+      old.sun != sun ||
       old.rounded != rounded ||
       !mapEquals(old.placed, placed) ||
       old.plants.length != plants.length ||

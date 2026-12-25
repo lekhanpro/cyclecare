@@ -88,6 +88,11 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.life.postpartum_since', StorageKind.backup,
       label: 'Birth or loss'),
   StorageKey('cc.life.postpartum_birth', StorageKind.backup),
+  StorageKey('cc.life.hormones_from', StorageKind.backup),
+  StorageKey('cc.life.hormones_until', StorageKind.backup),
+  StorageKey('cc.log.favourites.v1', StorageKind.backup,
+      merge: MergeRule.textSet),
+  StorageKey('cc.log.hide_private.v1', StorageKind.backup),
   StorageKey('cc.tracking.quarantine.v1', StorageKind.backup),
   StorageKey('cc.tracking.period_merges.v1', StorageKind.backup),
 

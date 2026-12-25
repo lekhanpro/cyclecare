@@ -15,6 +15,7 @@ import 'package:cyclecare/features/pet/rig/pet_rig_engine.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -394,6 +395,54 @@ void main() {
       state: _miso.copyWith(visibility: CompanionVisibility.quiet),
     );
     expect(find.byKey(const ValueKey('home-companion')), findsNothing);
+    await end(tester);
+  });
+
+  testWidgets('the title and each button are heard one by one', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final (state, title, buttons) in [
+      (_miso, 'Miso', ['Play motion', 'Miso, options']),
+      (
+        _miso.copyWith(visibility: CompanionVisibility.hide),
+        'Care',
+        ['Care options'],
+      ),
+    ]) {
+      await care(tester, state: state);
+      for (final label in buttons) {
+        final node = tester.getSemantics(find.bySemanticsLabel(label).last);
+        expect(node.label, label);
+        expect(node.rect.width, lessThan(80), reason: label);
+        expect(node.rect.height, lessThan(80), reason: label);
+      }
+      expect(tester.getSemantics(find.text(title).first).label, title);
+      await end(tester);
+    }
+    handle.dispose();
+  });
+
+  testWidgets('the check-in keeps its place when a chip is picked', (
+    tester,
+  ) async {
+    await care(tester, records: ShotSeed.empty());
+    await tester.tap(find.byKey(const ValueKey('care-check-in')));
+    await settleShot(tester);
+    final left = tester.getTopLeft(find.text('Mood')).dx;
+    for (final chip in ['Irritable', 'Steady', 'Cramps', 'Focused']) {
+      await tester.tap(find.text(chip));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.getTopLeft(find.text('Mood')).dx, left);
+    }
+    await end(tester);
+  });
+
+  testWidgets('system icons suit the sky above and the page below', (
+    tester,
+  ) async {
+    await care(tester, hour: 23);
+    final style = SystemChrome.latestStyle!;
+    expect(style.statusBarIconBrightness, Brightness.light);
+    expect(style.systemNavigationBarIconBrightness, Brightness.dark);
     await end(tester);
   });
 

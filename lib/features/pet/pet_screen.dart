@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/platform/system_appearance_sync.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
@@ -292,15 +293,13 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
     const overlap = 30.0;
     final phase = day?.phase;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: palette.isDark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
-      child: ListView(
-        padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
-        children: [
-          SizedBox(
-            height: sceneHeight - (large ? 0 : overlap),
+    return ListView(
+      padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
+      children: [
+        SizedBox(
+          height: sceneHeight - (large ? 0 : overlap),
+          child: _SceneBars(
+            palette: palette,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -323,6 +322,8 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
                     today: day?.today,
                     growth: _growth,
                     placed: state.placed,
+                    // Beside the companion, clear of a large name.
+                    sun: large ? const Offset(.80, .46) : null,
                     held: find?.id,
                     semanticLabel: _spoken(state, day, mood),
                     semanticActions: {
@@ -362,36 +363,35 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
               ],
             ),
           ),
-          _Page(
-            children: [
-              if (large) const SizedBox(height: AppSpacing.lg),
-              if (!state.introSeen)
-                _Intro(state: state)
-              else if (find != null)
-                _BroughtBack(thing: find, name: state.name)
-              else
-                const _NoteCard(),
-              if (tracker.hasError && day == null) ...[
-                const SizedBox(height: AppSpacing.lg),
-                InfoBanner(
-                  icon: AppIcons.warning,
-                  tone: AppColors.error,
-                  message: 'Could not load your garden. Your records are safe.',
-                  actionLabel: 'Try again',
-                  onAction: () =>
-                      ref.invalidate(cycleTrackerControllerProvider),
-                ),
-              ],
-              if (day != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                _DayLine(day: day),
-                const SizedBox(height: AppSpacing.xs),
-                ..._actions(state, day),
-              ],
+        ),
+        _Page(
+          children: [
+            if (large) const SizedBox(height: AppSpacing.lg),
+            if (!state.introSeen)
+              _Intro(state: state)
+            else if (find != null)
+              _BroughtBack(thing: find, name: state.name)
+            else
+              const _NoteCard(),
+            if (tracker.hasError && day == null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              InfoBanner(
+                icon: AppIcons.warning,
+                tone: AppColors.error,
+                message: 'Could not load your garden. Your records are safe.',
+                actionLabel: 'Try again',
+                onAction: () => ref.invalidate(cycleTrackerControllerProvider),
+              ),
             ],
-          ),
-        ],
-      ),
+            if (day != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              _DayLine(day: day),
+              const SizedBox(height: AppSpacing.xs),
+              ..._actions(state, day),
+            ],
+          ],
+        ),
+      ],
     );
   }
 
@@ -433,6 +433,38 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
     return '${state.name}, $doing in the garden.'
         '${label == null ? '' : ' $label.'}';
   }
+}
+
+/// Status bar icons that can be read on this sky. They go with the scene when
+/// it is scrolled away. The bar at the foot of the screen lies over the page,
+/// not the scene, so it keeps the app's own.
+class _SceneBars extends StatelessWidget {
+  const _SceneBars({required this.palette, required this.child});
+  final ScenePalette palette;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final sky = SystemAppearanceSync.styleFor(dark: palette.isDark);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemAppearanceSync.styleFor(dark: context.isDark).copyWith(
+        statusBarIconBrightness: sky.statusBarIconBrightness,
+        statusBarBrightness: sky.statusBarBrightness,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Keeps a control apart for a screen reader. Without it the title and the
+/// buttons beside it were read as one, as large as the scene.
+class _OwnNode extends StatelessWidget {
+  const _OwnNode({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(container: true, child: child);
 }
 
 /// The reading column under the scene.
@@ -486,6 +518,7 @@ class _SceneHeader extends StatelessWidget {
       children: [
         Expanded(
           child: Semantics(
+            container: true,
             header: true,
             child: Text(
               name,
@@ -500,19 +533,23 @@ class _SceneHeader extends StatelessWidget {
             ),
           ),
         ),
-        GlassIconButton(
-          key: const ValueKey('care-motion'),
-          icon: still ? AppIcons.play : AppIcons.pause,
-          semanticLabel: still ? 'Play motion' : 'Pause motion',
-          material: GlassMaterial.thick,
-          onTap: onMotion,
+        _OwnNode(
+          child: GlassIconButton(
+            key: const ValueKey('care-motion'),
+            icon: still ? AppIcons.play : AppIcons.pause,
+            semanticLabel: still ? 'Play motion' : 'Pause motion',
+            material: GlassMaterial.thick,
+            onTap: onMotion,
+          ),
         ),
-        GlassIconButton(
-          key: const ValueKey('care-menu'),
-          icon: AppIcons.sliders,
-          semanticLabel: '$name, options',
-          material: GlassMaterial.thick,
-          onTap: onMenu,
+        _OwnNode(
+          child: GlassIconButton(
+            key: const ValueKey('care-menu'),
+            icon: AppIcons.sliders,
+            semanticLabel: '$name, options',
+            material: GlassMaterial.thick,
+            onTap: onMenu,
+          ),
         ),
       ],
     ),
@@ -847,15 +884,13 @@ class _CareAloneState extends ConsumerState<_CareAlone> {
       gentle: day?.gentle ?? false,
     );
     final height = 190.0 + media.padding.top;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: palette.isDark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
-      child: ListView(
-        padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
-        children: [
-          SizedBox(
-            height: height,
+    return ListView(
+      padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
+      children: [
+        SizedBox(
+          height: height,
+          child: _SceneBars(
+            palette: palette,
             child: Stack(
               children: [
                 Positioned.fill(
@@ -865,6 +900,7 @@ class _CareAloneState extends ConsumerState<_CareAlone> {
                         palette: palette,
                         art: GardenArt.drawn,
                         horizon: .62,
+                        sun: const Offset(.56, .40),
                       ),
                     ),
                   ),
@@ -882,6 +918,7 @@ class _CareAloneState extends ConsumerState<_CareAlone> {
                       children: [
                         Expanded(
                           child: Semantics(
+                            container: true,
                             header: true,
                             child: Text(
                               'Care',
@@ -896,12 +933,14 @@ class _CareAloneState extends ConsumerState<_CareAlone> {
                             ),
                           ),
                         ),
-                        GlassIconButton(
-                          key: const ValueKey('care-options'),
-                          icon: AppIcons.sliders,
-                          semanticLabel: 'Care options',
-                          material: GlassMaterial.thick,
-                          onTap: () => CompanionSettingsPage.open(context),
+                        _OwnNode(
+                          child: GlassIconButton(
+                            key: const ValueKey('care-options'),
+                            icon: AppIcons.sliders,
+                            semanticLabel: 'Care options',
+                            material: GlassMaterial.thick,
+                            onTap: () => CompanionSettingsPage.open(context),
+                          ),
                         ),
                       ],
                     ),
@@ -910,34 +949,34 @@ class _CareAloneState extends ConsumerState<_CareAlone> {
               ],
             ),
           ),
-          _Page(
-            children: [
-              const SizedBox(height: AppSpacing.lg),
-              if (day?.label case final label?) ...[
-                Text(
-                  label,
-                  style: AppTextStyles.subheadline.copyWith(
-                    color: context.mutedColor,
-                  ),
+        ),
+        _Page(
+          children: [
+            const SizedBox(height: AppSpacing.lg),
+            if (day?.label case final label?) ...[
+              Text(
+                label,
+                style: AppTextStyles.subheadline.copyWith(
+                  color: context.mutedColor,
                 ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              _CheckInButton(logged: day?.loggedToday ?? false),
-              const SizedBox(height: AppSpacing.md),
-              GlassButton(
-                label: 'Breathing and comfort',
-                icon: AppIcons.breath,
-                kind: GlassButtonKind.tonal,
-                expand: true,
-                onPressed: () => context.push(AppRoutes.selfCare),
               ),
-              if (day != null) _SmallThingCard(day: day, state: state),
-              const SectionGap(large: true),
-              const _CareLinks(comfort: false),
+              const SizedBox(height: AppSpacing.md),
             ],
-          ),
-        ],
-      ),
+            _CheckInButton(logged: day?.loggedToday ?? false),
+            const SizedBox(height: AppSpacing.md),
+            GlassButton(
+              label: 'Breathing and comfort',
+              icon: AppIcons.breath,
+              kind: GlassButtonKind.tonal,
+              expand: true,
+              onPressed: () => context.push(AppRoutes.selfCare),
+            ),
+            if (day != null) _SmallThingCard(day: day, state: state),
+            const SectionGap(large: true),
+            const _CareLinks(comfort: false),
+          ],
+        ),
+      ],
     );
   }
 }
