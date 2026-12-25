@@ -176,8 +176,8 @@ jobs:
 
       - name: Build release APK and AAB (debug-signed, no key.properties)
         run: |
-          flutter build apk --release --no-pub
-          flutter build appbundle --release --no-pub
+          flutter build apk --release --no-pub --split-debug-info=build/symbols
+          flutter build appbundle --release --no-pub --split-debug-info=build/symbols
 
       - name: Verify manifest, permissions, 16 KB alignment and size
         run: tool/ci/verify_apk.sh build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab

@@ -99,8 +99,8 @@ jobs:
 
       - name: Build signed APK and app bundle
         run: |
-          flutter build apk --release --no-pub
-          flutter build appbundle --release --no-pub
+          flutter build apk --release --no-pub --split-debug-info=build/symbols
+          flutter build appbundle --release --no-pub --split-debug-info=build/symbols
 
       - name: Verify signatures and checksum release files
         run: |
