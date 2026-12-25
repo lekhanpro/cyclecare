@@ -127,6 +127,7 @@ PredictionAccuracy? predictionAccuracy(CycleAnalytics a, {int? last}) {
   final replay = PredictionEvaluation.run(
     periods: kept,
     preferences: a.preferences,
+    last: last,
     logs: [
       for (final log in a.logs)
         if (from != null && !log.date.isBefore(from)) log,
@@ -142,10 +143,5 @@ PredictionAccuracy? predictionAccuracy(CycleAnalytics a, {int? last}) {
           withinRange: point.withinRange,
         ),
   ];
-  if (checks.isEmpty) return null;
-  return PredictionAccuracy(
-    last == null || checks.length <= last
-        ? checks
-        : checks.sublist(checks.length - last),
-  );
+  return checks.isEmpty ? null : PredictionAccuracy(checks);
 }

@@ -34,6 +34,7 @@ class PredictionEvaluationPoint {
 /// Walk-forward replay: forecast the next start at each prior recorded start,
 /// using no later starts or later bleeding end dates. Current user exclusions
 /// are retrospective annotations; this cannot reconstruct when they were set.
+/// With `last`, only that many of the latest starts are forecast.
 class PredictionEvaluation {
   const PredictionEvaluation(this.points);
   final List<PredictionEvaluationPoint> points;
@@ -44,13 +45,16 @@ class PredictionEvaluation {
     DateTime? through,
     List<DailyLog> logs = const [],
     PredictionMethod method = PredictionMethod.robustRange,
+    int? last,
   }) {
     final ordered = CycleSamples(
       periods,
       through: through,
     ).ordered.reversed.toList();
     final points = <PredictionEvaluationPoint>[];
-    for (var i = 1; i < ordered.length; i++) {
+    // Newest first, so asking for the last few stops there.
+    for (var i = ordered.length - 1; i > 0; i--) {
+      if (points.length == last) break;
       final origin = dateOnly(ordered[i - 1].startDate);
       // Exclusion describes the cycle being evaluated, not the target period.
       if (ordered[i - 1].excludeFromPredictions) continue;
@@ -92,7 +96,7 @@ class PredictionEvaluation {
         ),
       );
     }
-    return PredictionEvaluation(List.unmodifiable(points));
+    return PredictionEvaluation(List.unmodifiable(points.reversed));
   }
 
   double? get meanAbsoluteErrorDays => points.isEmpty
