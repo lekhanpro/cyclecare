@@ -10,6 +10,7 @@ import '../../core/providers/today_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../settings/presentation/companion_settings_page.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'application/companion_providers.dart';
 import 'domain/companion_day.dart';
@@ -22,7 +23,6 @@ import 'pet_provider.dart';
 import 'presentation/baked_scenery.dart';
 import 'presentation/breathe_screen.dart';
 import 'presentation/check_in_sheet.dart';
-import 'presentation/companion_options.dart';
 import 'presentation/companion_picker.dart';
 import 'presentation/found_things.dart';
 import 'presentation/garden_art.dart';
@@ -233,7 +233,7 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
               title: 'Companion settings',
               onTap: () {
                 Navigator.pop(sheet);
-                CompanionOptionsPage.open(context);
+                CompanionSettingsPage.open(context);
               },
             ),
           ],
@@ -247,7 +247,7 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
       context: context,
       title: 'Change companion',
       child: Builder(
-        builder: (sheet) => CompanionPicker(
+        builder: (sheet) => CompanionPortraits(
           selected: state.type,
           onChanged: (type) => Navigator.pop(sheet, type),
         ),
@@ -642,7 +642,7 @@ class _Intro extends ConsumerWidget {
             style: body,
           ),
           const SizedBox(height: AppSpacing.lg),
-          CompanionPicker(
+          CompanionPortraits(
             selected: state.type,
             onChanged: (t) => _save(context, () => pet.setPetType(t)),
           ),
@@ -901,7 +901,7 @@ class _CareAloneState extends ConsumerState<_CareAlone> {
                           icon: AppIcons.sliders,
                           semanticLabel: 'Care options',
                           material: GlassMaterial.thick,
-                          onTap: () => CompanionOptionsPage.open(context),
+                          onTap: () => CompanionSettingsPage.open(context),
                         ),
                       ],
                     ),

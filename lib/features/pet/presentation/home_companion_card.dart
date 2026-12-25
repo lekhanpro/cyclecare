@@ -19,16 +19,16 @@ import 'pet_controller.dart';
 
 /// The companion on Home: a small window onto the garden and today's note.
 /// Takes no room at all when it is quiet or hidden.
-class HomeCompanionCard extends ConsumerStatefulWidget {
-  const HomeCompanionCard({super.key, this.margin = EdgeInsets.zero});
+class CompanionHomeCard extends ConsumerStatefulWidget {
+  const CompanionHomeCard({super.key, this.margin = EdgeInsets.zero});
 
   final EdgeInsets margin;
 
   @override
-  ConsumerState<HomeCompanionCard> createState() => _HomeCompanionCardState();
+  ConsumerState<CompanionHomeCard> createState() => _CompanionHomeCardState();
 }
 
-class _HomeCompanionCardState extends ConsumerState<HomeCompanionCard> {
+class _CompanionHomeCardState extends ConsumerState<CompanionHomeCard> {
   final _pet = PetController();
   int _answered = 0;
   String? _noted;

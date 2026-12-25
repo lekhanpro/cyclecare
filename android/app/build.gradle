@@ -87,9 +87,11 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            applicationIdSuffix ".debug"
+            // A second debug install beside the first, to test partner sharing on
+            // one emulator: flutter build apk --debug -P cyclecareSuffix=.partner
+            applicationIdSuffix project.findProperty('cyclecareSuffix') ?: '.debug'
             versionNameSuffix "-debug"
-            resValue "string", "cyclecare_package", "com.lekhanpro.cyclecare.debug"
+            resValue "string", "cyclecare_package", "com.lekhanpro.cyclecare" + (project.findProperty('cyclecareSuffix') ?: '.debug')
         }
     }
 }

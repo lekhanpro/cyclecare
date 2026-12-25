@@ -12,10 +12,12 @@ import 'core/platform/system_appearance_sync.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/security_service.dart';
 import 'core/storage/encrypted_preferences_store.dart';
+import 'core/storage/erase_hooks.dart';
 import 'core/storage/erase_service.dart';
 import 'core/storage/secure_preferences.dart';
 import 'features/app/cyclecare_app.dart';
 import 'features/app/storage_recovery_screen.dart';
+import 'features/partner/application/partner_erase.dart';
 import 'features/settings/application/backup_transport.dart';
 import 'features/settings/application/full_backup_service.dart';
 
@@ -39,6 +41,9 @@ Future<void> main() async {
   // that launched the app. Routes only wait here; LaunchRouteListener opens
   // them after onboarding, and the app lock covers them until it is unlocked.
   unawaited(LaunchRouteBridge.instance.start());
+
+  // Ends partner connections on the server while the credentials still exist.
+  EraseHooks.register('Partner connections', erasePartnerData);
 
   // Before the first frame: every screen reads its settings from here, so
   // waiting now is what avoids a flash of the wrong theme.

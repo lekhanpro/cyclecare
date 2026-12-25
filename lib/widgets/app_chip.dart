@@ -91,9 +91,7 @@ class SelectableChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: motion(AppDurations.fast),
         curve: AppCurves.out,
-        constraints: const BoxConstraints(
-          minHeight: AppLayout.minTouchTarget,
-        ),
+        constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.sm,
@@ -160,11 +158,8 @@ class SymptomChip extends StatelessWidget {
   final ValueChanged<bool> onSelected;
 
   @override
-  Widget build(BuildContext context) => SelectableChip(
-        label: label,
-        selected: selected,
-        onSelected: onSelected,
-      );
+  Widget build(BuildContext context) =>
+      SelectableChip(label: label, selected: selected, onSelected: onSelected);
 }
 
 /// The segmented control for a plain map of values to labels.

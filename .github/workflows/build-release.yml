@@ -115,6 +115,9 @@ jobs:
           cd build/release
           sha256sum *.apk *.aab > SHA256SUMS.txt
 
+      - name: Verify manifest, permissions, 16 KB alignment and size
+        run: tool/ci/verify_apk.sh build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
+
       - name: Upload verified build and UI evidence
         uses: actions/upload-artifact@v7
         with:

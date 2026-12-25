@@ -346,7 +346,7 @@ class _HomeBody extends ConsumerWidget {
           const ListSectionLabel(label: 'Your space'),
           const _FeatureGrid(),
           const SizedBox(height: AppSpacing.xl),
-          const HomeCompanionCard(
+          const CompanionHomeCard(
             margin: EdgeInsets.only(bottom: AppSpacing.xl),
           ),
           const _PrivacyLine(),

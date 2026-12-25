@@ -5,9 +5,9 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../pet_models.dart';
 
-/// The four companions as they are, to pick one from.
-class CompanionPicker extends StatelessWidget {
-  const CompanionPicker({
+/// The four companions as they are, to pick one from. Null selects none.
+class CompanionPortraits extends StatelessWidget {
+  const CompanionPortraits({
     super.key,
     required this.selected,
     required this.onChanged,

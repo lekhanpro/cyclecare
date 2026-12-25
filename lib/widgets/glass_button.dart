@@ -363,36 +363,39 @@ class GlassFab extends StatelessWidget {
               ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: size, minWidth: size),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox.square(
-                dimension: size,
-                child: Icon(icon, size: 24, color: ink),
+          child: SpringBuilder(
+            value: label != null && extended ? 1 : 0,
+            spring: AppSprings.snap,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: AppSpacing.xxl),
+              child: Text(
+                label ?? '',
+                style: AppTextStyles.headline.copyWith(color: ink),
               ),
-              if (label != null)
-                SpringBuilder(
-                  value: extended ? 1 : 0,
-                  spring: AppSprings.snap,
-                  builder: (context, t, child) => ClipRect(
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      heightFactor: 1,
-                      widthFactor: t.clamp(0.0, 1.0),
-                      child: child,
-                    ),
+            ),
+            builder: (context, spring, words) {
+              final t = spring.clamp(0.0, 1.0);
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    // Round on its own; closer to the word beside one.
+                    width: size - 6 * t,
+                    height: size,
+                    child: Icon(icon, size: 24, color: ink),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      end: AppSpacing.xxl,
+                  if (t > 0)
+                    ClipRect(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        heightFactor: 1,
+                        widthFactor: t,
+                        child: words,
+                      ),
                     ),
-                    child: Text(
-                      label!,
-                      style: AppTextStyles.headline.copyWith(color: ink),
-                    ),
-                  ),
-                ),
-            ],
+                ],
+              );
+            },
           ),
         ),
       ),

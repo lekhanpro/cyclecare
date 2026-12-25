@@ -68,9 +68,8 @@ const List<ComfortTip> comfortTips = [
     kind: ComfortTipKind.movement,
     title: 'Gentle movement',
     body:
-        'A walk, stretching or easy yoga can help some people feel better, '
-        'even when it is the last thing you feel like. Go at whatever pace '
-        'feels right today.',
+        'A walk, stretching or easy yoga helps some people. Go at whatever '
+        'pace feels right today.',
     sources: [comfortSourceNhsPeriodPain, comfortSourceNhsExercise],
   ),
   ComfortTip(
@@ -78,8 +77,8 @@ const List<ComfortTip> comfortTips = [
     kind: ComfortTipKind.rest,
     title: 'Rest and relaxation',
     body:
-        'Slowing down counts. Relaxation, a breathing exercise or an early '
-        'night can make discomfort easier to cope with.',
+        'Relaxation, a breathing exercise or an early night can make '
+        'discomfort easier to cope with.',
     sources: [comfortSourceNhsPeriodPain],
   ),
   ComfortTip(
@@ -87,9 +86,8 @@ const List<ComfortTip> comfortTips = [
     kind: ComfortTipKind.hydration,
     title: 'Keep sipping',
     body:
-        'Drinking enough through the day is part of looking after yourself, '
-        'during a period as on any other day. A warm drink can also be a '
-        'comforting pause.',
+        'Drink when you are thirsty, as on any other day. A warm drink can '
+        'be a comforting pause.',
     sources: [comfortSourceNhsEatWell],
   ),
 ];
@@ -110,6 +108,10 @@ class ComfortCareGuidance {
         'professional.'),
     ('Seek urgent local medical advice for severe or worsening period or '
         'pelvic pain when pain relief has not helped.'),
+    ('Get medical help today if you soak through a pad or tampon every hour '
+        'for more than 2 hours in a row.'),
+    ('Get emergency help if you soak two or more an hour, feel faint, confused '
+        'or short of breath, or are or could be pregnant.'),
     ('Heavy bleeding that affects your daily life is worth discussing with a '
         'healthcare professional.'),
   ];

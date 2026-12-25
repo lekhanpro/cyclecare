@@ -423,14 +423,13 @@ class ShimmerBlock extends StatelessWidget {
     final dark = context.isDark;
     return RepaintBoundary(
       child: CustomPaint(
-        size: Size(width ?? double.infinity, height),
         painter: _ShimmerPainter(
           sweep: SkeletonShimmer._sweepOf(context),
           base: GlassTokens.well(Theme.of(context).brightness),
           shine: Colors.white.withValues(alpha: dark ? 0.10 : 0.62),
           radius: circle ? height / 2 : radius,
         ),
-        child: SizedBox(width: width, height: height),
+        child: SizedBox(width: width ?? double.infinity, height: height),
       ),
     );
   }

@@ -48,7 +48,7 @@ From day 1 until ovulation, rising oestrogen helps an egg mature in the ovary an
 A surge of luteinising hormone (LH) from the brain tells the ovary to release an egg. The egg survives for about **12 to 24 hours**.
 
 ## The luteal phase
-After ovulation, progesterone prepares the womb lining for a possible pregnancy. The NHS gives the time from ovulation to the next period as around 10 to 16 days, and the same large study found an average of about **12.4 days** — shorter than the 14 days textbooks often assume.
+After ovulation, progesterone prepares the womb lining for a possible pregnancy. The NHS gives the time from ovulation to the next period as around 10 to 16 days, and the same large study found an average of about **12.4 days**, shorter than the 14 days textbooks often assume.
 
 ## Why your cycle is not a fixed 28 days
 Only about 13% of cycles in that study were exactly 28 days long. Because most of the variation comes before ovulation, a later ovulation simply means a later period. That is why CycleCare shows estimates as ranges and refines them from your own logged cycles.''',
@@ -66,7 +66,7 @@ Only about 13% of cycles in that study were exactly 28 days long. Because most o
 ## How much variation is normal
 FIGO describes cycles as regular when the gap between your shortest and longest cycle is up to **7 to 9 days**, depending on age. It also describes bleeding of up to **8 days** as normal.
 
-## Worth raising with a GP
+## Worth raising with a doctor
 - Cycles that are often shorter than 21 days or longer than 35 days
 - Periods lasting longer than 7 days
 - Missing your period 3 times in a row
@@ -84,7 +84,7 @@ This is general information, not a diagnosis. A logged history of your start dat
     category: ArticleCategory.basics,
     icon: AppIcons.period,
     readMinutes: 4,
-    standfirst: 'Colour, amount and clots — what is ordinary and what is not.',
+    standfirst: 'Colour, amount and clots: what is ordinary and what is not.',
     body:
         '''Most people lose about **20 to 90 ml** of blood during a period, roughly 1 to 5 tablespoons. Bleeding tends to be heaviest in the first 2 days.
 
@@ -141,7 +141,7 @@ If no pregnancy starts, oestrogen and progesterone fall. Very low levels of both
         '''The fertile window is usually described as **six days**: the five days before ovulation and the day of ovulation itself.
 
 ## Why six days
-Sperm can survive inside the body for several days — the NHS says up to 7 — while an egg lives for only 12 to 24 hours. Pregnancy is most likely from sex in the three days before and on the day of ovulation.
+Sperm can survive inside the body for several days (the NHS says up to 7) while an egg lives for only 12 to 24 hours. Pregnancy is most likely from sex in the three days before and on the day of ovulation.
 
 ## It moves more than calendars assume
 In a well-known study of 696 cycles, the fertile window fell entirely within days 10 to 17 for only about **30%** of women. On every day from day 6 to day 21 there was at least a 10% chance of being in the fertile window, even for people with regular cycles.
@@ -203,7 +203,7 @@ The last day of clear, slippery, stretchy mucus is most often the day of ovulati
 You can notice it as discharge at the vulva or as the feeling when you wipe. A few cycles of notes will show you your own pattern.
 
 ## When it is not your cycle
-Discharge that smells fishy, looks green, yellow or frothy, is thick and white like cottage cheese, or comes with itching, soreness or pain can be a sign of an infection. A GP, pharmacist or sexual health clinic can help.''',
+Discharge that smells fishy, looks green, yellow or frothy, is thick and white like cottage cheese, or comes with itching, soreness or pain can be a sign of an infection. A doctor, pharmacist or sexual health clinic can help.''',
   ),
   Article(
     id: 'lh-tests',
@@ -229,7 +229,7 @@ Discharge that smells fishy, looks green, yellow or frothy, is thick and white l
 
 Because LH tests only show the last day or two of the fertile window, some people pair them with cervical mucus observations or temperature to confirm ovulation.
 
-If you have been trying to conceive for a while, or your tests never turn positive, a GP can help.''',
+If you have been trying to conceive for a while, or your tests never turn positive, a doctor can help.''',
   ),
   Article(
     id: 'cramps',
@@ -246,17 +246,17 @@ Pain usually starts just before or at the start of a period and lasts up to 3 da
 
 ## Things that can help
 - A warm bath, or a heat pad or wrapped hot water bottle on your tummy
-- Gentle exercise such as walking, swimming, yoga or cycling
+- Exercise. Studies of people who exercised about three times a week found less period pain, though the evidence is low quality
 - Massaging your tummy and back
-- Over-the-counter painkillers such as paracetamol or ibuprofen — a pharmacist can check they suit you
+- Anti-inflammatory painkillers such as ibuprofen help about half of people, against about 1 in 5 on a dummy pill. Ask a pharmacist first if you have asthma, stomach, kidney or heart problems, take blood thinners, or are or might be pregnant
 - Cutting down on alcohol and not smoking
 
 ## When pain has another cause
 Pain that develops later, after years of ordinary periods, can be linked to conditions such as endometriosis, adenomyosis, fibroids or pelvic inflammatory disease. A copper IUD can also cause period pain, especially in its first months.
 
->! Ask for an urgent GP appointment or contact NHS 111 if pelvic or period pain is severe or worse than usual and painkillers have not helped.
+>! Get medical advice today if pelvic or period pain is severe or worse than usual and painkillers have not helped.
 
-See a GP if pain stops your usual activities, if periods become more painful or heavier, or if you have pain during sex or when peeing or pooing.''',
+See a doctor if pain stops your usual activities, if periods become more painful or heavier, or if you have pain during sex or when peeing or pooing.''',
   ),
   Article(
     id: 'pms-pmdd',
@@ -278,7 +278,7 @@ See a GP if pain stops your usual activities, if periods become more painful or 
 Premenstrual dysphoric disorder (PMDD) is a more severe form, where symptoms make it hard to work, socialise or maintain relationships. A 2024 meta-analysis found confirmed PMDD in about **3%** of people studied; the figure is higher when it is not confirmed by daily tracking.
 
 ## Track before you talk
-Keep a diary of symptoms for at least **2 cycles** and take it to a GP. Daily logging shows whether symptoms follow your cycle in a way memory cannot.
+Keep a diary of symptoms for at least **2 cycles** and take it to a doctor. Daily logging shows whether symptoms follow your cycle in a way memory cannot.
 
 ## What can help
 - Regular exercise and plenty of sleep
@@ -286,9 +286,9 @@ Keep a diary of symptoms for at least **2 cycles** and take it to a GP. Daily lo
 - Yoga or meditation to reduce stress
 - Not smoking and not drinking too much alcohol
 
-A GP can discuss treatments such as hormonal medicines, cognitive behavioural therapy or antidepressants.
+A doctor can discuss treatments such as hormonal medicines, cognitive behavioural therapy or antidepressants.
 
->! If premenstrual weeks bring thoughts of harming yourself, contact a GP, NHS 111 or a crisis line straight away. Research links PMDD with a higher risk of suicidal thoughts, and help is available.''',
+>! If premenstrual weeks bring thoughts of harming yourself, contact a doctor or a crisis line straight away. Research links PMDD with a higher risk of suicidal thoughts, and help is available.''',
   ),
   Article(
     id: 'cycle-headaches',
@@ -308,15 +308,15 @@ A GP can discuss treatments such as hormonal medicines, cognitive behavioural th
 
 Logged headaches next to your periods show whether they follow your cycle.
 
-## When to see a GP
+## When to see a doctor
 - You regularly get migraine before or during your period
 - You get attacks more than once a week, or find them hard to control
 - Aura symptoms last longer than 1 hour
 
 ## Contraception and aura
-The combined pill may not be suitable for people who have migraines with aura. Mention migraine to whoever prescribes your contraception.
+The combined pill, patch and ring are not recommended if you get migraine with aura, because of the risk of stroke. If you have aura and use one of them, contact your prescriber promptly.
 
->! Call 999 for a headache that comes on suddenly and is extremely painful. Get urgent help from a GP or NHS 111 if an attack lasts longer than 72 hours.
+>! Call your local emergency number for a headache that comes on suddenly and is extremely painful. Get urgent medical advice if an attack lasts longer than 72 hours.
 
 Try not to take painkillers for headaches on more than 2 days a week, as this can make migraine harder to treat.''',
   ),
@@ -337,10 +337,10 @@ Women aged 19 to 49 need about **14.8 mg** of iron a day. Good sources include r
 Many people get appetite changes or food cravings before a period. Some find that eating smaller meals every 2 to 3 hours helps with PMS.
 
 ## Supplements
-Supplements such as vitamin B6, calcium, vitamin D and magnesium are sometimes suggested for PMS, but there is not much evidence that they work. Check with a GP or pharmacist before taking supplements regularly, especially alongside other medicines.
+Supplements such as vitamin B6, calcium, vitamin D and magnesium are sometimes suggested for PMS, but there is not much evidence that they work. Check with a doctor or pharmacist before taking supplements regularly, especially alongside other medicines.
 
 ## When to get advice
-If you have symptoms of low iron, such as tiredness, shortness of breath or palpitations, or a history of restrictive eating, talk to a GP or a registered dietitian rather than relying on a general article.''',
+If you have symptoms of low iron, such as tiredness, shortness of breath or palpitations, or a history of restrictive eating, talk to a doctor or a registered dietitian rather than relying on a general article.''',
   ),
   Article(
     id: 'iron-energy',
@@ -361,7 +361,7 @@ If you have symptoms of low iron, such as tiredness, shortness of breath or palp
 - Less often: hair loss, a sore tongue, restless legs, or wanting to eat non-food items such as ice
 
 ## Testing comes first
-A GP can check with a blood test. Ferritin, the body's iron store, is commonly measured too. If iron is low, treatment is usually iron tablets for around 6 months, alongside treating the cause.
+A doctor can check with a blood test. Ferritin, the body's iron store, is commonly measured too. If iron is low, treatment is usually iron tablets for around 6 months, alongside treating the cause.
 
 ## Food and absorption
 Iron-rich foods include red meat, beans, nuts, dried fruit and fortified cereals. Guidelines note that tea and coffee can block iron absorption, and the NHS suggests orange juice may help when taking iron tablets.
@@ -388,14 +388,14 @@ Logged flow levels help a clinician judge whether bleeding explains your tiredne
 - Asking a pharmacist about remedies for constipation or trapped wind
 
 ## When bloating is not your cycle
-Bloating can also come from constipation, food intolerances, coeliac disease or irritable bowel syndrome. Bloating that does not go away can occasionally be a sign of something more serious, such as ovarian cancer — a reason to get it checked, not a reason to panic.
+Bloating can also come from constipation, food intolerances, coeliac disease or irritable bowel syndrome. Bloating that does not go away can occasionally be a sign of something more serious, such as ovarian cancer. That is a reason to get it checked, not to panic.
 
-## See a GP if
+## See a doctor if
 - You feel bloated regularly, or it does not go away
 - You have bloating with weight loss you did not try for
 - You have changed your diet and still keep feeling bloated
 
->! Call 999 or go to A&E if bloating comes with a swollen stomach and severe tummy pain that started suddenly, or you are vomiting blood.''',
+>! Call your local emergency number or go to an emergency department if bloating comes with a swollen stomach and severe tummy pain that started suddenly, or you are vomiting blood.''',
   ),
   Article(
     id: 'pcos',
@@ -422,7 +422,7 @@ The 2023 international guideline puts prevalence at about **10 to 13%** of repro
 - Depression or anxiety, and tiredness
 
 ## How it is assessed
-A GP may arrange blood tests to check hormone levels and insulin resistance, and an ultrasound of the ovaries if you are over 18. The 2023 guideline added an AMH blood test as an alternative to ultrasound in adults. Because the symptoms are common to other conditions, these tests also help rule them out.
+A doctor may arrange blood tests to check hormone levels and insulin resistance, and an ultrasound of the ovaries if you are over 18. The 2023 guideline added an AMH blood test as an alternative to ultrasound in adults. Because the symptoms are common to other conditions, these tests also help rule them out.
 
 ## Managing it
 There is no cure, but treatment helps. Options include hormonal contraception to regulate periods, medicines for hair growth, acne or fertility, and support with weight and mood. PMOS can raise the risk of type 2 diabetes, high blood pressure and heart disease, so regular check-ups matter.
@@ -448,15 +448,15 @@ A year of logged start dates is strong evidence of long or irregular cycles, and
 - Difficulty getting pregnant, and low mood or anxiety
 
 ## Why diagnosis is slow
-Symptoms overlap with adenomyosis, fibroids, pelvic inflammatory disease and irritable bowel syndrome. A recent systematic review found reported times to diagnosis ranging from a few months up to **12 years**. Tests can include an ultrasound, an MRI scan or a laparoscopy, a keyhole procedure that can confirm endometriosis.
+Symptoms overlap with adenomyosis, fibroids, pelvic inflammatory disease and irritable bowel syndrome. A recent systematic review found reported times to diagnosis ranging from a few months up to **12 years**. Tests can include an ultrasound, an MRI scan or a laparoscopy, a keyhole procedure. A normal scan does not rule endometriosis out.
 
 ## Treatment
 There is no cure, but treatment can manage symptoms. Painkillers and hormone treatments are often tried first. Surgery can remove areas of endometriosis and may be offered when other treatments have not worked. Support for long-term pain, fatigue, fertility and mental health is part of care too.
 
 ## Bring your record
-A GP will ask about your symptoms in detail. A log of pain scores by cycle day, and what the pain stopped you doing, makes that conversation concrete.
+A doctor will ask about your symptoms in detail. A log of pain scores by cycle day, and what the pain stopped you doing, makes that conversation concrete.
 
-See a GP if you think you may have endometriosis, or if treatment has not helped. Asking for a referral or a second opinion is reasonable.''',
+See a doctor if you think you may have endometriosis, or if treatment has not helped. Asking for a referral or a second opinion is reasonable.''',
   ),
   Article(
     id: 'thyroid-cycle',
@@ -475,7 +475,7 @@ Symptoms can include irregular or heavy periods, extreme tiredness, feeling cold
 It is about 10 times more common in women than men and typically starts between 20 and 40. Symptoms can include nervousness, anxiety and irritability, tiredness, sensitivity to heat and weight loss.
 
 ## Why it gets checked
-Missed or irregular periods with other symptoms, such as weight change, tiredness or skin changes, are a reason to see a GP. A blood test can check how well your thyroid is working, and both conditions can be treated.''',
+Missed or irregular periods with other symptoms, such as weight change, tiredness or skin changes, are a reason to see a doctor. A blood test can check how well your thyroid is working, and both conditions can be treated.''',
   ),
   Article(
     id: 'sleep-cycle',
@@ -497,7 +497,7 @@ Changes in progesterone and oestrogen late in the cycle, rather than their absol
 - Make your bedroom comfortable, and put your phone away before bed
 - Treat period pain before bed rather than after it wakes you
 
-If you regularly find it hard to fall asleep, stay asleep or wake too early, talk to a GP.''',
+If you regularly find it hard to fall asleep, stay asleep or wake too early, talk to a doctor.''',
   ),
   Article(
     id: 'movement-cycle',
@@ -516,7 +516,7 @@ Adults are advised to do at least **150 minutes** of moderate activity or 75 min
 Energy and motivation can feel different across a cycle. Logging how sessions feel alongside your cycle for a few months shows your own pattern, which is more useful than a general template.
 
 ## A signal to take seriously
-Exercising too much is one of the causes of missed or late periods. If your periods stop while you are training hard, see a GP — it is not a sign of fitness.
+Exercising too much is one of the causes of missed or late periods. If your periods stop while you are training hard, see a doctor. It is not a sign of fitness.
 
 ## On heavy or painful days
 Walking and gentle movement are legitimate training, and may ease cramping.''',
@@ -541,13 +541,13 @@ Walking and gentle movement are legitimate training, and may ease cramping.''',
 ## If pregnancy is possible
 A pregnancy test is the quickest way to rule out the most common explanation.
 
-## When to see a GP
+## When to see a doctor
 - You have missed your period 3 times in a row
 - You have missed a period and also have weight changes, tiredness, facial hair growth, or dry or oily skin
 - Your periods have become irregular
 
 ## Easing the load
-Being active, breathing exercises and talking to people you trust can help with stress. If stress is affecting your daily life, contact a GP or NHS 111; in England you can refer yourself to NHS talking therapies.''',
+Being active, breathing exercises and talking to people you trust can help with stress. If stress is affecting your daily life, talk to a doctor. Talking therapies can help too.''',
   ),
   Article(
     id: 'real-world-cycles',
@@ -587,13 +587,13 @@ The full paper is linked below.''',
 
 ## Common reasons a cycle shifts
 - Puberty, and the approach to menopause
-- Pregnancy — a missed period is often an early sign
+- Pregnancy. A missed period is often an early sign
 - Hormonal contraception such as the progestogen-only pill, injection or IUS
 - Losing or gaining a lot of weight
 - Stress and anxiety, or exercising too much
 - Conditions such as PMOS (formerly PCOS) or thyroid problems
 
-## When to see a GP
+## When to see a doctor
 - Your periods are irregular, or your usual pattern changes
 - Your periods last longer than 7 days
 - You also have weight gain, tiredness, facial hair growth, or dry or oily skin
@@ -632,7 +632,10 @@ Heavy periods can happen around puberty, after pregnancy or near menopause. They
 ## Treatment
 Treatment is not always needed, but it can help. Options include an IUS or the combined pill, tranexamic acid, and anti-inflammatory painkillers. Heavy bleeding can lead to iron deficiency, so a blood test may be suggested.
 
-See a GP if heavy periods affect your life, you have had them for some time, you have severe pain, or you bleed between periods or after sex.''',
+See a doctor if heavy periods affect your life, you have had them for some time, you have severe pain, or you bleed between periods or after sex.
+
+## When bleeding needs help today
+>! Get medical help today if you soak through a pad or tampon every hour for more than 2 hours in a row. Get emergency help if you soak two or more an hour, feel faint, confused or short of breath, or are or could be pregnant.''',
   ),
   Article(
     id: 'perimenopause',
@@ -659,7 +662,7 @@ Symptoms usually last 7 to 9 years, sometimes longer, and can change over that t
 ## You can still get pregnant
 Ovulation does not stop at once. The NHS advises using contraception until 2 years after your last period if you are under 50, or 1 year after if you are over 50.
 
-## When to see a GP
+## When to see a doctor
 - You think you have symptoms and want to know your options
 - Your bleeding pattern has changed and you are bleeding more, not less
 - You have any bleeding after 12 months without a period
@@ -689,7 +692,7 @@ The implant, IUS and IUD last for years once fitted and do not depend on remembe
 Tracking temperature, discharge and cycle days to avoid sex on fertile days. It must be learned from an expert and takes 2 to 3 cycles to learn properly.
 
 ## Choosing
-How well many methods work depends on how they are used — see "How Well Contraception Works" for the figures. A sexual health clinic, GP or pharmacist can help you compare options.''',
+How well many methods work depends on how they are used. See "How Well Contraception Works" for the figures. A sexual health clinic, doctor or pharmacist can help you compare options.''',
   ),
   Article(
     id: 'fertility-awareness',
@@ -707,7 +710,7 @@ It is an **estimate** based on your past cycle lengths. It does not measure ovul
 
 ## Why that matters for contraception
 - When taught by an expert and followed exactly, fertility awareness is 91 to 99% effective
-- When instructions are not followed exactly, it is about 76% effective — around 24 in 100 people get pregnant in a year
+- When instructions are not followed exactly, it is about 76% effective: around 24 in 100 people get pregnant in a year
 - It may not be suitable if your periods are irregular
 - No app or fertility monitor is officially recommended by the NHS for this
 
@@ -716,6 +719,6 @@ It is an **estimate** based on your past cycle lengths. It does not measure ovul
 - Planning around likely symptoms
 - A starting point if you are trying to conceive
 
-If you want to avoid pregnancy, a sexual health clinic or GP can help you find a method that suits you, or a trained fertility awareness practitioner can teach the method properly.''',
+If you want to avoid pregnancy, a sexual health clinic or doctor can help you find a method that suits you, or a trained fertility awareness practitioner can teach the method properly.''',
   ),
 ]);

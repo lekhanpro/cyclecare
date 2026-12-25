@@ -1,155 +1,116 @@
-# Partner connection deployment and verification
+# How partner sharing works
 
-The partner experience now has a separate Home, read-only Calendar and Settings,
-with explicit page grants, field consent, freshness and received-update history.
-Offline one-off CC1 updates remain available without an account. CC1 is encoded
-JSON with a typo checksum, **not encryption or authentication**. It cannot be
-remotely recalled. Existing codes and their old screens remain readable.
+One person (the owner) shares chosen things with another (the partner), who gets their own dashboard. This page describes the design, what it protects, and what it does not.
 
-Ongoing sharing uses real Supabase Auth sessions and authenticated PostgreSQL RPCs.
-It is not connected until a configured server accepts the device session and the
-owner explicitly creates a paired connection and enables ongoing field updates.
-No health upload occurs simply by launching CycleCare or entering a URL/key.
+To set up a server, see [SUPABASE_SETUP.md](../SUPABASE_SETUP.md).
 
-## Deployment
+## Pairing
 
-1. Review and apply `supabase/migrations/002_partner_live_sync.sql` to the intended
-   Supabase project after the existing initial migration. This changes the remote
-   database and needs the project owner's deployment approval.
-2. Enable anonymous sign-ins in Supabase Auth. Follow Supabase guidance on rate
-   limits and CAPTCHA/abuse prevention for the deployment's expected audience.
-3. Replace/deploy the old `partner-sync` edge function with the retired HTTP 410
-   implementation. New clients do not call it; the old header-only/service-role
-   lookup must not remain available as a parallel pairing path.
-4. Both phones use the same HTTPS project URL and publishable/anon public key in
-   **Together → Manage partner connection → Set up partner sync**. The current
-   public project URL is prefilled. Never put a secret or service-role key in the
-   app, source, issue, README or chat.
-5. Connect each device explicitly. Its authenticated anonymous session tokens are
-   persisted using Flutter secure storage; the public server configuration is
-   stored separately. Existing Firebase sign-in is not silently reused as a
-   Supabase identity. Losing/uninstalling the anonymous identity can make its old
-   connections unmanageable from that phone. Reauthorization warns about this.
+1. The owner chooses what to share and taps **Create code**. The server returns eight characters, such as `K7QM-4XPD`. It works once, for 24 hours. A new code replaces an unused one.
+2. The partner taps **I have a partner code** and enters it. O is read as 0; I and L as 1. The whole message can be pasted.
+3. The phones exchange keys through the server.
+4. The owner sees "Sam wants to connect" and taps **Approve** or **Not me**. Nothing is shared before that.
 
-The repository uses the Supabase Auth and PostgREST endpoints directly. The
-project's service-role key is not needed by the app or these RPCs. Every write
-requires `auth.uid()`, owner/recipient membership checks and a locked connection.
-Direct writes are not granted to client roles. Snapshot reads use RLS and require
-an active, unexpired link with an allowed page. Database functions also check the
-same boundaries because security-definer functions execute with elevated rights.
+The code only finds the pairing. It is not a key: 40 bits could be searched by whoever holds the server.
 
-Invitations use a random 192-bit token, store its SHA-256 hash only, expire after
-24 hours and can be accepted once by a different authenticated identity. Links
-expire after 90 days. Selected snapshots expire after seven days. Only allowlisted
-fields enter the HTTP body, and the server filters again. No raw log or period
-history, reproductive measurements, medication or general notes are uploaded.
-A separately selected written partner note is the only free-text note field.
+| Limit | Value |
+|---|---|
+| Codes created | 10 an hour per person |
+| Codes tried | 8 an hour per person, 60 an hour per network address |
+| Open links per owner | 5 |
+| Thoughts sent back | 5 a day per link |
+| Life of a pairing | 90 days, renewed by every update |
+| Life of a stored update | 35 days |
 
-## Partner sharing v2 (December 2026)
+Wrong, used and expired codes get the same answer. Failed tries are counted even though they fail.
 
-The owner side is now one Partner hub (`partner_hub_screen.dart`):
+## Encryption
 
-- **Guided setup** — who (optional name), what (phase, period estimate and
-  partner tips are pre-ticked; fertility timing, mood, symptoms, pain, name and
-  message start off), then an explicit consent tick. Nothing is shared until
-  that tick is saved (`PartnerShareSettings.consentedAt`).
-- **One settings record** (`cc.partner.share_settings.v2`, JSON) drives the
-  one-off code, the live upload and the "what your partner sees" preview. On
-  first load it is migrated from the v1 per-switch keys
-  (`cyclecare.partner.*`), which are left in place for older app versions.
-  A v1 switch that was on counts as consent, because v1 switches started off.
-- **History window** — today only / last cycle (about 60 days) / last 3 cycles
-  (about 120 days), at most six recorded periods, never future-dated.
-- **Never shared** — intimacy, protection, sex drive, pregnancy/ovulation tests,
-  test notes, daily notes, temperature, weight and medication have no share
-  category at all, client or server.
-- **Pause** stops every code and upload; **Stop sharing** withdraws consent
-  locally first, then revokes every live link the owner holds.
-- The next period is shared as a range (`ne`/`nl`): the person's own cycle
-  variation (one SD, rounded) either side, held to 1–5 days, or 3 days with
-  fewer than three tracked cycles.
+- Each phone makes an X25519 key pair for each link. Private keys stay in the phone's secure storage.
+- The owner's phone first sends only a SHA-256 commitment to its key. The partner's phone sends its key after it has that commitment. Then the owner's key is revealed and checked.
+- Both derive one key per direction with HKDF-SHA256.
+- Each update is AES-256-GCM with a random nonce. The link, the kind of message and its number are bound to it, so it cannot be moved or replayed. Updates are padded, so their size does not show how much is shared.
+- Both phones can show the same six-digit **safety number**.
 
-The supporter side has one "Add a code" box that accepts an update code
-(`CC1-…`) or a live invitation (`CCLINK-<48 hex>`) and routes it
-(`parsePairingCode`).
+The code is in `lib/features/partner/data/partner_crypto.dart`. The protocol has not been reviewed by an outside cryptographer. Do not advertise it as audited.
 
-### Server migration 003 (required for history and ranges on live links)
+### What the server can see
 
-Apply `supabase/migrations/003_partner_history_and_range.sql` after 002. It
-re-creates `cc_partner_filter` and `cc_partner_validate_consent` to allow the
-`history` consent field and the `ne`/`nl`/`hp` snapshot keys. Until it is
-applied, a live link whose consent includes `history` is refused by the server
-with "Unknown sharing field"; one-off codes are unaffected.
+- That two anonymous identities are linked, when, and when updates are sent.
+- Whether sharing is paused, and that a thought was sent, not which one.
+- The first name the partner typed, until the owner answers. Then it is deleted.
+- Network addresses, as any server can. The attempt counter stores a keyed hash for two days.
 
-### Fixed in v2
+It cannot read updates, thoughts or notes.
 
-`decodeShareCode` split the code on every `-`, but the base64url payload can
-contain `-`, so most real one-off codes were rejected as malformed. The code is
-now split at its first and last dash (regression test in
-`test/unit/partner_share_settings_test.dart`).
+### What this does not protect against
 
-QR pairing is not implemented: the project has no QR encoder dependency.
+- **A dishonest server, if nobody compares the safety number.** The server passes the keys along, so it could swap them. The number shows it, but comparing is optional.
+- **The app's publisher.** Whoever ships the app could ship one that behaves differently.
+- **Somebody with an unlocked phone**, or a copy of its secure storage. A link keeps the same keys for its whole life.
+- **What the partner has already seen.** Stopping cannot take that back. An offline phone keeps its last update until it reconnects or the update expires.
+- **One-off snapshots.** A `CC1-…` code is readable text with a typo check. It is not encrypted and cannot be withdrawn. The app says so when it makes one.
 
-## Lifecycle and privacy
+## What is shared
 
-Mount `PartnerSyncBoundary` once around routed app content. It reacts to local
-record changes and periodically synchronizes while the app is foregrounded.
-It publishes only owner links with saved ongoing-sharing consent. It does not
-install a background service and does not promise OS-level background delivery.
-Recipients check for updates while the app is open or with Refresh. Failed
-requests stay visible and never become a fabricated Connected/Delivered result.
+`PartnerShareSettings` is the only consent record. The preview, one-off codes and every live link are built from it by `buildPartnerSnapshot`, which reads only the fields that are switched on. The server cannot filter what it cannot read, so this happens on the owner's phone.
 
-The receiver shows the latest received date rather than advancing a received
-cycle into imagined new periods. Calendar dates are shared estimates. History is
-only updates this phone received, not private owner history. Online permission
-withdrawals filter or purge cached history on the next successful server check.
-Every opened history screen rechecks current grants, revocation and actual expiry.
+There is no switch for intimacy, protection, sex drive, pregnancy or ovulation tests, daily notes, the journal, temperature, weight or medication. They cannot be shared.
 
-Deleting tracking records first persists a local upload pause, waits for an
-already-running sync, refreshes the server's connection list and revokes every
-connection owned by this identity. If that cannot be confirmed, deletion is
-blocked and records and credentials remain available for retry. A failed pause
-write is reported separately; the app does not claim it survived a restart.
-Explicitly creating a new invitation or saving permissions with updates enabled
-is required to resume this device's uploads. Other app data and prior exported or
-offline copies are not erased by deleting tracking records.
+`estimatePolicyProvider` decides whether an estimate exists:
 
-Revocation removes the server snapshot and prevents future reads immediately.
-An offline phone cannot learn that a server-side revocation happened until it
-reconnects; its existing copy can remain until expiry. Copied/exported data cannot
-be remotely erased. Settings remain available after data access is withdrawn.
+| Situation | Shared, if switched on |
+|---|---|
+| Pregnancy, or after a birth or loss | No cycle, period, fertility or history |
+| Hormonal contraception | Cycle day and period range; no phase or fertile days |
+| Predictions off | Cycle day and recorded periods |
 
-## Two-phone acceptance checks
+When a pregnancy starts or ends, sharing pauses by itself and the owner is asked first. The partner sees "No update right now", as on any quiet day.
 
-These checks require a deployed project; local mocked transport tests alone do
-not establish a working two-phone connection.
+## The partner's dashboard
 
-- With all fields/pages off, create an invite. Accept it on phone B; confirm no
-  private values appear. Reject reuse, expired codes, self-accept and a third
-  identity trying to fetch/publish/revoke another pair.
-- On phone A select only Home, phase and mood, review the exact preview and save
-  ongoing-sharing consent. Phone B refreshes and sees only those fields. Neither
-  fertile dates, pain, symptoms, name nor notes appear unless individually enabled.
-- Change a recorded mood on A while the app is open. B receives the update after
-  refresh/foreground polling. Stop ongoing updates: no new snapshot is served.
-- Enable Calendar separately and verify only shared dates appear as estimates.
-  Switching Calendar off immediately blocks server access and the client page
-  after refresh; the partner's own Settings stay accessible.
-- Disable a field and refresh B. Check current and earlier received updates no
-  longer expose that field. Open an older update before revocation; revoke on A,
-  refresh B and confirm the already-open archive route also withdraws access.
-- Test airplane mode, expired snapshots, timeout, rejected JWT and token refresh.
-  Cache shows its actual age and never claims a fresh network check after failure.
-- Revoke A's connection; B loses server access. Disconnect on B; further owner
-  publishing fails. Confirm every pair's records remain inaccessible to a third UID.
+- It opens on Today / Calendar / Learn / Us, and asks nothing about a cycle.
+- It works out each day's cycle day and phase from the shared dates and marks them as estimated. It stops the day before a period could start, or after a week if the period estimate is not shared.
+- Feelings appear only on the day they were logged.
+- It lists what is shared. It never says what is not.
+- Reminders are scheduled on the partner's phone and do not mention a cycle.
+- Pausing and stopping are never announced or explained.
 
-## Evidence boundary
+## Staying up to date
 
-During local implementation the Supabase CLI reported that no access token was
-provided. No migration or edge function was deployed by the agent at that point.
-The public project URL alone does not authorize deployment. Record actual deployed
-SQL tests and two-phone results separately before calling ongoing sync verified.
+The app syncs when it opens, when it returns to the front, half a second after a change, and every 45 seconds while it is open. While a pairing is waiting it checks every four seconds for up to ten minutes. There is no push and no background sync: if the owner does not open the app, the partner sees the last update.
 
-Sources: [Supabase anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous),
-[row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security),
-[API security](https://supabase.com/docs/guides/api/securing-your-api).
+Offline, "stop sharing" takes effect on the owner's phone at once and is sent to the server when it reconnects. Until then the last update stays readable on the server.
+
+## Losing or erasing a phone
+
+The anonymous identity lives only on that phone. A lost phone cannot stop its own links; the partner loses the last update after 35 days, and the link ends 90 days after the last update.
+
+`erasePartnerData()` deletes the identity and its links on the server, then everything on the phone. If the server cannot be reached, the phone is wiped anyway and keeps only the anonymous identity, to finish the deletion later.
+
+## Testing
+
+```sh
+npm ci --prefix test/backend/partner-db
+node test/backend/partner-db/validate.mjs                    # SQL rules, under attack
+flutter test test/integration/partner_end_to_end_test.dart   # two simulated phones, real SQL
+```
+
+To try it on two emulators, start the test server and follow what it prints:
+
+```sh
+node test/backend/partner-db/dev-server.mjs
+```
+
+It is for tests only: in memory, no TLS, localhost only. Debug builds accept plain http from `10.0.2.2` and `localhost`; release builds never do.
+
+### Checks that need the real project
+
+Not done yet. Record the results before announcing live sharing.
+
+- Pair two phones on different networks. Compare the safety number.
+- Enter a wrong code nine times: the ninth is refused. Check that another network is not affected, and that a made-up `X-Forwarded-For` header does not avoid the limit.
+- Pause, and confirm the partner's dashboard empties within a minute.
+- Stop in airplane mode, reconnect, and confirm the partner is disconnected.
+- Erase on either phone, and confirm its row in `auth.users` is gone.
+- Confirm `cc_private.cleanup()` runs.

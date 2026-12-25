@@ -457,7 +457,6 @@ void main() {
           DailyLog(date: _day, moods: const ['Calm', 'Sensitive']),
         ],
         prediction: null,
-        includeIntimacy: false,
       );
       expect(
         context.map((m) => m.values.join(' ')).join('\n'),

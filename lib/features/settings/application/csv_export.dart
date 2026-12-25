@@ -96,6 +96,16 @@ const List<String> csvLogColumns = [
   'medicineName',
   'medicineDose',
   'careActions',
+  'padCount',
+  'tamponCount',
+  'cupEmpties',
+  'cupMl',
+  'changeRate',
+  'largeClots',
+  'leaks',
+  'nightChanges',
+  'bleedingMissed',
+  'painContext',
   'notes',
 ];
 
@@ -108,6 +118,7 @@ const Set<String> _alwaysPrivateKeys = {
   'pregnancyTest',
   'ovulationTest',
   'testNote',
+  'painContext',
 };
 
 /// JSON keys of private fields: the fixed set above plus any field the

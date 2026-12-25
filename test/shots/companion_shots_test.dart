@@ -7,7 +7,7 @@ import 'package:cyclecare/core/providers/today_provider.dart';
 import 'package:cyclecare/features/pet/domain/found_things.dart';
 import 'package:cyclecare/features/pet/pet_models.dart';
 import 'package:cyclecare/features/pet/presentation/breathe_screen.dart';
-import 'package:cyclecare/features/pet/presentation/companion_options.dart';
+import 'package:cyclecare/features/settings/presentation/companion_settings_page.dart';
 import 'package:cyclecare/features/pet/presentation/found_things.dart';
 import 'package:cyclecare/features/pet/presentation/garden_screen.dart';
 import 'package:flutter/material.dart';
@@ -179,7 +179,7 @@ void main() {
     testShot('options $mode', (tester) async {
       await pumpShotScreen(
         tester,
-        const CompanionOptionsPage(),
+        const CompanionSettingsPage(),
         dark: dark,
         prefs: prefs,
         height: 1200,
@@ -210,7 +210,7 @@ void main() {
     for (final (name, screen) in const [
       ('garden', GardenScreen()),
       ('breathe', BreatheScreen()),
-      ('options', CompanionOptionsPage()),
+      ('options', CompanionSettingsPage()),
     ]) {
       await pumpShotScreen(
         tester,

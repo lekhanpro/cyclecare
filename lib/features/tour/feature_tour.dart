@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../../core/theme/app_icons.dart';
+import 'contextual_tips.dart';
 
 class FeatureTourStep {
   const FeatureTourStep(this.title, this.route, this.overview);
@@ -36,14 +37,14 @@ const featureTourSteps = [
     'Explore cycle history and observed symptoms. Coverage shows missing days; the cycle-health report lets you choose records and preview before sharing.',
   ),
   FeatureTourStep(
-    'Your companion',
+    'Care',
     '/pet',
-    'Choose a pet, try a cuddle or a quiet moment, and play or pause motion. Pet moments never create health records for you.',
+    'Check in with yourself, breathe for a minute or find comfort ideas. Make this space your own in Settings.',
   ),
   FeatureTourStep(
     'Local reminders',
     '/reminders',
-    'Choose schedules, check permission status and send a test. Android controls final delivery; no permission request happens just by visiting.',
+    'Turn on only what helps. Each one shows when it will arrive next, and the text stays discreet unless you choose otherwise.',
   ),
   FeatureTourStep(
     'Your learning library',
@@ -63,7 +64,7 @@ const featureTourSteps = [
   FeatureTourStep(
     'Make it yours',
     '/settings',
-    'Change tracking mode, appearance, motion, privacy and backup choices. Birth-control and pregnancy tools stay available here, and you can replay this tour anytime.',
+    'Search for any setting: predictions, reminders, units, privacy, backup. You can take this walk again from About and help.',
   ),
 ];
 
@@ -290,8 +291,8 @@ class _FeatureTourScreenState extends ConsumerState<FeatureTourScreen> {
                 ],
                 const SizedBox(height: AppSpacing.sm),
                 TextButton(
-                  onPressed: _busy ? null : () => context.go('/mode'),
-                  child: const Text('Maybe later · open my dashboard'),
+                  onPressed: _busy ? null : () => context.go('/home'),
+                  child: const Text('Not now'),
                 ),
               ],
             );
@@ -363,7 +364,7 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
         _shown = null;
         widget.router.go(
           next.status == FeatureTourStatus.completed
-              ? '/mode'
+              ? '/home'
               : next.current.route,
         );
       }
@@ -415,7 +416,6 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
     final allowed = ![
       '/',
       '/landing',
-      '/sign-in',
       '/onboarding',
       '/mode-introduction',
       '/tour',
@@ -429,7 +429,13 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
     if (active && allowed && onStep) _overview(tour!);
     return Column(
       children: [
-        Expanded(child: widget.child),
+        Expanded(
+          child: ContextualTipLayer(
+            path: path,
+            enabled: !active,
+            child: widget.child,
+          ),
+        ),
         if (active && allowed && MediaQuery.viewInsetsOf(context).bottom == 0)
           ConstrainedBox(
             constraints: BoxConstraints(

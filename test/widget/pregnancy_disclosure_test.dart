@@ -46,7 +46,11 @@ void main() {
       );
       // scrollUntilVisible stops once the text is built; on a non-lazy
       // scroll view that is immediately, so bring it on screen to tap it.
-      await tester.ensureVisible(find.text('Week $week guide'));
+      // Centred, because the glass app bar floats over the top of the page.
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Week $week guide')),
+        alignment: 0.5,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Week $week guide'));
       await tester.pumpAndSettle();

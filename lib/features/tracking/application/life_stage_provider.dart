@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
 import '../../birth_control/application/birth_control_controller.dart';
-import '../../pregnancy/pregnancy_screen.dart' show pregnancyProvider;
+import '../../pregnancy/application/pregnancy_controller.dart';
 import '../domain/cycle_models.dart';
 import '../domain/life_stage.dart';
 import 'cycle_tracker_controller.dart';

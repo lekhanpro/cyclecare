@@ -75,10 +75,10 @@ enum CyclePhase {
 
   /// Short, non-clinical summary shown beneath the phase name.
   String get summary => switch (this) {
-        CyclePhase.menstrual => 'Your period is here. Rest counts as progress.',
-        CyclePhase.follicular => 'Energy and mood usually climb from here.',
-        CyclePhase.ovulation => 'Peak fertility, and often peak energy.',
-        CyclePhase.luteal => 'Winding down — PMS can show up late in this phase.',
+        CyclePhase.menstrual => 'Bleeding days. Some people feel tired or crampy, others do not.',
+        CyclePhase.follicular => 'The days after a period. Its length varies the most.',
+        CyclePhase.ovulation => 'Estimated fertile days. This is an estimate.',
+        CyclePhase.luteal => 'The days before a period. Some people notice PMS.',
       };
 
   static CyclePhase fromLabel(String? value) => switch (value?.toLowerCase()) {
@@ -318,6 +318,16 @@ class DailyLog {
     this.medicineName,
     this.medicineDose,
     this.careActions = const [],
+    this.padCount,
+    this.tamponCount,
+    this.cupEmpties,
+    this.cupMl,
+    this.changeRate,
+    this.largeClots,
+    this.leaks,
+    this.nightChanges,
+    this.bleedingMissed,
+    this.painContexts = const [],
     this.notes = '',
   }) : _mood = mood,
        _moods = moods;
@@ -456,6 +466,42 @@ class DailyLog {
   /// Options: `careActionOptions`.
   final List<String> careActions;
 
+  // Bleeding detail. All optional: null is not logged, 0 and false are
+  // recorded answers. Counts are kept as entered and never scored.
+
+  /// Pads used, 0 to 60.
+  final int? padCount;
+
+  /// Tampons used, 0 to 60.
+  final int? tamponCount;
+
+  /// Times a menstrual cup or disc was emptied, 0 to 60.
+  final int? cupEmpties;
+
+  /// Millilitres measured in a cup or disc, 0 to 1000.
+  final int? cupMl;
+
+  /// How often protection was changed because it was full.
+  /// Options: `changeRateOptions`.
+  final String? changeRate;
+
+  /// Clots larger than about 2.5 cm.
+  final bool? largeClots;
+
+  /// Bleeding through to clothes or bedding.
+  final bool? leaks;
+
+  /// Times protection was changed overnight, 0 to 20.
+  final int? nightChanges;
+
+  /// Bleeding stopped something planned.
+  final bool? bleedingMissed;
+
+  /// What pain came with. Private: may mention sex, so it is left out of
+  /// every share and export unless chosen. JSON `painContext`.
+  /// Options: `painContextOptions`.
+  final List<String> painContexts;
+
   /// Free text up to 4000 characters. Empty = not logged.
   final String notes;
 
@@ -505,6 +551,16 @@ class DailyLog {
     Object? medicineName = _keep,
     Object? medicineDose = _keep,
     List<String>? careActions,
+    Object? padCount = _keep,
+    Object? tamponCount = _keep,
+    Object? cupEmpties = _keep,
+    Object? cupMl = _keep,
+    Object? changeRate = _keep,
+    Object? largeClots = _keep,
+    Object? leaks = _keep,
+    Object? nightChanges = _keep,
+    Object? bleedingMissed = _keep,
+    List<String>? painContexts,
     String? notes,
   }) {
     final String? nextMood;
@@ -555,6 +611,16 @@ class DailyLog {
       medicineName: _pick<String>(medicineName, this.medicineName),
       medicineDose: _pick<String>(medicineDose, this.medicineDose),
       careActions: careActions ?? this.careActions,
+      padCount: _pick<int>(padCount, this.padCount),
+      tamponCount: _pick<int>(tamponCount, this.tamponCount),
+      cupEmpties: _pick<int>(cupEmpties, this.cupEmpties),
+      cupMl: _pick<int>(cupMl, this.cupMl),
+      changeRate: _pick<String>(changeRate, this.changeRate),
+      largeClots: _pick<bool>(largeClots, this.largeClots),
+      leaks: _pick<bool>(leaks, this.leaks),
+      nightChanges: _pick<int>(nightChanges, this.nightChanges),
+      bleedingMissed: _pick<bool>(bleedingMissed, this.bleedingMissed),
+      painContexts: painContexts ?? this.painContexts,
       notes: notes ?? this.notes,
     );
   }
@@ -572,7 +638,8 @@ class DailyLog {
         moods.length +
         painLocations.length +
         exerciseTypes.length +
-        careActions.length;
+        careActions.length +
+        painContexts.length;
     for (final value in <Object?>[
       flow,
       painLevel,
@@ -600,6 +667,15 @@ class DailyLog {
       medicineTaken,
       medicineName,
       medicineDose,
+      padCount,
+      tamponCount,
+      cupEmpties,
+      cupMl,
+      changeRate,
+      largeClots,
+      leaks,
+      nightChanges,
+      bleedingMissed,
       notes,
     ]) {
       if (value == null) continue;
@@ -647,6 +723,16 @@ class DailyLog {
       'medicineName': medicineName,
       'medicineDose': medicineDose,
       'careActions': careActions,
+      'padCount': padCount,
+      'tamponCount': tamponCount,
+      'cupEmpties': cupEmpties,
+      'cupMl': cupMl,
+      'changeRate': changeRate,
+      'largeClots': largeClots,
+      'leaks': leaks,
+      'nightChanges': nightChanges,
+      'bleedingMissed': bleedingMissed,
+      'painContext': painContexts,
       'notes': notes,
     };
   }
@@ -735,6 +821,16 @@ class DailyLog {
       medicineName: _readString(json, 'medicineName'),
       medicineDose: _readString(json, 'medicineDose'),
       careActions: _readStrings(json, 'careActions'),
+      padCount: _readInt(json, 'padCount'),
+      tamponCount: _readInt(json, 'tamponCount'),
+      cupEmpties: _readInt(json, 'cupEmpties'),
+      cupMl: _readInt(json, 'cupMl'),
+      changeRate: _readString(json, 'changeRate'),
+      largeClots: _readBool(json, 'largeClots'),
+      leaks: _readBool(json, 'leaks'),
+      nightChanges: _readInt(json, 'nightChanges'),
+      bleedingMissed: _readBool(json, 'bleedingMissed'),
+      painContexts: _readStrings(json, 'painContext'),
       notes: _readString(json, 'notes') ?? '',
     );
   }

@@ -60,7 +60,8 @@ class CycleRing extends StatelessWidget {
     final safeLength = cycleLength <= 0 ? 28 : cycleLength;
     final safeDay = cycleDay.clamp(1, safeLength);
     final progress = safeDay / safeLength;
-    final summary = semanticLabel ??
+    final summary =
+        semanticLabel ??
         [
           '$centerLabel $centerValue',
           if (centerCaption != null && centerCaption!.trim().isNotEmpty)
@@ -94,9 +95,7 @@ class CycleRing extends StatelessWidget {
                   ),
                   child: Center(
                     child: Padding(
-                      padding: EdgeInsets.all(
-                        strokeWidth + AppRadii.control,
-                      ),
+                      padding: EdgeInsets.all(strokeWidth + AppRadii.control),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -238,11 +237,7 @@ class _CycleRingPainter extends CustomPainter {
       markerRadius + 3,
       Paint()..color = markerCollar,
     );
-    canvas.drawCircle(
-      markerCenter,
-      markerRadius,
-      Paint()..color = markerColor,
-    );
+    canvas.drawCircle(markerCenter, markerRadius, Paint()..color = markerColor);
   }
 
   @override
@@ -279,21 +274,21 @@ List<RingSegment> buildCycleSegments({
     final fertileStart = (ovulationDay - 5).clamp(1, cycleLength);
     final fertileEnd = (ovulationDay + 1).clamp(1, cycleLength);
     if (fertileEnd > fertileStart) {
-      segments.add(RingSegment(
-        startDay: fertileStart,
-        endDay: fertileEnd,
-        color: phases.fertile.fill,
-      ));
+      segments.add(
+        RingSegment(
+          startDay: fertileStart,
+          endDay: fertileEnd,
+          color: phases.fertile.fill,
+        ),
+      );
     }
   }
 
   if (showOvulation) {
     final day = ovulationDay.clamp(1, cycleLength);
-    segments.add(RingSegment(
-      startDay: day,
-      endDay: day,
-      color: phases.ovulation.fill,
-    ));
+    segments.add(
+      RingSegment(startDay: day, endDay: day, color: phases.ovulation.fill),
+    );
   }
 
   return segments;

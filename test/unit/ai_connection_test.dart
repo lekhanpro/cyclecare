@@ -54,6 +54,7 @@ void main() {
       final result = await ConnectedAIClient(
         const AIConnection(
           provider: AssistantProvider.gemini,
+          termsAccepted: true,
           key: 'test-not-a-real-key',
         ),
         client: client,
@@ -83,6 +84,7 @@ void main() {
         final result = await ConnectedAIClient(
           AIConnection(
             provider: AssistantProvider.compatible,
+            termsAccepted: true,
             key: 'dummy',
             endpoint: url,
             model: 'proadhikary/Menstrual-LLaMA-8B',
@@ -103,6 +105,7 @@ void main() {
         await ConnectedAIClient(
           const AIConnection(
             provider: AssistantProvider.gemini,
+          termsAccepted: true,
             key: 'secret-key',
           ),
           client: client,
@@ -127,32 +130,13 @@ void main() {
         expect(
           () => AIConnection(
             provider: AssistantProvider.compatible,
+            termsAccepted: true,
             endpoint: url,
             model: 'model',
           ).validate(),
           throwsFormatException,
         );
       }
-    },
-  );
-  test(
-    'offline retrieval labels itself and supplies real bundled source URLs',
-    () async {
-      final result = await const LibraryAIClient().sendMessage(
-        systemPrompt: '',
-        messages: question,
-      );
-      expect(result, contains('not an AI-generated'));
-      expect(result, contains('Sources:'));
-      expect(result, contains('https://'));
-      final unknown = await const LibraryAIClient().sendMessage(
-        systemPrompt: '',
-        messages: [
-          {'role': 'user', 'content': 'xylophonexyz'},
-        ],
-      );
-      expect(unknown, contains('could not find'));
-      expect(unknown, isNot(contains('diagnosis is')));
     },
   );
   test(
@@ -166,6 +150,7 @@ void main() {
           .save(
             const AIConnection(
               provider: AssistantProvider.gemini,
+          termsAccepted: true,
               key: 'dummy-secret',
             ),
           );

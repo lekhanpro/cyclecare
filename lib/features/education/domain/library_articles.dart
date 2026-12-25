@@ -23,7 +23,7 @@ final List<Article> kLibraryArticles = List.unmodifiable(<Article>[
         '''Gynaecologists worldwide describe bleeding with a system from FIGO, the International Federation of Gynecology and Obstetrics. It looks at four things, measured over the last 6 months, outside pregnancy.
 
 ## 1. How often
-A normal cycle — from the first day of one period to the first day of the next — is **24 to 38 days**. Under 24 days is called frequent, over 38 days infrequent, and no bleeding at all is called amenorrhoea.
+A normal cycle, from the first day of one period to the first day of the next, is **24 to 38 days**. Under 24 days is called frequent, over 38 days infrequent, and no bleeding at all is called amenorrhoea.
 
 ## 2. How long
 Bleeding for up to **8 days**, counting light spotting at the end, is normal. Longer than 8 days is called prolonged.
@@ -94,7 +94,7 @@ Periods can also stop because of medical conditions such as heart disease, diabe
 ## Ruling out pregnancy
 Most pregnancy tests work from the first day of a missed period. If you do not know when your period is due, test at least 21 days after you last had unprotected sex.
 
-## When to see a GP
+## When to see a doctor
 - You have missed your period 3 times in a row
 - Your periods have not started by age 15
 - You have missed a period and have weight changes, tiredness, facial hair growth, or dry or oily skin
@@ -113,7 +113,7 @@ Gaps of 60 days or more without a period are one of the markers researchers use 
     readMinutes: 4,
     standfirst: 'When light bleeding is expected, and when to get it checked.',
     body:
-        '''Spotting is light bleeding outside your usual period — a few drops or a light stain. Some causes are expected; others are worth checking.
+        '''Spotting is light bleeding outside your usual period: a few drops or a light stain. Some causes are expected; others are worth checking.
 
 ## Times it can be expected
 - **Around ovulation:** some people notice a little bleeding or discharge when they ovulate, often with a one-sided twinge
@@ -123,12 +123,12 @@ Gaps of 60 days or more without a period are one of the markers researchers use 
 ## Why it still matters
 Clinicians treat bleeding between regular periods, and unscheduled bleeding while using hormonal contraception, as patterns worth assessing.
 
-## See a GP if
+## See a doctor if
 - You bleed between periods or after sex
 - Your periods become irregular or your pattern changes
 - You have pain during sex, or when peeing or pooing
 
->! If you might be pregnant and have bleeding, especially with tummy pain, get advice from a maternity unit, early pregnancy unit, GP or NHS 111.
+>! If you might be pregnant and have bleeding, especially with tummy pain, get advice today from a maternity unit, early pregnancy unit or doctor.
 
 Logging spotting as its own entry, separate from your period, helps keep your cycle estimates accurate and shows a clinician exactly when it happens.''',
   ),
@@ -151,12 +151,12 @@ Logging spotting as its own entry, separate from your period, helps keep your cy
 Some people also notice a little bleeding or discharge at the same time.
 
 ## What helps
-A warm bath or painkillers such as paracetamol or ibuprofen are often enough. A GP may suggest contraception that stops ovulation.
+A warm bath or painkillers such as paracetamol or ibuprofen are often enough. A doctor may suggest contraception that stops ovulation.
 
 ## When it may be something else
 Conditions such as endometriosis, ovarian cysts, some infections like chlamydia, scar tissue from surgery, and ectopic pregnancy can cause similar pain.
 
->! Ask for an urgent GP appointment or contact NHS 111 if the pain is severe and painkillers have not helped, if it keeps coming back, or if you think you may be pregnant.''',
+>! Get medical advice today if the pain is severe and painkillers have not helped, if it keeps coming back, or if you think you may be pregnant.''',
   ),
   Article(
     id: 'discharge',
@@ -175,15 +175,15 @@ Discharge that does not smell strong or unpleasant and is clear or white, thick 
 Around ovulation discharge often becomes clearer, wetter and stretchy, like raw egg white. After ovulation it becomes thicker. These changes are what fertility awareness methods track.
 
 ## Changes that can mean infection
-- Smells fishy — possibly bacterial vaginosis
-- Thick and white, like cottage cheese — possibly thrush
-- Green, yellow or frothy — possibly trichomoniasis
-- With pelvic pain or bleeding — possibly chlamydia or gonorrhoea
-- With blisters or sores — possibly genital herpes
+- Smells fishy: possibly bacterial vaginosis
+- Thick and white, like cottage cheese: possibly thrush
+- Green, yellow or frothy: possibly trichomoniasis
+- With pelvic pain or bleeding: possibly chlamydia or gonorrhoea
+- With blisters or sores: possibly genital herpes
 
 These are possibilities, not a diagnosis.
 
-## Get help from NHS 111, a GP or a sexual health clinic if
+## Get help from a doctor or a sexual health clinic if
 - Discharge changes colour, smell or texture, or you have more than usual
 - You feel itchy or sore, or have pain when peeing
 - You bleed between periods or after sex, or have pelvic pain''',
@@ -215,9 +215,9 @@ In endometriosis, cells similar to the womb lining grow outside the womb, for ex
 ## Diagnosis
 It can take time, because symptoms overlap with endometriosis, fibroids, polyps and a thickened womb lining. Tests may include an ultrasound scan.
 
->! Ask for an urgent GP appointment or contact NHS 111 if pelvic or period pain is severe or worse than usual and painkillers have not helped.
+>! Get medical advice today if pelvic or period pain is severe or worse than usual and painkillers have not helped.
 
-See a GP if periods become more painful, heavier or irregular, if you have pain during sex, or if you have felt bloated for about 3 weeks.''',
+See a doctor if periods become more painful, heavier or irregular, if you have pain during sex, or if you have felt bloated for about 3 weeks.''',
   ),
   Article(
     id: 'fibroids',
@@ -238,7 +238,7 @@ See a GP if periods become more painful, heavier or irregular, if you have pain 
 - Difficulty getting pregnant
 
 ## Diagnosis
-A GP may examine you and refer you for an ultrasound scan, which shows how many fibroids there are, where they are and how big they are. Fibroids are sometimes found during other scans, such as a pregnancy scan.
+A doctor may examine you and refer you for an ultrasound scan, which shows how many fibroids there are, where they are and how big they are. Fibroids are sometimes found during other scans, such as a pregnancy scan.
 
 ## Treatment
 Treatment is not always needed. If fibroids cause pain or heavy bleeding, options include painkillers, tranexamic acid or a hormone medicine such as the combined pill. If medicine does not help, procedures range from removing the fibroids to blocking their blood supply so they shrink. If you plan to have children, ask how each option could affect that.
@@ -246,7 +246,7 @@ Treatment is not always needed. If fibroids cause pain or heavy bleeding, option
 ## Why it is worth treating heavy bleeding
 Untreated heavy bleeding from fibroids can cause iron deficiency anaemia.
 
-See a GP if you have symptoms, if they affect your daily life, or if painkillers are not helping.''',
+See a doctor if you have symptoms, if they affect your daily life, or if painkillers are not helping.''',
   ),
 
   // ── Life stages ───────────────────────────────────────────────────────────
@@ -264,7 +264,7 @@ See a GP if you have symptoms, if they affect your daily life, or if painkillers
 It might not last long. It can take some months for your body to settle into a pattern. Once settled, periods usually come every 23 to 35 days and last 2 to 7 days.
 
 ## How much blood
-It might seem like a lot, but it is only about 20 to 90 ml — around 1 to 5 tablespoons. It often shows as a reddish-brown stain rather than a sudden gush.
+It might seem like a lot, but it is only about 20 to 90 ml, around 1 to 5 tablespoons. It often shows as a reddish-brown stain rather than a sudden gush.
 
 ## Products
 Pads, tampons, menstrual cups and period underwear are all safe from your first period. Many people start with pads, because tampons and cups can take some getting used to. A tampon cannot get lost inside you; the vagina holds it in place and the string stays outside.
@@ -274,12 +274,74 @@ Pads, tampons, menstrual cups and period underwear are all safe from your first 
 - Carry pads or tampons in your bag before your first period
 - Keep spare underwear at school, or ask a teacher or school nurse if you are caught out
 
-## See a GP if
+## See a doctor if
 - Periods have not started by age 15, or by 13 if there are no other signs of puberty
 - Period pain is so bad that it affects your daily life
 - Periods are so heavy they get in the way of everyday life
 
 Aspirin should not be taken by anyone under 16.''',
+  ),
+  Article(
+    id: 'first-three-years',
+    title: 'Your First Three Years of Periods',
+    category: ArticleCategory.lifeStages,
+    icon: AppIcons.calendar,
+    readMinutes: 3,
+    standfirst: 'Why early cycles jump around, and when to ask about them.',
+    body:
+        '''Your body needs time to settle into a cycle. Adult numbers do not fit the first few years.
+
+## The first year
+Irregular cycles are expected in the first year after your first period. Long gaps and early periods are both common.
+
+## Years one to three
+Cycles anywhere from **21 to 45 days** are in the expected range. That is a much wider range than for adults.
+
+## After three years
+The adult range starts to apply: about **21 to 35 days**, with at least eight periods a year.
+
+## What this means for estimates
+Any estimate is a rough guide while your cycle settles. Keep a pad with you rather than planning around a date.
+
+## Ask a doctor if
+- You have missed three periods in a row
+- Your periods have not started by age 15
+- Bleeding lasts longer than 7 days
+- Pain or bleeding gets in the way of school, sleep or sport
+
+You can bring someone with you, and you can ask to speak to the doctor on your own.''',
+    reviewed: DateTime(2026, 12, 25),
+  ),
+  Article(
+    id: 'periods-at-school',
+    title: 'Periods at School',
+    category: ArticleCategory.lifeStages,
+    icon: AppIcons.school,
+    readMinutes: 3,
+    standfirst: 'Leaks, cramps, sport, and who to tell.',
+    body: '''## If it starts and you have nothing with you
+Folded toilet paper in your underwear works for a short while. A teacher, school nurse or friend can usually help you find a pad.
+
+## A small kit
+- Two or three pads, or whatever you use
+- Spare underwear
+- A small bag for used products
+- Something for pain, if an adult at home has agreed it and your school allows it
+
+## If you leak
+It happens to almost everyone who has periods. Tie a jumper around your waist and ask to go to the toilet. You do not have to explain why.
+
+## Cramps in class
+Warmth, stretching and moving around can ease cramps. Ask a pharmacist or an adult you trust about pain relief. Aspirin is not for anyone under 16.
+
+## Sport and swimming
+You can do any sport on your period. For swimming, a tampon, cup or period swimwear works better than a pad. Change tampons as often as the pack says, usually every 4 to 8 hours.
+
+## Pain that keeps you home
+Missing school because of period pain is common, but it is not something you have to put up with. It can be treated, and sometimes there is a cause worth finding. Write down the days and what you missed, then see a doctor.
+
+>! Get medical help today if pain is severe and painkillers have not helped, or if you soak through a pad every hour for more than 2 hours.''',
+    reviewed: DateTime(2026, 12, 25),
   ),
   Article(
     id: 'menopause-hrt',
@@ -292,7 +354,7 @@ Aspirin should not be taken by anyone under 16.''',
         '''Menopause is when periods stop because hormone levels fall. It is diagnosed once you have not had a period for 12 months, and it usually happens between 45 and 55.
 
 ## Early and premature menopause
-Menopause before 45 is called early, and before 40 premature. It can happen naturally or after treatment for other conditions. If you are under 45 and think you have menopause symptoms, see a GP.
+Menopause before 45 is called early, and before 40 premature. It can happen naturally or after treatment for other conditions. If you are under 45 and think you have menopause symptoms, see a doctor.
 
 ## Symptoms
 Hot flushes and night sweats, sleep problems, mood changes and brain fog, vaginal dryness, more urinary infections, joint pain and changes to skin and hair are all common. Some people have very few symptoms. People from a Black ethnic background are more likely to have hot flushes that are severe and last longer.
@@ -302,12 +364,12 @@ HRT replaces oestrogen and progesterone. It is the main treatment for symptoms f
 
 ## The current view on risks
 The NHS says the benefits usually outweigh the risks for people under 60 with symptoms who are not at high risk of breast cancer or blood clots.
-- **Breast cancer:** combined HRT slightly increases risk — around 5 extra cases per 1,000 women taking it for 5 years. Oestrogen-only HRT has little or no increase.
+- **Breast cancer:** combined HRT slightly increases risk: around 5 extra cases per 1,000 women taking it for 5 years. Oestrogen-only HRT has little or no increase.
 - **Blood clots:** HRT tablets slightly increase the risk; patches, sprays and gels do not.
 
-HRT may not be suitable after breast, ovarian or womb cancer, or with untreated high blood pressure or liver disease. A GP can talk through your own risks.
+HRT may not be suitable after breast, ovarian or womb cancer, or with untreated high blood pressure or liver disease. A doctor can talk through your own risks.
 
->! Contact a GP if you have any vaginal bleeding after 12 months without a period.''',
+>! Contact a doctor if you have any vaginal bleeding after 12 months without a period.''',
   ),
 
   // ── Contraception ─────────────────────────────────────────────────────────
@@ -328,7 +390,7 @@ HRT may not be suitable after breast, ovarian or womb cancer, or with untreated 
 - Female sterilisation and vasectomy
 
 ## Over 99% with perfect use, less in everyday use
-- **Combined pill, patch and vaginal ring:** about 91% in everyday use — around 9 in 100 people get pregnant in a year
+- **Combined pill, patch and vaginal ring:** about 91% in everyday use, so around 9 in 100 people get pregnant in a year
 - **Progestogen-only pill:** about 91% if not always taken correctly
 - **Injection:** about 94% if an injection is late
 
@@ -366,8 +428,16 @@ Using a condom every time is the best way to protect against HIV and other sexua
 - Levonorgestrel must be taken within 3 days (72 hours)
 - Ulipristal acetate must be taken within 5 days (120 hours)
 
-## Where to get it in the UK
-Both are free from most sexual health clinics and GP surgeries. The pill is also free from most pharmacies and some walk-in centres, and can be bought from pharmacies, including online.
+## Ask the pharmacist about
+- Which pill fits your timing. Ulipristal works better than levonorgestrel from day 3 to day 5
+- Your weight. Levonorgestrel may work less well at a higher body weight
+- What to do if you vomit within 3 hours of taking it
+- When to start or restart hormonal contraception. After ulipristal you wait 5 days
+
+Take a pregnancy test if you have not had a bleed within 3 weeks.
+
+## Where to get it
+Pharmacies, sexual health clinics and doctors. Rules and prices differ by country. In the UK it is free from most clinics and pharmacies.
 
 Emergency contraception is not a regular method. A clinic can help you find one that suits you.''',
   ),
@@ -392,13 +462,13 @@ Emergency contraception is not a regular method. A clinic can help you find one 
 ## Reading the result
 A positive result is almost certainly correct. A negative result is less reliable, especially if you tested too early or did not follow the instructions. Some medicines can affect results.
 
-If you get a negative result but still think you are pregnant, wait a few days and test again. If a second test is negative and your period has still not come, speak to a GP.
+If you get a negative result but still think you are pregnant, wait a few days and test again. If a second test is negative and your period has still not come, speak to a doctor.
 
 ## On the pill
 Hormonal contraception does not stop a pregnancy test from working.
 
 ## Where to get one
-From pharmacies and supermarkets, or free from sexual health services and some GP surgeries.''',
+From pharmacies and supermarkets, or free from some sexual health services.''',
   ),
   Article(
     id: 'early-pregnancy',
@@ -429,9 +499,9 @@ Bleeding is not always serious but can sometimes need urgent treatment, so it is
 ## Ectopic pregnancy
 Around 1 in 90 pregnancies in the UK is ectopic, where the pregnancy implants outside the womb, usually in a fallopian tube. Symptoms tend to appear between weeks 4 and 12.
 
->! Contact a GP or NHS 111 if you might be pregnant and have a combination of tummy pain low down on one side, vaginal bleeding or brown watery discharge, pain in the tip of your shoulder, or discomfort when peeing or pooing — even without a positive test.
+>! Get medical advice today if you might be pregnant and have a combination of tummy pain low down on one side, vaginal bleeding or brown watery discharge, pain in the tip of your shoulder, or discomfort when peeing or pooing, even without a positive test.
 
->! Call 999 or go to A&E for a combination of sharp, sudden, intense tummy pain, feeling very dizzy or fainting, feeling sick, and looking very pale.''',
+>! Call your local emergency number or go to an emergency department for a combination of sharp, sudden, intense tummy pain, feeling very dizzy or fainting, feeling sick, and looking very pale.''',
   ),
   Article(
     id: 'pregnancy-week-guide',
@@ -457,7 +527,7 @@ Around 1 in 90 pregnancies in the UK is ectopic, where the pregnancy implants ou
 ## About our weekly notes
 CycleCare's week-by-week notes are general background, organised the same way as the NHS week-by-week guide linked below. They cannot replace your antenatal appointments, and every pregnancy is different.
 
-If you are worried about your health or your baby's health at any time, contact your midwife, maternity unit or GP.''',
+If you are worried about your health or your baby's health at any time, contact your midwife, maternity unit or doctor.''',
   ),
   Article(
     id: 'after-birth',
@@ -480,7 +550,8 @@ Pregnancy is possible from **3 weeks** after birth, even while breastfeeding and
 ## Contraception choices
 The implant, injection, progestogen-only pill and condoms can be started straight after birth, including while breastfeeding. An IUD or IUS can be fitted within 48 hours of the birth, or otherwise from 4 weeks after it. Other methods have waiting times. Fully breastfeeding a baby under 6 months can also prevent pregnancy if the lactational amenorrhoea method is followed exactly.
 
->! Tell your midwife if you are losing blood in large clots.
+## Warning signs, for a year after birth
+>! Get medical help straight away for heavy bleeding or large clots, a severe headache or one that will not go away, changes in your sight, chest pain, trouble breathing, a temperature of 38 °C or higher, swelling or pain in one leg, or thoughts of harming yourself or your baby. Say that you gave birth recently.
 
 CycleCare can start predicting again once you log your first period after birth.''',
   ),
@@ -502,7 +573,7 @@ CycleCare can start predicting again once you log your first period after birth.
 All are safe to use from a first period. A tampon cannot get lost inside you.
 
 ## If a tampon will not come out
-It can turn sideways or move higher up. A GP or sexual health clinic can remove it.
+It can turn sideways or move higher up. A doctor or sexual health clinic can remove it.
 
 ## Toxic shock syndrome (TSS)
 TSS is rare but life-threatening. It can happen when using a tampon or menstrual cup, and symptoms come on quickly: a high temperature, muscle aches, a sandpaper-like rash and flu-like symptoms.
@@ -511,7 +582,38 @@ TSS is rare but life-threatening. It can happen when using a tampon or menstrual
 - Wash your hands and follow the instructions for tampons, cups, caps and diaphragms
 - Do not leave them in longer than recommended; for tampons this is usually every 4 to 8 hours
 
->! If you have possible TSS symptoms, remove the tampon or cup and contact NHS 111. Call 999 for confusion, a rash that does not fade under a glass, difficulty breathing, or large areas of peeling skin.''',
+>! If you have possible TSS symptoms, remove the tampon or cup and get urgent medical help. Call your local emergency number for confusion, a rash that does not fade under a glass, difficulty breathing, or large areas of peeling skin.''',
+  ),
+  Article(
+    id: 'cycle-syncing',
+    title: 'Cycle Syncing: What the Research Shows',
+    category: ArticleCategory.wellbeing,
+    icon: AppIcons.science,
+    readMinutes: 4,
+    standfirst: 'Plans built around phases are popular. The evidence is thin.',
+    body:
+        '''Cycle syncing means changing food, exercise or work to match the phase of your cycle. It is widely sold. Here is what studies have found so far.
+
+## Exercise performance
+A 2020 review pooled 78 studies. Performance in the first days of a cycle was lower by a trivial amount, and most of the studies were low quality. The authors said general advice by phase cannot be given, and suggested going by how you respond.
+
+## Building muscle
+A small study of 12 people compared strength training in two phases. Muscle building after exercise was the same in both.
+
+## Thinking and focus
+A 2025 analysis of 102 articles found no solid evidence that thinking skills shift across the cycle.
+
+## Seed cycling
+A 2025 review found 10 small, short studies, mostly without strong controls. The results were hopeful, but the studies cannot show that the seeds were the cause.
+
+## What this does not mean
+Averages hide people. Cramps, heavy bleeding, poor sleep or low mood before a period can change what you feel able to do, and resting then is reasonable.
+
+>> Your own record beats a general plan.
+
+## If you want to test it
+Log energy, sleep and how exercise felt for three cycles. If the same days are harder each time, plan around those days.''',
+    reviewed: DateTime(2026, 12, 25),
   ),
   Article(
     id: 'sexual-health',
@@ -524,7 +626,7 @@ TSS is rare but life-threatening. It can happen when using a tampon or menstrual
         '''Sexually transmitted infections (STIs) are common, can pass on during sex or sexual contact, and can usually be treated.
 
 ## Many have no symptoms
-Many STIs cause no symptoms — most people with chlamydia, for example, have none. Testing is the only way to know.
+Many STIs cause no symptoms. Most people with chlamydia, for example, have none. Testing is the only way to know.
 
 ## Possible symptoms
 - Unusual discharge from the vagina, penis or anus
@@ -533,7 +635,7 @@ Many STIs cause no symptoms — most people with chlamydia, for example, have no
 - Itching, or unusual vaginal bleeding
 
 ## Testing
-STIs can take up to **7 weeks** after unprotected sex to show on a test. Sexual health clinics usually see you without a GP referral, and self-test kits for some infections can be done at home.
+STIs can take up to **7 weeks** after unprotected sex to show on a test. Sexual health clinics usually see you without a referral, and self-test kits for some infections can be done at home.
 
 ## Go to a sexual health clinic if
 - You think you may have an STI, or a partner has symptoms
@@ -555,9 +657,9 @@ Cervical screening checks for high-risk types of HPV that can cause cell changes
     readMinutes: 4,
     standfirst: 'A single checklist drawn from NHS guidance.',
     body:
-        '''Most cycle changes are not serious, but some are worth a GP appointment, and a few need urgent help.
+        '''Most cycle changes are not serious, but some are worth an appointment, and a few need urgent help.
 
-## Book a GP appointment if
+## Book an appointment if
 - Your periods are irregular, or your usual pattern changes
 - You have missed 3 periods in a row and are not pregnant
 - Periods last longer than 7 days, or are heavy enough to affect your life
@@ -566,14 +668,14 @@ Cervical screening checks for high-risk types of HPV that can cause cell changes
 - You have pain during sex or when peeing or pooing
 - You have bleeding after 12 months without a period
 
-## Get urgent help from a GP or NHS 111 if
+## Get urgent medical advice if
 - Pelvic or period pain is severe or worse than usual and painkillers have not helped
 - You might be pregnant and have bleeding or tummy pain
 - You have possible signs of toxic shock syndrome while using a tampon or cup
 
->! Call 999 for a sudden, extremely painful headache, or if you have symptoms such as confusion, difficulty breathing or a rash that does not fade under a glass.
+>! Call your local emergency number for a sudden, extremely painful headache, or if you have symptoms such as confusion, difficulty breathing or a rash that does not fade under a glass.
 
 ## Bring your records
-A diary of at least 2 cycles — start dates, flow, pain and symptoms — gives a clinician far more to work with than memory. CycleCare's health report can prepare one for you to share.''',
+A diary of at least 2 cycles (start dates, flow, pain and symptoms) gives a clinician far more to work with than memory. CycleCare's health report can prepare one for you to share.''',
   ),
 ]);

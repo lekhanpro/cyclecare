@@ -24,10 +24,13 @@ import '../../features/tour/feature_tour.dart';
 import '../../features/tracking/domain/cycle_models.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/birth_control/birth_control_screen.dart';
+import '../../features/pregnancy/application/postpartum_records_controller.dart';
 import '../../features/pregnancy/pregnancy_screen.dart';
+import '../../features/pregnancy/presentation/help_screen.dart';
 import '../../features/partner/partner_hub_screen.dart';
-import '../../features/partner/partner_receiver_screen.dart';
-import '../../features/partner/partner_live_owner_screen.dart';
+import '../../features/partner/partner_shell.dart';
+import '../../features/partner/application/partner_start.dart';
+import '../../features/partner/data/partner_storage.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/education/education_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
@@ -53,6 +56,7 @@ class AppRoutes {
   static const settings = '/settings';
   static const birthControl = '/birth-control';
   static const pregnancy = '/pregnancy';
+  static const pregnancyHelp = '/pregnancy-help';
   static const partner = '/partner';
   static const health = '/health';
   static const education = '/education';
@@ -63,8 +67,6 @@ class AppRoutes {
   static const tour = '/tour';
   static const aiConnection = '/ai-connection';
   static const partnerDashboard = '/partner-dashboard';
-  static const partnerServer = '/partner-server';
-  static const partnerLive = '/partner-live';
   static const journal = '/journal';
   static const selfCare = '/self-care';
   static const contractions = '/contractions';
@@ -81,11 +83,24 @@ class _RouterNotifier extends ChangeNotifier {
     _ref.listen(_partnerRoleStoreProvider, (_, __) => notifyListeners());
     _ref.listen<AsyncValue<CycleTrackerState>>(
       cycleTrackerControllerProvider,
-      (_, __) => notifyListeners(),
+      (before, after) {
+        // A supporter who has just set up their own tracking opens on it.
+        if (before?.valueOrNull?.preferences.onboardingCompleted == false &&
+            after.valueOrNull?.preferences.onboardingCompleted == true &&
+            _startsAsPartner) {
+          setPartnerStart(partner: false);
+        }
+        notifyListeners();
+      },
     );
   }
 
   final Ref _ref;
+
+  bool get _startsAsPartner =>
+      _ref.read(_partnerRoleStoreProvider).valueOrNull
+          ?.getBool(PartnerKeys.startAsPartner) ??
+      false;
 
   String? redirect(BuildContext context, GoRouterState state) {
     final tracker = _ref.read(cycleTrackerControllerProvider);
@@ -98,14 +113,17 @@ class _RouterNotifier extends ChangeNotifier {
     if (data == null) {
       return loc == AppRoutes.splash ? null : AppRoutes.splash;
     }
-
-    final onboarded = data.preferences.onboardingCompleted;
-    final partnerOnly = _ref.read(_partnerRoleStoreProvider).valueOrNull
-      ?.getBool('cc.partner.start_as_partner') ?? false;
-    if ([AppRoutes.partner, AppRoutes.partnerDashboard, AppRoutes.partnerServer].contains(loc)) {
+    // Which space to open is not known yet either.
+    if (loc == AppRoutes.splash &&
+        _ref.read(_partnerRoleStoreProvider).isLoading) {
       return null;
     }
-    if (partnerOnly && [AppRoutes.splash, AppRoutes.landing, AppRoutes.onboarding].contains(loc)) {
+
+    final onboarded = data.preferences.onboardingCompleted;
+    if (loc == AppRoutes.partnerDashboard) return null;
+    // Onboarding stays reachable: a supporter may start tracking too.
+    if (_startsAsPartner &&
+        (loc == AppRoutes.splash || loc == AppRoutes.landing)) {
       return AppRoutes.partnerDashboard;
     }
     if (!onboarded) {
@@ -119,12 +137,7 @@ class _RouterNotifier extends ChangeNotifier {
       return AppRoutes.landing;
     }
 
-    // Saving onboarding refreshes the router before the onboarding widget can
-    // navigate. Go straight to the introduction so that refresh cannot skip it.
-    if (loc == AppRoutes.onboarding) {
-      return '${AppRoutes.modeIntroduction}?tour=1';
-    }
-    if (loc == AppRoutes.splash || loc == AppRoutes.landing) {
+    if ([AppRoutes.splash, AppRoutes.landing, AppRoutes.onboarding].contains(loc)) {
       return AppRoutes.home;
     }
 
@@ -166,7 +179,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   action: route.uri.queryParameters['action'],
                   child: Consumer(builder: (context, ref, child) {
                     final goal = ref.watch(cycleTrackerControllerProvider).valueOrNull?.preferences.goal;
-                    return goal != null && goal != TrackingGoal.trackPeriods && route.uri.queryParameters['cycle'] != '1'
+                    final afterBirth = ref.watch(postpartumModeProvider);
+                    return goal != null && (goal != TrackingGoal.trackPeriods || afterBirth) && route.uri.queryParameters['cycle'] != '1'
                       ? const ModeDashboardScreen() : const HomeScreen();
                   }),
                 )),
@@ -203,7 +217,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.mode,
         pageBuilder: (_, __) => pushPage(child: const ModeDashboardScreen())),
       GoRoute(path: AppRoutes.modeIntroduction,
-        pageBuilder: (_, state) => pushPage(child: ModeIntroductionScreen(offerTour: state.uri.queryParameters['tour'] == '1'))),
+        pageBuilder: (_, __) => pushPage(child: const ModeIntroductionScreen())),
       GoRoute(path: AppRoutes.tour,
         pageBuilder: (_, __) => pushPage(child: const FeatureTourScreen())),
       // Everything below is a drill-down from Home or Settings and uses the
@@ -221,6 +235,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, __) => pushPage(child: const PregnancyScreen()),
       ),
       GoRoute(
+        path: AppRoutes.pregnancyHelp,
+        pageBuilder: (_, __) => pushPage(child: const PregnancyHelpScreen()),
+      ),
+      GoRoute(
         path: AppRoutes.partner,
         pageBuilder: (_, __) => pushPage(child: const PartnerHubScreen()),
       ),
@@ -229,11 +247,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/partner-snapshot',
         pageBuilder: (_, __) => pushPage(child: const PartnerHubScreen())),
       GoRoute(path: AppRoutes.partnerDashboard,
-        pageBuilder: (_, __) => pushPage(child: const PartnerReceiverScreen())),
-      GoRoute(path: AppRoutes.partnerServer,
-        pageBuilder: (_, __) => pushPage(child: const PartnerServerSetupScreen())),
-      GoRoute(path: AppRoutes.partnerLive,
-        pageBuilder: (_, __) => pushPage(child: const PartnerLiveOwnerScreen())),
+        pageBuilder: (_, __) => pushPage(child: const PartnerShell())),
       GoRoute(
         path: AppRoutes.health,
         pageBuilder: (_, __) => pushPage(child: const HealthScreen()),
