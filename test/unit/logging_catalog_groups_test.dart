@@ -127,6 +127,8 @@ void main() {
     expect(found('tired'), containsAll(['Tired', 'Fatigue']));
     expect(found('bbt'), isNotEmpty);
     expect(found('sex'), isNotEmpty);
+    // The catalogue calls it "A little note".
+    expect(found('notes'), isNotEmpty);
     expect(found('zzz'), isEmpty);
     expect(found(' '), isEmpty);
     expect(

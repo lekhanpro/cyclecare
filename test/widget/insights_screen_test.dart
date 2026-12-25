@@ -153,6 +153,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'cc.predict_periods': false});
     await tester.pumpWidget(_app());
     await _settle(tester);
+    await _settle(tester);
     expect(find.text('How close estimates came'), findsNothing);
     expect(find.text('Next period, estimated'), findsNothing);
     expect(find.text('You turned period predictions off.'), findsOneWidget);

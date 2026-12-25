@@ -72,6 +72,8 @@ class _SymptomTimingSectionState extends State<SymptomTimingSection> {
         final row? =>
           '${row.label} came most often on '
               '${_dayRange(row.peakFrom, row.peakTo)}.',
+        null when widget.summary.completed < minCyclesForInsight =>
+          'Too few cycles to see a pattern yet.',
         null => 'Nothing keeps to the same cycle days so far.',
       },
       note:
@@ -404,6 +406,24 @@ class TemperatureSection extends StatefulWidget {
 class _TemperatureSectionState extends State<TemperatureSection> {
   int _index = 0;
 
+  /// Most days in a row with a reading in usual conditions. A missed day
+  /// hides a rise as easily as it hides the lack of one.
+  static int _longestRun(List<TemperaturePoint> points) {
+    var longest = 0;
+    var run = 0;
+    int? last;
+    for (final point in points) {
+      if (point.context.isEmpty ||
+          point.context.any((c) => c != 'Usual conditions')) {
+        continue;
+      }
+      run = last != null && point.cycleDay - last == 1 ? run + 1 : 1;
+      last = point.cycleDay;
+      longest = math.max(longest, run);
+    }
+    return longest;
+  }
+
   @override
   Widget build(BuildContext context) {
     final index = math.min(_index, widget.cycles.length - 1);
@@ -429,15 +449,17 @@ class _TemperatureSectionState extends State<TemperatureSection> {
         : !widget.coverLine
         ? '${countOf(points.length, 'reading')}, from '
               '${unit.show(low)} to ${unit.show(high)}.'
-        : analysis.hasEnoughData
+        : _longestRun(points) >= 9
         ? 'No lasting rise in this cycle.'
+        : analysis.hasEnoughData
+        ? 'Not enough days in a row to look for a rise.'
         : '${points.length} of 9 readings needed to look for a rise.';
     return InsightSection(
       title: 'Basal temperature',
       answer: answer,
       note: widget.coverLine
-          ? 'A rise is three higher readings in a row after six lower ones, '
-                'all in usual conditions. It does not confirm ovulation.'
+          ? 'A rise is three higher readings right after six lower ones, on nine '
+                'days in a row in usual conditions. It does not confirm ovulation.'
           : null,
       children: [
         if (widget.cycles.length > 1)

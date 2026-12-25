@@ -6,6 +6,51 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.0.0] — 2026-12-26
+
+Release notes: [docs/releases/3.0.0.md](docs/releases/3.0.0.md).
+
+### Added
+- Partner sharing by code: an eight-character code, approval by the owner, and
+  a separate partner app with Today, Calendar, Learn and Us. Updates are
+  encrypted on the phone before they are sent. Live sharing appears only in
+  builds that are configured for a partner server.
+- A companion garden: the four clay characters, now animated, live in a garden
+  that grows one plant for each recorded day. It can be hidden everywhere.
+- Encrypted storage, a full `.cyclecare` backup with optional passphrase,
+  preview, merge and undo, and Erase everything.
+- After-birth and after-loss modes, scan and IVF dating, warning signs for
+  pregnancy and the year after, and a combined trying-to-conceive chart.
+- A PDF report, pain history with "what helped", bleeding detail, a
+  premenstrual check-in, condition packs, urgent-advice checks and help numbers
+  by country.
+- Period editing by tapping or dragging days, quick logging with undo,
+  autosave, search across everything that can be logged, and period import.
+- Reminders for contraception, medicine, tests and late periods, with discreet
+  text, quiet hours, Taken and Snooze.
+
+### Changed
+- New prediction model with a probability for every day. It allows for periods
+  that were not logged, updates while a period is late, and lets a positive
+  ovulation test replace the calendar guess.
+- Today, Calendar, Log, Insights, first run and Settings redesigned.
+- Liquid Glass on a tested open-source renderer with automatic quality levels,
+  and spring motion for every press, switch, sheet and tab.
+- Targets Android 16 (API 36).
+
+### Removed
+- Google Analytics, Firebase, Google sign-in and 60 other packages. Earlier
+  versions contained Google Analytics although the README said they did not.
+- Companion levels, experience points, streaks and films.
+
+### Fixed
+- Logging a period on its second day no longer creates another period.
+- Fingerprint unlock works.
+- Dates no longer slip when the clocks change.
+- Reminders reach people who never opened the Reminders page, and stop in
+  pregnancy.
+- Pregnancy text no longer describes blurred vision as normal.
+
 ## [2.4.0] — 2026-12-13
 
 Includes the unpublished 2.3.0 preview. Release notes:

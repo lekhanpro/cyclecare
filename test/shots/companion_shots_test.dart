@@ -99,6 +99,17 @@ void main() {
   testShot('care without records', (tester) async {
     await care(tester, 'empty', prefs: ShotSeed.empty(), height: 1200);
   });
+  testShot('care, ten plants', (tester) async {
+    await care(tester, 'ten-plants', type: PetType.bunny, cycleDay: 14);
+  });
+  testShot('care hidden at night', (tester) async {
+    await care(
+      tester,
+      'hidden-night',
+      hour: 23,
+      state: const CompanionState(visibility: CompanionVisibility.hide),
+    );
+  });
   testShot('care hidden', (tester) async {
     await care(
       tester,

@@ -27,7 +27,6 @@ DailyLog _private(DateTime date, [int seed = 0]) => DailyLog(
   protection: 'Condom',
   libido: 'High',
   pregnancyTest: 'Positive',
-  ovulationTest: 'Negative',
   testNote: 'secret test note $seed',
   medicineTaken: true,
   medicineName: 'Ibuprofen',
@@ -498,6 +497,21 @@ void main() {
           ],
         ].join('\n');
       }
+
+      // An ovulation test is private too, but it is allowed to move the app's
+      // one shared estimate, which the companion repeats as Home shows it.
+      // Nothing worked out here may change with it.
+      final tested = companionDay(
+        periods: p,
+        logs: [for (final log in both) log.copyWith(ovulationTest: 'Positive')],
+      );
+      final plain = companionDay(periods: p, logs: both);
+      expect(tested.records.keys, plain.records.keys);
+      expect(
+        tested.records.values.map((r) => r.signature),
+        plain.records.values.map((r) => r.signature),
+      );
+      expect(gardenFact(tested), gardenFact(plain));
 
       final seen = all(both);
       expect(seen, all(open));

@@ -141,10 +141,10 @@ class LogFlowPicker extends StatelessWidget {
 
   static double level(FlowIntensity flow) => switch (flow) {
     FlowIntensity.none => 0,
-    FlowIntensity.spotting => 0.16,
-    FlowIntensity.light => 0.36,
-    FlowIntensity.medium => 0.58,
-    FlowIntensity.heavy => 0.8,
+    FlowIntensity.spotting => 0.14,
+    FlowIntensity.light => 0.3,
+    FlowIntensity.medium => 0.48,
+    FlowIntensity.heavy => 0.68,
     FlowIntensity.veryHeavy => 1,
   };
 

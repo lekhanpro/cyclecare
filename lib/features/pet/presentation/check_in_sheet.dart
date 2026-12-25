@@ -100,65 +100,72 @@ class _CheckInSheetState extends ConsumerState<CheckInSheet> {
       state: _saving ? GlassButtonState.loading : GlassButtonState.idle,
       onPressed: _save,
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Answer what you like and skip the rest.',
-          style: AppTextStyles.subheadline.copyWith(color: context.mutedColor),
-        ),
-        const _Question('Mood'),
-        ChoiceChipGroup<String>(
-          semanticLabel: 'Mood',
-          choices: [for (final m in moodOptions) Choice(m, m)],
-          selected: _now.moods,
-          onChanged: _saving ? null : _moods,
-        ),
-        const _Question('Energy'),
-        ChoiceChipGroup<String>(
-          semanticLabel: 'Energy',
-          single: true,
-          choices: [for (final e in energyOptions) Choice(e, e)],
-          selected: {?_now.energy},
-          onChanged: _saving
-              ? null
-              : (next) => setState(
-                  () => _now = _now.copyWith(energy: next.firstOrNull),
-                ),
-        ),
-        const _Question('Body'),
-        ChoiceChipGroup<String>(
-          semanticLabel: 'Body',
-          choices: [
-            for (final s in checkInSymptoms) Choice(s, s),
-            const Choice(_nothing, 'Nothing to note'),
-          ],
-          selected: {..._now.symptoms, if (_nothingToNote) _nothing},
-          onChanged: _saving ? null : _body,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        GlassButton(
-          label: 'More in your log',
-          kind: GlassButtonKind.quiet,
-          compact: true,
-          icon: AppIcons.notes,
-          onPressed: _saving
-              ? null
-              : () => Navigator.pop(context, CheckInResult.openLog),
-        ),
-        if (_failure case final failure?)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.md),
-            child: Semantics(
-              liveRegion: true,
-              child: InfoBanner(
-                icon: AppIcons.warning,
-                tone: AppColors.error,
-                message: failure,
-              ),
+    // Full width: the sheet centres what it holds, and a form that is only as
+    // wide as its widest row of chips would move whenever one is picked.
+    child: SizedBox(
+      width: double.infinity,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Answer what you like and skip the rest.',
+            style: AppTextStyles.subheadline.copyWith(
+              color: context.mutedColor,
             ),
           ),
-      ],
+          const _Question('Mood'),
+          ChoiceChipGroup<String>(
+            semanticLabel: 'Mood',
+            choices: [for (final m in moodOptions) Choice(m, m)],
+            selected: _now.moods,
+            onChanged: _saving ? null : _moods,
+          ),
+          const _Question('Energy'),
+          ChoiceChipGroup<String>(
+            semanticLabel: 'Energy',
+            single: true,
+            choices: [for (final e in energyOptions) Choice(e, e)],
+            selected: {?_now.energy},
+            onChanged: _saving
+                ? null
+                : (next) => setState(
+                    () => _now = _now.copyWith(energy: next.firstOrNull),
+                  ),
+          ),
+          const _Question('Body'),
+          ChoiceChipGroup<String>(
+            semanticLabel: 'Body',
+            choices: [
+              for (final s in checkInSymptoms) Choice(s, s),
+              const Choice(_nothing, 'Nothing to note'),
+            ],
+            selected: {..._now.symptoms, if (_nothingToNote) _nothing},
+            onChanged: _saving ? null : _body,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          GlassButton(
+            label: 'More in your log',
+            kind: GlassButtonKind.quiet,
+            compact: true,
+            icon: AppIcons.notes,
+            onPressed: _saving
+                ? null
+                : () => Navigator.pop(context, CheckInResult.openLog),
+          ),
+          if (_failure case final failure?)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              child: Semantics(
+                liveRegion: true,
+                child: InfoBanner(
+                  icon: AppIcons.warning,
+                  tone: AppColors.error,
+                  message: failure,
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }
