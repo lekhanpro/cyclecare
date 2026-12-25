@@ -1,6 +1,6 @@
 # Cloud RC report (cloud/rc, from upgrade/2026-12 @ b9f51e2)
 
-Flutter 3.41.6 (sha256 checked), JDK 17, platform 36, build-tools 36.0.0, NDK 28.2.13676358, Node 24. No device. Maven Central answered 429, so Gradle used Google's Central mirror through an init script outside the repo.
+Toolchain as specified, sha256 checked. Maven Central answered 429, so Gradle used Google's Central mirror through an init script outside the repo.
 
 ## Numbers
 
@@ -16,7 +16,7 @@ Flutter 3.41.6 (sha256 checked), JDK 17, platform 36, build-tools 36.0.0, NDK 28
 | Split APKs | 28.7 / 27.4 / 30.3 MB | 28.3 / 27.0 / 29.9 MB |
 | AAB | 56.4 MB | 56.1 MB |
 
-Split APKs are arm64 / armv7 / x86_64. `verify_apk.sh` passes on every APK and the AAB.
+Splits: arm64 / armv7 / x86_64. `verify_apk.sh` passes on every APK and the AAB.
 
 ## Fixed in the app
 
@@ -36,16 +36,9 @@ Split APKs are arm64 / armv7 / x86_64. `verify_apk.sh` passes on every APK and t
 
 - The shot harness could deadlock on companion art; it now preloads it.
 - Selectors updated for the painted calendar, the new Log, Insights and dial, and the Home companion card.
-- One test depended on the date; it no longer does.
 - New journeys cover painting period days, ending a period, quick log with undo, no companion, and a garden visit.
 
-## Checked, no change needed
-
-- The Log opens on today.
-- Future days are refused.
-- Hide removes the companion everywhere.
-- There is no streak, XP or guilt text.
-- After a loss, no baby view appears.
+Checked without change: the Log opens on today, future days are refused, Hide removes the companion, no streak, XP or guilt text, no baby view after a loss.
 
 ## Remaining
 
@@ -60,4 +53,4 @@ Split APKs are arm64 / armv7 / x86_64. `verify_apk.sh` passes on every APK and t
 
 - Nothing ran on a phone or emulator. Shots render the frosted tier only.
 - Builds are debug-signed; release signing was not exercised.
-- About 12 of the 350 shots were looked at: Home (light, dark and 320 large), after loss, after birth, Care, Log, Insights, Settings and the partner dashboard.
+- Only about 12 of 350 shots were looked at (Home, loss, birth, Care, Log, Insights, Settings, partner).
