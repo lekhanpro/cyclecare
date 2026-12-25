@@ -240,6 +240,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(key('log-period-question'), findsNothing);
     expect(stored(today)!.flow, FlowIntensity.light);
+
+    await tap(tester, option('flow', 'Medium'));
+    await autosave(tester);
+    await tap(tester, option('flow', 'Medium'));
+    await autosave(tester);
+    await tap(tester, option('flow', 'Heavy'));
+    await autosave(tester);
+    await tap(tester, find.text('Yes, it started'));
+    await tester.pumpAndSettle();
+    expect(state().periods, hasLength(2));
   });
 
   testWidgets('no flow after open bleeding offers to end the period', (

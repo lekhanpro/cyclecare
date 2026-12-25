@@ -303,6 +303,10 @@ class LogLink extends StatelessWidget {
     style: TextButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       alignment: AlignmentDirectional.centerStart,
+      // A capsule would cut into the corners of a second line.
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.connected),
+      ),
     ),
     onPressed: onTap,
     child: Text(label),

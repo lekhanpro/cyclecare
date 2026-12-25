@@ -73,6 +73,11 @@ class _CycleHistorySectionState extends ConsumerState<CycleHistorySection> {
       cycleTrackerControllerProvider.select((s) => s.valueOrNull?.today),
     );
     final period = PhaseColors.of(context).period.fill;
+    final gaps = {
+      for (final gap
+          in widget.prediction?.missedPeriodGaps ?? const <MissedPeriodGap>[])
+        gap.eventId,
+    };
     return InsightSection(
       title: 'Your cycles',
       answer: finished.isEmpty
@@ -99,7 +104,12 @@ class _CycleHistorySectionState extends ConsumerState<CycleHistorySection> {
             today: today ?? cycle.start,
             scaleDays: scale,
             estimate: cycle.isCurrent ? estimate : null,
-            onTap: () => showCycleDetailSheet(context, cycle),
+            maybeGap: gaps.contains(cycle.event.id),
+            onTap: () => showCycleDetailSheet(
+              context,
+              cycle,
+              maybeGap: gaps.contains(cycle.event.id),
+            ),
           ),
         if (cycles.length > _shown)
           Align(
@@ -122,7 +132,11 @@ class _CycleHistorySectionState extends ConsumerState<CycleHistorySection> {
   /// The days of [cycle] the next period is estimated to start on.
   (int, int)? _estimate(InsightCycle cycle) {
     final prediction = widget.prediction;
-    if (prediction == null || !cycle.isCurrent) return null;
+    if (prediction == null ||
+        prediction.isTimingUnknown ||
+        !cycle.isCurrent) {
+      return null;
+    }
     final from =
         calendarDaysBetween(cycle.start, prediction.periodRangeStart) + 1;
     final to = calendarDaysBetween(cycle.start, prediction.periodRangeEnd) + 1;
@@ -161,6 +175,7 @@ class _CycleRow extends StatelessWidget {
     required this.today,
     required this.scaleDays,
     required this.estimate,
+    required this.maybeGap,
     required this.onTap,
   });
 
@@ -168,6 +183,9 @@ class _CycleRow extends StatelessWidget {
   final DateTime today;
   final int scaleDays;
   final (int, int)? estimate;
+
+  /// A period in the middle was probably not recorded.
+  final bool maybeGap;
   final VoidCallback onTap;
 
   @override
@@ -179,6 +197,8 @@ class _CycleRow extends StatelessWidget {
         : countOf(length, 'day');
     final aside = cycle.excluded
         ? 'Left out'
+        : maybeGap
+        ? 'Maybe a gap'
         : length != null && !cycle.counts
         ? length > 90
               ? 'Maybe a gap'
@@ -199,7 +219,7 @@ class _CycleRow extends StatelessWidget {
           '${countOf(cycle.periodDays, 'day')} of bleeding'
         else
           'period end not recorded',
-        if (aside != null) 'not counted, ${aside.toLowerCase()}',
+        if (aside != null) aside.toLowerCase(),
       ].join(', '),
       semanticHint: 'Tap for details',
       excludeChildSemantics: true,
@@ -236,16 +256,27 @@ class _CycleRow extends StatelessWidget {
 }
 
 /// One cycle's facts, and whether estimates learn from it.
-Future<void> showCycleDetailSheet(BuildContext context, InsightCycle cycle) =>
-    showAppSheet<void>(
-      context: context,
-      title: cycle.isCurrent ? 'This cycle' : 'Cycle details',
-      child: CycleDetailPanel(cycle: cycle),
-    );
+Future<void> showCycleDetailSheet(
+  BuildContext context,
+  InsightCycle cycle, {
+  bool maybeGap = false,
+}) => showAppSheet<void>(
+  context: context,
+  title: cycle.isCurrent ? 'This cycle' : 'Cycle details',
+  child: CycleDetailPanel(cycle: cycle, maybeGap: maybeGap),
+);
 
 class CycleDetailPanel extends ConsumerWidget {
-  const CycleDetailPanel({super.key, required this.cycle});
+  const CycleDetailPanel({
+    super.key,
+    required this.cycle,
+    this.maybeGap = false,
+  });
+
   final InsightCycle cycle;
+
+  /// Ask whether a period is missing from it.
+  final bool maybeGap;
 
   Future<void> _exclude(
     BuildContext context,
@@ -335,7 +366,19 @@ class CycleDetailPanel extends ConsumerWidget {
               ),
             ),
           ),
-        if (length != null && !cycle.counts && !cycle.excluded)
+        if (maybeGap && !event.lengthConfirmed) ...[
+          const SizedBox(height: AppSpacing.sm),
+          InfoBanner(
+            title: 'Is a period missing here?',
+            message:
+                'This is much longer than your other cycles. If you had a '
+                'period in between, add it in the calendar.',
+            actionLabel: 'It was this long',
+            onAction: () => ref
+                .read(cycleTrackerControllerProvider.notifier)
+                .confirmCycleLength(event.id),
+          ),
+        ] else if (length != null && !cycle.counts && !cycle.excluded)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
             child: Text(

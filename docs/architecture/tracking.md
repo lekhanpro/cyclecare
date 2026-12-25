@@ -38,6 +38,7 @@ Two outcomes need the screen:
 `LogSaveResult.periodChange` is set when logged bleeding started or extended a
 period (say so, with undo). `LogSaveResult.offer` is set when there is
 something to ask: `PeriodOfferKind.start` or `.removeDay`.
+`showPeriodChangeToast` and `showPeriodOfferToast` in the same file show both.
 
 `CycleTrackerState`:
 
@@ -84,6 +85,32 @@ Other providers:
 | `calendarEditRequestProvider` | Set it to a day and go to the calendar to edit period days there. |
 | `recordPeriodStart`, `recordPeriodDay`, `recordPeriodEnd`, `recordPeriodDays` (`presentation/period_start_prompt.dart`) | Period edits from a screen, with the "same period?" question and an undo. |
 | `DayMarks.paint` (`widgets/cycle_calendar.dart`) | The day marks. The grid, the strip and the key all use it. |
+## Daily log
+
+The Log screen holds no copy of the day. It draws
+`logAutosaveProvider.view(day, stored)` and sends `LogEdit`s, small changes to
+one field that are replayed over whatever is stored when they are written.
+
+- `LogAutosaveController.edit(day, edits)` queues one step and writes it
+  450 ms later through `patchLog`. It returns the issue, and queues nothing,
+  when the result would not be a valid day.
+- `undo(day)` takes back the last step, unless the field has been changed
+  somewhere else since. `flush()` writes now; it runs when the tab, the day or
+  the app is left. Failed writes stay queued with a retry.
+- `domain/logging_catalog_groups.dart` decides what is offered first: families
+  of moods and symptoms, the order of sections for a goal and conditions, usual
+  picks, "same as yesterday" and search.
+
+## Insights
+
+`insightsProvider` runs `buildInsightsSummary` once per change to the records,
+in pieces with frames in between, and only while the tab is showing. The
+widgets say what `InsightsSummary` holds and count nothing themselves.
+
+Everything is counted in cycles, against the cycles that have something logged
+on the same days. Something "repeats" from 3 cycles and 6 in 10 of them; parts
+of the cycle are compared from 5 logged days in each. Parts use recorded
+period dates, never estimated ovulation.
 
 ## Rules
 
@@ -112,6 +139,8 @@ Existing keys are unchanged: `cyclecare.periods.v1`,
 | `cc.tracking.estimate.v1` | The last estimate and why it changed. |
 | `cc.tracking.not_yet.v1` | The day of the last "not yet" answer. |
 | `cc.life.hormones_from`, `cc.life.hormones_until` | The last span on hormonal contraception (`hormoneSpanProvider`, not in `TrackingKeys`). |
+| `cc.log.favourites.v1` | Options starred in the log's search, as `fieldId\|label` (`LogPreferenceKeys`). |
+| `cc.log.hide_private.v1` | Whether the log's private sections are hidden. |
 
 Period records gained two optional fields, `confirmedThrough` and
 `lengthConfirmed`, written only when set.

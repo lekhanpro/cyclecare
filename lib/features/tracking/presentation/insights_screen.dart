@@ -257,7 +257,9 @@ class _More extends ConsumerWidget {
       appSettingsSyncProvider.select((s) => s.showDeviationNotices),
     );
     final report = showChecks ? ref.watch(cycleDeviationReportProvider) : null;
-    final found = report?.detected.length ?? 0;
+    final found = report == null
+        ? 0
+        : report.detected.length + report.worthNoting.length;
     return GlassGroup(
       children: [
         ListRow(
