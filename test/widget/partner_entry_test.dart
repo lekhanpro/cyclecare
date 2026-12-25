@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('completing onboarding refreshes into the mode introduction and tour offer', (tester) async {
+  testWidgets('completing onboarding opens Home, with no introduction or tour', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final container=ProviderContainer();addTearDown(container.dispose);
     await container.read(cycleTrackerControllerProvider.future);
@@ -18,9 +18,7 @@ void main() {
     await container.read(cycleTrackerControllerProvider.notifier).completeOnboarding(
       lastPeriodStart:null,cycleLength:28,periodLength:5,goal:TrackingGoal.trackPeriods,profileName:'');
     await tester.pumpAndSettle();
-    expect(router.routeInformationProvider.value.uri.path,'/mode-introduction');
-    expect(router.routeInformationProvider.value.uri.queryParameters['tour'],'1');
-    expect(find.text('Your tracking mode'),findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path,'/home');
   });
   testWidgets('new user can enter the separate partner dashboard without onboarding', (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -29,9 +27,9 @@ void main() {
     final router=container.read(appRouterProvider);
     await tester.pumpWidget(UncontrolledProviderScope(container:container,child:MaterialApp.router(routerConfig:router)));
     await tester.pumpAndSettle();
-    expect(find.text('I’m here as a partner'),findsOneWidget);
-    await tester.ensureVisible(find.text('I’m here as a partner'));
-    await tester.tap(find.text('I’m here as a partner'));
+    expect(find.text('I have a partner code'),findsOneWidget);
+    await tester.ensureVisible(find.text('I have a partner code'));
+    await tester.tap(find.text('I have a partner code'));
     await tester.pumpAndSettle();
     expect(find.text('Partner dashboard'),findsOneWidget);
     expect(find.text('Today'),findsWidgets);
@@ -44,6 +42,6 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(container:container,child:MaterialApp.router(routerConfig:router)));
     await tester.pumpAndSettle();
     expect(find.text('Partner dashboard'),findsOneWidget);
-    expect(find.text('I’m here as a partner'),findsNothing);
+    expect(find.text('I have a partner code'),findsNothing);
   });
 }

@@ -503,8 +503,10 @@ class SettingsStepperRow extends StatelessWidget {
               liveRegion: true,
               label: '$title, $value days',
               child: ExcludeSemantics(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
@@ -522,6 +524,7 @@ class SettingsStepperRow extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
             ),
@@ -682,5 +685,25 @@ class SettingsChoiceRow<T> extends StatelessWidget {
               onChanged: onChanged,
             ),
     );
+  }
+}
+
+/// Runs one settings write and says so if it did not stick.
+Future<bool> saveSetting(
+  BuildContext context,
+  Future<void> Function() write,
+) async {
+  try {
+    await write();
+    return true;
+  } catch (_) {
+    if (context.mounted) {
+      showAppToast(
+        context,
+        message: 'Could not save that. Try again.',
+        kind: ToastKind.error,
+      );
+    }
+    return false;
   }
 }

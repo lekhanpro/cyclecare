@@ -136,6 +136,7 @@ void main() {
         ),
       );
       await container.read(remindersControllerProvider.future);
+      await container.read(remindersControllerProvider.notifier).fileDoneTaps();
       final log = container.read(birthControlCheckInsProvider);
       expect(log[bcDateKey(due)], isTrue);
       final stored = (await SharedPreferences.getInstance()).getString(

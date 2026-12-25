@@ -119,12 +119,7 @@ class _RouterNotifier extends ChangeNotifier {
       return AppRoutes.landing;
     }
 
-    // Saving onboarding refreshes the router before the onboarding widget can
-    // navigate. Go straight to the introduction so that refresh cannot skip it.
-    if (loc == AppRoutes.onboarding) {
-      return '${AppRoutes.modeIntroduction}?tour=1';
-    }
-    if (loc == AppRoutes.splash || loc == AppRoutes.landing) {
+    if ([AppRoutes.splash, AppRoutes.landing, AppRoutes.onboarding].contains(loc)) {
       return AppRoutes.home;
     }
 
@@ -203,7 +198,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.mode,
         pageBuilder: (_, __) => pushPage(child: const ModeDashboardScreen())),
       GoRoute(path: AppRoutes.modeIntroduction,
-        pageBuilder: (_, state) => pushPage(child: ModeIntroductionScreen(offerTour: state.uri.queryParameters['tour'] == '1'))),
+        pageBuilder: (_, __) => pushPage(child: const ModeIntroductionScreen())),
       GoRoute(path: AppRoutes.tour,
         pageBuilder: (_, __) => pushPage(child: const FeatureTourScreen())),
       // Everything below is a drill-down from Home or Settings and uses the

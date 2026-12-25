@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -78,15 +79,21 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
 
   @override
   Future<List<Reminder>> build() async {
-    final lifecycle = AppLifecycleListener(onResume: _refreshSoon);
+    final lifecycle = AppLifecycleListener(
+      onResume: () {
+        _refreshSoon();
+        unawaited(fileDoneTaps());
+      },
+    );
     ref.onDispose(lifecycle.dispose);
 
-    await _fileDoneTaps();
     final facts = await _facts();
     final reminders = await _load();
     ref.read(reminderScheduleReportProvider.notifier).state = await _service
         .reschedule(reminders, facts: facts);
     ref.listen(reminderFactsProvider, (_, __) => _refreshSoon());
+    // After, not before: reading the notes must never hold up the reminders.
+    unawaited(Future<void>.microtask(fileDoneTaps));
     return reminders;
   }
 
@@ -154,7 +161,6 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
 
   Future<void> refreshSchedule() => _serialize(() async {
     _refreshQueued = false;
-    await _fileDoneTaps();
     final facts = await _facts();
     final reminders = await _load();
     final report = await _service.reschedule(reminders, facts: facts);
@@ -219,7 +225,8 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
 
   // ── Taken, from the notification ───────────────────────────────────────────
 
-  Future<void> _fileDoneTaps() async {
+  /// Files what was ticked off from notifications while the app was away.
+  Future<void> fileDoneTaps() async {
     try {
       await ref.read(reminderInboxProvider).drain(markDone);
     } catch (_) {
@@ -260,11 +267,7 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
     }
     await ref.read(reminderHistoryProvider.notifier).record(reminder.id, day);
     if (reminder.type == ReminderType.injectionReminder) {
-      final stored = await _load();
-      await _service.saveReminders([
-        for (final r in stored)
-          if (r.id == reminder.id) r.copyWith(startDate: day) else r,
-      ], facts: await _facts());
+      await _change((r) => r.copyWith(startDate: day), reminder.id);
     }
   }
 }
@@ -287,6 +290,7 @@ class ReminderSettingsController extends AsyncNotifier<ReminderSettings> {
       ref.read(notificationServiceProvider).loadSettings();
 
   Future<void> save(ReminderSettings next) async {
+    await future; // A load still running would overwrite this.
     await ref.read(notificationServiceProvider).saveSettings(next);
     state = AsyncData(next);
     await ref.read(remindersControllerProvider.notifier).refreshSchedule();

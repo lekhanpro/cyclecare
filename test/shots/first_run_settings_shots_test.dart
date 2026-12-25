@@ -1,0 +1,98 @@
+// First run, reminders and settings, for visual review.
+// Run with --dart-define=SHOTS=true; writes build/shots/first-*.png.
+import 'package:cyclecare/core/services/notification_service.dart';
+import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
+import 'package:cyclecare/features/settings/presentation/about_settings_page.dart';
+import 'package:cyclecare/features/settings/presentation/appearance_settings_page.dart';
+import 'package:cyclecare/features/settings/presentation/predictions_settings_page.dart';
+import 'package:cyclecare/features/settings/presentation/profile_settings_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../unit/reminder_scheduling_test.dart' show FakeNotificationGateway;
+import 'shot_harness.dart';
+
+List<Override> get _overrides => [
+  notificationServiceProvider.overrideWithValue(
+    NotificationService(gateway: FakeNotificationGateway()),
+  ),
+];
+
+Future<void> _tap(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text).first);
+  await tester.pump();
+  await tester.tap(find.text(text).first);
+  await settleShot(tester, frames: 6);
+}
+
+void main() {
+  for (final dark in [false, true]) {
+    final mode = dark ? 'dark' : 'light';
+    testShot('first run $mode', (tester) async {
+      await pumpShotApp(
+        tester,
+        route: '/landing',
+        dark: dark,
+        prefs: ShotSeed.firstRun(),
+        overrides: _overrides,
+      );
+      await captureShot(tester, 'first-0-landing-$mode');
+      await _tap(tester, 'Track my cycle');
+      await _tap(tester, 'Follow my cycle');
+      await captureShot(tester, 'first-1-goal-$mode');
+      await _tap(tester, 'Continue');
+      await tester.tap(find.bySemanticsLabel(RegExp('^Previous month')));
+      await settleShot(tester, frames: 4);
+      await _tap(tester, '14');
+      await captureShot(tester, 'first-2-periods-$mode');
+      await _tap(tester, 'Continue');
+      await _tap(tester, 'About 28 days');
+      await captureShot(tester, 'first-3-lengths-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-4-changes-$mode');
+      await _tap(tester, 'Continue');
+      await _tap(tester, 'Before my period');
+      await captureShot(tester, 'first-5-comfort-$mode');
+      await _tap(tester, 'Continue');
+      await _tap(tester, 'Miso');
+      await captureShot(tester, 'first-6-companion-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-7-result-$mode');
+      expect(tester.takeException(), isNull);
+    });
+
+    testShot('settings and reminders $mode', (tester) async {
+      await pumpShotApp(
+        tester,
+        route: '/settings',
+        dark: dark,
+        height: 1000,
+        overrides: _overrides,
+      );
+      await captureShot(tester, 'first-settings-$mode');
+      await pumpShotApp(
+        tester,
+        route: '/reminders',
+        dark: dark,
+        height: 2200,
+        overrides: _overrides,
+      );
+      await captureShot(tester, 'first-reminders-$mode');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (name, page) in const <(String, Widget)>[
+    ('profile', ProfileSettingsPage()),
+    ('predictions', PredictionsSettingsPage()),
+    ('appearance', AppearanceSettingsPage()),
+    ('about', AboutSettingsPage()),
+  ]) {
+    testShot('settings page $name', (tester) async {
+      await pumpShotScreen(tester, page, height: 1300, overrides: _overrides);
+      await captureShot(tester, 'first-page-$name');
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
