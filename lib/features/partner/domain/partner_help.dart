@@ -73,7 +73,7 @@ List<PartnerTip> partnerTipsFor(CyclePhase? phase) => switch (phase) {
           'person to person.',
       'pms-pmdd',
     ),
-    PartnerTip('Do not put a feeling down to hormones.'),
+    PartnerTip('Take feelings at face value. They are not just hormones.'),
   ],
   CyclePhase.ovulation => const [
     PartnerTip('Ask how today is going.'),

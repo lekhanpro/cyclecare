@@ -73,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.fling(
       find.text(contextualTips['/log']!),
-      const Offset(0, -200),
+      const Offset(0, 200),
       1000,
     );
     await tester.pumpAndSettle();

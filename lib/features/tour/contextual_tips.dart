@@ -76,8 +76,8 @@ final contextualTipsProvider =
       ContextualTipsController.new,
     );
 
-/// Lays the tip for [path] over [child], under the top bar. It never blocks
-/// the screen: everything outside the small card stays usable.
+/// Lays the tip for [path] over [child], above the tab bar, clear of titles
+/// and buttons. Everything outside the small card stays usable.
 class ContextualTipLayer extends ConsumerWidget {
   const ContextualTipLayer({
     super.key,
@@ -89,6 +89,9 @@ class ContextualTipLayer extends ConsumerWidget {
   final String path;
   final Widget child;
   final bool enabled;
+
+  /// Room for the floating tab bar and a gap above it.
+  static const double _tabBarSpace = 96;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -107,7 +110,7 @@ class ContextualTipLayer extends ConsumerWidget {
         if (tip != null)
           Positioned(
             key: ValueKey(path),
-            top: MediaQuery.paddingOf(context).top + kGlassTopBarHeight,
+            bottom: MediaQuery.viewPaddingOf(context).bottom + _tabBarSpace,
             left: AppSpacing.lg,
             right: AppSpacing.lg,
             child: Center(
@@ -120,15 +123,21 @@ class ContextualTipLayer extends ConsumerWidget {
                   builder: (context, t, card) => Opacity(
                     opacity: t.clamp(0, 1),
                     child: Transform.translate(
-                      offset: Offset(0, (1 - t) * -16),
+                      offset: Offset(0, (1 - t) * 16),
                       child: card,
                     ),
                   ),
                   child: Dismissible(
                     key: ValueKey('tip-$path'),
-                    direction: DismissDirection.up,
+                    direction: DismissDirection.down,
                     onDismissed: (_) => dismiss(),
-                    child: _TipCard(tip: tip, onDismiss: dismiss),
+                    // Its own node, or the close button would claim the
+                    // whole screen for a screen reader.
+                    child: Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      child: _TipCard(tip: tip, onDismiss: dismiss),
+                    ),
                   ),
                 ),
               ),

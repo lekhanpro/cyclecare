@@ -17,7 +17,10 @@ import 'partner_kit.dart';
 /// Asks nothing about a cycle. A long one-off code can be pasted into the same
 /// boxes, alone or with the whole message around it.
 class PartnerJoinScreen extends ConsumerStatefulWidget {
-  const PartnerJoinScreen({super.key, this.onJoined});
+  const PartnerJoinScreen({super.key, this.onJoined, this.onBack});
+
+  /// For the first page of the partner app, which has nothing beneath it.
+  final VoidCallback? onBack;
 
   /// Called with the source to open: `live:<id>` or `local:<id>`.
   final ValueChanged<String>? onJoined;
@@ -105,6 +108,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
     final available = live?.available ?? false;
     return GlassPageScaffold(
       title: 'Connect',
+      onBack: widget.onBack,
       children: [
         Semantics(
           header: true,

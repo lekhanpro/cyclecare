@@ -213,7 +213,14 @@ class ListRow extends StatelessWidget {
               if (trailingWidget != null && !stackTrailing) ...[
                 const SizedBox(width: AppSpacing.md),
                 if (trailing == null && value != null)
-                  Flexible(child: trailingWidget)
+                  // Capped, not flexible: an equal share would squeeze the
+                  // title into half a row beside a short value.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * .4,
+                    ),
+                    child: trailingWidget,
+                  )
                 else
                   trailingWidget,
               ],
