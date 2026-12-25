@@ -58,7 +58,7 @@ class CycleWindow {
   /// Inclusive, date-only.
   final DateTime end;
 
-  int get lengthInDays => end.difference(start).inDays + 1;
+  int get lengthInDays => calendarDaysBetween(start, end) + 1;
 
   WindowTiming timingOn(DateTime day) {
     final d = dateOnly(day);
@@ -68,7 +68,7 @@ class CycleWindow {
   }
 
   /// Days from [day] until the window opens. Zero or negative once open.
-  int daysUntil(DateTime day) => start.difference(dateOnly(day)).inDays;
+  int daysUntil(DateTime day) => calendarDaysBetween(day, start);
 }
 
 /// The current cycle laid out as windows, with its day range.
@@ -95,7 +95,7 @@ class CycleWindows {
 
   /// 1-based cycle day for [day], clamped to the cycle.
   int cycleDayOf(DateTime day) {
-    final value = dateOnly(day).difference(cycleStart).inDays + 1;
+    final value = calendarDaysBetween(cycleStart, day) + 1;
     return value.clamp(1, cycleLength);
   }
 
@@ -104,37 +104,37 @@ class CycleWindows {
     // test or temperature rise can move away from the average.
     final length = prediction.expectedCurrentCycleLength;
     final nextStart = dateOnly(prediction.nextPeriodStart);
-    final cycleStart = nextStart.subtract(Duration(days: length));
+    final cycleStart = addCalendarDays(nextStart, -length);
 
-    final periodEnd = cycleStart.add(
-      Duration(days: prediction.averagePeriodLength - 1),
+    final periodEnd = addCalendarDays(
+      cycleStart,
+      prediction.averagePeriodLength - 1,
     );
     final fertileStart = dateOnly(prediction.fertileWindowStart);
     final fertileEnd = dateOnly(prediction.fertileWindowEnd);
     final ovulation = dateOnly(prediction.ovulationDate);
     final pmsStart = dateOnly(prediction.pmsWindowStart ??
-        nextStart.subtract(const Duration(days: 5)));
+        addCalendarDays(nextStart, -5));
     final pmsEnd = dateOnly(
-        prediction.pmsWindowEnd ?? nextStart.subtract(const Duration(days: 1)));
+        prediction.pmsWindowEnd ?? addCalendarDays(nextStart, -1));
 
-    const day = Duration(days: 1);
     final windows = <CycleWindow>[
       CycleWindow(kind: CycleWindowKind.period, start: cycleStart, end: periodEnd),
       // Short cycles can leave no room between the period and the fertile
       // window; the window is then omitted rather than given a negative length.
-      if (fertileStart.subtract(day).isAfter(periodEnd))
+      if (addCalendarDays(fertileStart, -1).isAfter(periodEnd))
         CycleWindow(
           kind: CycleWindowKind.follicular,
-          start: periodEnd.add(day),
-          end: fertileStart.subtract(day),
+          start: addCalendarDays(periodEnd, 1),
+          end: addCalendarDays(fertileStart, -1),
         ),
       CycleWindow(kind: CycleWindowKind.fertile, start: fertileStart, end: fertileEnd),
       CycleWindow(kind: CycleWindowKind.ovulation, start: ovulation, end: ovulation),
-      if (nextStart.subtract(day).isAfter(ovulation))
+      if (addCalendarDays(nextStart, -1).isAfter(ovulation))
         CycleWindow(
           kind: CycleWindowKind.luteal,
-          start: ovulation.add(day),
-          end: nextStart.subtract(day),
+          start: addCalendarDays(ovulation, 1),
+          end: addCalendarDays(nextStart, -1),
         ),
       CycleWindow(kind: CycleWindowKind.pms, start: pmsStart, end: pmsEnd),
       CycleWindow(

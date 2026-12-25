@@ -1,3 +1,4 @@
+import '../../../core/utils/calendar_day.dart';
 import 'cycle_models.dart';
 import 'tracking_options.dart';
 
@@ -54,8 +55,12 @@ class DailyLogValidator {
   /// The most moods one day can hold.
   static const int maxMoods = DailyLog.maxMoods;
 
-  static List<DailyLogIssue> validate(DailyLog log) {
+  /// Pass [today] when saving: a day that has not happened cannot be observed.
+  static List<DailyLogIssue> validate(DailyLog log, {DateTime? today}) {
     final issues = <DailyLogIssue>[];
+    if (today != null && calendarDaysBetween(today, log.date) > 0) {
+      issues.add(const DailyLogIssue('date', 'this day has not happened yet'));
+    }
 
     void range(String field, num? value, num min, num max, String unit) {
       if (value == null) return;

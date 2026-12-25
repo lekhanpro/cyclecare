@@ -13,6 +13,7 @@ import '../../pet/pet_models.dart';
 import '../../pet/pet_companion.dart';
 import '../../pet/pet_provider.dart';
 import '../application/cycle_tracker_controller.dart';
+import '../application/life_stage_provider.dart';
 import '../domain/amenorrhea_result.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_phase_model.dart';
@@ -20,6 +21,7 @@ import '../domain/phase_guidance.dart';
 import 'home_cycle_dial.dart';
 import 'home_hormone_chart.dart';
 import 'home_water_card.dart';
+import 'period_start_prompt.dart';
 
 part 'home_sections.dart';
 part 'home_week.dart';
@@ -703,12 +705,7 @@ class _DialCard extends ConsumerWidget {
                     )
                   : OutlinedButton.icon(
                       onPressed: () async {
-                        await controller.logPeriodStart(model.today);
-                        if (!context.mounted) return;
-                        showAppToast(
-                          context,
-                          message: 'Period logged for today',
-                        );
+                        await recordPeriodStart(context, ref, model.today);
                       },
                       icon: const Icon(AppIcons.period, size: 18),
                       label: const Text(
@@ -1037,11 +1034,7 @@ class _NoHistoryCard extends ConsumerWidget {
         actionLabel: 'Log my period',
         actionIcon: AppIcons.period,
         onAction: () async {
-          await ref
-              .read(cycleTrackerControllerProvider.notifier)
-              .logPeriodStart(today);
-          if (!context.mounted) return;
-          showAppToast(context, message: 'Period logged for today');
+          await recordPeriodStart(context, ref, today);
         },
       ),
     );

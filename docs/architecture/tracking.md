@@ -1,0 +1,86 @@
+# Tracking core
+
+How recorded periods, daily logs and estimates fit together, and the API that
+screens use.
+
+## Public API
+
+`cycleTrackerControllerProvider` (`application/cycle_tracker_controller.dart`).
+Every method below is queued, reads the latest storage, writes, then publishes
+a new state with a rebuilt forecast. None of them changes the selected day
+except `selectDate`.
+
+| Method | Use it for |
+| --- | --- |
+| `saveLog(log, {base})` → `LogSaveResult` | Saving a form. Always pass `base`, the day as it was when editing began: only what changed is written over the latest stored day. |
+| `patchLog(date, (latest) => ...)` → `LogSaveResult` | One quick change (water, a chip). A day left empty is removed. |
+| `deleteLog(date)` | Removing a day. |
+| `startPeriod(date, {decision, flow})` → `PeriodChange` | "Period started". Continues the current period when that is what it is. |
+| `endPeriod(date)` → `PeriodChange` | "Period ended", today or an earlier day. |
+| `setPeriodDay(date, on, {decision})` → `PeriodChange` | One tap on a calendar day. |
+| `replacePeriodDays(days, {from, to, decision})` → `PeriodChange` | Painting. `days` is every painted day in the range; `from` and `to` are the first and last day that could be painted. |
+| `undoPeriodChange(change)` → `bool` | Undo for any `PeriodChange`. False when the period was edited again since. |
+| `upsertPeriod(...)`, `deletePeriod(id)` → `PeriodChange` | The date editor. |
+| `acknowledgePeriodMerges()`, `undoPeriodMerges()` | The one-time notice about merged starts. |
+| `selectDate`, `updatePreferences`, `completeOnboarding`, `exportJson`, `deleteAllData` | As named. |
+
+`PeriodChange.outcome` says what happened and `.message` is a toast sentence.
+Two outcomes need the screen:
+
+- `needsDecision`: nothing was saved. Ask "Is this the same period?" about
+  `change.nearby`, then call again with `PeriodDecision.samePeriod` or
+  `.newPeriod`. `recordPeriodStart(context, ref, date)` in
+  `presentation/period_start_prompt.dart` does all of this with an undo toast.
+- `inFuture`: the day has not happened yet.
+
+`LogSaveResult.periodChange` is set when logged bleeding started or extended a
+period (say so, with undo). `LogSaveResult.offer` is set when there is
+something to ask: `PeriodOfferKind.start` or `.removeDay`.
+
+`CycleTrackerState`:
+
+| Member | Meaning |
+| --- | --- |
+| `periods`, `logs`, `preferences`, `prediction`, `selectedDate`, `today` | The data. |
+| `logFor(day)`, `hasLogFor(day)`, `periodFor(day)` | Indexed lookups. A blank entry is not a log. |
+| `activePeriod` | `ActivePeriod?`: `day` ("Period day N"), `recordedToday`, `endRecorded`, `askIfEnded`, `expectedDays`. |
+| `isExpectedPeriodDay(day)` | Expected, not recorded. Draw it as an estimate. |
+| `merges` | Show `merges.merges` while `merges.seen` is false. |
+| `unreadable` | Records this version could not read. Kept and exported. |
+
+Other providers:
+
+- `dayStatusProvider`: `DayStatus Function(DateTime)` for calendars and strips.
+  It applies `estimatePolicyProvider`. Do not call `state.statusFor` directly.
+- `estimatePolicyProvider`: whether estimates may be shown at all.
+- `todayProvider`: today, updated at midnight and on resume.
+
+## Rules
+
+- Days are calendar days. Use `core/utils/calendar_day.dart`. The suite runs
+  under `TZ=America/New_York`, `Europe/London` and `Asia/Kolkata`.
+- A record is something the person said. `endDate == null` means the end is
+  unknown; `confirmedThrough` is the latest day bleeding was recorded.
+- Two starts under 10 days apart are never two cycles unless the person says
+  so (`PeriodBook` in `domain/period_editing.dart`).
+- Light or heavier bleeding in the daily log joins or starts a period.
+  Bleeding within 18 days of the last start is asked about. Spotting never
+  starts a period, and bleeding never does in pregnancy.
+- `cyclePhaseOnDay` is the only place a phase is worked out, and
+  `prediction.nextPeriodEarliest`/`nextPeriodLatest` the only range.
+
+## Storage
+
+Existing keys are unchanged: `cyclecare.periods.v1`,
+`cyclecare.daily_logs.v1`, `cyclecare.preferences.v1`. Added
+(`TrackingKeys.all`):
+
+| Key | Holds |
+| --- | --- |
+| `cc.tracking.quarantine.v1` | Rows that could not be read, exactly as stored. Retried on every start. |
+| `cc.tracking.period_merges.v1` | Merged starts with their originals. |
+| `cc.tracking.estimate.v1` | The last estimate and why it changed. |
+| `cc.tracking.not_yet.v1` | The day of the last "not yet" answer. |
+
+Period records gained two optional fields, `confirmedThrough` and
+`lengthConfirmed`, written only when set.

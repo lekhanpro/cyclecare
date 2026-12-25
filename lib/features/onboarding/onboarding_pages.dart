@@ -128,7 +128,7 @@ class GoalPage extends StatelessWidget {
       for (final (goal, icon, title, subtitle) in _goals)
         Padding(
           padding: const EdgeInsets.only(bottom: AppSpacing.md),
-          child: ChoiceTile(
+          child: OnboardingChoice(
             icon: icon,
             title: title,
             subtitle: subtitle,
@@ -525,7 +525,7 @@ class _ChangesPageState extends ConsumerState<ChangesPage> {
             for (final method in BirthControlMethod.values)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: ChoiceTile(
+                child: OnboardingChoice(
                   icon: method.icon,
                   title: method == BirthControlMethod.none
                       ? 'None, or rather not say'
@@ -585,7 +585,7 @@ class _ChangesPageState extends ConsumerState<ChangesPage> {
       VoidCallback onTap,
     ) => Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: ChoiceTile(
+      child: OnboardingChoice(
         title: title,
         subtitle: subtitle,
         selected: selected,

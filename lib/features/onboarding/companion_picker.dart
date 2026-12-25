@@ -39,7 +39,7 @@ class CompanionPicker extends StatelessWidget {
               for (final type in PetType.values)
                 SizedBox(
                   width: width,
-                  child: ChoiceTile(
+                  child: OnboardingChoice(
                     icon: type.icon,
                     title: companionDefaultName(type),
                     selected: !none && selected == type,
@@ -51,7 +51,7 @@ class CompanionPicker extends StatelessWidget {
         },
       ),
       const SizedBox(height: AppSpacing.md),
-      ChoiceTile(
+      OnboardingChoice(
         icon: AppIcons.blocked,
         title: 'No companion, thanks',
         selected: none,
@@ -62,8 +62,8 @@ class CompanionPicker extends StatelessWidget {
 }
 
 /// One option in a set: icon, words, and a tick when chosen.
-class ChoiceTile extends StatelessWidget {
-  const ChoiceTile({
+class OnboardingChoice extends StatelessWidget {
+  const OnboardingChoice({
     super.key,
     required this.title,
     required this.selected,

@@ -12,6 +12,7 @@
 //    1% double (a period that was never logged).
 import 'dart:math';
 
+import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
 import 'package:cyclecare/features/tracking/domain/ovulation_signals.dart';
@@ -233,20 +234,20 @@ void main() {
       final follicularSd = exp(log(2.2) + 0.4 * _normal(r)).clamp(0.6, 6.0);
       final periods = <CycleEvent>[];
       final logs = <DailyLog>[];
-      var start = base.add(Duration(days: r.nextInt(60)));
+      var start = addCalendarDays(base, r.nextInt(60));
       for (var c = 0; c < 10; c++) {
         final follicular =
             (follicularMean + follicularSd * _normal(r)).round().clamp(8, 30);
         final luteal = (lutealMean + 0.9 * _normal(r)).round().clamp(7, 17);
-        final ovulation = start.add(Duration(days: follicular));
-        final positive = ovulation.subtract(const Duration(days: 1));
-        final next = ovulation.add(Duration(days: luteal));
+        final ovulation = addCalendarDays(start, follicular);
+        final positive = addCalendarDays(ovulation, -1);
+        final next = addCalendarDays(ovulation, luteal);
         periods.add(CycleEvent(id: '$person-$c', startDate: start));
         logs.add(DailyLog(date: positive, ovulationTest: 'Positive'));
         if (c >= 3) {
           // Forecast on the day after the positive test, from records up to
           // that day only.
-          final origin = positive.add(const Duration(days: 1));
+          final origin = addCalendarDays(positive, 1);
           final seenLogs =
               logs.where((l) => !l.date.isAfter(origin)).toList();
           const prefs = CyclePreferences();
@@ -268,11 +269,11 @@ void main() {
             preferences: const CyclePreferences(lutealPhaseLength: 14),
             referenceDate: origin,
           )!;
-          signalErrors.add(withSignal.nextPeriodStart.difference(next).inDays);
+          signalErrors.add(calendarDaysBetween(next, withSignal.nextPeriodStart));
           calendarErrors
-              .add(calendarOnly.nextPeriodStart.difference(next).inDays);
+              .add(calendarDaysBetween(next, calendarOnly.nextPeriodStart));
           legacyErrors
-              .add(legacyPrediction.nextPeriodStart.difference(next).inDays);
+              .add(calendarDaysBetween(next, legacyPrediction.nextPeriodStart));
           if (withSignal.lutealSource == LutealSource.learned) learnedUsed++;
           forecasts++;
         }

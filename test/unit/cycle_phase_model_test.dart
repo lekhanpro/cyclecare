@@ -1,3 +1,4 @@
+import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_phase_model.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
@@ -358,7 +359,7 @@ void main() {
       );
 
       expect(model.cycleStart,
-          model.nextPeriodStart.subtract(const Duration(days: 28)));
+          addCalendarDays(model.nextPeriodStart, -28));
       expect(model.cycleEnd.isBefore(lateDay), isTrue);
       expect(model.segmentFor(lateDay), isNull);
       // The today pin stops at the end of the bar instead of running off it.

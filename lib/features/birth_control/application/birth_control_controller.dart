@@ -199,10 +199,11 @@ class BirthControlCheckInsNotifier extends Notifier<Map<String, bool>> {
   static const _retainedDays = 730;
 
   SharedPreferences? _prefs;
+  late Future<void> _loaded;
 
   @override
   Map<String, bool> build() {
-    _load();
+    _loaded = _load();
     return const {};
   }
 
@@ -253,6 +254,9 @@ class BirthControlCheckInsNotifier extends Notifier<Map<String, bool>> {
   }
 
   Future<void> setStatus(DateTime date, CheckInStatus status) async {
+    // Saving writes the whole history, so the history has to be here first. A
+    // tap on a notification can arrive before anything else has read it.
+    await _loaded;
     final key = bcDateKey(date);
     final next = Map<String, bool>.from(state);
     switch (status) {

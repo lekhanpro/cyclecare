@@ -253,16 +253,9 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
     final day = done.at.isBefore(due) ? addCalendarDays(tapped, -1) : tapped;
 
     if (reminder.type == ReminderType.pillReminder) {
-      final checkIns = ref.read(birthControlCheckInsProvider.notifier);
-      await ref.read(birthControlProvider.future);
-      // The log loads in the background and an early write would replace it,
-      // so its first read is allowed to finish.
-      await SharedPreferences.getInstance();
-      await Future<void>.delayed(Duration.zero);
-      await checkIns.markTaken(day);
-      if (day == calendarDay(DateTime.now())) {
-        await ref.read(birthControlProvider.notifier).checkIn();
-      }
+      await ref
+          .read(birthControlProvider.notifier)
+          .recordDay(day, CheckInStatus.taken);
       return;
     }
     await ref.read(reminderHistoryProvider.notifier).record(reminder.id, day);

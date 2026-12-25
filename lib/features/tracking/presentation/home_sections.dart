@@ -311,7 +311,7 @@ class _WindowRowData {
 String _estimateState(DateTime start, DateTime end, DateTime today) {
   if (end.isBefore(today)) return 'Estimated · passed';
   if (!start.isAfter(today)) return 'Estimated · now';
-  final days = start.difference(today).inDays;
+  final days = calendarDaysBetween(today, start);
   if (days == 1) return 'Estimated · starts tomorrow';
   return 'Estimated · in about $days days';
 }
@@ -394,7 +394,7 @@ List<_WindowRowData> _windowRows(
   if (prediction.isLate) {
     nextState = 'Estimate passed · not logged yet';
   } else {
-    final days = nextStart.difference(today).inDays;
+    final days = calendarDaysBetween(today, nextStart);
     nextState = days <= 0
         ? 'Estimated · today'
         : days == 1
@@ -722,7 +722,7 @@ class _UpcomingCard extends StatelessWidget {
   String _distance(int i, CycleForecast f) {
     if (i == 1) return 'Next cycle';
     if (i >= 2) return 'Following cycle';
-    final days = dateOnly(f.periodStart).difference(today).inDays;
+    final days = calendarDaysBetween(today, f.periodStart);
     if (days <= 0) return 'Expected around now';
     if (days == 1) return 'About a day away';
     return 'About $days days away';
@@ -1037,7 +1037,7 @@ AmenorrheaResult? _longGap(List<CycleEvent> periods, DateTime today) {
   final latest = periods
       .map((p) => dateOnly(p.startDate))
       .reduce((a, b) => a.isAfter(b) ? a : b);
-  final daysSince = today.difference(latest).inDays;
+  final daysSince = calendarDaysBetween(latest, today);
   if (daysSince <= 45) return null;
   final severity = daysSince >= 180
       ? AmenorrheaSeverity.severe
@@ -1141,11 +1141,7 @@ class _LateAlert extends ConsumerWidget {
                 label: 'Log my period',
                 icon: AppIcons.period,
                 onPressed: () async {
-                  await ref
-                      .read(cycleTrackerControllerProvider.notifier)
-                      .logPeriodStart(today);
-                  if (!context.mounted) return;
-                  showAppToast(context, message: 'Period logged for today');
+                  await recordPeriodStart(context, ref, today);
                 },
               ),
             ],
@@ -1215,11 +1211,7 @@ class _GapAlert extends ConsumerWidget {
               ),
               TextButton(
                 onPressed: () async {
-                  await ref
-                      .read(cycleTrackerControllerProvider.notifier)
-                      .logPeriodStart(today);
-                  if (!context.mounted) return;
-                  showAppToast(context, message: 'Period logged for today');
+                  await recordPeriodStart(context, ref, today);
                 },
                 child: const Text('Log a period'),
               ),

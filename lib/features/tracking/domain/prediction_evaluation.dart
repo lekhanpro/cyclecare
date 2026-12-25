@@ -27,7 +27,7 @@ class PredictionEvaluationPoint {
   final DateTime predictedStart;
   final int trainingCycles;
   final DateTime cycleStart;
-  int get errorDays => predictedStart.difference(actualStart).inDays;
+  int get errorDays => calendarDaysBetween(actualStart, predictedStart);
   int get absoluteErrorDays => errorDays.abs();
 }
 

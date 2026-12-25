@@ -31,7 +31,7 @@ class _HomeWeek extends ConsumerWidget {
               day: days[i],
               isToday: isSameDate(days[i], today),
               logged: data.hasLogFor(days[i]),
-              status: data.statusFor(days[i]),
+              status: ref.watch(dayStatusProvider)(days[i]),
               onTap: () {
                 controller.selectDate(days[i]);
                 context.go(AppRoutes.log);
