@@ -4,6 +4,8 @@ import 'package:cyclecare/core/services/ai_service.dart';
 import 'package:cyclecare/features/partner/application/partner_sharing_controller.dart';
 import 'package:cyclecare/features/partner/domain/partner_snapshot_builder.dart';
 import 'package:cyclecare/features/settings/application/backup_service.dart';
+import 'package:cyclecare/features/settings/application/full_backup.dart';
+import 'package:cyclecare/features/settings/application/full_backup_service.dart';
 import 'package:cyclecare/features/tracking/data/cycle_repository.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_analytics.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_health_report.dart';
@@ -265,7 +267,10 @@ void main() {
       expect(preview.logs.single.moods, ['Calm', 'Tension', 'Tired']);
 
       await repository.deleteAll();
-      await service.restore(preview);
+      await const FullBackupService().restore(
+        FullBackup.fromLegacy(preview),
+        RestoreMode.replace,
+      );
       final restored = repository.loadLogs().single;
       expect(restored.moods, ['Calm', 'Tension', 'Tired']);
       expect(restored.mood, 'Calm');

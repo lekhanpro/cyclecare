@@ -16,9 +16,9 @@ import 'launch_routes.dart';
 //  * push messages carrying a `route`.
 //
 // The bridge only *holds* the latest allow-listed route. It never navigates:
-// LaunchRouteListener sits beneath the app lock and takes the route once the
-// app is unlocked, loaded and onboarded. Keeping the mailbox outside the widget
-// tree is what lets a route survive the lock screen unmounting the app.
+// LaunchRouteListener takes the route once the app is loaded and onboarded; the
+// app lock covers whatever it opens. Keeping the mailbox outside the widget
+// tree is what lets a route wait for all of that.
 //
 // Every platform call is safe off Android, in tests and when the native side
 // is missing: failures are swallowed and simply mean "no route".

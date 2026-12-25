@@ -2,6 +2,8 @@
 <resources>
     <!-- First frame before Flutter draws; matches the app background. -->
     <color name="launch_background">#1C1118</color>
+    <color name="splash_ring">#F27A9A</color>
+    <color name="splash_heart">#FF9DB8</color>
     <!-- Home screen widgets, dark appearance. -->
     <color name="widget_glass_top">#F02A2430</color>
     <color name="widget_glass_center">#EB221D28</color>

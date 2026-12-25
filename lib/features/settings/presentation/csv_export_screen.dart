@@ -181,7 +181,7 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
         const SizedBox(height: AppSpacing.lg),
         Text(
           'Anyone who receives the file can read it. For a full backup you can '
-          'restore later, use Settings › Export my data instead.',
+          'restore later, use Settings, Your data, Back up instead.',
           style: AppTextStyles.body(
             fontSize: 13,
             height: 1.45,

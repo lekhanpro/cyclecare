@@ -6,13 +6,9 @@ import '../../../core/services/security_service.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // App lock status
 //
-// `SecurityService` answers three separate async questions — is the lock on,
-// which kind is it, can this device do biometrics. Settings needs all three at
-// once to render a single row, so they are resolved together here rather than
-// with three futures racing inside a widget.
-//
-// The lock itself stays in `SecurityService`; this only reads it and is
-// invalidated after every change so the row never shows a stale state.
+// `SecurityService` answers several separate async questions. Settings, the
+// widgets and the window's screenshot flag need them together, so they are
+// resolved here once. Invalidate after every change to the lock.
 // ─────────────────────────────────────────────────────────────────────────────
 
 final Provider<SecurityService> securityServiceProvider =
@@ -24,6 +20,9 @@ class LockStatus {
     required this.enabled,
     required this.type,
     required this.biometricAvailable,
+    this.gracePeriod = Duration.zero,
+    this.deviceResetAvailable = false,
+    this.allowsDeviceReset = true,
   });
 
   final bool enabled;
@@ -34,10 +33,16 @@ class LockStatus {
   /// capability is discoverable once it exists.
   final bool biometricAvailable;
 
-  bool get usesBiometric => enabled && type == LockType.biometric;
+  /// How long the app may stay away before it locks.
+  final Duration gracePeriod;
 
-  /// A PIN is always set first, so an enabled lock of either kind has one.
-  bool get hasPin => enabled;
+  /// The phone has a screen lock of its own that can confirm its owner.
+  final bool deviceResetAvailable;
+
+  /// The person lets that screen lock replace a forgotten PIN.
+  final bool allowsDeviceReset;
+
+  bool get usesBiometric => enabled && type == LockType.biometric;
 
   /// Short value for the settings row.
   String get badge {
@@ -59,21 +64,22 @@ final FutureProvider<LockStatus> lockStatusProvider =
     FutureProvider<LockStatus>((ref) async {
   final security = ref.watch(securityServiceProvider);
 
-  final enabled = await security.isLockEnabled;
-  final type = await security.lockType;
-
-  // A device without a biometric sensor throws rather than returning false,
-  // and that must never take the whole settings screen down with it.
-  bool biometric = false;
-  try {
-    biometric = await security.canUseBiometric;
-  } catch (_) {
-    biometric = false;
+  // A device without a sensor throws rather than returning false, and that
+  // must never take the whole settings screen down with it.
+  Future<bool> supported(Future<bool> question) async {
+    try {
+      return await question;
+    } catch (_) {
+      return false;
+    }
   }
 
   return LockStatus(
-    enabled: enabled,
-    type: type,
-    biometricAvailable: biometric,
+    enabled: await security.isLockEnabled,
+    type: await security.lockType,
+    biometricAvailable: await supported(security.canUseBiometric),
+    gracePeriod: await security.gracePeriod,
+    deviceResetAvailable: await supported(security.canUseDeviceCredential),
+    allowsDeviceReset: await security.allowsDeviceReset,
   );
 });

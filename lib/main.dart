@@ -3,11 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
 
+import 'core/platform/app_restart.dart';
 import 'core/platform/launch_route_bridge.dart';
+import 'core/platform/system_appearance_sync.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/security_service.dart';
+import 'core/storage/encrypted_preferences_store.dart';
+import 'core/storage/erase_service.dart';
+import 'core/storage/secure_preferences.dart';
 import 'features/app/cyclecare_app.dart';
+import 'features/app/storage_recovery_screen.dart';
+import 'features/settings/application/backup_transport.dart';
+import 'features/settings/application/full_backup_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,28 +31,83 @@ Future<void> main() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Transparent status bar
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-    ),
-  );
+  // Android 15 and later always draw behind the system bars. Asking for it
+  // makes older versions look the same.
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
 
   // Registers the native route handler and reads the widget/shortcut intent
   // that launched the app. Routes only wait here; LaunchRouteListener opens
-  // them after the app lock and onboarding.
+  // them after onboarding, and the app lock covers them until it is unlocked.
   unawaited(LaunchRouteBridge.instance.start());
 
+  // Before the first frame: every screen reads its settings from here, so
+  // waiting now is what avoids a flash of the wrong theme.
+  var problem = await _openStorage();
+
   runApp(
-    const ProviderScope(
-      child: CycleCareApp(),
+    AppRestart(
+      builder: (context) {
+        if (problem case final blocked?) {
+          return StorageRecoveryApp(
+            problem: blocked,
+            onOpened: (opening) async {
+              problem = null;
+              if (opening is StoreOpened && opening.brandNew) {
+                await _forgetOldPin();
+              }
+              await _settleStorage();
+              if (context.mounted) AppRestart.of(context);
+            },
+          );
+        }
+        return const ProviderScope(
+          child: SystemAppearanceSync(child: CycleCareApp()),
+        );
+      },
     ),
   );
 
   // Local notifications start after runApp and are never awaited here, so a
   // slow plugin cannot leave the user looking at a blank window.
   unawaited(_initLocalNotifications());
+  unawaited(BackupTransport.deleteLeftovers());
+}
+
+/// Opens the encrypted store beneath SharedPreferences. Returns the problem
+/// when existing records cannot be read.
+Future<StoreBlocked?> _openStorage() async {
+  if (SecurePreferences.supported) {
+    try {
+      await EraseService().finishInterrupted();
+      final opening = await SecurePreferences.install();
+      if (opening is StoreBlocked) return opening;
+      if (opening is StoreOpened && opening.brandNew) await _forgetOldPin();
+    } catch (_) {
+      return const StoreBlocked(StoreProblem.unreadable);
+    }
+  }
+  await _settleStorage();
+  return null;
+}
+
+/// iOS keeps Keychain items when an app is deleted. A new, empty install must
+/// not ask for the PIN of the one before it.
+Future<void> _forgetOldPin() async {
+  try {
+    await SecurityService().clearPin();
+  } catch (_) {
+    // The lock screen still offers a way past a forgotten PIN.
+  }
+}
+
+/// Rolls back a restore that was cut short, before any screen reads records.
+Future<void> _settleStorage() async {
+  try {
+    await const FullBackupService().finishInterrupted();
+    await SharedPreferences.getInstance();
+  } catch (_) {
+    // The screens report storage they cannot read themselves.
+  }
 }
 
 Future<void> _initLocalNotifications() async {
