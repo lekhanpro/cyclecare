@@ -45,8 +45,7 @@ class ContractionTimerState {
   ContractionStats statsAt(
     DateTime now, {
     Duration window = ContractionStats.defaultWindow,
-  }) =>
-      ContractionStats.over(contractions, now: now, window: window);
+  }) => ContractionStats.over(contractions, now: now, window: window);
 }
 
 class ContractionController extends AsyncNotifier<ContractionTimerState> {
@@ -85,16 +84,17 @@ class ContractionController extends AsyncNotifier<ContractionTimerState> {
   }
 
   static String encode(List<Contraction> contractions) => jsonEncode({
-        'version': storageVersion,
-        'contractions': [for (final c in contractions) c.toJson()],
-      });
+    'version': storageVersion,
+    'contractions': [for (final c in contractions) c.toJson()],
+  });
 
   /// Starts timing. A no-op while one is already being timed.
   Future<void> start() async {
     final current = await future;
     if (current.isTiming) return;
     final now = _now();
-    final id = 'ctr_${now.microsecondsSinceEpoch.toRadixString(36)}_'
+    final id =
+        'ctr_${now.microsecondsSinceEpoch.toRadixString(36)}_'
         '${(_counter++).toRadixString(36)}';
     await _write(current, [
       Contraction(id: id, start: now),
@@ -116,8 +116,7 @@ class ContractionController extends AsyncNotifier<ContractionTimerState> {
   }
 
   /// Starts when idle, stops when timing; for a single large button.
-  Future<void> toggle() async =>
-      (await future).isTiming ? stop() : start();
+  Future<void> toggle() async => (await future).isTiming ? stop() : start();
 
   Future<void> delete(String id) async {
     final current = await future;
@@ -147,7 +146,10 @@ class ContractionController extends AsyncNotifier<ContractionTimerState> {
     state = AsyncData(updated);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = await prefs.setString(storageKey, encode(updated.contractions));
+      final saved = await prefs.setString(
+        storageKey,
+        encode(updated.contractions),
+      );
       if (!saved) throw StateError('CycleCare could not save this timing.');
     } catch (error, stackTrace) {
       if (identical(state.valueOrNull, updated)) state = AsyncData(previous);
@@ -157,10 +159,9 @@ class ContractionController extends AsyncNotifier<ContractionTimerState> {
 
   static List<Contraction> _sorted(List<Contraction> items) =>
       [...items]..sort((a, b) => b.start.compareTo(a.start));
-
 }
 
 final contractionControllerProvider =
     AsyncNotifierProvider<ContractionController, ContractionTimerState>(
-  ContractionController.new,
-);
+      ContractionController.new,
+    );
