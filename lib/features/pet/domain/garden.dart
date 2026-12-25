@@ -1,7 +1,6 @@
 import '../../../core/utils/calendar_day.dart';
 import '../../../core/utils/date_helpers.dart' show monthLabel, shortDate;
 import '../../tracking/domain/cycle_models.dart';
-import '../../tracking/domain/insights_extras.dart';
 import '../../tracking/domain/cycle_analytics.dart';
 import 'companion_day.dart';
 import 'companion_record.dart';
@@ -186,7 +185,7 @@ List<GardenBed> buildGarden(CompanionDay day) {
 
 /// One pattern worth putting above the garden, or null.
 ///
-/// Counted by the same code as Insights. It says how often something was
+/// It says how often something was
 /// noted, out of how many cycles, and nothing about why.
 String? gardenFact(CompanionDay day) {
   if (day.calendarOnly || day.privacyMode) return null;
@@ -198,25 +197,35 @@ String? gardenFact(CompanionDay day) {
     ],
     preferences: const CyclePreferences(),
   );
-  final perCycle = loggingPerCycle(analytics);
-  if (perCycle.isEmpty || perCycle.any((c) => c.daysLogged < 5)) return null;
-  final map = symptomHeatmap(analytics);
-  if (map == null) return null;
-  var best = 0;
-  String? symptom;
-  var at = 0;
-  for (final name in map.symptoms) {
-    final row = map.counts[name]!;
-    for (var i = 0; i < row.length; i++) {
-      if (row[i] > best) {
-        best = row[i];
-        symptom = name;
-        at = i + 1;
+  final cycles = analytics.cycleHistory();
+  if (cycles.length < 2) return null;
+  // Cycles in which each symptom was noted on each cycle day.
+  final counts = <(String symptom, int day), int>{};
+  for (final cycle in cycles) {
+    final records = [
+      for (final r in day.records.values)
+        if (!r.date.isBefore(cycle.start) && !r.date.isAfter(cycle.end)) r,
+    ];
+    if (records.length < 5) return null;
+    for (final r in records) {
+      final at = calendarDaysBetween(cycle.start, r.date) + 1;
+      for (final name in r.symptoms.toSet()) {
+        counts.update((name, at), (n) => n + 1, ifAbsent: () => 1);
       }
     }
   }
+  var best = 0;
+  String? symptom;
+  var at = 0;
+  for (final MapEntry(key: (name, day), value: n) in counts.entries) {
+    if (n > best) {
+      best = n;
+      symptom = name;
+      at = day;
+    }
+  }
   // Fewer than half the cycles is not a pattern anyone would recognise.
-  if (symptom == null || best < 2 || best * 2 <= map.cycles) return null;
+  if (symptom == null || best < 2 || best * 2 <= cycles.length) return null;
   return 'You noted ${symptom.toLowerCase()} on day $at in $best of '
-      '${map.cycles} cycles.';
+      '${cycles.length} cycles.';
 }

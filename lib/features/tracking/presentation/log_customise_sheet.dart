@@ -4,14 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../application/log_layout_controller.dart';
+import '../application/log_preferences_controller.dart';
 import '../domain/logging_catalog.dart';
+import 'log_fields.dart';
 import 'log_tiles.dart';
 
 /// Opens "Customise logging": show or hide each category and drag them into
 /// the order you use. Changes save as they are made.
 Future<void> showLogCustomiseSheet(BuildContext context) => showAppSheet<void>(
   context: context,
-  title: 'Customise logging',
+  title: 'Customise the log',
   child: const LogCustomisePanel(),
 );
 
@@ -37,16 +39,17 @@ class LogCustomisePanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = ref.watch(logLayoutProvider);
     final notifier = ref.read(logLayoutProvider.notifier);
-    final groups = layout.ordered();
+    final suggested = ref.watch(suggestedLogGroupsProvider);
+    final groups = layout.ordered(suggested);
     final visible = groups.where((g) => !layout.isHidden(g.id)).length;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Hide categories you never use and drag the rest into your order. '
-          'Hiding never deletes anything: a hidden category still appears on '
-          'any day you already recorded something in it.',
+          'Drag sections into your order and switch off the ones you never '
+          'use. Nothing is deleted: a hidden section still shows on days you '
+          'recorded something in it.',
           style: AppTextStyles.body(
             fontSize: 14,
             height: 1.45,
@@ -76,7 +79,7 @@ class LogCustomisePanel extends ConsumerWidget {
               ),
             ),
             onReorder: (from, to) =>
-                _apply(context, () => notifier.reorder(from, to)),
+                _apply(context, () => notifier.reorder(from, to, suggested)),
             itemBuilder: (context, index) {
               final group = groups[index];
               final hidden = layout.isHidden(group.id);
@@ -99,7 +102,7 @@ class LogCustomisePanel extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'Keep at least one category visible.',
+          'At least one section stays on.',
           style: AppTextStyles.body(
             fontSize: 12,
           ).copyWith(color: context.subtleColor),
@@ -163,7 +166,7 @@ class _CustomiseRow extends StatelessWidget {
             ReorderableDragStartListener(
               index: index,
               child: Semantics(
-                label: 'Reorder ${group.title}',
+                label: 'Reorder ${logGroupTitle(group)}',
                 hint: 'Drag to move',
                 child: SizedBox.square(
                   dimension: AppLayout.minTouchTarget,
@@ -195,7 +198,7 @@ class _CustomiseRow extends StatelessWidget {
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
-                group.title,
+                logGroupTitle(group),
                 style:
                     AppTextStyles.body(
                       fontSize: 15,
@@ -210,7 +213,7 @@ class _CustomiseRow extends StatelessWidget {
             AppToggle(
               key: ValueKey('log-customise-toggle-${group.id}'),
               value: !hidden,
-              semanticLabel: 'Show ${group.title}',
+              semanticLabel: 'Show ${logGroupTitle(group)}',
               onChanged: onShow,
             ),
           ],

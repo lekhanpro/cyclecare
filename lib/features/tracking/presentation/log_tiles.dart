@@ -73,24 +73,43 @@ class LogTileGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    return LayoutBuilder(builder: (context, constraints) {
-      const gap = AppSpacing.sm;
-      var count = columns;
-      if (scale > 1.3) count -= 1;
-      if (scale > 1.7) count -= 1;
-      final minWidth = minTileWidth * scale.clamp(1.0, 1.6);
-      final fit = ((constraints.maxWidth + gap) / (minWidth + gap)).floor();
-      if (fit < count) count = fit;
-      if (count < 2) count = 2;
-      final width = (constraints.maxWidth - gap * (count - 1)) / count;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final child in children) SizedBox(width: width, child: child),
-        ],
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = AppSpacing.sm;
+        var count = columns;
+        if (scale > 1.3) count -= 1;
+        if (scale > 1.7) count -= 1;
+        final minWidth = minTileWidth * scale.clamp(1.0, 1.6);
+        final fit = ((constraints.maxWidth + gap) / (minWidth + gap)).floor();
+        if (fit < count) count = fit;
+        if (count < 2) count = 2;
+        final width = ((constraints.maxWidth - gap * (count - 1)) / count)
+            .floorToDouble();
+        return Column(
+          children: [
+            for (var i = 0; i < children.length; i += count) ...[
+              if (i > 0) const SizedBox(height: gap),
+              // A two-line label makes its whole row taller, not only its tile.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (
+                      var j = i;
+                      j < i + count && j < children.length;
+                      j++
+                    ) ...[
+                      if (j > i) const SizedBox(width: gap),
+                      SizedBox(width: width, child: children[j]),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -125,10 +144,8 @@ class LogTile extends StatelessWidget {
       onLongPress: onLongPress,
       selected: selected,
       semanticLabel: label,
-      semanticHint: semanticHint ??
-          (selected
-              ? 'Selected. Tap again to leave it unlogged'
-              : 'Not logged. Tap to record'),
+      semanticHint:
+          semanticHint ?? (selected ? 'Tap to clear' : 'Tap to record'),
       excludeChildSemantics: true,
       scale: 0.95,
       borderRadius: radius,
@@ -166,14 +183,16 @@ class LogTile extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.body(
-                      fontSize: compact ? 14 : 11,
-                      height: 1.2,
-                      fontWeight:
-                          selected ? FontWeight.w600 : FontWeight.w400,
-                    ).copyWith(
-                      color: selected ? accent.onSurface : context.inkColor,
-                    ),
+                    style:
+                        AppTextStyles.body(
+                          fontSize: compact ? 14 : 11,
+                          height: 1.2,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ).copyWith(
+                          color: selected ? accent.onSurface : context.inkColor,
+                        ),
                   ),
                 ],
               ),
@@ -197,4 +216,95 @@ class LogTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// An option as a word. Drawn with an edge, because it sits on a card where a
+/// clear glass chip has nothing behind it to show against.
+class LogChip extends StatelessWidget {
+  const LogChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.icon,
+    this.exclusive = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  /// True where only one of the set can be selected.
+  final bool exclusive;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.accent;
+    final radius = BorderRadius.circular(AppRadii.pill);
+    final ink = selected ? accent.onSurface : context.inkColor;
+    final icon = selected ? AppIcons.check : this.icon;
+    return Pressable(
+      onTap: onTap,
+      selected: selected,
+      inMutuallyExclusiveGroup: exclusive,
+      semanticLabel: label,
+      semanticHint: selected ? 'Tap to clear' : 'Tap to record',
+      excludeChildSemantics: true,
+      borderRadius: radius,
+      child: AnimatedContainer(
+        duration: Motion.of(context)(AppDurations.fast),
+        curve: AppCurves.out,
+        constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? accent.surface : context.canvasColor,
+          borderRadius: radius,
+          border: Border.all(
+            color: selected ? accent.fill : context.lineColor,
+            width: selected ? AppStrokes.selected : AppStrokes.hairline,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 15, color: ink),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                style: AppTextStyles.body(
+                  fontSize: 14,
+                  height: 1.3,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ).copyWith(color: ink),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A quiet action in words, lined up with the text around it.
+class LogLink extends StatelessWidget {
+  const LogLink({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      alignment: AlignmentDirectional.centerStart,
+    ),
+    onPressed: onTap,
+    child: Text(label),
+  );
 }
