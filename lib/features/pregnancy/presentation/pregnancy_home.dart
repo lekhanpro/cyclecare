@@ -28,9 +28,12 @@ void openHelp(BuildContext context) => Navigator.of(
 /// The pregnancy Home: where you are, when to get help, this week, what is
 /// coming up, and the lists.
 class PregnancyHome extends ConsumerWidget {
-  const PregnancyHome({super.key, required this.pregnancy});
+  const PregnancyHome({super.key, required this.pregnancy, this.afterHero});
 
   final PregnancyState pregnancy;
+
+  /// Shown under the first cards.
+  final Widget? afterHero;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Column(
@@ -39,6 +42,7 @@ class PregnancyHome extends ConsumerWidget {
       _WhereYouAre(pregnancy: pregnancy),
       const SizedBox(height: AppSpacing.md),
       HelpCard(onTap: () => openHelp(context)),
+      if (afterHero != null) ...[const SectionGap(), afterHero!],
       const SectionGap(),
       _WeekSection(pregnancy: pregnancy),
       if (pregnancy.showsMovement) ...[

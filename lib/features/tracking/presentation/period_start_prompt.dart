@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
@@ -75,11 +76,91 @@ Future<bool> recordPeriodStart(
   DateTime date,
 ) async {
   final controller = ref.read(cycleTrackerControllerProvider.notifier);
-  var change = await controller.startPeriod(date);
-  if (!context.mounted) return change.changed;
-  final nearby = change.nearby;
-  if (change.outcome == PeriodOutcome.needsDecision && nearby != null) {
-    final decision = await showAppSheet<PeriodDecision>(
+  return _recordPeriod(
+    context,
+    controller,
+    (decision) => controller.startPeriod(date, decision: decision),
+  );
+}
+
+/// Turns one day into a period day or back, with an undo.
+Future<bool> recordPeriodDay(
+  BuildContext context,
+  WidgetRef ref,
+  DateTime date, {
+  required bool on,
+}) async {
+  final controller = ref.read(cycleTrackerControllerProvider.notifier);
+  return _recordPeriod(
+    context,
+    controller,
+    (decision) => controller.setPeriodDay(date, on, decision: decision),
+  );
+}
+
+/// Records [date] as the last day of the period, with an undo.
+Future<bool> recordPeriodEnd(
+  BuildContext context,
+  WidgetRef ref,
+  DateTime date,
+) async {
+  final controller = ref.read(cycleTrackerControllerProvider.notifier);
+  return _recordPeriod(context, controller, (_) => controller.endPeriod(date));
+}
+
+/// Makes the period days from [from] to [to] exactly [days], with an undo.
+Future<bool> recordPeriodDays(
+  BuildContext context,
+  WidgetRef ref,
+  Set<DateTime> days, {
+  required DateTime from,
+  required DateTime to,
+}) async {
+  final controller = ref.read(cycleTrackerControllerProvider.notifier);
+  return _recordPeriod(
+    context,
+    controller,
+    (decision) => controller.replacePeriodDays(
+      days,
+      from: from,
+      to: to,
+      decision: decision,
+    ),
+  );
+}
+
+/// Runs an edit, asks if it needs an answer, and says what changed.
+Future<bool> _recordPeriod(
+  BuildContext context,
+  CycleTrackerController controller,
+  Future<PeriodChange> Function(PeriodDecision? decision) edit,
+) async {
+  try {
+    var change = await edit(null);
+    if (!context.mounted) return change.changed;
+    final nearby = change.nearby;
+    if (change.outcome == PeriodOutcome.needsDecision && nearby != null) {
+      final decision = await _askSamePeriod(context, nearby.startDate);
+      if (decision == null || !context.mounted) return false;
+      change = await edit(decision);
+      if (!context.mounted) return change.changed;
+    }
+    showPeriodChangeToast(context, controller, change);
+    return change.changed;
+  } catch (_) {
+    if (context.mounted) {
+      showAppToast(
+        context,
+        message: 'Could not save. Your records are unchanged.',
+        kind: ToastKind.error,
+      );
+    }
+    return false;
+  }
+}
+
+Future<PeriodDecision?> _askSamePeriod(BuildContext context, DateTime start) =>
+    showAppSheet<PeriodDecision>(
       context: context,
       title: 'Is this the same period?',
       child: Builder(
@@ -88,7 +169,7 @@ Future<bool> recordPeriodStart(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'You recorded a period starting ${shortDate(nearby.startDate)}.',
+              'You recorded a period starting ${shortDate(start)}.',
               style: AppTextStyles.body(
                 fontSize: 15,
                 height: 1.45,
@@ -111,30 +192,76 @@ Future<bool> recordPeriodStart(
         ),
       ),
     );
-    if (decision == null || !context.mounted) return false;
-    change = await controller.startPeriod(date, decision: decision);
-    if (!context.mounted) return change.changed;
-  }
-  showPeriodChangeToast(context, controller, change);
-  return change.changed;
-}
 
 /// Says what changed, with an undo when something did.
 void showPeriodChangeToast(
   BuildContext context,
   CycleTrackerController controller,
   PeriodChange change,
-) => showAppToast(
-  context,
-  message: change.message,
-  kind: change.changed ? ToastKind.success : ToastKind.info,
-  action: change.changed
-      ? SnackBarAction(
-          label: 'Undo',
-          onPressed: () => controller.undoPeriodChange(change),
-        )
-      : null,
-);
+) {
+  if (!change.changed) {
+    showAppToast(context, message: change.message, kind: ToastKind.info);
+    return;
+  }
+  showUndoToast(
+    context,
+    message: change.message,
+    onUndo: () => controller.undoPeriodChange(change),
+  );
+}
+
+/// Asks which day a period started. The last week is one tap; anything older
+/// opens a date picker. Null when closed.
+Future<DateTime?> askPeriodDay(
+  BuildContext context, {
+  required DateTime today,
+  required String title,
+}) async {
+  final picked = await showAppSheet<Object>(
+    context: context,
+    title: title,
+    child: Builder(
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var ago = 0; ago < 6; ago++)
+            () {
+              final day = addCalendarDays(today, -ago);
+              final date = DateFormat.MMMEd().format(day);
+              return ListRow(
+                title: switch (ago) {
+                  0 => 'Today',
+                  1 => 'Yesterday',
+                  _ => date,
+                },
+                value: ago < 2 ? date : null,
+                verticalPadding: 6,
+                onTap: () => Navigator.of(sheet).pop(day),
+              );
+            }(),
+          ListRow(
+            title: 'Another date',
+            icon: AppIcons.calendar,
+            iconTileSize: 36,
+            verticalPadding: 6,
+            showDivider: false,
+            onTap: () => Navigator.of(sheet).pop(true),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (picked is DateTime) return picked;
+  if (picked != true || !context.mounted) return null;
+  return showDatePicker(
+    context: context,
+    initialDate: today,
+    firstDate: DateTime(1970),
+    lastDate: today,
+    helpText: title,
+  );
+}
 
 /// Asks whether a period started today and records it on confirmation.
 /// Returns true when a period start was saved.
@@ -189,16 +316,5 @@ Future<bool> confirmPeriodStartToday(
     ),
   );
   if (confirmed != true || !context.mounted) return false;
-  try {
-    return await recordPeriodStart(context, ref, today);
-  } catch (_) {
-    if (context.mounted) {
-      showAppToast(
-        context,
-        message: 'Could not save. Your records are unchanged.',
-        kind: ToastKind.error,
-      );
-    }
-    return false;
-  }
+  return recordPeriodStart(context, ref, today);
 }

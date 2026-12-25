@@ -18,7 +18,7 @@ class FeatureTourStep {
 const featureTourSteps = [
   FeatureTourStep(
     'Your cycle at a glance',
-    '/home?cycle=1',
+    '/home',
     'See your cycle dial, all four phases and estimated windows. Tap a day to explore; your estimates remain separate from recorded dates.',
   ),
   FeatureTourStep(

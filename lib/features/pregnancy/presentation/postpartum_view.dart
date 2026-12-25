@@ -21,7 +21,10 @@ import 'pregnancy_home.dart' show openHelp;
 /// after birth, postnatal depression, and the CDC maternal warning signs, read
 /// December 2026. The mood note is free text on purpose: no score, no scale.
 class PostpartumView extends ConsumerWidget {
-  const PostpartumView({super.key});
+  const PostpartumView({super.key, this.afterHero});
+
+  /// Shown under the first cards.
+  final Widget? afterHero;
 
   static const List<(String, String)> sources = [
     (
@@ -94,6 +97,7 @@ class PostpartumView extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         HelpCard(afterBirth: true, onTap: () => openHelp(context)),
+        if (afterHero != null) ...[const SectionGap(), afterHero!],
         const SectionGap(),
         CareCard(
           title: 'How you feel',

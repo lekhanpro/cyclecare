@@ -21,10 +21,8 @@ import '../../features/ai/ai_chat_screen.dart';
 import '../../features/ai/ai_connection_screen.dart';
 import '../../features/modes/mode_screens.dart';
 import '../../features/tour/feature_tour.dart';
-import '../../features/tracking/domain/cycle_models.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/birth_control/birth_control_screen.dart';
-import '../../features/pregnancy/application/postpartum_records_controller.dart';
 import '../../features/pregnancy/pregnancy_screen.dart';
 import '../../features/pregnancy/presentation/help_screen.dart';
 import '../../features/partner/partner_hub_screen.dart';
@@ -177,12 +175,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.home,
                 builder: (_, route) => PeriodStartActionHandler(
                   action: route.uri.queryParameters['action'],
-                  child: Consumer(builder: (context, ref, child) {
-                    final goal = ref.watch(cycleTrackerControllerProvider).valueOrNull?.preferences.goal;
-                    final afterBirth = ref.watch(postpartumModeProvider);
-                    return goal != null && (goal != TrackingGoal.trackPeriods || afterBirth) && route.uri.queryParameters['cycle'] != '1'
-                      ? const ModeDashboardScreen() : const HomeScreen();
-                  }),
+                  child: const HomeScreen(),
                 )),
           ]),
           StatefulShellBranch(routes: [
