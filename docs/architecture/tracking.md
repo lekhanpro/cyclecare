@@ -55,6 +55,18 @@ Other providers:
 - `estimatePolicyProvider`: whether estimates may be shown at all.
 - `todayProvider`: today, updated at midnight and on resume.
 
+## Home and Calendar
+
+| Piece | Use it for |
+| --- | --- |
+| `HomeStatus.of(state, policy)` (`presentation/home_status.dart`) | The one sentence Home says, its range and its state. Pure. |
+| `markedStatusProvider` (`presentation/calendar_day_sheet.dart`) | How a day is drawn: `dayStatusProvider` plus the likely days around an estimate, and no fertile days once a period is late. Calendar and week strip use it. |
+| `periodLikelihoodProvider` | Chance of period bleeding on a day, or null where it may not be shown. |
+| `showDaySheet(context, ref, day)` | Everything about one day, and the ways to change it. |
+| `calendarEditRequestProvider` | Set it to a day and go to the calendar to edit period days there. |
+| `recordPeriodStart`, `recordPeriodDay`, `recordPeriodEnd`, `recordPeriodDays` (`presentation/period_start_prompt.dart`) | Period edits from a screen, with the "same period?" question and an undo. |
+| `DayMarks.paint` (`widgets/cycle_calendar.dart`) | The day marks. The grid, the strip and the key all use it. |
+
 ## Rules
 
 - Days are calendar days. Use `core/utils/calendar_day.dart`. The suite runs

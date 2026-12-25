@@ -62,7 +62,7 @@ class HomeMoreTools extends StatelessWidget {
     (AppIcons.pregnancy, 'Pregnancy', AppRoutes.pregnancy),
     (AppIcons.journal, 'Journal', AppRoutes.journal),
     (AppIcons.breath, 'Self-care', AppRoutes.selfCare),
-    (AppIcons.story, 'Year review', AppRoutes.cycleReview),
+    (AppIcons.story, 'Cycle review', AppRoutes.cycleReview),
     (AppIcons.medicalInfo, 'Report', AppRoutes.healthReport),
   ];
 
