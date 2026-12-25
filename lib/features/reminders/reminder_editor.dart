@@ -58,7 +58,8 @@ Future<void> openPhoneSettings(BuildContext context, WidgetRef ref) async {
   if (!opened && context.mounted) {
     showAppToast(
       context,
-      message: 'Open your phone’s settings, then CycleCare, then notifications.',
+      message:
+          'Open your phone’s settings, then CycleCare, then notifications.',
       kind: ToastKind.info,
     );
   }
@@ -82,7 +83,8 @@ Future<bool> switchReminder(
   final open = await confirmAction(
     context,
     title: 'Notifications are blocked',
-    message: '${reminder.name} stays off until your phone allows CycleCare to '
+    message:
+        '${reminder.name} stays off until your phone allows CycleCare to '
         'notify you.',
     confirmLabel: 'Open phone settings',
     cancelLabel: 'Not now',
@@ -291,7 +293,9 @@ class _ReminderEditorState extends ConsumerState<_ReminderEditor> {
         if (type == ReminderType.waterReminder) ...[
           const _Label('How often'),
           _chips(
-            {for (final h in const [2, 3, 4]) h: 'Every $h hours'},
+            {
+              for (final h in const [2, 3, 4]) h: 'Every $h hours',
+            },
             _draft.everyHours ?? 3,
             (h) => _draft.copyWith(everyHours: h),
           ),
@@ -313,18 +317,15 @@ class _ReminderEditorState extends ConsumerState<_ReminderEditor> {
             _ => 'Last injection',
           }, 'EEE d MMM yyyy'),
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            switch (type) {
-              ReminderType.patchReminder =>
-                'A new patch each week for three weeks, then a patch-free week. '
-                    'If yours is used differently, follow its leaflet.',
-              ReminderType.ringReminder =>
-                'In for 21 days, out for 7. If yours is used differently, '
-                    'follow its leaflet.',
-              _ => 'Check the interval with whoever gives it.',
-            },
-            style: _caption(context),
-          ),
+          Text(switch (type) {
+            ReminderType.patchReminder =>
+              'A new patch each week for three weeks, then a patch-free week. '
+                  'If yours is used differently, follow its leaflet.',
+            ReminderType.ringReminder =>
+              'In for 21 days, out for 7. If yours is used differently, '
+                  'follow its leaflet.',
+            _ => 'Check the interval with whoever gives it.',
+          }, style: _caption(context)),
         ],
         if (type == ReminderType.breastCheckReminder) ...[
           const SizedBox(height: AppSpacing.md),
@@ -361,7 +362,8 @@ class _ReminderEditorState extends ConsumerState<_ReminderEditor> {
         if (type == ReminderType.pillReminder && pack.isConfigured)
           SwitchRow(
             title: 'Skip break days',
-            description: 'Stays quiet on the break days of your '
+            description:
+                'Stays quiet on the break days of your '
                 '${pack.layout.label} pack. Leave off if you take placebo '
                 'pills.',
             value: _draft.skipBreakDays,
@@ -370,7 +372,8 @@ class _ReminderEditorState extends ConsumerState<_ReminderEditor> {
         if (!type.isUserNamed) ...[
           SwitchRow(
             title: 'Use my own words',
-            description: 'Shown exactly as you write them, also on the lock '
+            description:
+                'Shown exactly as you write them, also on the lock '
                 'screen.',
             value: _draft.textEdited,
             showDivider: false,
@@ -395,9 +398,9 @@ class _ReminderEditorState extends ConsumerState<_ReminderEditor> {
               liveRegion: true,
               child: Text(
                 _error!,
-                style: _caption(context).copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
+                style: _caption(
+                  context,
+                ).copyWith(color: Theme.of(context).colorScheme.error),
               ),
             ),
           ),

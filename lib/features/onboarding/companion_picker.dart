@@ -4,7 +4,7 @@ import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../pet/pet_models.dart';
-import 'companion_choice.dart';
+import '../pet/presentation/companion_picker.dart';
 
 /// The companions, and an equal way to have none.
 class CompanionPicker extends StatelessWidget {
@@ -25,30 +25,9 @@ class CompanionPicker extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      LayoutBuilder(
-        builder: (context, constraints) {
-          final large = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.5;
-          final columns = large || constraints.maxWidth < 260 ? 1 : 2;
-          final width =
-              ((constraints.maxWidth - AppSpacing.md * (columns - 1)) / columns)
-                  .floorToDouble();
-          return Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.md,
-            children: [
-              for (final type in PetType.values)
-                SizedBox(
-                  width: width,
-                  child: OnboardingChoice(
-                    icon: type.icon,
-                    title: companionDefaultName(type),
-                    selected: !none && selected == type,
-                    onTap: () => onChanged(type),
-                  ),
-                ),
-            ],
-          );
-        },
+      CompanionPortraits(
+        selected: none ? null : selected,
+        onChanged: onChanged,
       ),
       const SizedBox(height: AppSpacing.md),
       OnboardingChoice(
@@ -130,13 +109,14 @@ class OnboardingChoice extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: AppTextStyles.body(
-                      fontSize: 16,
-                      height: 1.3,
-                      fontWeight: FontWeight.w600,
-                    ).copyWith(
-                      color: selected ? accent.onSurface : context.inkColor,
-                    ),
+                    style:
+                        AppTextStyles.body(
+                          fontSize: 16,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                        ).copyWith(
+                          color: selected ? accent.onSurface : context.inkColor,
+                        ),
                   ),
                   if (subtitle != null)
                     Padding(

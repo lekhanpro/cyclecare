@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../health/presentation/get_help_sheet.dart';
 import '../../tracking/application/life_stage_provider.dart';
 import '../application/pregnancy_controller.dart';
 import '../application/pregnancy_lists_controller.dart';
@@ -95,6 +96,11 @@ class PregnancyHelpScreen extends ConsumerWidget {
           dividerInset: AppSpacing.lg,
           padding: EdgeInsets.zero,
           children: [
+            ListRow(
+              title: 'Emergency and health numbers',
+              subtitle: 'For your country',
+              onTap: () => showGetHelpSheet(context),
+            ),
             ListRow(
               title: 'Find a free, confidential helpline',
               subtitle: 'findahelpline.com, more than 175 countries',

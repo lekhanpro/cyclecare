@@ -191,9 +191,15 @@ class LogLayoutNotifier extends Notifier<LogLayout> {
     return _save(state.withHidden(groupId, hide));
   }
 
-  Future<bool> reorder(int oldIndex, int newIndex) async {
+  /// [shown] is the groups in the order they are listed when the person has
+  /// not arranged them, so the first drag moves what they see.
+  Future<bool> reorder(
+    int oldIndex,
+    int newIndex, [
+    List<LogGroup> shown = LoggingCatalog.groups,
+  ]) async {
     await ready();
-    return _save(state.reordered(oldIndex, newIndex));
+    return _save(state.reordered(oldIndex, newIndex, shown));
   }
 
   Future<bool> reset() async {

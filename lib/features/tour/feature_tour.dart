@@ -37,9 +37,9 @@ const featureTourSteps = [
     'Explore cycle history and observed symptoms. Coverage shows missing days; the cycle-health report lets you choose records and preview before sharing.',
   ),
   FeatureTourStep(
-    'Your companion',
+    'Care',
     '/pet',
-    'Spend a quiet moment, or choose to have no companion in Settings. It never adds health records for you.',
+    'Check in with yourself, breathe for a minute or find comfort ideas. Make this space your own in Settings.',
   ),
   FeatureTourStep(
     'Local reminders',

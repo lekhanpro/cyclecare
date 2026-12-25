@@ -288,7 +288,7 @@ void main() {
     tester,
   ) async {
     final container = await pump(tester, const CompanionSettingsPage());
-    await tapText(tester, 'No companion, thanks');
+    await tapText(tester, 'Hide');
     expect(container.read(companionEnabledProvider).requireValue, isFalse);
     expect(find.textContaining('Visit'), findsNothing);
     await tapText(tester, 'Miso');

@@ -246,24 +246,19 @@ class _Controls extends StatelessWidget {
               ),
             ),
             gap,
-            const Row(
+            const StatGrid(
               children: [
-                Expanded(
-                  child: StatTile(
-                    label: 'Average cycle',
-                    value: '28',
-                    unit: 'days',
-                    icon: AppIcons.calendar,
-                    caption: 'From 6 cycles',
-                  ),
+                StatTile(
+                  label: 'Average cycle',
+                  value: '28',
+                  unit: 'days',
+                  icon: AppIcons.calendar,
+                  caption: 'From 6 cycles',
                 ),
-                SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: StatTile(
-                    label: 'Variation',
-                    value: 'Not enough yet',
-                    icon: AppIcons.chart,
-                  ),
+                StatTile(
+                  label: 'Variation',
+                  value: 'Not enough yet',
+                  icon: AppIcons.chart,
                 ),
               ],
             ),

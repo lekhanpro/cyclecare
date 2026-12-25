@@ -17,6 +17,7 @@ class ReminderFacts {
     this.openPeriodStart,
     this.pillTakenToday = false,
     this.isPillBreakDay,
+    this.scheduledElsewhere = const {},
   });
 
   final CyclePrediction? prediction;
@@ -31,6 +32,11 @@ class ReminderFacts {
 
   /// Null until a pack has been set up.
   final bool Function(DateTime day)? isPillBreakDay;
+
+  /// Types whose dates and reminders belong to the birth control schedule.
+  /// An older reminder of the same type stays stored but never posts, so one
+  /// date cannot notify twice.
+  final Set<ReminderType> scheduledElsewhere;
 }
 
 enum NoticeRepeat { never, daily, weekly, monthly }
@@ -76,6 +82,12 @@ ReminderPlan planReminder(
 }) {
   final type = reminder.type;
 
+  if (facts.scheduledElsewhere.contains(type)) {
+    return const ReminderPlan.waiting(
+      'Reminded from your schedule on the Contraception screen.',
+    );
+  }
+
   if (type.isCycle) {
     // Under hormonal contraception a bleed follows the pack, not a cycle, so
     // `phases` (not `period`) is the gate for every cycle notice.
@@ -85,9 +97,7 @@ ReminderPlan planReminder(
       );
     }
     if (type.needsFertilityEstimate && !facts.policy.fertility) {
-      return const ReminderPlan.waiting(
-        'Fertile days are hidden in Settings.',
-      );
+      return const ReminderPlan.waiting('Fertile days are hidden in Settings.');
     }
     if (type == ReminderType.ovulationReminder && !facts.showOvulation) {
       return const ReminderPlan.waiting(
@@ -113,15 +123,11 @@ ReminderPlan planReminder(
     }
   }
 
-  DateTime at(DateTime day) => DateTime(
-    day.year,
-    day.month,
-    day.day,
-    reminder.hour,
-    reminder.minute,
-  );
+  DateTime at(DateTime day) =>
+      DateTime(day.year, day.month, day.day, reminder.hour, reminder.minute);
   // Doses arrive on time. Everything else waits for quiet hours to end.
-  DateTime release(DateTime time) => type.isDose ? time : settings.release(time);
+  DateTime release(DateTime time) =>
+      type.isDose ? time : settings.release(time);
 
   final today = calendarDay(now);
 
@@ -178,13 +184,18 @@ ReminderPlan planReminder(
   switch (type) {
     case ReminderType.periodReminder:
       final starts = upcoming.isEmpty
-          ? {forecast!.nextPeriodStart: _range(
-              forecast.periodRangeStart,
-              forecast.periodRangeEnd,
-            )}
+          ? {
+              forecast!.nextPeriodStart: _range(
+                forecast.periodRangeStart,
+                forecast.periodRangeEnd,
+              ),
+            }
           : {
               for (final c in upcoming)
-                c.periodStart: _range(c.periodStartEarliest, c.periodStartLatest),
+                c.periodStart: _range(
+                  c.periodStartEarliest,
+                  c.periodStartLatest,
+                ),
             };
       return ahead(
         starts.keys,
@@ -337,7 +348,9 @@ ReminderPlan planReminder(
     case ReminderType.injectionReminder:
       final last = reminder.startDate;
       if (last == null) {
-        return const ReminderPlan.waiting('Add the day of your last injection.');
+        return const ReminderPlan.waiting(
+          'Add the day of your last injection.',
+        );
       }
       final due = addCalendarDays(last, reminder.everyDays ?? 91);
       final lead = reminder.daysBefore ?? 0;

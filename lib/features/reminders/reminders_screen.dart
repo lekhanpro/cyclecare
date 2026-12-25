@@ -104,7 +104,8 @@ class RemindersScreen extends ConsumerWidget {
   }
 }
 
-bool _canDeliver(NotificationEnvironment env) => !env.blocked && !env.canRequest;
+bool _canDeliver(NotificationEnvironment env) =>
+    !env.blocked && !env.canRequest;
 
 /// Whatever stands between the person and their reminders, and nothing else.
 class _Notices extends ConsumerWidget {
@@ -131,7 +132,8 @@ class _Notices extends ConsumerWidget {
           title: 'Change not saved',
           message: saveError,
           actionLabel: 'Retry change',
-          onAction: () => performReminderEdit(context, controller.retryLastEdit),
+          onAction: () =>
+              performReminderEdit(context, controller.retryLastEdit),
         ),
       if (env.canRequest)
         InfoBanner(
@@ -148,7 +150,8 @@ class _Notices extends ConsumerWidget {
           icon: AppIcons.bellOff,
           tone: AppColors.warning,
           title: 'Notifications are blocked',
-          message: 'Your choices are saved. Allow CycleCare in your phone’s '
+          message:
+              'Your choices are saved. Allow CycleCare in your phone’s '
               'settings and they start again.',
           actionLabel: env.canOpenSystemSettings ? 'Open phone settings' : null,
           onAction: env.canOpenSystemSettings
@@ -160,7 +163,8 @@ class _Notices extends ConsumerWidget {
           icon: AppIcons.clock,
           tone: AppColors.info,
           title: 'Your pill reminder may arrive late',
-          message: 'Android groups reminders to save battery. You can let '
+          message:
+              'Android groups reminders to save battery. You can let '
               'CycleCare send this one on the minute.',
           actionLabel: 'Allow exact time',
           onAction: () =>
@@ -260,9 +264,7 @@ class _ReminderRow extends ConsumerWidget {
                           color: on
                               ? context.accent.surface
                               : context.lineColor.withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(
-                            AppRadii.compact,
-                          ),
+                          borderRadius: BorderRadius.circular(AppRadii.compact),
                         ),
                         child: Icon(
                           reminderIcon(reminder.type),
@@ -365,10 +367,8 @@ class _Discretion extends ConsumerWidget {
       if (time != null) await save(apply(time.hour * 60 + time.minute));
     }
 
-    String clock(int minutes) => TimeOfDay(
-      hour: minutes ~/ 60,
-      minute: minutes % 60,
-    ).format(context);
+    String clock(int minutes) =>
+        TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60).format(context);
 
     return SettingsGroup(
       title: 'Privacy and quiet hours',
@@ -383,7 +383,8 @@ class _Discretion extends ConsumerWidget {
         SettingsSwitchRow(
           icon: AppIcons.moonOff,
           title: 'Quiet hours',
-          subtitle: 'Reminders wait until quiet hours end. Contraception, '
+          subtitle:
+              'Reminders wait until quiet hours end. Contraception, '
               'medicine and appointments still arrive on time.',
           value: settings.quietHours,
           onChanged: (on) => save(settings.copyWith(quietHours: on)),

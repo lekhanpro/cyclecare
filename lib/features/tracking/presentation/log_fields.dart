@@ -1,26 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
+import '../../../core/utils/units.dart';
+import '../../../widgets/widgets.dart';
 import '../domain/cycle_models.dart';
+import '../domain/daily_log_validator.dart';
+import '../domain/log_edit.dart';
 import '../domain/logging_catalog.dart';
+import '../domain/logging_catalog_groups.dart';
 import '../domain/tracking_options.dart';
 import 'log_tiles.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Log field controls
 //
-// One control per LogFieldKind, each reading and writing a DailyLog only
-// through the field's catalogue binding, so this screen cannot drift from the
-// data layer.
+// One control per LogFieldKind. Each reads the day through the field's
+// catalogue binding and answers with [LogEdit]s, never with a changed day.
 //
-// Three states stay visibly distinct everywhere:
-//   • not logged: no tile selected, an empty input showing "—", and the word
-//     "Not logged" beside the field. Never a zero, never a "no".
-//   • none / zero / false: a selected tile ("None", "0", "Not taken") or a
-//     typed 0. It is a recorded observation and counts as one.
-//   • unknown: a selected "Not sure"-style tile, also a recorded answer.
+// Three states stay distinct everywhere:
+//   • not logged: nothing selected, an empty input. Never a zero or a "no".
+//   • none / zero / false: a selected option ("None", "No pain") or a 0.
+//   • unknown: a selected "Not sure", also a recorded answer.
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// Says why a value was refused. Nothing that was recorded is lost by it.
+void showLogIssue(BuildContext context, DailyLogIssue issue) => showAppToast(
+  context,
+  message: logIssueText(issue),
+  kind: ToastKind.warning,
+);
+
+String logIssueText(DailyLogIssue issue) => issue.field == 'mood'
+    ? 'A day holds up to ${DailyLogValidator.maxMoods} moods. Remove one first.'
+    : '${issue.message[0].toUpperCase()}${issue.message.substring(1)}. '
+          'The rest is saved.';
+
+/// "Steady" needs its field to make sense on its own; "Walking" does not.
+String logPickName(LogPick pick) => _needsLabel.contains(pick.field.id)
+    ? '${logFieldLabel(pick.field)}: ${pick.option.label}'
+    : pick.option.label;
+
+typedef LogEditCallback = void Function(List<LogEdit> edits);
 
 /// Number of recorded observations [field] holds on [log], counted the same
 /// way as `DailyLog.observationCount`: one per value, one per selected item.
@@ -55,9 +77,9 @@ bool logOptionSelected(LogField field, LogOption option, DailyLog log) {
 }
 
 /// Stored values that match no catalogue option (older or hand-entered
-/// records). They are shown as their own selected tiles so nothing stored
+/// records). They are offered as their own selected options so nothing stored
 /// becomes unreadable.
-List<LogOption> _legacyOptions(LogField field, DailyLog log) {
+List<LogOption> legacyLogOptions(LogField field, DailyLog log) {
   final value = field.binding.read(log);
   final values = value is List ? value : [value];
   return [
@@ -68,26 +90,124 @@ List<LogOption> _legacyOptions(LogField field, DailyLog log) {
   ];
 }
 
-String formatLogNumber(num value) {
-  if (value is int) return '$value';
-  if (value == value.roundToDouble()) return value.toInt().toString();
-  return value
-      .toStringAsFixed(2)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
+/// What tapping [option] should record on [log].
+LogEdit logOptionEdit(LogField field, LogOption option, DailyLog log) {
+  final selected = logOptionSelected(field, option, log);
+  return field.kind == LogFieldKind.multi
+      ? LogEdit.toggle(field, option.value as String, on: !selected)
+      // Tapping the recorded answer again leaves the field not logged.
+      : LogEdit.set(field, selected ? null : option.value);
+}
+
+/// Headings for the Log. The catalogue's own titles are sentences.
+String logGroupTitle(LogGroup group) => switch (group.id) {
+  'flow' => 'Flow',
+  'mood' => 'Mood',
+  'symptoms' => 'Symptoms',
+  'pain' => 'Pain',
+  'fertility' => 'Discharge and fertility signs',
+  'body' => 'Temperature and weight',
+  'rest' => 'Sleep, water and energy',
+  'movement' => 'Movement and appetite',
+  'intimacy' => 'Intimacy',
+  'tests' => 'Tests',
+  'medication' => 'Medicine and care',
+  'personal' => 'Notes and tags',
+  _ => group.title,
+};
+
+/// Plain names where the catalogue's label is a phrase.
+String logFieldLabel(LogField field) => switch (field.id) {
+  'energy' => 'Energy',
+  'notes' => 'Notes',
+  _ => field.label,
+};
+
+/// How one number is shown, typed and stepped in the person's units. Records
+/// stay in the units of the catalogue.
+class LogNumberSpec {
+  LogNumberSpec(this.field, Units units)
+    : symbol = switch (field.id) {
+        'temperatureCelsius' => units.temperature.symbol,
+        'weightKg' => units.weight.symbol,
+        'waterMl' => units.volume.symbol,
+        _ => field.unit ?? '',
+      },
+      toShown = switch (field.id) {
+        'temperatureCelsius' => units.temperature.fromCelsius,
+        'weightKg' => units.weight.fromKilograms,
+        'waterMl' => units.volume.fromMillilitres,
+        _ => _same,
+      },
+      toStored = switch (field.id) {
+        'temperatureCelsius' => units.temperature.toCelsius,
+        'weightKg' => units.weight.toKilograms,
+        'waterMl' => (value) => units.volume.toMillilitres(value).toDouble(),
+        _ => _same,
+      },
+      decimals = switch (field.id) {
+        'temperatureCelsius' => 2,
+        'weightKg' || 'heightCm' => 1,
+        'sleepHours' => 2,
+        _ => 0,
+      },
+      step = switch (field.id) {
+        'temperatureCelsius' || 'weightKg' => 0.1,
+        'heightCm' => 1,
+        'sleepHours' => 0.5,
+        'waterMl' => units.volume == VolumeUnit.ounces ? 8 : 250,
+        _ => 5,
+      };
+
+  static double _same(double value) => value;
+
+  final LogField field;
+  final String symbol;
+  final double Function(double value) toShown;
+  final double Function(double value) toStored;
+  final int decimals;
+  final double step;
+
+  /// Where the first press of "more" starts when nothing was recorded before.
+  /// Null where any number would be a guess about someone's body.
+  double? get start => switch (field.id) {
+    'temperatureCelsius' => toShown(36.5),
+    'sleepHours' => 8,
+    'waterMl' => step,
+    'exerciseMinutes' => 30,
+    _ => null,
+  };
+
+  String write(num stored) =>
+      _trim(toShown(stored.toDouble()).toStringAsFixed(decimals));
+
+  String withUnit(num stored) => '${write(stored)} $symbol'.trim();
+
+  String get rangeMessage {
+    String edge(num? value) => write(value ?? 0);
+    return 'Enter ${edge(field.min)} to ${edge(field.max)} $symbol. '
+        'Not saved yet.';
+  }
+
+  static String _trim(String text) =>
+      text.contains('.') ? text.replaceFirst(RegExp(r'\.?0+$'), '') : text;
 }
 
 /// A short, readable description of what [field] records on [log], or null
 /// when it is not logged.
-String? logFieldSummary(LogField field, DailyLog log) {
+String? logFieldSummary(
+  LogField field,
+  DailyLog log, {
+  Units units = const Units(),
+}) {
   final value = field.binding.read(log);
   if (value == null) return null;
   switch (field.kind) {
     case LogFieldKind.scale:
-      return '${field.label} $value/${field.max ?? 10}';
+      return value == 0 ? 'No pain' : 'Pain $value of ${field.max ?? 10}';
     case LogFieldKind.number:
-      final unit = field.unit == null ? '' : ' ${field.unit}';
-      return '${field.label} ${formatLogNumber(value as num)}$unit';
+      return '${logFieldLabel(field)} '
+          '${LogNumberSpec(field, units).withUnit(value as num)}';
     case LogFieldKind.textarea:
       return 'Note added';
     case LogFieldKind.text:
@@ -97,76 +217,93 @@ String? logFieldSummary(LogField field, DailyLog log) {
     case LogFieldKind.single:
     case LogFieldKind.multi:
     case LogFieldKind.custom:
-      final values = value is List ? value : [value];
-      return [
-        for (final item in values)
+      final text = [
+        for (final item in value is List ? value : [value])
           field.options
                   .where((option) => _matches(field, option, item))
                   .map((option) => option.label)
                   .firstOrNull ??
               '$item',
       ].join(', ');
+      // "Negative" or "Medium" alone does not say of what.
+      return _needsLabel.contains(field.id)
+          ? '${logFieldLabel(field)}: $text'
+          : text;
   }
 }
 
-String logGroupSummary(LogGroup group, DailyLog log) {
+const _needsLabel = {
+  'cervicalPosition',
+  'cervicalFirmness',
+  'cervicalOpening',
+  'sleepQuality',
+  'energy',
+  'appetite',
+  'protection',
+  'libido',
+  'pregnancyTest',
+  'ovulationTest',
+};
+
+String logGroupSummary(
+  LogGroup group,
+  DailyLog log, {
+  Units units = const Units(),
+}) {
   final parts = [
-    for (final field in group.fields) ?logFieldSummary(field, log),
+    for (final field in group.fields)
+      ?logFieldSummary(field, log, units: units),
   ];
   return parts.isEmpty ? 'Nothing recorded' : parts.join(' · ');
 }
 
-TextStyle _noteStyle(BuildContext context) =>
-    AppTextStyles.body(fontSize: 12, height: 1.5)
-        .copyWith(color: context.mutedColor);
+TextStyle logNoteStyle(BuildContext context) => AppTextStyles.body(
+  fontSize: 13,
+  height: 1.45,
+).copyWith(color: context.mutedColor);
 
-/// Field label with either a Clear action (logged) or "Not logged".
+/// Field label, with a way to clear it once something is recorded. Nothing is
+/// said while it is empty: an empty field already looks empty, and a screen
+/// reader hears it.
 class LogFieldHeading extends StatelessWidget {
   const LogFieldHeading({
     super.key,
     required this.label,
     required this.logged,
     required this.onClear,
-    this.icon,
   });
 
   final String label;
   final bool logged;
   final VoidCallback onClear;
-  final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
-      child: Row(
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 18, color: context.accent.text),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          Expanded(
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            label: logged ? label : '$label, not logged',
+            excludeSemantics: true,
             child: Text(
               label,
-              style: AppTextStyles.body(fontSize: 13, fontWeight: FontWeight.w600)
-                  .copyWith(color: context.inkColor),
+              style: AppTextStyles.body(
+                fontSize: 14,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+              ).copyWith(color: context.inkColor),
             ),
           ),
-          if (logged)
-            TextButton(
-              onPressed: onClear,
-              child: Text('Clear', semanticsLabel: 'Clear $label'),
-            )
-          else
-            Text(
-              'Not logged',
-              style: AppTextStyles.body(fontSize: 11)
-                  .copyWith(color: context.mutedColor),
-            ),
-        ],
-      ),
-    );
-  }
+        ),
+        if (logged)
+          TextButton(
+            onPressed: onClear,
+            child: Text('Clear', semanticsLabel: 'Clear $label'),
+          ),
+      ],
+    ),
+  );
 }
 
 class LogFieldError extends StatelessWidget {
@@ -189,8 +326,10 @@ class LogFieldError extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: AppTextStyles.body(fontSize: 12, height: 1.4)
-                    .copyWith(color: color),
+                style: AppTextStyles.body(
+                  fontSize: 12,
+                  height: 1.4,
+                ).copyWith(color: color),
               ),
             ),
           ],
@@ -200,220 +339,277 @@ class LogFieldError extends StatelessWidget {
   }
 }
 
-/// Single, multi and scale fields as a grid of tiles.
+/// Options as chips that wrap. Used wherever there are few enough to show.
 class LogChoiceField extends StatelessWidget {
   const LogChoiceField({
     super.key,
     required this.field,
     required this.log,
-    required this.onChanged,
-    required this.showHeading,
-    required this.showAll,
-    required this.onToggleShowAll,
+    required this.onEdit,
+    this.showHeading = true,
     this.error,
   });
 
   final LogField field;
   final DailyLog log;
-  final ValueChanged<DailyLog> onChanged;
+  final LogEditCallback onEdit;
   final bool showHeading;
-  final bool showAll;
-  final VoidCallback onToggleShowAll;
   final String? error;
 
-  int get _columns {
-    if (field.kind == LogFieldKind.scale) return 6;
-    return switch (field.id) {
-      'flow' => 5,
-      'mood' => 4,
-      _ => 3,
-    };
-  }
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (showHeading)
+        LogFieldHeading(
+          label: logFieldLabel(field),
+          logged: field.binding.isLogged(log),
+          onClear: () => onEdit([LogEdit.set(field, null)]),
+        ),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
+        children: [
+          for (final option in [
+            ...field.options,
+            ...legacyLogOptions(field, log),
+          ])
+            LogChip(
+              key: ValueKey('log-option-${field.id}-${option.label}'),
+              label: option.label,
+              exclusive: field.kind == LogFieldKind.single,
+              selected: logOptionSelected(field, option, log),
+              onTap: () => onEdit([logOptionEdit(field, option, log)]),
+            ),
+        ],
+      ),
+      if (error != null) LogFieldError(message: error!),
+    ],
+  );
+}
 
-  void _tap(LogOption option, bool selected) {
-    final binding = field.binding;
-    if (field.kind == LogFieldKind.multi) {
-      final current = <String>[...?(binding.read(log) as List<String>?)];
-      if (selected) {
-        current.removeWhere((item) => _matches(field, option, item));
-      } else {
-        current.add(option.value as String);
-      }
-      onChanged(binding.write(log, current));
-      return;
-    }
-    // Re-tapping the recorded answer leaves the field unlogged.
-    onChanged(selected ? binding.clear(log) : binding.write(log, option.value));
-  }
+/// Pain from 0 to 10 on a slider. Nothing recorded and "no pain" are told
+/// apart by the words and by the "No pain" button, which records a 0.
+class LogScaleField extends StatelessWidget {
+  const LogScaleField({
+    super.key,
+    required this.field,
+    required this.log,
+    required this.onEdit,
+    this.error,
+  });
+
+  final LogField field;
+  final DailyLog log;
+  final LogEditCallback onEdit;
+  final String? error;
+
+  static String word(int level) => switch (level) {
+    0 => 'No pain',
+    <= 3 => 'Mild',
+    <= 6 => 'Moderate',
+    <= 8 => 'Severe',
+    _ => 'Very severe',
+  };
 
   @override
   Widget build(BuildContext context) {
-    final logged = field.binding.isLogged(log);
-    final legacy = _legacyOptions(field, log);
-    final preview = field.preview;
-    final collapsible = field.kind != LogFieldKind.scale &&
-        preview != null &&
-        field.options.length > preview;
-    final options = [
-      for (var i = 0; i < field.options.length; i++)
-        if (!collapsible ||
-            showAll ||
-            i < preview ||
-            logOptionSelected(field, field.options[i], log))
-          field.options[i],
-      ...legacy,
-    ];
-    final scale = field.kind == LogFieldKind.scale;
-
+    final level = field.binding.read(log) as int?;
+    final max = (field.max ?? 10).toInt();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showHeading)
-          LogFieldHeading(
-            label: field.label,
-            logged: logged,
-            onClear: () => onChanged(field.binding.clear(log)),
-          ),
-        if (field.note != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: Text(field.note!, style: _noteStyle(context)),
-          ),
-        LogTileGrid(
-          columns: _columns,
-          minTileWidth: scale ? 40 : 60,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.xs,
           children: [
-            for (final option in options)
-              Builder(builder: (context) {
-                final selected = logOptionSelected(field, option, log) ||
-                    legacy.contains(option);
-                return LogTile(
-                  key: ValueKey('log-option-${field.id}-${option.label}'),
-                  icon: scale ? null : AppIcons.named(option.icon),
-                  label: option.label,
-                  selected: selected,
-                  semanticHint: field.kind == LogFieldKind.multi
-                      ? (selected
-                          ? 'Selected. Tap to remove'
-                          : 'Not logged. Tap to add')
-                      : null,
-                  onTap: () => _tap(option, selected),
-                );
-              }),
-          ],
-        ),
-        if (scale)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            // Flexible: at 360 px with large text the two end labels together
-            // are wider than the row, which overflowed by a few pixels.
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    field.id == 'painLevel' ? 'No pain' : '${field.min}',
-                    style: _noteStyle(context),
-                  ),
+            ExcludeSemantics(
+              child: Text.rich(
+                TextSpan(
+                  text: level == null ? 'How strong?' : word(level),
+                  style: AppTextStyles.body(
+                    fontSize: 17,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                  ).copyWith(color: context.inkColor),
+                  children: [
+                    if (level != null && level > 0)
+                      TextSpan(
+                        text: '  $level of $max',
+                        style: AppTextStyles.body(
+                          fontSize: 14,
+                        ).copyWith(color: context.mutedColor),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(
-                  child: Text(
-                    field.id == 'painLevel' ? 'Severe pain' : '${field.max}',
-                    style: _noteStyle(context),
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (collapsible)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: onToggleShowAll,
-              icon: Icon(showAll ? AppIcons.up : AppIcons.down, size: 14),
-              label: Text(
-                showAll
-                    ? 'Show fewer'
-                    : 'See all ${field.options.length} choices',
               ),
             ),
-          ),
+            if (level == null)
+              LogChip(
+                key: ValueKey('log-option-${field.id}-0'),
+                label: 'No pain',
+                selected: false,
+                onTap: () => onEdit([LogEdit.set(field, 0)]),
+              )
+            else
+              TextButton(
+                onPressed: () => onEdit([LogEdit.set(field, null)]),
+                child: Text('Clear', semanticsLabel: 'Clear ${field.label}'),
+              ),
+          ],
+        ),
+        GlassSlider(
+          key: ValueKey('log-slider-${field.id}'),
+          value: (level ?? 0).toDouble(),
+          max: max.toDouble(),
+          divisions: max,
+          semanticLabel: field.label,
+          semanticValue: (value) => level == null && value == 0
+              ? 'Not logged'
+              : '${value.round()} of $max, ${word(value.round())}',
+          activeColor: level == null ? context.subtleColor : null,
+          onChanged: (value) => onEdit([LogEdit.set(field, value.round())]),
+        ),
         if (error != null) LogFieldError(message: error!),
       ],
     );
   }
 }
 
-/// A number with its unit. The text is parsed by the screen, which owns the
-/// draft; an empty box means not logged, a typed 0 is a recorded zero.
+/// A number typed or stepped, in the person's units. An empty box is not
+/// logged; a typed 0 is a recorded zero.
 class LogNumberField extends StatefulWidget {
   const LogNumberField({
     super.key,
     required this.field,
-    required this.initial,
-    required this.onChanged,
-    this.error,
+    required this.log,
+    required this.units,
+    required this.onEdit,
+    this.previous,
   });
 
   final LogField field;
+  final DailyLog log;
+  final Units units;
+  final LogEditCallback onEdit;
 
-  /// The screen's draft text, so a group closed and reopened keeps it.
-  final String initial;
-  final ValueChanged<String> onChanged;
-  final String? error;
+  /// The last value recorded before this day. Steps start from it.
+  final num? previous;
 
   @override
   State<LogNumberField> createState() => _LogNumberFieldState();
 }
 
 class _LogNumberFieldState extends State<LogNumberField> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial);
+  late final _controller = TextEditingController(text: _written);
+  final _focus = FocusNode();
+  String? _error;
+
+  LogNumberSpec get _spec => LogNumberSpec(widget.field, widget.units);
+  num? get _stored => widget.field.binding.read(widget.log) as num?;
+  String get _written {
+    final stored = _stored;
+    return stored == null ? '' : _spec.write(stored);
+  }
+
+  @override
+  void didUpdateWidget(LogNumberField old) {
+    super.didUpdateWidget(old);
+    final changed =
+        old.field.binding.read(old.log) != _stored || old.units != widget.units;
+    // What is being typed is never rewritten under the cursor: "36." and
+    // "36.50" already mean the value that is stored.
+    if (!changed || (_error == null && _parse(_controller.text) == _stored)) {
+      return;
+    }
+    _controller.text = _written;
+    _error = null;
+  }
+
+  num? _parse(String text) {
+    final typed = readNumber(text);
+    if (typed == null) return null;
+    final stored = _spec.toStored(typed);
+    return _spec.decimals == 0 ? stored.round() : stored;
+  }
+
+  void _typed(String text) {
+    if (text.trim().isEmpty) {
+      setState(() => _error = null);
+      widget.onEdit([LogEdit.set(widget.field, null)]);
+      return;
+    }
+    final value = _parse(text);
+    final field = widget.field;
+    final error = value == null
+        ? 'Enter a number.'
+        : value < (field.min ?? 0) - 1e-6 ||
+              value > (field.max ?? double.infinity) + 1e-6
+        ? _spec.rangeMessage
+        : null;
+    setState(() => _error = error);
+    // A number outside the range stays in the box as typed, and is not saved.
+    if (error == null) widget.onEdit([LogEdit.set(field, value)]);
+  }
+
+  void _step(int direction) {
+    final spec = _spec;
+    final current = readNumber(_controller.text);
+    final previous = widget.previous;
+    final double next;
+    if (current == null) {
+      final start = previous == null || widget.field.id == 'waterMl'
+          ? spec.start
+          : spec.toShown(previous.toDouble());
+      if (start == null) {
+        _focus.requestFocus();
+        return;
+      }
+      next = start;
+    } else {
+      next = current + direction * spec.step;
+    }
+    final low = spec.toShown((widget.field.min ?? 0).toDouble());
+    final high = spec.toShown((widget.field.max ?? 9999).toDouble());
+    Haptics.selection();
+    final stored = spec.toStored(next.clamp(low, high));
+    _controller.text = spec.write(stored);
+    _typed(_controller.text);
+  }
 
   @override
   void dispose() {
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final field = widget.field;
-    final decimal = (field.step ?? 1) < 1;
+    final spec = _spec;
+    final name = logFieldLabel(widget.field);
+    final previous = widget.previous;
     final empty = _controller.text.trim().isEmpty;
-    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
 
-    final label = Row(
+    final label = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Icon(AppIcons.named(field.icon),
-              size: 19, color: context.accent.text),
+        Text(
+          name,
+          style: AppTextStyles.body(
+            fontSize: 15,
+            height: 1.3,
+            fontWeight: FontWeight.w500,
+          ).copyWith(color: context.inkColor),
         ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                field.label,
-                style: AppTextStyles.body(
-                  fontSize: 13,
-                  height: 1.3,
-                  fontWeight: FontWeight.w500,
-                ).copyWith(color: context.inkColor),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                empty ? 'Not logged' : (field.hint ?? ''),
-                style: AppTextStyles.body(fontSize: 11, height: 1.35)
-                    .copyWith(color: context.mutedColor),
-              ),
-            ],
-          ),
+        Text(
+          previous == null || !empty
+              ? spec.symbol
+              : 'Last ${spec.withUnit(previous)}',
+          style: logNoteStyle(context),
         ),
       ],
     );
@@ -421,60 +617,73 @@ class _LogNumberFieldState extends State<LogNumberField> {
     final input = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        GlassIconButton(
+          icon: AppIcons.minus,
+          semanticLabel: 'Less, $name',
+          size: AppLayout.minTouchTarget,
+          iconSize: 18,
+          onTap: empty ? null : () => _step(-1),
+        ),
         SizedBox(
-          width: 76 * textScale.clamp(1.0, 1.5),
-          child: TextField(
-            controller: _controller,
-            textAlign: TextAlign.center,
-            keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-            ],
-            decoration: InputDecoration(
-              hintText: '—',
-              isDense: true,
-              hintStyle: TextStyle(color: context.mutedColor),
+          width: 78 * scale.clamp(1.0, 1.7),
+          child: Semantics(
+            label: '$name, ${spec.symbol}${empty ? ', not logged' : ''}',
+            child: TextField(
+              key: ValueKey('log-number-${widget.field.id}'),
+              controller: _controller,
+              focusNode: _focus,
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.numberWithOptions(
+                decimal: spec.decimals > 0,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
+              ],
+              style: AppTextStyles.body(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ).copyWith(color: context.inkColor),
+              decoration: const InputDecoration(
+                isDense: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                hintText: '–',
+                contentPadding: EdgeInsets.symmetric(vertical: 12),
+              ),
+              onChanged: _typed,
             ),
-            onChanged: (value) {
-              setState(() {});
-              widget.onChanged(value);
-            },
           ),
         ),
-        if (field.unit != null) ...[
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            field.unit!,
-            style: AppTextStyles.body(fontSize: 12)
-                .copyWith(color: context.mutedColor),
-          ),
-        ],
+        GlassIconButton(
+          icon: AppIcons.plus,
+          semanticLabel: 'More, $name',
+          size: AppLayout.minTouchTarget,
+          iconSize: 18,
+          onTap: () => _step(1),
+        ),
       ],
     );
 
-    return Semantics(
-      label: '${field.label} in ${field.unit ?? ''}',
-      value: empty ? 'Not logged' : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (textScale > 1.6) ...[
-              label,
-              const SizedBox(height: AppSpacing.sm),
-              Align(alignment: AlignmentDirectional.centerEnd, child: input),
-            ] else
-              Row(
-                children: [
-                  Expanded(child: label),
-                  const SizedBox(width: AppSpacing.md),
-                  input,
-                ],
-              ),
-            if (widget.error != null) LogFieldError(message: widget.error!),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (scale > 1.35) ...[
+            label,
+            Align(alignment: AlignmentDirectional.centerEnd, child: input),
+          ] else
+            Row(
+              children: [
+                Expanded(child: label),
+                const SizedBox(width: AppSpacing.sm),
+                input,
+              ],
+            ),
+          if (_error != null) LogFieldError(message: _error!),
+        ],
       ),
     );
   }
@@ -485,14 +694,14 @@ class LogTextField extends StatefulWidget {
   const LogTextField({
     super.key,
     required this.field,
-    required this.initial,
-    required this.onChanged,
+    required this.log,
+    required this.onEdit,
     this.error,
   });
 
   final LogField field;
-  final String initial;
-  final ValueChanged<String> onChanged;
+  final DailyLog log;
+  final LogEditCallback onEdit;
   final String? error;
 
   @override
@@ -500,8 +709,20 @@ class LogTextField extends StatefulWidget {
 }
 
 class _LogTextFieldState extends State<LogTextField> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial);
+  late final _controller = TextEditingController(text: _stored);
+
+  String get _stored =>
+      (widget.field.binding.read(widget.log) as String?) ?? '';
+
+  @override
+  void didUpdateWidget(LogTextField old) {
+    super.didUpdateWidget(old);
+    final before = (old.field.binding.read(old.log) as String?) ?? '';
+    // Only a change made somewhere else (an undo) rewrites the box.
+    if (before != _stored && _stored.trim() != _controller.text.trim()) {
+      _controller.text = _stored;
+    }
+  }
 
   @override
   void dispose() {
@@ -511,8 +732,7 @@ class _LogTextFieldState extends State<LogTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final field = widget.field;
-    final area = field.kind == LogFieldKind.textarea;
+    final area = widget.field.kind == LogFieldKind.textarea;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Column(
@@ -520,36 +740,29 @@ class _LogTextFieldState extends State<LogTextField> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Row(
-              children: [
-                Icon(AppIcons.named(field.icon),
-                    size: 17, color: context.accent.text),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    field.label,
-                    style: AppTextStyles.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ).copyWith(color: context.inkColor),
-                  ),
-                ),
-                if (field.private)
-                  Text(
-                    'Only on this phone',
-                    style: AppTextStyles.body(fontSize: 11)
-                        .copyWith(color: context.mutedColor),
-                  ),
-              ],
+            child: ExcludeSemantics(
+              child: Text(
+                logFieldLabel(widget.field),
+                style: AppTextStyles.body(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ).copyWith(color: context.inkColor),
+              ),
             ),
           ),
-          TextField(
-            controller: _controller,
-            minLines: area ? 3 : 1,
-            maxLines: area ? 6 : 1,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(hintText: field.placeholder),
-            onChanged: widget.onChanged,
+          Semantics(
+            label: logFieldLabel(widget.field),
+            child: TextField(
+              key: ValueKey('log-text-${widget.field.id}'),
+              controller: _controller,
+              minLines: area ? 3 : 1,
+              maxLines: area ? 8 : 1,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(hintText: widget.field.placeholder),
+              onChanged: (text) => widget.onEdit([
+                LogEdit.set(widget.field, text.trim().isEmpty ? null : text),
+              ]),
+            ),
           ),
           if (widget.error != null) LogFieldError(message: widget.error!),
         ],
@@ -558,16 +771,15 @@ class _LogTextFieldState extends State<LogTextField> {
   }
 }
 
-/// Custom tags: the saved tag library as tiles plus an add box. A tag stored
-/// on a day stays visible and selected even if it was removed from the
-/// library, so older records stay readable and editable.
+/// The person's own words for things: their saved list as chips, and a box to
+/// add one. A tag stored on a day stays visible after it leaves the list.
 class LogCustomTagsField extends StatefulWidget {
   const LogCustomTagsField({
     super.key,
     required this.field,
     required this.library,
     required this.log,
-    required this.onChanged,
+    required this.onEdit,
     required this.onAddToLibrary,
     required this.onRemoveFromLibrary,
   });
@@ -575,7 +787,7 @@ class LogCustomTagsField extends StatefulWidget {
   final LogField field;
   final List<String> library;
   final DailyLog log;
-  final ValueChanged<DailyLog> onChanged;
+  final LogEditCallback onEdit;
   final Future<void> Function(String tag) onAddToLibrary;
   final Future<void> Function(String tag) onRemoveFromLibrary;
 
@@ -586,6 +798,7 @@ class LogCustomTagsField extends StatefulWidget {
 class _LogCustomTagsFieldState extends State<LogCustomTagsField> {
   final _controller = TextEditingController();
   String? _error;
+  bool _editing = false;
 
   @override
   void dispose() {
@@ -593,14 +806,9 @@ class _LogCustomTagsFieldState extends State<LogCustomTagsField> {
     super.dispose();
   }
 
-  List<String> get _selected =>
-      [...?(widget.field.binding.read(widget.log) as List<String>?)];
-
-  void _toggle(String tag) {
-    final selected = _selected;
-    if (!selected.remove(tag)) selected.add(tag);
-    widget.onChanged(widget.field.binding.write(widget.log, selected));
-  }
+  List<String> get _selected => [
+    ...?(widget.field.binding.read(widget.log) as List<String>?),
+  ];
 
   Future<void> _add() async {
     final tag = _controller.text.trim();
@@ -609,7 +817,7 @@ class _LogCustomTagsFieldState extends State<LogCustomTagsField> {
       return;
     }
     if (catalogueSymptomOptions.contains(canonicalOption('symptoms', tag))) {
-      setState(() => _error = '“$tag” is already in Symptoms above.');
+      setState(() => _error = '“$tag” is already in Symptoms.');
       return;
     }
     final existing = [...widget.library, ..._selected].firstWhere(
@@ -620,7 +828,7 @@ class _LogCustomTagsFieldState extends State<LogCustomTagsField> {
     _controller.clear();
     await widget.onAddToLibrary(existing);
     if (!mounted) return;
-    if (!_selected.contains(existing)) _toggle(existing);
+    widget.onEdit([LogEdit.toggle(widget.field, existing, on: true)]);
   }
 
   @override
@@ -630,37 +838,54 @@ class _LogCustomTagsFieldState extends State<LogCustomTagsField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LogFieldHeading(
-          label: widget.field.label,
-          logged: selected.isNotEmpty,
-          onClear: () =>
-              widget.onChanged(widget.field.binding.clear(widget.log)),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.md),
-          child: Text(
-            widget.field.note ?? 'Add a word that fits your own experience.',
-            style: _noteStyle(context),
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppLayout.minTouchTarget,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Your own tags',
+                  style: AppTextStyles.body(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ).copyWith(color: context.inkColor),
+                ),
+              ),
+              if (widget.library.isNotEmpty)
+                TextButton(
+                  onPressed: () => setState(() => _editing = !_editing),
+                  child: Text(
+                    _editing ? 'Done' : 'Edit',
+                    semanticsLabel: _editing
+                        ? 'Done editing tags'
+                        : 'Edit tags',
+                  ),
+                ),
+            ],
           ),
         ),
         if (tags.isNotEmpty) ...[
-          LogTileGrid(
-            columns: 3,
-            minTileWidth: 60,
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
-              for (final tag in tags)
-                LogTile(
+              for (final tag in _editing ? widget.library : tags)
+                LogChip(
                   key: ValueKey('log-tag-$tag'),
-                  icon: AppIcons.tag,
-                  label: tag,
-                  selected: selected.contains(tag),
-                  semanticHint: widget.library.contains(tag)
-                      ? 'Tap to record. Long-press to remove from your list'
-                      : null,
-                  onTap: () => _toggle(tag),
-                  onLongPress: widget.library.contains(tag)
-                      ? () => widget.onRemoveFromLibrary(tag)
-                      : null,
+                  icon: _editing ? AppIcons.trash : null,
+                  label: _editing ? 'Remove $tag' : tag,
+                  selected: !_editing && selected.contains(tag),
+                  onTap: () => _editing
+                      ? widget.onRemoveFromLibrary(tag)
+                      : widget.onEdit([
+                          LogEdit.toggle(
+                            widget.field,
+                            tag,
+                            on: !selected.contains(tag),
+                          ),
+                        ]),
                 ),
             ],
           ),
@@ -672,21 +897,16 @@ class _LogCustomTagsFieldState extends State<LogCustomTagsField> {
               child: TextField(
                 controller: _controller,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'Name a symptom or feeling',
-                ),
+                decoration: const InputDecoration(hintText: 'Add a tag'),
                 onSubmitted: (_) => _add(),
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            SizedBox(
-              width: AppLayout.minTouchTarget,
-              height: AppLayout.minTouchTarget,
-              child: IconButton.filledTonal(
-                tooltip: 'Add custom symptom',
-                onPressed: _add,
-                icon: const Icon(AppIcons.plus, size: 18),
-              ),
+            GlassIconButton(
+              icon: AppIcons.plus,
+              semanticLabel: 'Add tag',
+              size: AppLayout.minTouchTarget,
+              onTap: _add,
             ),
           ],
         ),

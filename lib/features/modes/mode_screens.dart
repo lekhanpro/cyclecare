@@ -271,9 +271,9 @@ class ModeDashboardScreen extends ConsumerWidget {
     ),
     _link(
       context,
-      'Companion',
-      'A quiet moment with your pet',
-      AppIcons.petBunny,
+      'Care',
+      'Check in, breathe, comfort ideas',
+      AppIcons.selfCare,
       '/pet',
     ),
     _link(

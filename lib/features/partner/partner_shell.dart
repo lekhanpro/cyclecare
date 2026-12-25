@@ -115,7 +115,16 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
       for (final l in live.received) _Source.live(l),
       for (final u in saved) _Source.local(u),
     ];
-    if (sources.isEmpty) return PartnerJoinScreen(onJoined: _joined);
+    if (sources.isEmpty) {
+      return PartnerJoinScreen(
+        onJoined: _joined,
+        // Someone who chose this by mistake must be able to leave. The router
+        // sends a person who already tracks on to their own Home.
+        onBack: Navigator.of(context).canPop()
+            ? null
+            : () => context.go(AppRoutes.landing),
+      );
+    }
     // Something that still works comes before something that has ended.
     final source =
         sources.where((s) => s.id == _selected).firstOrNull ??

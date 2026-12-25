@@ -233,6 +233,42 @@ try {
   assert.equal((await admin('select count(*)::int as n from auth.users where id = $1', [named]))[0].n, 1);
   pass('erasing removes every link and the anonymous identity, never a named account');
 
+  // ── A stranger who learned a link id ──────────────────────────────────────
+  {
+    const [o, p, x] = [await addUser(db), await addUser(db), await addUser(db)];
+    const pending = await request(o, p);
+    // Before approval the owner cannot publish and the requester sees nothing.
+    assert.equal((await call(o, 'publish', {p_link_id: pending.id, p_revision: 1, p_ciphertext: sealed()})).status, 'ended');
+    const asked = await linkOf(p, pending.id);
+    assert.equal(asked.ciphertext, undefined);
+    assert.equal(asked.revision, undefined);
+    assert.equal((await call(p, 'react', {p_link_id: pending.id, p_seq: 1, p_ciphertext: sealed(60)})).status, 'ended');
+    // A stranger cannot approve, take over, read or change it.
+    await refuses(call(x, 'respond', {p_link_id: pending.id, p_approve: true}));
+    await refuses(call(x, 'offer_key', {p_link_id: pending.id, p_key: b64(32), p_nonce: b64(16)}));
+    await refuses(call(x, 'reveal_key', {p_link_id: pending.id, p_key: b64(32), p_nonce: b64(16)}));
+    await refuses(call(p, 'respond', {p_link_id: pending.id, p_approve: true}));
+    assert.equal((await call(o, 'respond', {p_link_id: pending.id, p_approve: true})).status, 'active');
+    await call(o, 'publish', {p_link_id: pending.id, p_revision: 1, p_ciphertext: sealed()});
+    assert.equal((await call(x, 'publish', {p_link_id: pending.id, p_revision: 9, p_ciphertext: sealed()})).status, 'ended');
+    assert.equal((await call(x, 'pause', {p_link_id: pending.id})).status, 'ended');
+    assert.equal((await call(x, 'allow_reactions', {p_link_id: pending.id, p_allowed: false})).status, 'ended');
+    assert.equal((await call(x, 'react', {p_link_id: pending.id, p_seq: 5, p_ciphertext: sealed(60)})).status, 'ended');
+    assert.equal((await call(p, 'publish', {p_link_id: pending.id, p_revision: 9, p_ciphertext: sealed()})).status, 'ended');
+    assert.equal((await call(p, 'pause', {p_link_id: pending.id})).status, 'ended');
+    assert.equal(await linkOf(x, pending.id), undefined);
+    const seen = await linkOf(p, pending.id);
+    assert.equal(seen.revision, 1);
+    assert.equal(seen.partner_key, undefined, 'the partner is never sent its own or other keys back');
+    assert.equal(JSON.stringify(seen).includes(o), false, 'no user id');
+    // The stranger cannot redeem a used code either, and gets the usual answer.
+    const fresh = await call(o, 'create_code', {p_commitment: commitment()});
+    await call(p, 'redeem_code', {p_code: fresh.code});
+    assert.equal((await call(x, 'redeem_code', {p_code: fresh.code})).status, 'invalid');
+    await refuses(call(x, 'offer_key', {p_link_id: fresh.id, p_key: b64(32), p_nonce: b64(16)}));
+  }
+  pass('a stranger holding a link id can neither read, approve, join, publish, pause nor react');
+
   // ── Guessing ──────────────────────────────────────────────────────────────
   const target = await addUser(db);
   const live = await call(target, 'create_code', {p_commitment: commitment()});

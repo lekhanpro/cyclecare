@@ -7,17 +7,17 @@ notes are historical snapshots. In particular, expanded logging and interactive
 Home controls now have Flutter implementations, while natural-mesh/film companion
 integration was absent from v2.2.0. Native companion work is now in the
 [unreleased review build](docs/preview-review.md); its approval and verification
-status are recorded separately.
+status are recorded separately. The companion described there has since been
+replaced; see **Companion and garden** below.
 
 The approved redesign lives in [`redesign/`](redesign/). Migrate the Flutter application to this UI/UX with **all existing elements and the complete redesigned screen inventory**. This includes the Home phase bar and phase/window details, grouped logging, all secondary pages, reminders, and fluid motion.
 
-Home now also requires the interactive cycle circle and linked educational hormone-pattern graph in `redesign/home-precision.js`. Preserve the existing phase bar and every phase/window section alongside them. The graph must remain explicitly illustrative; never imply the app has measured a user's hormones. Keep the pet outside the cycle circle in its separate companion section. Provide visible pet play/pause controls, honor reduced motion by default, and allow an explicit motion preference. Support direct graph scrubbing, hormone focus, phase zoom and chart expansion.
+Home now also requires the interactive cycle circle and linked educational hormone-pattern graph in `redesign/home-precision.js`. Preserve the existing phase bar and every phase/window section alongside them. The graph must remain explicitly illustrative; never imply the app has measured a user's hormones. Keep the companion outside the cycle circle, in its own card. Honor reduced motion by default, and allow an explicit motion preference. Support direct graph scrubbing, hormone focus, phase zoom and chart expansion.
 
 
-The current companion motion reference is [`redesign/NATURAL_PET_MOTION.md`](redesign/NATURAL_PET_MOTION.md): restrained continuous-image mesh motion, local MP4 action clips and distinct live finger responses. This supersedes the cutout puppet movement in `PET_ANIMATION.md`. Preserve the separate companion section, visible motion controls, reduced-motion defaults and honest links to logging/reminders. The supplementary Rive files are earlier verified studies with a smaller state catalogue, not the current browser renderer.
-
-
-**Pet appearance:** preserve the approved original soft 3D clay PNG look. Flat SVG redraws and visibly rotating image cutouts are superseded. The browser reference uses `redesign/pet-natural.js` and the local films in `redesign/assets/pets/films/`, retaining original character faces/material through a continuous mesh. Head strokes, holds, ear touches and paw taps must respond differently and interrupt playback. Do not reintroduce the rejected vector appearance or large cutout rotations in new features. Native review work uses `lib/features/pet/pet_companion.dart` and `assets/pets/films/`; see the review document before claiming production verification.
+**Companion:** see [Companion and garden](#companion-and-garden). The films,
+the browser reference in `redesign/NATURAL_PET_MOTION.md` and the Rive studies
+are history, not a contract.
 
 **Icon family (2026-12-12):** one professional family everywhere — Lucide
 (ISC licence, `tool/icons/LUCIDE_LICENSE`) compiled with a few CycleCare
@@ -240,7 +240,10 @@ ChoiceChipGroup<Flow>(
 
 ```dart
 const SectionHeader(title: 'Your cycle', actionLabel: 'See all', onAction: open),
-const StatTile(label: 'Average cycle', value: '28', unit: 'days'),
+const StatGrid(columns: 3, children: [ // fewer across as text grows
+  StatTile(label: 'Average cycle', value: '28', unit: 'days'),
+  StatTile(label: 'Variation', value: 'Not enough yet'),
+]),
 const InlineBanner(title: 'Estimated', message: 'Two more cycles narrow this.'),
 EmptyState(title: 'Nothing here yet', message: 'Log a day to start.',
     actionLabel: 'Log today', onAction: log),
@@ -287,3 +290,57 @@ const SkeletonShimmer(
   child: Column(children: [ShimmerBlock(width: 180), ShimmerBlock(height: 83)]),
 )
 ```
+
+# Companion and garden
+
+The Care tab. The companion keeps a garden, and the garden is the person's
+records: each recorded day grows one plant in this cycle's bed.
+
+**The art is fixed.** Luna, Miso, Maple and Pip are the approved soft clay
+characters. `lib/features/pet/rig` moves the original artwork: it is cut into
+layers, bent as one mesh and driven by springs. Do not redraw them, replace them
+with realistic or furry versions, or show film clips. The originals are in
+`tool/pets/original`; the app ships the rigs, a small still of each, and the
+garden art (`assets/pets`).
+
+**What it may never do**
+
+- No XP, level, streak, hunger, countdown, total or empty place on a shelf.
+- No sad or needy state, no "missed", no request to come back, no notification.
+- No reward that is announced before it is found. Touch gives delight, not goods.
+- Nothing about a person without a record behind it, and always with the count.
+- Everything visible is worked out from `CompanionRecord`. Private fields are not
+  in it, so they cannot show. Never pass a `DailyLog` further into this feature.
+- No phase, period or cycle word in pregnancy, after a birth or after a loss.
+  After a loss: no cheer, no finds, no suggestions.
+
+**Three ways to have it.** Show, Quiet (Care only, no notes) and Hide. Hidden
+means no character, garden or pet word outside its own settings. A screen that
+draws a companion asks `CompanionState.visibility` first.
+
+**Motion.** `PetActor` owns the only ticker. Anything else that moves in a scene
+listens to `PetController.frame`. It stops when still, covered, on another tab,
+in the background or scrolled away. Still scenery is a `BakedScenery`: painted
+once, kept as one image. Reduced motion and Pause stop everything that moves by
+itself; a touch still changes the face, at once. The pause button stays on the
+scene.
+
+```dart
+final pet = PetController(); // Dispose it with the widget.
+PetActor(
+  type: state.type,
+  controller: pet,
+  width: 220,
+  still: companionHoldsStill(context, state.motion),
+  semanticLabel: '${state.name}, resting in the garden.',
+)
+pet.answerRecord(gentle: day.gentle); // A hop, or a lean on a hard day.
+```
+
+**The scene** is a page from a picture book: sky by the hour, two hills, a path,
+light from the upper left, shapes shaded with `clay()`. The estimated phase tints
+it by 10 to 14 percent and is always written out as well. Words on the sky use
+`ScenePalette.ink`; everything else sits on a surface.
+
+**Serif.** Fraunces is used here and only here: the companion's name, its notes,
+bed titles and the breathing words.

@@ -35,7 +35,8 @@ class PostpartumNotifier extends AsyncNotifier<PostpartumState?> {
     if (since == null) return null;
     return PostpartumState(
       since: since,
-      birth: prefs.getBool(_birthKey) ?? true,
+      // Unknown is treated as a loss: the quiet wording is right for both.
+      birth: prefs.getBool(_birthKey) ?? false,
     );
   }
 

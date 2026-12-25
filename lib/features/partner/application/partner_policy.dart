@@ -73,7 +73,7 @@ final partnerOutgoingProvider = Provider<PartnerOutgoing>((ref) {
       : OutgoingSnapshot(snapshot);
 });
 
-/// The snapshot [settings] would produce, whether or not sharing is on. The
+/// The snapshot `settings` would produce, whether or not sharing is on. The
 /// choose screen previews unsaved choices with it.
 final partnerPreviewProvider = Provider.autoDispose
     .family<PartnerSnapshot?, PartnerShareSettings>((ref, settings) {

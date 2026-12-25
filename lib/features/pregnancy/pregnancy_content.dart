@@ -579,6 +579,10 @@ class PregnancyContent {
       tip:
           'A pillow between your knees when sleeping on your side takes real '
           'strain off your hips and lower back.',
+      callNote:
+          'Severe pain just below the ribs is different. Call your maternity '
+          'unit straight away, above all with a bad headache, changes in your '
+          'sight, or sudden swelling of your face, hands or feet.',
     ),
     PregnancyWeek(
       week: 27,

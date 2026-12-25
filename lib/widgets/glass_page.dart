@@ -28,6 +28,7 @@ class GlassPageScaffold extends StatelessWidget {
     this.actions,
     this.bottomBar,
     this.controller,
+    this.onBack,
   });
 
   final String title;
@@ -38,13 +39,20 @@ class GlassPageScaffold extends StatelessWidget {
   final Widget? bottomBar;
   final ScrollController? controller;
 
+  /// Shows a back button on a page that was not pushed over another one.
+  final VoidCallback? onBack;
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     return Scaffold(
       backgroundColor: Colors.transparent,
       extendBodyBehindAppBar: true,
-      appBar: GlassAppBar(title: Text(title), actions: actions),
+      appBar: GlassAppBar(
+        title: Text(title),
+        actions: actions,
+        leading: onBack == null ? null : BackButton(onPressed: onBack),
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final gutter = AppLayout.pageGutterFor(constraints.maxWidth);

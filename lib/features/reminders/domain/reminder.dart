@@ -412,7 +412,8 @@ enum ReminderPrivacy {
     discreet =>
       'Notifications say only “You have a reminder.” Reminders you word '
           'yourself appear as you wrote them.',
-    hidden => 'Nothing shows until you unlock your phone. The text is discreet.',
+    hidden =>
+      'Nothing shows until you unlock your phone. The text is discreet.',
     full => 'Anyone who can see your lock screen can read your reminders.',
   };
 }

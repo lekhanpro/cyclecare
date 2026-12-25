@@ -1,14 +1,11 @@
-# Original clay companions
+# Companions and garden
 
-Luna, Miso, Maple and Pip retain their approved original PNG artwork. The native
-Flutter companion deforms one connected image mesh and plays the 36 authored,
-muted, offline H.264 clips in `films/`. Nine actions exist for each character.
-The unchanged film manifest records the original dimensions, durations and SHA-256
-hashes. These films were recovered byte-for-byte from the approved redesign history.
+Luna, Miso, Maple and Pip are the approved original soft clay characters. The
+untouched artwork is in `tool/pets/original` and is not shipped.
 
-The films were rendered from the original artwork with the continuous-image
-Three.js reference, not a remote video-generation service. Live Flutter touches
-interrupt playback; head, ear and paw responses deform the same artwork locally.
-No cutout limb textures, replacement vector drawings or historical Rive studies
-are used by the native renderer. Mood, level, growth and achievements remain saved
-state; the original hero pose does not imply a separate illustrated growth set.
+- `rig/`: each character cut into layers (`.webp`) with its mesh and landmarks
+  (`.json`), moved by `lib/features/pet/rig/pet_rig_engine.dart`.
+- `still/`: the same artwork at 512 px, for pickers, for the moment before a rig
+  has loaded, and in case one cannot be read.
+- `garden/`: plants in three stages of growth, 24 found things and a few props,
+  rendered in the same clay. `GardenArt` draws simple versions without them.

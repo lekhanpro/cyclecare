@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/relief_evidence.dart';
+import '../../pregnancy/application/pregnancy_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
+import '../../tracking/domain/cycle_models.dart';
 import '../application/health_controller.dart';
 import '../domain/pain_history.dart';
 import '../domain/urgent_advice.dart';
@@ -32,10 +34,14 @@ class _PainTabState extends ConsumerState<PainTab> {
     final entry = await showPainSheet(context);
     if (entry == null || !mounted) return;
     showAppToast(context, message: 'Pain entry saved');
+    // The same rules as the daily log, so pregnancy lowers the threshold.
+    final pregnant =
+        ref.read(pregnancyProvider).valueOrNull?.isActive ?? false;
     setState(
-      () => _advice = entry.severity >= 9
-          ? urgentAdvice(UrgentReason.severePain)
-          : null,
+      () => _advice = urgentAdviceFor(
+        DailyLog(date: entry.date, painLevel: entry.severity),
+        pregnant: pregnant,
+      ),
     );
   }
 

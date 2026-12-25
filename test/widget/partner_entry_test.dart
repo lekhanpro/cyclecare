@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('completing onboarding refreshes into the mode introduction and tour offer', (tester) async {
+  testWidgets('completing onboarding refreshes into Home; the contextual tips replace the old tour offer', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final container=ProviderContainer();addTearDown(container.dispose);
     await container.read(cycleTrackerControllerProvider.future);
@@ -19,9 +19,9 @@ void main() {
     await container.read(cycleTrackerControllerProvider.notifier).completeOnboarding(
       lastPeriodStart:null,cycleLength:28,periodLength:5,goal:TrackingGoal.trackPeriods,profileName:'');
     await tester.pumpAndSettle();
-    expect(router.routeInformationProvider.value.uri.path,'/mode-introduction');
-    expect(router.routeInformationProvider.value.uri.queryParameters['tour'],'1');
-    expect(find.text('Your tracking mode'),findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path,'/home');
+    expect(router.routeInformationProvider.value.uri.queryParameters['tour'],isNull);
+    expect(find.text('Your tracking mode'),findsNothing);
   });
   testWidgets('new user can enter the separate partner dashboard without onboarding', (tester) async {
     SharedPreferences.setMockInitialValues({});

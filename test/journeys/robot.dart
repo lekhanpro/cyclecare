@@ -13,6 +13,7 @@ import 'package:cyclecare/features/app/cyclecare_app.dart';
 import 'package:cyclecare/features/pregnancy/pregnancy_screen.dart';
 import 'package:cyclecare/widgets/cycle_calendar.dart';
 import 'package:cyclecare/widgets/glass_sheet.dart';
+import 'package:cyclecare/widgets/widgets.dart' show Pressable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,12 +124,12 @@ class Robot {
 
   // ── Finders ────────────────────────────────────────────────────────────────
 
-  Finder get getStartedButton => find.text('Get started');
+  Finder get getStartedButton => find.text('Track my cycle');
+  Finder get skipButton => find.text('Skip');
   Finder get continueButton => find.text('Continue');
-  Finder get startCycleCareButton => find.text('Start CycleCare');
+  Finder get startCycleCareButton => find.text('Open CycleCare');
   Finder goalOption(String label) => find.text(label);
   Finder companionOption(String label) => find.text(label);
-  Finder get skipTourButton => find.text('Maybe later · open my dashboard');
   /// With no history Home asks for the day.
   Finder get chooseFirstPeriodButton =>
       find.byKey(const ValueKey('home-first-period'));
@@ -139,7 +140,6 @@ class Robot {
   Finder get periodStartedButton =>
       find.byKey(const ValueKey('home-period-started'));
   Finder get periodDayOne => find.text('Day 1');
-  Finder get saveCheckInButton => find.text('Save my check-in');
   Finder logOption(String field, String label) =>
       find.byKey(ValueKey('log-option-$field-$label'));
   Finder text(String value) => find.text(value);
@@ -149,10 +149,10 @@ class Robot {
   Finder get homeHeadline => find.byKey(const ValueKey('home-date'));
   Finder get allCycleToolsLink => find.text('All cycle tools');
   Finder get pregnancyRowInSettings => find.text('Pregnancy');
-  Finder get setDueDateButton => find.text('Set your due date');
-  Finder get chooseDateField => find.text('Choose a date');
+  Finder get setDueDateButton => find.text('Set your dates');
+  Finder get chooseDateField => find.byKey(const ValueKey('pregnancy-date'));
   Finder get datePickerOk => find.text('OK');
-  Finder get startTrackingButton => find.text('Start tracking');
+  Finder get startTrackingButton => find.text('Save dates');
   Finder get lateAlert => find.text('later than expected');
   Finder get homeTab => find.text('Today');
   Finder get calendarTab => find.text('Calendar');
@@ -222,20 +222,19 @@ class Robot {
   /// Walks first-run: landing, the five onboarding pages, the mode screen and
   /// the tour (paused), ending on Home.
   Future<void> completeFirstRun({
-    String goal = 'Track periods',
-    String companion = 'Bunny',
+    String goal = 'Follow my cycle',
+    String companion = 'Luna',
   }) async {
-    await tap(getStartedButton);
-    await tap(continueButton); // welcome → goal
+    await tap(getStartedButton); // landing: "Track my cycle"
     await tap(goalOption(goal));
-    await tap(continueButton); // goal → cycle
-    await tap(continueButton); // cycle → companion
+    await tap(continueButton); // goal → periods
+    // Periods, lengths, changes and reminders are all optional.
+    for (var i = 0; i < 4; i++) {
+      await tap(skipButton);
+    }
     await tap(companionOption(companion));
-    await tap(continueButton); // companion → review
-    await tap(startCycleCareButton);
-    await tap(continueButton); // mode introduction
-    await tap(skipTourButton);
-    await tap(allCycleToolsLink);
+    await tap(continueButton); // companion → result
+    await tap(startCycleCareButton); // "Open CycleCare" lands on Home
   }
 
   /// Turns pregnancy mode on from its screen, with a due date ~6 months out
@@ -260,21 +259,26 @@ class Robot {
     await tap(existing ? editLogButton : addLogButton);
   }
 
-  Finder logJump(String group) => find.byKey(ValueKey('log-jump-$group'));
+  Finder logSection(String group) => find.byKey(ValueKey('log-group-$group'));
 
-  /// Opens a collapsed Log group through its jump chip, then picks [label].
+  /// Picks [label], opening its Log section or browsing further when it is not
+  /// already on screen.
   Future<void> chooseLogOption(String group, String field, String label) async {
-    await tap(logJump(group));
     final option = logOption(field, label);
-    await scrollTo(option);
-    await tester.tap(option);
-    await settle();
+    await scrollTo(logSection(group));
+    if (option.evaluate().isEmpty) {
+      await tester.tap(
+        find.descendant(of: logSection(group), matching: find.byType(Pressable)).first,
+      );
+      await settle();
+    }
+    await tap(option);
   }
 
-  Future<void> saveCheckIn() async {
-    await scrollTo(saveCheckInButton);
-    await tester.tap(saveCheckInButton);
-    await settle();
+  /// There is no save button: the Log saves a moment after the last tap.
+  Future<void> waitForAutosave() async {
+    await settle(frames: 12);
+    expect(find.text('Saved'), findsOneWidget);
   }
 
   /// The date key of a whole-day value, for assertions.
