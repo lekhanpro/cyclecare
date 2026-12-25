@@ -639,6 +639,8 @@ class _KeyPainter extends CustomPainter {
         status,
         colors,
         likelihood: chance,
+        before: i > 0 ? marks[i - 1].$2 : null,
+        after: i < marks.length - 1 ? marks[i + 1].$2 : null,
         left: i > 0,
         right: i < marks.length - 1,
       );

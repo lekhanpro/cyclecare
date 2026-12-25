@@ -118,8 +118,7 @@ class HomeStatus {
       // and after a loss it would hurt.
       return HomeStatus(
         moment: HomeMoment.countOnly,
-        big: 'Taking a break',
-        spoken: 'Estimates are paused',
+        big: 'No estimates for now',
         detail: policy.explanation,
       );
     }
@@ -141,9 +140,8 @@ class HomeStatus {
         moment: HomeMoment.late,
         big: _days(days),
         after: 'later than expected',
-        detail: 'It was estimated ${_range(
+        detail: 'It was estimated around ${shortDate(
           forecast.originalPeriodStart ?? forecast.nextPeriodStart,
-          forecast.originalPeriodLatest ?? forecast.periodRangeEnd,
         )}',
         cycleDay: cycleDay,
         canExplain: true,
@@ -170,9 +168,12 @@ class HomeStatus {
         return HomeStatus(
           moment: HomeMoment.ahead,
           before: 'Estimated',
-          big: 'Fertile',
-          after: 'until about ${shortDate(end)}',
-          detail: 'Estimated ${_range(first, end)}',
+          big: 'Fertile days',
+          spoken: 'You are in your estimated fertile days',
+          detail: 'Most likely ${_range(
+            forecast.likelyFertileStart ?? first,
+            forecast.likelyFertileEnd ?? end,
+          )}',
           cycleDay: cycleDay,
           canExplain: true,
         );
@@ -196,9 +197,11 @@ class HomeStatus {
   static String _days(int days) => '$days ${days == 1 ? 'day' : 'days'}';
 }
 
-/// "Dec 29 to Jan 2", or one date when there is no range.
+/// "Dec 29 to Jan 2", "Jan 19 to 23", or one date when there is no range.
 String _range(DateTime from, DateTime to) => isSameDate(from, to)
     ? 'around ${shortDate(from)}'
+    : from.month == to.month && from.year == to.year
+    ? '${shortDate(from)} to ${to.day}'
     : '${shortDate(from)} to ${shortDate(to)}';
 
 /// The same, for any screen that shows an estimated range.

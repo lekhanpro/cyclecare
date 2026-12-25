@@ -63,14 +63,6 @@ class _HomeQuickLogState extends ConsumerState<HomeQuickLog> {
   late QuickChoices _choices;
   DateTime? _choicesFor;
 
-  static const _flows = [
-    FlowIntensity.spotting,
-    FlowIntensity.light,
-    FlowIntensity.medium,
-    FlowIntensity.heavy,
-    FlowIntensity.veryHeavy,
-  ];
-
   @override
   void didUpdateWidget(HomeQuickLog old) {
     super.didUpdateWidget(old);
@@ -189,73 +181,174 @@ class _HomeQuickLogState extends ConsumerState<HomeQuickLog> {
     }
     final log = _log(today);
     final flow = log.flow;
-    final rose = PhaseColors.of(context).period.fill;
-    return AppCard(
+    return Column(
       key: const ValueKey('home-quick-log'),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.md,
-        AppSpacing.lg,
-        AppSpacing.lg,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Heading(
-            title: 'How is today?',
-            actionLabel: 'More',
-            onAction: () {
-              ref
-                  .read(cycleTrackerControllerProvider.notifier)
-                  .selectDate(today);
-              context.go(AppRoutes.log);
-            },
-          ),
-          if (widget.showFlow) ...[
-            const SizedBox(height: AppSpacing.xs),
-            ChoiceChipGroup<FlowIntensity>(
-              columns: 5,
-              single: true,
-              semanticLabel: 'Bleeding today',
-              choices: [
-                for (final value in _flows)
-                  Choice(
-                    value,
-                    value.label,
-                    icon: AppIcons.flow,
-                    level: value.intensity / 5,
-                    tone: rose,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Heading(
+          title: 'How is today?',
+          actionLabel: 'More',
+          onAction: () {
+            ref.read(cycleTrackerControllerProvider.notifier).selectDate(today);
+            context.go(AppRoutes.log);
+          },
+        ),
+        if (widget.showFlow) ...[
+          _FlowRow(value: flow, onChanged: (next) => _flow(next, flow)),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: 'Symptoms and mood',
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final symptom in _choices.symptoms)
+                SelectableChip(
+                  key: ValueKey('quick-$symptom'),
+                  label: symptom,
+                  selected: log.symptoms.contains(symptom),
+                  onSelected: (on) => _toggle(
+                    symptom,
+                    on: on,
+                    read: (log) => log.symptoms,
+                    write: (log, items) => log.copyWith(symptoms: items),
                   ),
-              ],
-              selected: {if (_flows.contains(flow)) flow!},
-              onChanged: (next) => _flow(next.firstOrNull, flow),
+                ),
+              for (final mood in _choices.moods)
+                SelectableChip(
+                  key: ValueKey('quick-$mood'),
+                  label: mood,
+                  icon: AppIcons.moodHappy,
+                  selected: log.moods.contains(mood),
+                  onSelected: (on) => _toggle(
+                    mood,
+                    on: on,
+                    read: (log) => log.moods,
+                    write: (log, items) => log.copyWith(moods: items),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Five drops, filled by how much. Tapping the chosen one takes it back.
+class _FlowRow extends StatelessWidget {
+  const _FlowRow({required this.value, required this.onChanged});
+
+  final FlowIntensity? value;
+  final ValueChanged<FlowIntensity?> onChanged;
+
+  static const _flows = [
+    FlowIntensity.spotting,
+    FlowIntensity.light,
+    FlowIntensity.medium,
+    FlowIntensity.heavy,
+    FlowIntensity.veryHeavy,
+  ];
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    label: 'Bleeding today',
+    child: GlassPanel(
+      material: GlassMaterial.regular,
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      padding: const EdgeInsets.all(AppSpacing.xs),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+          final columns = (constraints.maxWidth / (62 * scale)).floor().clamp(
+            1,
+            5,
+          );
+          final width = (constraints.maxWidth / columns).floorToDouble();
+          return Wrap(
+            children: [
+              for (final flow in _flows)
+                SizedBox(
+                  width: width,
+                  child: _FlowDrop(
+                    flow: flow,
+                    selected: value == flow,
+                    onTap: () => onChanged(value == flow ? null : flow),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
+class _FlowDrop extends StatelessWidget {
+  const _FlowDrop({
+    required this.flow,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final FlowIntensity flow;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rose = PhaseColors.of(context).period;
+    final radius = BorderRadius.circular(AppRadii.card - AppSpacing.xs);
+    return SpringPressable(
+      key: ValueKey('quick-flow-${flow.name}'),
+      onTap: onTap,
+      growth: 4,
+      haptic: false,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      semanticLabel: flow.label,
+      excludeChildSemantics: true,
+      borderRadius: radius,
+      child: AnimatedContainer(
+        duration: Motion.of(context)(AppDurations.fast),
+        constraints: const BoxConstraints(minHeight: 66),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        decoration: BoxDecoration(
+          color: selected ? rose.surface : rose.surface.withValues(alpha: 0),
+          borderRadius: radius,
+          border: Border.all(
+            width: AppStrokes.selected,
+            color: selected ? rose.fill : rose.fill.withValues(alpha: 0),
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            LevelIcon(
+              icon: AppIcons.flow,
+              level: flow.intensity / 5,
+              size: 25,
+              color: rose.fill,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              flow.label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+              style: AppTextStyles.body(
+                fontSize: 13,
+                height: 1.2,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ).copyWith(color: selected ? rose.text : context.inkColor),
             ),
           ],
-          const SizedBox(height: AppSpacing.md),
-          _Chips(
-            label: 'Symptoms',
-            options: _choices.symptoms,
-            selected: log.symptoms,
-            onChanged: (label, on) => _toggle(
-              label,
-              on: on,
-              read: (log) => log.symptoms,
-              write: (log, items) => log.copyWith(symptoms: items),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          _Chips(
-            label: 'Mood',
-            options: _choices.moods,
-            selected: log.moods,
-            onChanged: (label, on) => _toggle(
-              label,
-              on: on,
-              read: (log) => log.moods,
-              write: (log, items) => log.copyWith(moods: items),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -290,39 +383,5 @@ class _Heading extends StatelessWidget {
         child: Text(actionLabel, semanticsLabel: 'More to log today'),
       ),
     ],
-  );
-}
-
-class _Chips extends StatelessWidget {
-  const _Chips({
-    required this.label,
-    required this.options,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final String label;
-  final List<String> options;
-  final List<String> selected;
-  final void Function(String label, bool on) onChanged;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    explicitChildNodes: true,
-    label: label,
-    child: Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: [
-        for (final option in options)
-          SelectableChip(
-            key: ValueKey('quick-$option'),
-            label: option,
-            selected: selected.contains(option),
-            onSelected: (on) => onChanged(option, on),
-          ),
-      ],
-    ),
   );
 }

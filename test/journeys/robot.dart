@@ -11,6 +11,8 @@ import 'package:cyclecare/core/utils/date_helpers.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/app/cyclecare_app.dart';
 import 'package:cyclecare/features/pregnancy/pregnancy_screen.dart';
+import 'package:cyclecare/widgets/cycle_calendar.dart';
+import 'package:cyclecare/widgets/glass_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,10 +129,16 @@ class Robot {
   Finder goalOption(String label) => find.text(label);
   Finder companionOption(String label) => find.text(label);
   Finder get skipTourButton => find.text('Maybe later · open my dashboard');
-  /// Home with no history, or with a late period, offers this one action.
-  Finder get logMyPeriodButton => find.text('Log my period');
-  Finder get logPeriodButton => find.text('Log period');
-  Finder get periodLoggedNote => find.text('Period logged');
+  /// With no history Home asks for the day.
+  Finder get chooseFirstPeriodButton =>
+      find.byKey(const ValueKey('home-first-period'));
+  Finder get todayChoice => find.descendant(
+        of: find.byType(SheetScaffold),
+        matching: find.text('Today'),
+      );
+  Finder get periodStartedButton =>
+      find.byKey(const ValueKey('home-period-started'));
+  Finder get periodDayOne => find.text('Day 1');
   Finder get saveCheckInButton => find.text('Save my check-in');
   Finder logOption(String field, String label) =>
       find.byKey(ValueKey('log-option-$field-$label'));
@@ -138,22 +146,25 @@ class Robot {
   Finder textContaining(String part) => find.textContaining(part);
   Finder get editLogButton => find.text('Edit log');
   Finder get addLogButton => find.text('Add log');
-  Finder get homeHeadline => find.text('Your day, at a glance.');
+  Finder get homeHeadline => find.byKey(const ValueKey('home-date'));
   Finder get allCycleToolsLink => find.text('All cycle tools');
   Finder get pregnancyRowInSettings => find.text('Pregnancy');
   Finder get setDueDateButton => find.text('Set your due date');
   Finder get chooseDateField => find.text('Choose a date');
   Finder get datePickerOk => find.text('OK');
   Finder get startTrackingButton => find.text('Start tracking');
-  Finder get lateAlert => find.byKey(const ValueKey('home-late-alert'));
+  Finder get lateAlert => find.text('later than expected');
   Finder get homeTab => find.text('Today');
   Finder get calendarTab => find.text('Calendar');
   Finder get logTab => find.text('Log');
   Finder get anyScrollable => find.byType(Scrollable);
 
   /// A calendar cell, found by the label a screen reader hears.
-  Finder calendarDay(DateTime day) => find.bySemanticsLabel(
-        RegExp('^${RegExp.escape(_semanticDate.format(day))}'),
+  Finder calendarDay(DateTime day) => find.descendant(
+        of: find.byType(CycleCalendar),
+        matching: find.bySemanticsLabel(
+          RegExp('^${RegExp.escape(_semanticDate.format(day))}'),
+        ),
       );
 
   // ── Actions ────────────────────────────────────────────────────────────────

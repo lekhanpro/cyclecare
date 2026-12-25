@@ -82,6 +82,8 @@ abstract final class DayMarks {
     DayStatus status,
     PhaseColors colors, {
     double? likelihood,
+    double? before,
+    double? after,
     bool left = false,
     bool right = false,
   }) {
@@ -122,17 +124,24 @@ abstract final class DayMarks {
           Paint()..color = colors.period.fill,
         );
       case DayStatus.predictedPeriod:
-        final level = (likelihood ?? 0.5).clamp(0.12, 1.0);
+        // The level runs on into the neighbouring days, so a run reads as one
+        // rise and fall instead of steps.
+        double y(double? chance) =>
+            rect.bottom - rect.height * (chance ?? 0.5).clamp(0.12, 1.0);
+        double between(double? other) => y(
+          ((likelihood ?? 0.5) + (other ?? likelihood ?? 0.5)) / 2,
+        );
         canvas
           ..save()
           ..clipRRect(shape)
-          ..drawRect(
-            Rect.fromLTRB(
-              rect.left,
-              rect.bottom - rect.height * level,
-              rect.right + 0.5,
-              rect.bottom,
-            ),
+          ..drawPath(
+            Path()
+              ..moveTo(rect.left, rect.bottom)
+              ..lineTo(rect.left, left ? between(before) : y(likelihood))
+              ..lineTo(rect.center.dx, y(likelihood))
+              ..lineTo(rect.right, right ? between(after) : y(likelihood))
+              ..lineTo(rect.right, rect.bottom)
+              ..close(),
             Paint()
               ..color = colors.period.fill.withValues(
                 alpha: colors.brightness == Brightness.dark ? 0.34 : 0.26,
@@ -636,14 +645,18 @@ class _MonthPainter extends CustomPainter {
       bool joins(int other) =>
           cells[other] != null &&
           DayMarks.connects(day.status, cells[other]!.status);
+      final left = column > 0 && joins(i - 1);
+      final right = column < 6 && joins(i + 1);
       DayMarks.paint(
         canvas,
         rect,
         day.status,
         colors,
         likelihood: day.likelihood,
-        left: column > 0 && joins(i - 1),
-        right: column < 6 && joins(i + 1),
+        before: left ? cells[i - 1]!.likelihood : null,
+        after: right ? cells[i + 1]!.likelihood : null,
+        left: left,
+        right: right,
       );
       if (i == pressed && press.value > 0.001) {
         canvas.drawCircle(

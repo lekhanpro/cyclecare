@@ -247,15 +247,18 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     final status = HomeStatus.of(data, policy, fertile: !quiet);
     final prediction = policy.period ? data.prediction : null;
     final known = prediction != null && !prediction.isTimingUnknown;
+    // Past the last likely day nobody knows when ovulation was, so the ring
+    // and the cycle below stop placing it.
+    final late = known && prediction.isLate;
+    final phases = policy.phases && !late;
+    final fertility = policy.fertility && !quiet && !late;
     final model = !known
         ? null
         : CyclePhaseModel.fromPrediction(
             prediction,
             today: data.today,
-            showFertileWindow:
-                settings.showFertileWindow && policy.fertility && !quiet,
-            showOvulation:
-                settings.showOvulation && policy.fertility && !quiet,
+            showFertileWindow: settings.showFertileWindow && fertility,
+            showOvulation: settings.showOvulation && fertility,
           );
 
     // A positive test changes what matters: a countdown to a period would be
@@ -285,14 +288,14 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
           status: status,
           model: model,
           selectedDay: day,
-          showPhases: policy.phases,
+          showPhases: phases,
           onDayChanged: (day) => _explored.value = day,
           onExplain: data.prediction == null
               ? null
               : () => _explain(context, policy),
         ),
       ),
-      if (model == null) const SizedBox(height: AppSpacing.xl),
+      const SizedBox(height: AppSpacing.xl),
       HomeActions(data: data, status: status),
       const SizedBox(height: AppSpacing.lg),
       HomeInsight(data: data),
@@ -306,7 +309,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
         PerimenopauseDashboard(data: data),
         const SizedBox(height: AppSpacing.lg),
       ],
-      if (model != null && policy.phases) ...[
+      if (model != null && phases) ...[
         HomeThisCycle(data: data, prediction: prediction!, model: model),
         const SizedBox(height: AppSpacing.lg),
       ],
@@ -314,7 +317,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
         HomeLaterPeriods(prediction: prediction),
         const SizedBox(height: AppSpacing.lg),
       ],
-      if (model != null && policy.phases) ...[
+      if (model != null && phases) ...[
         ValueListenableBuilder<int?>(
           valueListenable: _explored,
           builder: (context, day, _) => HomeHormones(

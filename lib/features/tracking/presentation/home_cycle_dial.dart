@@ -206,6 +206,10 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
       day: _exploring ? _day : null,
       showPhases: widget.showPhases,
       onExplain: widget.onExplain,
+      onToday: () {
+        Haptics.selection();
+        widget.onDayChanged?.call(null);
+      },
     );
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -227,7 +231,6 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
           children: [
             if (large) ...[centre, const SizedBox(height: AppSpacing.lg)],
             ring,
-            if (_model != null) _backToToday(context),
           ],
         );
       },
@@ -362,7 +365,13 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
       ] else ...[
         if (cut.$1 > period.endDay + 1)
           DialArc(period.endDay + 1, cut.$1 - 1, colors.follicular.band),
-        DialArc(cut.$1, cut.$2, colors.fertile.fill),
+        // Between the soft and the full green: the full one outweighed the
+        // period itself.
+        DialArc(
+          cut.$1,
+          cut.$2,
+          Color.lerp(colors.follicular.band, colors.fertile.fill, 0.5)!,
+        ),
         if (cut.$2 < model.cycleLength)
           DialArc(cut.$2 + 1, model.cycleLength, luteal.band),
       ],
@@ -370,23 +379,6 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
         DialArc(model.cycleLength + 1, _days, context.mutedColor, quiet: true),
     ];
   }
-
-  Widget _backToToday(BuildContext context) => SizedBox(
-    height: AppLayout.minTouchTarget,
-    child: _exploring
-        ? GlassButton(
-            key: const ValueKey('cycle-dial-today'),
-            label: 'Back to today',
-            icon: AppIcons.undo,
-            kind: GlassButtonKind.quiet,
-            compact: true,
-            onPressed: () {
-              Haptics.selection();
-              widget.onDayChanged?.call(null);
-            },
-          )
-        : null,
-  );
 }
 
 /// The sentence, or the day being looked at.
@@ -397,6 +389,7 @@ class _Centre extends StatelessWidget {
     required this.day,
     required this.showPhases,
     required this.onExplain,
+    required this.onToday,
   });
 
   final HomeStatus status;
@@ -404,6 +397,7 @@ class _Centre extends StatelessWidget {
   final int? day;
   final bool showPhases;
   final VoidCallback? onExplain;
+  final VoidCallback onToday;
 
   @override
   Widget build(BuildContext context) {
@@ -425,19 +419,26 @@ class _Centre extends StatelessWidget {
     if (day != null) {
       final model = this.model!;
       final date = cycleDayDate(model, day);
-      return ExcludeSemantics(
-        child: Column(
-          key: const ValueKey('cycle-dial-centre'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(DateFormat.MMMEd().format(date), style: ink),
-            Text('Day $day', style: big(42)),
-            if (showPhases)
-              _PhaseLine(model: model, day: day)
-            else
-              const SizedBox(height: 20),
-          ],
-        ),
+      return Column(
+        key: const ValueKey('cycle-dial-centre'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // The ring itself says this to a screen reader.
+          ExcludeSemantics(
+            child: Column(
+              children: [
+                if (showPhases) _PhaseLine(model: model, day: day),
+                Text('Day $day', style: big(40)),
+                Text(DateFormat.MMMEd().format(date), style: ink),
+              ],
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('cycle-dial-today'),
+            onPressed: onToday,
+            child: const Text('Back to today'),
+          ),
+        ],
       );
     }
 

@@ -15,35 +15,38 @@ class HomeActions extends ConsumerWidget {
   final CycleTrackerState data;
   final HomeStatus status;
 
+  Future<void> _choose(
+    BuildContext context,
+    WidgetRef ref, {
+    required String title,
+  }) async {
+    final day = await askPeriodDay(context, today: data.today, title: title);
+    if (day != null && context.mounted) {
+      await recordPeriodStart(context, ref, day);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = data.today;
     final active = data.activePeriod;
 
-    Widget started({required bool lead}) => GlassButton(
+    Widget started({required bool lead, bool icon = true}) => GlassButton(
       key: const ValueKey('home-period-started'),
       label: 'Period started',
-      icon: AppIcons.period,
+      icon: icon ? AppIcons.period : null,
       expand: true,
       kind: lead ? GlassButtonKind.primary : GlassButtonKind.tonal,
       semanticHint: 'Records a period starting today',
       onPressed: () => recordPeriodStart(context, ref, today),
     );
-    final earlier = GlassButton(
+    Widget earlier({required bool quiet}) => GlassButton(
       key: const ValueKey('home-period-earlier'),
-      label: 'It started earlier',
-      kind: GlassButtonKind.quiet,
-      compact: true,
-      onPressed: () async {
-        final day = await askPeriodDay(
-          context,
-          today: today,
-          title: 'When did it start?',
-        );
-        if (day != null && context.mounted) {
-          await recordPeriodStart(context, ref, day);
-        }
-      },
+      label: quiet ? 'It started earlier' : 'Earlier day',
+      kind: quiet ? GlassButtonKind.quiet : GlassButtonKind.glass,
+      compact: quiet,
+      expand: !quiet,
+      onPressed: () => _choose(context, ref, title: 'When did it start?'),
     );
 
     if (active != null) {
@@ -80,26 +83,16 @@ class HomeActions extends ConsumerWidget {
 
     switch (status.moment) {
       case HomeMoment.empty:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            GlassButton(
-              key: const ValueKey('home-first-period'),
-              label: 'Choose the day',
-              icon: AppIcons.calendar,
-              expand: true,
-              onPressed: () async {
-                final day = await askPeriodDay(
-                  context,
-                  today: today,
-                  title: 'First day of your last period',
-                );
-                if (day != null && context.mounted) {
-                  await recordPeriodStart(context, ref, day);
-                }
-              },
-            ),
-          ],
+        return GlassButton(
+          key: const ValueKey('home-first-period'),
+          label: 'Choose the day',
+          icon: AppIcons.calendar,
+          expand: true,
+          onPressed: () => _choose(
+            context,
+            ref,
+            title: 'First day of your last period',
+          ),
         );
       case HomeMoment.due || HomeMoment.late:
         final answered =
@@ -112,7 +105,7 @@ class HomeActions extends ConsumerWidget {
               started(lead: true)
             else
               _Pair(
-                started(lead: true),
+                started(lead: true, icon: false),
                 GlassButton(
                   key: const ValueKey('home-not-yet'),
                   label: 'Not yet',
@@ -131,13 +124,13 @@ class HomeActions extends ConsumerWidget {
                   },
                 ),
               ),
-            earlier,
+            earlier(quiet: true),
           ],
         );
       case HomeMoment.period || HomeMoment.ahead || HomeMoment.countOnly:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [started(lead: false), earlier],
+        return _Pair(
+          started(lead: false, icon: false),
+          earlier(quiet: false),
         );
     }
   }

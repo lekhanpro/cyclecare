@@ -26,7 +26,10 @@ final periodLikelihoodProvider = Provider<double? Function(DateTime day)>((
   final allowed = ref.watch(estimatePolicyProvider.select((p) => p.period));
   final days = ref.watch(
     cycleTrackerControllerProvider.select(
-      (s) => s.valueOrNull?.prediction?.days,
+      (s) => switch (s.valueOrNull?.prediction) {
+        final p? when !p.isTimingUnknown => p.days,
+        _ => null,
+      },
     ),
   );
   if (!allowed || days == null) return (_) => null;
@@ -42,8 +45,23 @@ const _worthMarking = 0.15;
 final markedStatusProvider = Provider<DayStatus Function(DateTime day)>((ref) {
   final statusFor = ref.watch(dayStatusProvider);
   final chanceOf = ref.watch(periodLikelihoodProvider);
+  // Once a period is late, ovulation came later than estimated or not at all.
+  // Drawing a fertile window that keeps sliding forward would look like news.
+  final lateUntil = ref.watch(
+    cycleTrackerControllerProvider.select(
+      (s) => switch (s.valueOrNull?.prediction) {
+        final p? when p.isLate => p.nextPeriodStart,
+        _ => null,
+      },
+    ),
+  );
   return (day) {
-    final status = statusFor(day);
+    var status = statusFor(day);
+    if (lateUntil != null &&
+        !day.isAfter(lateUntil) &&
+        (status == DayStatus.fertile || status == DayStatus.ovulation)) {
+      status = DayStatus.normal;
+    }
     if (status != DayStatus.normal && status != DayStatus.pms) return status;
     return (chanceOf(day) ?? 0) >= _worthMarking
         ? DayStatus.predictedPeriod

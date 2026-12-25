@@ -3,6 +3,7 @@
 //
 //   flutter test --dart-define=SHOTS=true test/shots/home_calendar_shots_test.dart
 import 'package:cyclecare/core/router/app_router.dart';
+import 'package:cyclecare/core/theme/app_icons.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/home_seeds.dart';
@@ -40,6 +41,7 @@ void main() {
     });
 
     testShot('calendar $theme', (tester) async {
+      final semantics = tester.ensureSemantics();
       await pumpShotApp(tester, route: AppRoutes.calendar, dark: dark);
       await captureShot(tester, 'hc-cal-$theme');
       await tester.tap(find.byTooltip('Year view'));
@@ -47,16 +49,16 @@ void main() {
       await captureShot(tester, 'hc-cal-year-$theme');
       await tester.tap(find.byTooltip('Month view'));
       await settleShot(tester);
-      await tester.tap(
-        find.bySemanticsLabel(RegExp('today')).hitTestable().first,
-      );
+      final cells = find.bySemanticsLabel(RegExp('today'));
+      await tester.tapAt(tester.getCenter(cells.last));
       await settleShot(tester);
       await captureShot(tester, 'hc-cal-day-$theme');
-      await tester.tapAt(const Offset(200, 60));
+      await tester.tapAt(const Offset(200, 30));
       await settleShot(tester);
       await tester.tap(find.text('Edit period days'));
       await settleShot(tester);
       await captureShot(tester, 'hc-cal-edit-$theme');
+      semantics.dispose();
       expect(tester.takeException(), isNull);
     });
   }
@@ -84,7 +86,7 @@ void main() {
       route: AppRoutes.calendar,
       prefs: homeStates().firstWhere((s) => s.$1 == 'irregular').$2,
     );
-    await tester.tap(find.bySemanticsLabel(RegExp('^Next month')).first);
+    await tester.tap(find.byIcon(AppIcons.forward).first);
     await settleShot(tester);
     await captureShot(tester, 'hc-cal-irregular-next');
   });

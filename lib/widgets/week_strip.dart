@@ -75,6 +75,9 @@ class _WeekStripState extends State<WeekStrip> {
           );
           final days = [for (var i = 0; i < 7; i++) addCalendarDays(first, i)];
           final statuses = [for (final day in days) widget.statusFor(day)];
+          final chances = [
+            for (final day in days) widget.likelihoodFor?.call(day),
+          ];
           return Row(
             children: [
               for (final (i, day) in days.indexed)
@@ -84,7 +87,9 @@ class _WeekStripState extends State<WeekStrip> {
                     status: statuses[i],
                     today: isSameDate(day, widget.today),
                     hasLog: widget.hasLogFor?.call(day) ?? false,
-                    likelihood: widget.likelihoodFor?.call(day),
+                    likelihood: chances[i],
+                    before: i > 0 ? chances[i - 1] : null,
+                    after: i < 6 ? chances[i + 1] : null,
                     letterHeight: letter,
                     left: i > 0 && DayMarks.connects(statuses[i - 1], statuses[i]),
                     right:
@@ -122,6 +127,8 @@ class _StripDay extends StatelessWidget {
     required this.today,
     required this.hasLog,
     required this.likelihood,
+    required this.before,
+    required this.after,
     required this.letterHeight,
     required this.left,
     required this.right,
@@ -133,6 +140,8 @@ class _StripDay extends StatelessWidget {
   final bool today;
   final bool hasLog;
   final double? likelihood;
+  final double? before;
+  final double? after;
   final double letterHeight;
   final bool left;
   final bool right;
@@ -178,6 +187,8 @@ class _StripDay extends StatelessWidget {
               painter: _StripPainter(
                 status: status,
                 likelihood: likelihood,
+                before: before,
+                after: after,
                 colors: colors,
                 left: left,
                 right: right,
@@ -212,6 +223,8 @@ class _StripPainter extends CustomPainter {
   const _StripPainter({
     required this.status,
     required this.likelihood,
+    required this.before,
+    required this.after,
     required this.colors,
     required this.left,
     required this.right,
@@ -221,6 +234,8 @@ class _StripPainter extends CustomPainter {
 
   final DayStatus status;
   final double? likelihood;
+  final double? before;
+  final double? after;
   final PhaseColors colors;
   final bool left;
   final bool right;
@@ -236,6 +251,8 @@ class _StripPainter extends CustomPainter {
       status,
       colors,
       likelihood: likelihood,
+      before: before,
+      after: after,
       left: left,
       right: right,
     );
@@ -264,6 +281,8 @@ class _StripPainter extends CustomPainter {
   bool shouldRepaint(_StripPainter old) =>
       old.status != status ||
       old.likelihood != likelihood ||
+      old.before != before ||
+      old.after != after ||
       old.left != left ||
       old.right != right ||
       old.ring != ring ||

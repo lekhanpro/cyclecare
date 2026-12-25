@@ -15,14 +15,16 @@ void main() {
     tester,
   ) async {
     await pumpShotScreen(tester, const HomeScreen(), height: 5200);
-    expect(find.text('Log today'), findsOneWidget);
+    expect(find.text('How is today?'), findsOneWidget);
     expect(find.byType(PhaseBar), findsOneWidget);
     expect(find.byType(HormoneChart), findsNothing);
-    expect(find.text('Illustrative · not your hormone levels'), findsOneWidget);
-    await tester.tap(find.text('Explore hormone patterns'));
+    expect(find.text('A general picture, not your levels'), findsOneWidget);
+    await tester.tap(find.text('How hormones usually change'));
     await settleShot(tester);
     expect(find.byType(HormoneChart), findsOneWidget);
     expect(find.byKey(const ValueKey('hormone-range')), findsOneWidget);
+    await tester.tap(find.text('Phases and dates'));
+    await settleShot(tester);
     expect(find.byKey(const ValueKey('home-window-PMS window')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cyclecare/core/theme/app_theme.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_phase_model.dart';
@@ -5,6 +7,7 @@ import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart
 import 'package:cyclecare/features/tracking/domain/hormone_illustration.dart';
 import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
 import 'package:cyclecare/features/tracking/presentation/home_hormone_chart.dart';
+import 'package:cyclecare/features/tracking/presentation/home_status.dart';
 import 'package:cyclecare/widgets/phase_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -70,9 +73,18 @@ class _LinkedState extends State<_Linked> {
           if (widget.dial)
             CycleDial(
               model: widget.model,
-              selectedDay: day,
-              onDayChanged: (d) => setState(() => day = d),
-              onExplainEstimate: () {},
+              status: const HomeStatus(
+                moment: HomeMoment.ahead,
+                before: 'Period in about',
+                big: '6 days',
+                detail: 'Estimated Nov 3 to 7',
+                cycleDay: 23,
+                canExplain: true,
+              ),
+              selectedDay: day == widget.model.dayToday ? null : day,
+              onDayChanged: (d) =>
+                  setState(() => day = d ?? widget.model.dayToday),
+              onExplain: () {},
             ),
           if (widget.chart)
             HormoneChart(
@@ -94,7 +106,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.pumpWidget(host(_Linked(model: designModel(), chart: true), reducedMotion: true));
     await tester.pumpAndSettle();
-    for (final label in ['Your cycle', 'Full cycle', 'This phase']) {
+    for (final label in ['Period in about', 'Full cycle', 'This phase']) {
       final text = find.text(label);
       expect(text, findsOneWidget);
       final paragraph = tester.renderObject<RenderParagraph>(text);
@@ -175,96 +187,112 @@ void main() {
   });
 
   group('CycleDial', () {
-    const target10 = (10 - 0.5) / 28 * 2 * 3.141592653589793;
-    double dialAngle(WidgetTester tester) => (tester
-            .widget<CustomPaint>(find.byKey(const ValueKey('cycle-dial-paint')))
-            .painter! as CycleDialPainter)
-        .cursorAngle;
+    CycleDialPainter painter(WidgetTester tester) => tester
+        .widget<CustomPaint>(find.byKey(const ValueKey('cycle-dial-paint')))
+        .painter! as CycleDialPainter;
+    double angleOf(int day) => (day - 0.5) / 28 * 2 * math.pi;
+    double angle(WidgetTester tester) =>
+        painter(tester).angle.value % (2 * math.pi);
 
-    String centre(WidgetTester tester) => tester
-        .widgetList<Text>(find.descendant(
-            of: find.byKey(const ValueKey('cycle-dial-centre')), matching: find.byType(Text)))
-        .map((t) => t.data)
-        .join(' | ');
-
-    testWidgets('dragging the ring selects a day and Today resets it', (tester) async {
-      final model = designModel();
-      await tester.pumpWidget(host(_Linked(model: model)));
-      expect(centre(tester), contains('Period in about'));
-
-      // Drag to the 3 o'clock position: a quarter of the way round, day 8.
+    /// Where the ring is at [day], on screen.
+    Offset at(WidgetTester tester, int day) {
       final ring = find.byKey(const ValueKey('cycle-dial-ring'));
-      final rect = tester.getRect(ring);
-      final gesture = await tester.startGesture(rect.topCenter + const Offset(0, 6));
-      await gesture.moveTo(rect.centerRight - const Offset(6, 0));
+      final size = tester.getSize(ring).width;
+      final a = angleOf(day) - math.pi / 2;
+      return tester.getCenter(ring) +
+          Offset(math.cos(a), math.sin(a)) *
+              (CycleDialPainter.radius * size / CycleDialPainter.box);
+    }
+
+    testWidgets('the knob follows the finger and settles on the day', (tester) async {
+      await tester.pumpWidget(host(_Linked(model: designModel())));
+      expect(find.text('6 days'), findsOneWidget);
+
+      final gesture = await tester.startGesture(at(tester, 23));
+      await gesture.moveTo(at(tester, 14));
+      await tester.pump();
+      expect(find.text('Day 14'), findsOneWidget);
+      // Exactly under the finger, with nothing to catch up on.
+      expect(angle(tester), closeTo(angleOf(14), 0.01));
+      await gesture.moveTo(at(tester, 8));
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(centre(tester), contains('Exploring cycle day'));
-      expect(centre(tester), contains('8'));
-      expect(find.text('Day 8 of 28'), findsOneWidget);
+      expect(find.text('Day 8'), findsOneWidget);
+      expect(angle(tester), closeTo(angleOf(8), 0.01));
 
       await tester.tap(find.byKey(const ValueKey('cycle-dial-today')));
       await tester.pumpAndSettle();
-      expect(find.text('Day 23 of 28'), findsOneWidget);
-      expect(centre(tester), contains('Period in about'));
+      expect(find.text('6 days'), findsOneWidget);
+      expect(angle(tester), closeTo(angleOf(23), 0.01));
     });
 
-    testWidgets('keyboard arrows, Home and End move the day', (tester) async {
-      await tester.pumpWidget(host(_Linked(model: designModel())));
-      await tester.tap(find.byKey(const ValueKey('cycle-dial-ring')),
-          warnIfMissed: false);
+    testWidgets('a vertical drag that misses the knob scrolls the page', (tester) async {
+      tester.view.physicalSize = const Size(390, 500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(host(Column(children: [
+        _Linked(model: designModel()),
+        const SizedBox(height: 900),
+      ])));
+      final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+      // Along the side of the ring, where it used to be caught.
+      await tester.dragFrom(at(tester, 8), const Offset(0, -120));
       await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.home);
-      await tester.pumpAndSettle();
-      expect(find.text('Day 1 of 28'), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pumpAndSettle();
-      expect(find.text('Day 2 of 28'), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.end);
-      await tester.pumpAndSettle();
-      expect(find.text('Day 28 of 28'), findsOneWidget);
-    });
+      expect(scroll.position.pixels, greaterThan(60));
+      expect(find.text('6 days'), findsOneWidget);
 
-    testWidgets('the next-period estimate stays anchored while exploring',
-        (tester) async {
-      await tester.pumpWidget(host(_Linked(model: designModel())));
-      final before =
-          tester.widget<Text>(find.byKey(const ValueKey('cycle-dial-forecast'))).data;
-      // Six identical 28-day cycles: the next period most likely starts
-      // Nov 5, within a ±2-day range.
-      expect(before, 'November 3–7');
-      expect(find.text('Most likely Nov 5'), findsOneWidget);
-      expect(find.text('High confidence'), findsOneWidget);
-
-      final slider = tester.widget<Slider>(find.byKey(const ValueKey('cycle-dial-slider')));
-      slider.onChanged!(4);
-      await tester.pumpAndSettle();
-      expect(find.text('Day 4 of 28'), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const ValueKey('cycle-dial-forecast'))).data,
-        before,
-      );
-    });
-
-    testWidgets('reduced motion moves the cursor without animating', (tester) async {
-      await tester.pumpWidget(host(_Linked(model: designModel()), reducedMotion: true));
-      tester
-          .widget<Slider>(find.byKey(const ValueKey('cycle-dial-slider')))
-          .onChanged!(10);
+      scroll.position.jumpTo(0);
       await tester.pump();
-      expect(dialAngle(tester), closeTo(target10, 1e-9));
+      await tester.dragFrom(at(tester, 23), const Offset(0, -60));
+      await tester.pumpAndSettle();
+      expect(scroll.position.pixels, 0, reason: 'the knob keeps its touch');
     });
 
-    testWidgets('without reduced motion the cursor animates', (tester) async {
+    testWidgets('a tap on the ring jumps there, keys step', (tester) async {
       await tester.pumpWidget(host(_Linked(model: designModel())));
-      tester
-          .widget<Slider>(find.byKey(const ValueKey('cycle-dial-slider')))
-          .onChanged!(10);
+      await tester.tapAt(at(tester, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Day 5'), findsOneWidget);
+      final grab = await tester.startGesture(at(tester, 5));
+      await grab.up();
+      for (final (key, day) in [
+        (LogicalKeyboardKey.home, 1),
+        (LogicalKeyboardKey.arrowRight, 2),
+        (LogicalKeyboardKey.end, 28),
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expect(find.text('Day $day'), findsOneWidget);
+      }
+    });
+
+    testWidgets('a screen reader hears the sentence first, then the ring', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(host(_Linked(model: designModel())));
+      expect(
+        find.bySemanticsLabel(RegExp('^Period in about 6 days. Estimated Nov 3 to 7')),
+        findsOneWidget,
+      );
+      final ring = tester.getSemantics(find.bySemanticsLabel('Look at another cycle day'));
+      expect(ring.value, contains('Day 23, Oct 30, luteal phase'));
+      semantics.dispose();
+    });
+
+    testWidgets('reduced motion moves the knob at once', (tester) async {
+      await tester.pumpWidget(host(_Linked(model: designModel()), reducedMotion: true));
+      await tester.tapAt(at(tester, 10));
+      await tester.pump();
+      expect(angle(tester), closeTo(angleOf(10), 0.01));
+    });
+
+    testWidgets('otherwise the knob springs there', (tester) async {
+      await tester.pumpWidget(host(_Linked(model: designModel())));
+      await tester.tapAt(at(tester, 10));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 20));
-      expect((dialAngle(tester) - target10).abs(), greaterThan(0.01));
+      expect((angle(tester) - angleOf(10)).abs(), greaterThan(0.01));
       await tester.pumpAndSettle();
-      expect(dialAngle(tester), closeTo(target10, 1e-6));
+      expect(angle(tester), closeTo(angleOf(10), 0.01));
     });
   });
 
