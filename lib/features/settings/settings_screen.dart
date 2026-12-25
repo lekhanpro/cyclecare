@@ -2,13 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/haptics.dart';
-import '../../core/services/security_service.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
@@ -16,9 +13,9 @@ import '../tracking/domain/cycle_models.dart';
 import '../modes/mode_screens.dart';
 import '../partner/application/partner_live_controller.dart';
 import 'application/app_lock_controller.dart';
-import 'application/backup_service.dart';
+import 'data_settings_screen.dart';
+import 'security_settings_screen.dart';
 import '../tracking/domain/hydration.dart';
-import '../widgets/application/home_widget_preferences.dart';
 import '../../core/theme/app_icons.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -728,27 +725,11 @@ class _SecuritySection extends ConsumerWidget {
           icon: (lock?.enabled ?? false)
               ? AppIcons.locked
               : AppIcons.unlock,
-          title: 'App lock',
+          title: 'Privacy & lock',
           subtitle: lock?.summary ?? 'Checking this device…',
           value: lock?.badge,
-          hint: 'Opens PIN and biometric setup',
-          onTap: () => _openLockSheet(context, ref),
-        ),
-        _SwitchRow(
-          icon: AppIcons.eyeOff,
-          title: 'Privacy mode',
-          subtitle: 'Keep CycleCare out of the app switcher preview',
-          value: settings.privacyMode,
-          onChanged: notifier.setPrivacy,
-        ),
-        _SwitchRow(
-          icon: AppIcons.widget,
-          title: 'Discreet home screen widgets',
-          subtitle: 'Widgets show no cycle details. Always on while app '
-              'lock is on.',
-          value: ref.watch(homeWidgetDiscreetProvider).valueOrNull ?? false,
-          onChanged: (value) =>
-              ref.read(homeWidgetDiscreetProvider.notifier).setDiscreet(value),
+          hint: 'Opens the app lock and what others can see',
+          onTap: () => _openScreen(context, const SecuritySettingsScreen()),
         ),
         _SwitchRow(
           icon: AppIcons.vibrate,
@@ -762,272 +743,12 @@ class _SecuritySection extends ConsumerWidget {
   }
 }
 
-Future<void> _openLockSheet(BuildContext context, WidgetRef ref) async {
-  final message = await showAppSheet<String>(
-    context: context,
-    title: 'App lock',
-    child: const _AppLockSheet(),
-  );
-  if (message != null && context.mounted) {
-    showAppToast(context, message: message);
-  }
-}
-
-/// PIN, biometrics, and turning the lock off.
-///
-/// Modelled directly on what `SecurityService` can actually do: a PIN is the
-/// base lock and biometrics sit on top of it. That ordering is not cosmetic —
-/// the unlock screen falls back to the PIN when a fingerprint fails, so
-/// enabling biometrics without one would be a way to lock yourself out of your
-/// own records.
-class _AppLockSheet extends ConsumerStatefulWidget {
-  const _AppLockSheet();
-
-  @override
-  ConsumerState<_AppLockSheet> createState() => _AppLockSheetState();
-}
-
-class _AppLockSheetState extends ConsumerState<_AppLockSheet> {
-  final TextEditingController _pinController = TextEditingController();
-  final TextEditingController _confirmController = TextEditingController();
-  bool _busy = false;
-  bool _switchingToPin = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _pinController.dispose();
-    _confirmController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _setPin(LockStatus status) async {
-    final pin = _pinController.text.trim();
-    final confirm = _confirmController.text.trim();
-
-    if (pin.length < 4) {
-      setState(() => _error = 'Use at least 4 digits');
-      return;
-    }
-    if (pin != confirm) {
-      setState(() => _error = 'Those two PINs do not match');
-      return;
-    }
-
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-
-    await ref.read(securityServiceProvider).setPin(pin);
-    ref.invalidate(lockStatusProvider);
-
-    if (!mounted) return;
-    Navigator.of(context).pop(
-      status.enabled ? 'PIN updated' : 'App lock is on',
-    );
-  }
-
-  Future<void> _toggleBiometric(bool next, LockStatus status) async {
-    if (!next) {
-      // There is no way to step down from biometric to PIN without proving a
-      // PIN, so the switch stays on until one is set. Better an honest extra
-      // step than a toggle that flips and changes nothing.
-      final confirmed = await confirmAction(
-        context,
-        title: 'Turn off biometric unlock?',
-        message: 'CycleCare will ask for your PIN instead. Set the PIN below '
-            'to finish the switch.',
-        confirmLabel: 'Use PIN instead',
-        destructive: false,
-      );
-      if (!confirmed || !mounted) return;
-      setState(() => _switchingToPin = true);
-      return;
-    }
-
-    if (!status.hasPin) {
-      showAppToast(
-        context,
-        message: 'Set a PIN first — it is the fallback if biometrics fail',
-        kind: ToastKind.warning,
-      );
-      return;
-    }
-
-    setState(() => _busy = true);
-
-    // Verified before it is enabled. A sensor that cannot read the user right
-    // now must not become the thing standing between them and their data.
-    var authenticated = false;
-    try {
-      authenticated =
-          await ref.read(securityServiceProvider).authenticateWithBiometric();
-    } catch (_) {
-      authenticated = false;
-    }
-
-    if (!authenticated) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      showAppToast(
-        context,
-        message: 'Could not verify — biometric unlock left off',
-        kind: ToastKind.warning,
-      );
-      return;
-    }
-
-    await ref.read(securityServiceProvider).enableBiometricLock();
-    ref.invalidate(lockStatusProvider);
-
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _switchingToPin = false;
-    });
-    showAppToast(context, message: 'Biometric unlock is on');
-  }
-
-  Future<void> _disableLock() async {
-    final confirmed = await confirmAction(
-      context,
-      title: 'Turn off app lock?',
-      message: 'Anyone who picks up your phone will be able to open CycleCare '
-          'and read your logs. Your PIN is deleted.',
-      confirmLabel: 'Turn off',
-    );
-    if (!confirmed || !mounted) return;
-
-    setState(() => _busy = true);
-    await ref.read(securityServiceProvider).disableLock();
-    ref.invalidate(lockStatusProvider);
-
-    if (!mounted) return;
-    Navigator.of(context).pop('App lock is off');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final status = ref.watch(lockStatusProvider).valueOrNull ??
-        const LockStatus(
-          enabled: false,
-          type: LockType.none,
-          biometricAvailable: false,
-        );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InfoBanner(
-          icon: status.enabled ? AppIcons.locked : AppIcons.unlock,
-          tone: status.enabled ? AppColors.success : AppColors.warning,
-          title: status.enabled
-              ? 'Locked with ${status.badge.toLowerCase()}'
-              : 'Not locked',
-          message: status.summary,
-        ),
-        if (_switchingToPin) ...[
-          const SizedBox(height: AppSpacing.md),
-          const InfoBanner(
-            icon: AppIcons.pin,
-            tone: AppColors.info,
-            message: 'Set a PIN below to finish switching away from '
-                'biometric unlock.',
-          ),
-        ],
-        const SizedBox(height: AppSpacing.lg),
-        Semantics(
-          header: true,
-          child: Text(
-            status.hasPin ? 'Change your PIN' : 'Set a PIN',
-            style: text.titleSmall?.copyWith(
-              fontWeight: FontWeight.w900,
-              color: context.inkColor,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        TextField(
-          controller: _pinController,
-          keyboardType: TextInputType.number,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          maxLength: 6,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(
-            labelText: 'PIN (4–6 digits)',
-            counterText: '',
-            errorText: _error,
-            prefixIcon: const Icon(AppIcons.pin),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        TextField(
-          controller: _confirmController,
-          keyboardType: TextInputType.number,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          maxLength: 6,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(
-            labelText: 'Confirm PIN',
-            counterText: '',
-            prefixIcon: Icon(AppIcons.check),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        PrimaryButton(
-          label: status.hasPin ? 'Save new PIN' : 'Turn on app lock',
-          icon: AppIcons.locked,
-          loading: _busy,
-          onPressed: () => _setPin(status),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        AppCard(
-          emphasis: CardEmphasis.outlined,
-          padding: EdgeInsets.zero,
-          child: _SwitchRow(
-            icon: AppIcons.fingerprint,
-            title: 'Biometric unlock',
-            subtitle: !status.biometricAvailable
-                ? 'No face or fingerprint enrolled on this device'
-                : !status.hasPin
-                    ? 'Set a PIN first — it is the fallback if this fails'
-                    : 'Face or fingerprint, PIN as backup',
-            value: status.usesBiometric,
-            enabled: status.biometricAvailable && !_busy,
-            onChanged: (next) => _toggleBiometric(next, status),
-          ),
-        ),
-        if (status.enabled) ...[
-          const SizedBox(height: AppSpacing.md),
-          PrimaryButton(
-            label: 'Turn off app lock',
-            icon: AppIcons.unlock,
-            outlined: true,
-            destructive: true,
-            onPressed: _busy ? null : _disableLock,
-          ),
-        ],
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Your PIN is hashed and stored in this device\'s secure keystore. It '
-          'never leaves the phone and cannot be recovered — if you forget it, '
-          'reinstalling is the only way back in.',
-          style: text.bodySmall?.copyWith(color: context.mutedColor),
-        ),
-      ],
-    );
-  }
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Data
 // ─────────────────────────────────────────────────────────────────────────────
+
+Future<void> _openScreen(BuildContext context, Widget screen) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
 
 class _DataSection extends ConsumerStatefulWidget {
   const _DataSection();
@@ -1037,42 +758,6 @@ class _DataSection extends ConsumerStatefulWidget {
 }
 
 class _DataSectionState extends ConsumerState<_DataSection> {
-  bool _exporting = false;
-
-  Future<void> _export() async {
-    setState(() => _exporting = true);
-    try {
-      final json =
-          await ref.read(cycleTrackerControllerProvider.notifier).exportJson();
-      await Share.share(json, subject: 'CycleCare data export');
-    } catch (_) {
-      if (mounted) {
-        showAppToast(
-          context,
-          message: 'Could not share the export just now',
-          kind: ToastKind.error,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _exporting = false);
-    }
-  }
-
-  Future<void> _restore() async {
-    final restored = await showAppSheet<BackupPreview>(
-      context: context,
-      title: 'Restore from backup',
-      child: const _RestoreSheet(),
-    );
-    if (restored == null || !mounted) return;
-
-    showAppToast(
-      context,
-      message: 'Restored ${restored.periodCount} periods and '
-          '${restored.logCount} logs',
-    );
-  }
-
   /// Revoke live access before deleting local tracking records.
   Future<void> _deleteEverything() async {
     final confirmed = await confirmAction(
@@ -1127,33 +812,10 @@ class _DataSectionState extends ConsumerState<_DataSection> {
           onTap: () => context.push(AppRoutes.healthReport),
         ),
         _NavRow(
-          icon: AppIcons.csv,
-          title: 'Export as spreadsheet',
-          subtitle: 'Daily logs and periods as a CSV file',
-          onTap: () => context.push(AppRoutes.csvExport),
-        ),
-        _NavRow(
-          icon: AppIcons.share,
-          title: 'Export my data',
-          subtitle: 'Back up periods, daily logs & cycle settings',
-          hint: 'Opens the share sheet',
-          onTap: _exporting ? null : _export,
-          accessory: _exporting
-              ? const SizedBox.square(
-                  dimension: AppSpacing.xl,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    semanticsLabel: 'Preparing your export',
-                  ),
-                )
-              : null,
-        ),
-        _NavRow(
-          icon: AppIcons.restore,
-          title: 'Restore from backup',
-          subtitle: 'Paste an export to bring your history back',
-          hint: 'Replaces what is on this device, after a confirmation',
-          onTap: _restore,
+          icon: AppIcons.download,
+          title: 'Your data',
+          subtitle: 'Back up, restore, export or erase',
+          onTap: () => _openScreen(context, const DataSettingsScreen()),
         ),
         _NavRow(
           icon: AppIcons.deleteForever,
@@ -1167,208 +829,6 @@ class _DataSectionState extends ConsumerState<_DataSection> {
     );
   }
 }
-
-/// Paste-to-restore.
-///
-/// There is no file picker in this project, so the clipboard is the transport.
-/// The text is parsed as it is typed and the result is stated plainly before
-/// anything is written — "N periods and M daily logs from 3 Mar 2026" is
-/// something a user can recognise as theirs, which "valid backup" is not.
-class _RestoreSheet extends ConsumerStatefulWidget {
-  const _RestoreSheet();
-
-  @override
-  ConsumerState<_RestoreSheet> createState() => _RestoreSheetState();
-}
-
-class _RestoreSheetState extends ConsumerState<_RestoreSheet> {
-  final TextEditingController _controller = TextEditingController();
-  BackupCheck? _check;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _inspect(String source) {
-    // Nothing is judged until there is enough text to judge. Reporting "not
-    // valid JSON" against a half-pasted brace is just nagging.
-    setState(() {
-      _check = source.trim().length < 12
-          ? null
-          : ref.read(backupServiceProvider).inspect(source);
-    });
-  }
-
-  Future<void> _pasteFromClipboard() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text;
-    if (!mounted) return;
-    if (text == null || text.trim().isEmpty) {
-      showAppToast(
-        context,
-        message: 'Nothing on the clipboard',
-        kind: ToastKind.info,
-      );
-      return;
-    }
-    _controller.text = text;
-    _inspect(text);
-  }
-
-  Future<void> _restore(BackupPreview preview) async {
-    final exported = preview.exportedAt;
-    final confirmed = await confirmAction(
-      context,
-      title: 'Replace everything with this backup?',
-      message: 'This backup has ${preview.periodCount} '
-          '${preview.periodCount == 1 ? 'period' : 'periods'} and '
-          '${preview.logCount} daily '
-          '${preview.logCount == 1 ? 'log' : 'logs'}'
-          '${exported == null ? '' : ', saved ${_formatDate(exported)}'}. '
-          'Everything currently in CycleCare is replaced and cannot be '
-          'recovered.',
-      confirmLabel: 'Replace my data',
-    );
-    if (!confirmed || !mounted) return;
-
-    setState(() => _busy = true);
-    try {
-      await ref.read(backupServiceProvider).restore(preview);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      showAppToast(
-        context,
-        message: 'Could not write the backup to this device',
-        kind: ToastKind.error,
-      );
-      return;
-    }
-
-    // The tracker caches everything it loaded at startup, so it has to be told
-    // the storage underneath it changed.
-    ref.invalidate(cycleTrackerControllerProvider);
-
-    if (!mounted) return;
-    Navigator.of(context).pop(preview);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final check = _check;
-    final ready = check is BackupReady ? check.preview : null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Open a CycleCare export — the JSON you shared with yourself — and '
-          'paste the whole thing here.',
-          style: text.bodySmall?.copyWith(color: context.mutedColor),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        TextField(
-          controller: _controller,
-          minLines: 5,
-          maxLines: 9,
-          keyboardType: TextInputType.multiline,
-          onChanged: _inspect,
-          style: text.bodySmall,
-          decoration: const InputDecoration(
-            labelText: 'Backup JSON',
-            hintText: '{ "periods": [ … ], "dailyLogs": [ … ] }',
-            alignLabelWithHint: true,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Pressable(
-            onTap: _pasteFromClipboard,
-            scale: 0.95,
-            semanticLabel: 'Paste from clipboard',
-            semanticHint: 'Fills the field above with your copied backup',
-            excludeChildSemantics: true,
-            borderRadius: BorderRadius.circular(AppRadii.compact),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: AppSpacing.xs,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    AppIcons.paste,
-                    size: AppSpacing.lg,
-                    color: context.accentColor,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    'Paste from clipboard',
-                    style: text.labelLarge?.copyWith(
-                      color: context.accentColor,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (check != null) ...[
-          const SizedBox(height: AppSpacing.lg),
-          switch (check) {
-            BackupReady(preview: final preview) => InfoBanner(
-                icon: AppIcons.inventory,
-                tone: AppColors.success,
-                title: 'Backup looks good',
-                message: _describe(preview),
-              ),
-            BackupRejected(reason: final reason) => InfoBanner(
-                icon: AppIcons.warning,
-                tone: AppColors.warning,
-                title: 'Cannot read this backup',
-                message: reason,
-              ),
-          },
-        ],
-        const SizedBox(height: AppSpacing.lg),
-        PrimaryButton(
-          label: 'Restore this backup',
-          icon: AppIcons.restore,
-          loading: _busy,
-          destructive: true,
-          onPressed: ready == null ? null : () => _restore(ready),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'Restoring replaces what is on this device. Nothing is merged.',
-          textAlign: TextAlign.center,
-          style: text.labelSmall?.copyWith(color: context.subtleColor),
-        ),
-      ],
-    );
-  }
-}
-
-String _describe(BackupPreview preview) {
-  final periods =
-      '${preview.periodCount} ${preview.periodCount == 1 ? 'period' : 'periods'}';
-  final logs =
-      '${preview.logCount} daily ${preview.logCount == 1 ? 'log' : 'logs'}';
-  final exported = preview.exportedAt;
-  final when = exported == null ? '' : ', saved ${_formatDate(exported)}';
-  final settings = preview.preferences == null
-      ? ' Your cycle settings are left as they are.'
-      : ' Cycle settings come along too.';
-  return '$periods and $logs$when.$settings';
-}
-
-String _formatDate(DateTime value) => DateFormat('d MMM yyyy').format(value);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // More features
@@ -1557,9 +1017,8 @@ const _privacyPin =
     'from your health data.';
 
 const _privacyExport =
-    'Export hands you the whole data set as JSON, and you choose where it '
-    'goes. Restore reads that same file back. Delete all data removes it from '
-    'this device for good.';
+    'A backup is a file you make yourself and keep where you like. Erase '
+    'everything, in Your data, removes all records from this device for good.';
 
 const _privacyNetwork =
     'If you sign in or use the AI companion, only what you send in those '
@@ -1885,7 +1344,6 @@ class _NavRow extends StatelessWidget {
     this.hint,
     this.destructive = false,
     this.quietTitle = false,
-    this.accessory,
   });
 
   final String title;
@@ -1897,9 +1355,6 @@ class _NavRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool destructive;
   final bool quietTitle;
-
-  /// Replaces the chevron — a spinner while an export is being prepared.
-  final Widget? accessory;
 
   @override
   Widget build(BuildContext context) {
@@ -1922,12 +1377,11 @@ class _NavRow extends StatelessWidget {
         enabled: enabled,
         destructive: destructive,
         quietTitle: quietTitle,
-        accessory: accessory ??
-            Icon(
-              AppIcons.forward,
-              size: AppSpacing.xl,
-              color: context.subtleColor,
-            ),
+        accessory: Icon(
+          AppIcons.forward,
+          size: AppSpacing.xl,
+          color: context.subtleColor,
+        ),
       ),
     );
   }
@@ -1947,7 +1401,6 @@ class _SwitchRow extends StatelessWidget {
     required this.onChanged,
     this.subtitle,
     this.accent,
-    this.enabled = true,
   });
 
   final IconData icon;
@@ -1956,7 +1409,6 @@ class _SwitchRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
   final Color? accent;
-  final bool enabled;
 
   void _handle(bool next) {
     Haptics.selection();
@@ -1967,8 +1419,7 @@ class _SwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return MergeSemantics(
       child: Pressable(
-        onTap: enabled ? () => _handle(!value) : null,
-        enabled: enabled,
+        onTap: () => _handle(!value),
         haptic: false,
         // The switch inside carries the toggle semantics; a second button
         // role on the same node would announce twice.
@@ -1979,12 +1430,11 @@ class _SwitchRow extends StatelessWidget {
           title: title,
           subtitle: subtitle,
           accent: accent,
-          enabled: enabled,
           // A Material switch is about a button-height wide.
           controlExtent: AppLayout.buttonHeight,
           control: Switch.adaptive(
             value: value,
-            onChanged: enabled ? _handle : null,
+            onChanged: _handle,
           ),
         ),
       ),
