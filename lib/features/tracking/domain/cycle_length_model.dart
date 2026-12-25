@@ -393,7 +393,12 @@ class LengthPosterior {
   }
 
   /// Chance that a recorded interval of [days] hides an unlogged period.
-  double chanceOfMissedLog(int days) {
+  double chanceOfMissedLog(int days) =>
+      _missedLogs[days] ??= _chanceOfMissedLog(days);
+
+  final _missedLogs = <int, double>{};
+
+  double _chanceOfMissedLog(int days) {
     if (days < CycleLengthModel.minDays) return 0;
     final i = days.clamp(CycleLengthModel.minDays, CycleLengthModel.maxDays) -
         CycleLengthModel.minDays;

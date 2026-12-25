@@ -21,6 +21,8 @@ except `selectDate`.
 | `replacePeriodDays(days, {from, to, decision})` → `PeriodChange` | Painting. `days` is every painted day in the range; `from` and `to` are the first and last day that could be painted. |
 | `undoPeriodChange(change)` → `bool` | Undo for any `PeriodChange`. False when the period was edited again since. |
 | `upsertPeriod(...)`, `deletePeriod(id)` → `PeriodChange` | The date editor. |
+| `confirmNoPeriodYet()` | "Not yet" on a late period. Rules today out and stops the missed-log question for three days. |
+| `confirmCycleLength(periodId)` | "It really was that long" for an entry of `prediction.missedPeriodGaps`. To add the missing period instead, call `startPeriod` with its date. |
 | `acknowledgePeriodMerges()`, `undoPeriodMerges()` | The one-time notice about merged starts. |
 | `selectDate`, `updatePreferences`, `completeOnboarding`, `exportJson`, `deleteAllData` | As named. |
 
@@ -46,7 +48,23 @@ something to ask: `PeriodOfferKind.start` or `.removeDay`.
 | `activePeriod` | `ActivePeriod?`: `day` ("Period day N"), `recordedToday`, `endRecorded`, `askIfEnded`, `expectedDays`. |
 | `isExpectedPeriodDay(day)` | Expected, not recorded. Draw it as an estimate. |
 | `merges` | Show `merges.merges` while `merges.seen` is false. |
+| `estimateChange` | Why the estimate last moved: `summary` and `because`, one sentence each. Null when it has not. Hide it when the policy hides periods. |
+| `context` | What the forecast was told besides the records. Pass it to anything that calls `CyclePredictionService` itself. |
 | `unreadable` | Records this version could not read. Kept and exported. |
+
+`CyclePrediction` (`state.prediction`), beyond the dates it always had:
+
+| Member | Meaning |
+| --- | --- |
+| `nextPeriodStart`, `nextPeriodEarliest`, `nextPeriodLatest` | Middle and 80% range. Never in the past, and not symmetric: write "between A and B", not "plus or minus". |
+| `isTimingUnknown`, `timingUnknownReason` | No date can be given. Show the sentence, not a countdown. |
+| `isLate`, `daysLate`, `originalPeriodStart` | Late begins after the first range ends. Days late count from the first expected day. |
+| `missedPeriodGaps`, `missedLogProbability` | Ask about these. Never edit from them, never share them. |
+| `fertileWindowStart`/`End`, `likelyFertileStart`/`End` | The whole window, and the best six days in it. |
+| `days` | `DayProbabilities?`: `startsOn`, `startsWithin`, `periodOn`, `fertileOn`, `ovulationOn`. Show numbers only through `DayProbabilities.percent`. |
+
+`cycleDeviationReportProvider` gives six checks. `DeviationStatus.worthNoting`
+sits between `notDetected` and `detected`; `report.worthNoting` lists them.
 
 Other providers:
 
@@ -81,6 +99,7 @@ Existing keys are unchanged: `cyclecare.periods.v1`,
 | `cc.tracking.period_merges.v1` | Merged starts with their originals. |
 | `cc.tracking.estimate.v1` | The last estimate and why it changed. |
 | `cc.tracking.not_yet.v1` | The day of the last "not yet" answer. |
+| `cc.life.hormones_from`, `cc.life.hormones_until` | The last span on hormonal contraception (`hormoneSpanProvider`, not in `TrackingKeys`). |
 
 Period records gained two optional fields, `confirmedThrough` and
 `lengthConfirmed`, written only when set.

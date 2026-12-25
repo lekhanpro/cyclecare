@@ -72,18 +72,28 @@ class CyclePredictionService {
   /// shown everywhere; it just stops steering the forecast.
   static const int _recentCycles = 12;
 
+  /// [nextOnly] skips the cycles after the next one and the per-day chances,
+  /// for replaying many past forecasts at once.
   CyclePrediction? buildPrediction({
     required List<CycleEvent> periods,
     required CyclePreferences preferences,
     DateTime? referenceDate,
     List<DailyLog> logs = const [],
     PredictionContext context = const PredictionContext(),
+    bool nextOnly = false,
   }) {
     final today = dateOnly(referenceDate ?? DateTime.now());
     final samples = CycleSamples(periods, through: today);
     if (samples.ordered.isEmpty) return null;
     return method == PredictionMethod.skipAware
-        ? _buildSkipAware(samples, preferences, logs, today, context)
+        ? _buildSkipAware(
+            samples,
+            preferences,
+            logs,
+            today,
+            context,
+            nextOnly: nextOnly,
+          )
         : _buildClassic(samples, preferences, logs, today);
   }
 
@@ -98,8 +108,9 @@ class CyclePredictionService {
     CyclePreferences preferences,
     List<DailyLog> logs,
     DateTime today,
-    PredictionContext context,
-  ) {
+    PredictionContext context, {
+    required bool nextOnly,
+  }) {
     final ordered = samples.ordered;
     final lastStart = dateOnly(ordered.first.startDate);
     final elapsed = calendarDaysBetween(lastStart, today);
@@ -135,7 +146,7 @@ class CyclePredictionService {
       ),
     );
     final gaps = [
-      for (final sample in natural.take(_recentCycles))
+      for (final sample in natural.take(nextOnly ? 0 : _recentCycles))
         if (!sample.event.lengthConfirmed &&
             posterior.chanceOfMissedLog(sample.length) >= _askAboutGap)
           MissedPeriodGap(
@@ -223,10 +234,11 @@ class CyclePredictionService {
     // ── The cycles after it ─────────────────────────────────────────────────
     final typical = expected;
     // The fourth start is only needed to place ovulation in the third cycle.
-    final starts = outOfReach
+    final simple = outOfReach || nextOnly;
+    final starts = simple
         ? const <Float64List>[]
         : posterior.ahead(next, _forecastCycles + 1);
-    final horizon = outOfReach ? 0 : starts.first.length;
+    final horizon = simple ? 0 : starts.first.length;
     final startChance = Float64List(horizon);
     final bleedingChance = Float64List(horizon);
     final ovulationChance = Float64List(horizon);
@@ -358,7 +370,7 @@ class CyclePredictionService {
       missedLogProbability: missed,
       isTimingUnknown:
           outOfReach || missed >= 0.5 || width > _widestUsefulRange,
-      days: outOfReach
+      days: simple
           ? null
           : DayProbabilities(
               cycleStart: lastStart,
