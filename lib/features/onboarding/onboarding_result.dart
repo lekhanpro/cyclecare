@@ -117,7 +117,7 @@ FirstEstimate describeFirstEstimate(OnboardingAnswers answers, DateTime today) {
           'appears.',
     );
   }
-  if (prediction.isBeyondRange(today)) {
+  if (prediction.isTimingUnknown || prediction.isBeyondRange(today)) {
     return (
       title: 'You’re all set',
       headline: null,
