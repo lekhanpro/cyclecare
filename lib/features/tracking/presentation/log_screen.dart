@@ -1113,20 +1113,44 @@ class _FootRow extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        child: Row(
-          children: [
-            Icon(icon, size: 16, color: context.mutedColor),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(child: Text(label, style: logNoteStyle(context))),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
+        child: Builder(
+          builder: (context) {
+            final words = Text(label, style: logNoteStyle(context));
+            final link = Text(
               action,
               style: AppTextStyles.body(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ).copyWith(color: context.accent.text),
-            ),
-          ],
+            );
+            // With large text the action goes under the words, so neither is
+            // squeezed to a letter a line.
+            final large =
+                MediaQuery.textScalerOf(context).scale(14) > 14 * 1.4;
+            return Row(
+              children: [
+                Icon(icon, size: 16, color: context.mutedColor),
+                const SizedBox(width: AppSpacing.sm),
+                if (large)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.xs,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [words, link],
+                      ),
+                    ),
+                  )
+                else ...[
+                  Expanded(child: words),
+                  const SizedBox(width: AppSpacing.sm),
+                  link,
+                ],
+              ],
+            );
+          },
         ),
       ),
     ),
