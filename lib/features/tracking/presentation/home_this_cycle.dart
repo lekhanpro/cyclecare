@@ -179,6 +179,7 @@ class _WindowRowData {
     required this.state,
     required this.detail,
     this.isCurrent = false,
+    this.note,
   });
 
   final String name;
@@ -189,6 +190,9 @@ class _WindowRowData {
   final String state;
   final bool isCurrent;
   final String detail;
+
+  /// A second line under the dates.
+  final String? note;
 }
 
 String _when(DateTime start, DateTime end, DateTime today) {
@@ -229,7 +233,12 @@ List<_WindowRowData> _windowRows(
     );
   }
 
-  _WindowRowData window(CycleOverlay overlay, String detail) => _WindowRowData(
+  _WindowRowData window(
+    CycleOverlay overlay,
+    String detail, {
+    String? note,
+  }) => _WindowRowData(
+    note: note,
     name: overlay.kind.label,
     start: overlay.start,
     end: overlay.end,
@@ -254,7 +263,10 @@ List<_WindowRowData> _windowRows(
     ),
     if (model.fertile case final fertile?)
       window(
-        fertile,
+        model.likelyFertile ?? fertile,
+        note: model.likelyFertile == null
+            ? null
+            : 'Possible ${estimatedRange(fertile.start, fertile.end)}',
         'Days when pregnancy is more likely, estimated. You can be fertile '
         'outside them, so this is not a way to avoid pregnancy.',
       ),
@@ -287,7 +299,7 @@ class _WindowRow extends StatelessWidget {
     final range = estimatedRange(row.start, row.end);
     return ListRow(
       title: row.name,
-      subtitle: range,
+      subtitle: row.note == null ? range : 'Most likely $range\n${row.note}',
       icon: row.icon,
       iconTileSize: 36,
       verticalPadding: 9,
@@ -305,6 +317,7 @@ class _WindowRow extends StatelessWidget {
             ),
       semanticLabel:
           '${row.name}, $range, '
+          '${row.note == null ? '' : '${row.note}, '}'
           '${row.state == 'Recorded' ? 'recorded' : '${row.state}, estimated'}',
       onTap: () => showAppSheet<void>(
         context: context,
@@ -344,7 +357,7 @@ class HomeLaterPeriods extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              'After that',
+              'Later periods',
               style: AppTextStyles.headline.copyWith(color: context.inkColor),
             ),
           ),

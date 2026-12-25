@@ -83,7 +83,10 @@ class _PageShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: onRefresh,
-    child: LayoutBuilder(
+    child: StatusBarScrim(child: _scroll()),
+  );
+
+  Widget _scroll() => LayoutBuilder(
       builder: (context, constraints) {
         final gutter = constraints.maxWidth < AppLayout.narrowWidth
             ? AppSpacing.lg
@@ -106,8 +109,7 @@ class _PageShell extends StatelessWidget {
           ),
         );
       },
-    ),
-  );
+    );
 }
 
 /// The page's own outline while it loads, announced once.
@@ -426,13 +428,14 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = data.preferences.profileName.trim();
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Row(
       children: [
         Expanded(
           child: Semantics(
             header: true,
             child: Text(
-              DateFormat('EEEE, MMM d').format(data.today),
+              DateFormat(large ? 'EEE, MMM d' : 'EEEE, MMM d').format(data.today),
               key: const ValueKey('home-date'),
               style: AppTextStyles.heading(
                 fontSize: 23,

@@ -71,16 +71,33 @@ class CalendarYearView extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           LayoutBuilder(builder: (context, constraints) {
-            // Three across on a phone, four once there is room.
-            final columns = constraints.maxWidth >= 520 ? 4 : 3;
-            return GridView.count(
-              crossAxisCount: columns,
+            // Three across on a phone, four once there is room, two where large
+            // text needs it. The height follows from the text and six weeks.
+            final scaler = MediaQuery.textScalerOf(context);
+            final columns = constraints.maxWidth >= 520
+                ? 4
+                : scaler.scale(10) > 15
+                ? 2
+                : 3;
+            final width =
+                (constraints.maxWidth - AppSpacing.md * (columns - 1)) /
+                columns;
+            final dots = (width - AppSpacing.sm * 2) / 7 * 6;
+            return GridView(
               padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: AppSpacing.md,
-              crossAxisSpacing: AppSpacing.md,
-              childAspectRatio: 0.82,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: AppSpacing.md,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisExtent:
+                    dots +
+                    scaler.scale(16) * 1.5 +
+                    AppSpacing.xs +
+                    AppSpacing.sm * 2 +
+                    4,
+              ),
               children: [
                 for (var m = 1; m <= 12; m++)
                   _MiniMonth(
@@ -230,6 +247,12 @@ class _MiniMonthPainter extends CustomPainter {
           ring(phases.period.fill);
         case DayStatus.fertile:
           ring(phases.fertile.fill);
+        case DayStatus.fertilePossible:
+          canvas.drawCircle(
+            c,
+            r * 0.5,
+            Paint()..color = phases.fertile.fill.withValues(alpha: 0.6),
+          );
         case DayStatus.ovulation:
           ring(phases.ovulation.fill);
           canvas.drawCircle(c, r * 0.35, Paint()..color = phases.ovulation.fill);

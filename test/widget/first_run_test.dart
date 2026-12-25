@@ -22,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/calendar_finders.dart';
 import '../unit/reminder_scheduling_test.dart' show FakeNotificationGateway;
 
 const noReminders = (period: false, pill: false, checkIn: false);
@@ -157,11 +158,12 @@ void main() {
     // Two starts, both in last month so any test day works.
     await tester.tap(find.bySemanticsLabel(RegExp('^Previous month')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('15').first);
+    final now = DateTime.now();
+    await tapCalendarDay(tester, DateTime(now.year, now.month - 1, 15));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel(RegExp('^Previous month')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('16').first);
+    await tapCalendarDay(tester, DateTime(now.year, now.month - 2, 16));
     await tester.pumpAndSettle();
     await tapText(tester, 'Continue');
     expect(find.textContaining('days apart'), findsOneWidget);
@@ -172,7 +174,6 @@ void main() {
     await tapText(tester, 'Continue');
     await tapText(tester, 'Open CycleCare');
 
-    final now = DateTime.now();
     final tracker = container.read(cycleTrackerControllerProvider).requireValue;
     expect(
       {for (final p in tracker.periods) calendarDay(p.startDate)},

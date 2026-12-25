@@ -49,7 +49,12 @@ enum DayStatus {
   /// Estimated, never recorded: the next period, or the days still expected
   /// in the one in progress.
   predictedPeriod,
+
+  /// The six days most likely to be fertile.
   fertile,
+
+  /// The rest of the wider window: less likely, still possible.
+  fertilePossible,
   ovulation,
   pms,
   normal,
@@ -1049,6 +1054,10 @@ class CycleForecast {
 
   final DateTime? _earliest;
   final DateTime? _latest;
+
+  /// Six days, the five before ovulation and the day itself (Wilcox 1995).
+  DateTime get likelyFertileStart => addCalendarDays(ovulationDate, -5);
+  DateTime get likelyFertileEnd => ovulationDate;
 
   DateTime get periodStartEarliest =>
       _earliest ?? addCalendarDays(periodStart, -rangeDays);

@@ -80,6 +80,9 @@ class ConceiveDashboard extends ConsumerWidget {
     final fertile = policy.fertility
         ? fertileDaysFrom(data.prediction, today)
         : null;
+    final likely = fertile == null
+        ? null
+        : mostLikelyFertile(data.prediction!, fertile);
     final chart = ConceiveChart.from(
       analytics: data.analytics,
       prediction: data.prediction,
@@ -130,7 +133,7 @@ class ConceiveDashboard extends ConsumerWidget {
                 child: Text(
                   fertile == null
                       ? 'No estimate yet'
-                      : dayRange(fertile.start, fertile.end),
+                      : dayRange(likely!.start, likely.end),
                   style: AppTextStyles.heading(
                     fontSize: 28,
                     height: 1.15,
@@ -140,7 +143,9 @@ class ConceiveDashboard extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 fertile != null
-                    ? fertileStatus(fertile, today)
+                    ? '${fertileStatus(fertile, today, likely: likely)} Less '
+                          'likely but possible: '
+                          '${dayRange(fertile.start, fertile.end)}.'
                     : !policy.fertility
                     ? policy.explanation ??
                           'Fertile days are turned off in '

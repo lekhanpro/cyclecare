@@ -4,6 +4,7 @@ import 'package:cyclecare/features/app/cyclecare_app.dart';
 import 'package:cyclecare/features/birth_control/application/birth_control_controller.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
+import 'package:cyclecare/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -297,6 +298,37 @@ void main() {
       expect(tester.takeException(), isNull, reason: name);
       await close(tester);
     }
+  });
+
+  testWidgets('the status bar is covered as the page scrolls under it', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 12), height: 844);
+    double amount() =>
+        (tester.widget<CustomPaint>(key('status-bar-scrim').first).painter!
+                as StatusBarScrimPainter)
+            .amount
+            .value;
+    expect(amount(), 0);
+    final position = tester
+        .state<ScrollableState>(
+          find
+              .byWidgetPredicate(
+                (w) => w is Scrollable && w.axis == Axis.vertical,
+              )
+              .first,
+        )
+        .position;
+    position.jumpTo(12);
+    await tester.pump();
+    expect(amount(), closeTo(0.5, 0.01));
+    position.jumpTo(400);
+    await tester.pump();
+    expect(amount(), 1);
+    position.jumpTo(0);
+    await tester.pump();
+    expect(amount(), 0);
+    await close(tester);
   });
 
   testWidgets('a week cell opens that day, and a future day cannot be logged', (

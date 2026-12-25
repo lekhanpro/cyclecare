@@ -16,3 +16,8 @@ Finder calendarDayCell(DateTime day) {
     ),
   );
 }
+
+/// Taps [day] where a finger would. The label sits over the painted grid, so
+/// the grid takes the touch, not the finder's own widget.
+Future<void> tapCalendarDay(WidgetTester tester, DateTime day) =>
+    tester.tapAt(tester.getCenter(calendarDayCell(day)));

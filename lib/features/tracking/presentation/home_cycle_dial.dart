@@ -23,6 +23,7 @@ import 'home_status.dart';
 //   solid      days that have passed
 //   pale       days still to come, which are all estimates
 //   outlined   the days the next period may start on
+//   thin line  days that could be fertile, around the six most likely ones
 //   the knob   today, or the day being looked at
 //
 // The knob is a handle. A touch on it belongs to the ring at once, and it
@@ -219,10 +220,10 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
           large
               ? null
               : SizedBox(
-                  width: _size * 0.70,
+                  width: _size * 0.74,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: SizedBox(width: 210, child: centre),
+                    child: SizedBox(width: 232, child: centre),
                   ),
                 ),
         );
@@ -258,6 +259,9 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
                       model.nextPeriodEarliest!,
                     ) +
                     1,
+          possible: model?.fertile == null || !widget.showPhases
+              ? null
+              : (model!.fertile!.startDay, model.fertile!.endDay),
           ovulation:
               model != null && widget.showPhases && model.showsOvulation
               ? model.segmentOf(CyclePhase.ovulation).startDay
@@ -345,11 +349,11 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
     if (!widget.showPhases) {
       return [
         DialArc(1, period.endDay, colors.period.fill),
-        DialArc(period.endDay + 1, _days, context.lineColor, quiet: true),
+        DialArc(period.endDay + 1, _days, context.mutedColor, quiet: true),
       ];
     }
     final ovulation = model.segmentOf(CyclePhase.ovulation);
-    final fertile = model.fertile;
+    final fertile = model.likelyFertile ?? model.fertile;
     final luteal = colors.luteal();
     final cut = fertile == null
         ? null
@@ -443,7 +447,7 @@ class _Centre extends StatelessWidget {
     }
 
     final empty = status.moment == HomeMoment.empty;
-    final long = status.big.length > 12;
+    final long = status.big.length > 9;
     final showDay =
         status.cycleDay != null &&
         status.moment != HomeMoment.period &&
@@ -629,6 +633,7 @@ class CycleDialPainter extends CustomPainter {
     required this.selected,
     required this.arcs,
     required this.expected,
+    required this.possible,
     required this.ovulation,
     required this.colors,
     required this.base,
@@ -653,6 +658,9 @@ class CycleDialPainter extends CustomPainter {
 
   /// First cycle day the next period may start on.
   final int? expected;
+
+  /// First and last possibly fertile day, a thin line inside the ring.
+  final (int, int)? possible;
   final int? ovulation;
   final PhaseColors colors;
   final Color base;
@@ -710,9 +718,8 @@ class CycleDialPainter extends CustomPainter {
     for (final arc in arcs) {
       final from = _turn(arc.from - 1);
       final to = _turn(arc.to);
-      final alpha = arc.quiet ? 0.45 : 0.36;
+      final alpha = arc.quiet ? 0.16 : 0.36;
       _arc(canvas, from, to, arc.color.withValues(alpha: arc.color.a * alpha));
-      if (arc.quiet && arc.color == base) continue;
       if (now <= from) continue;
       // The part that has passed, in full colour.
       canvas
@@ -732,11 +739,24 @@ class CycleDialPainter extends CustomPainter {
         canvas,
         from,
         to,
-        arc.quiet ? arc.color.withValues(alpha: 0.55) : arc.color,
+        arc.quiet ? arc.color.withValues(alpha: 0.32) : arc.color,
       );
       canvas.restore();
     }
     if (expected != null && expected! <= days) _paintExpected(canvas);
+    if (possible case (final first, final last)) {
+      canvas.drawArc(
+        Rect.fromCircle(center: _centre, radius: radius - _stroke / 2 - 6),
+        _turn(first - 1) + 0.02,
+        _turn(last) - _turn(first - 1) - 0.04,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..color = colors.fertile.fill.withValues(alpha: 0.5),
+      );
+    }
     if (ovulation != null) {
       final p = _at(_turn(ovulation! - 0.5));
       canvas
@@ -833,6 +853,7 @@ class CycleDialPainter extends CustomPainter {
       old.today != today ||
       old.selected != selected ||
       old.expected != expected ||
+      old.possible != possible ||
       old.ovulation != ovulation ||
       old.knob != knob ||
       old.base != base ||

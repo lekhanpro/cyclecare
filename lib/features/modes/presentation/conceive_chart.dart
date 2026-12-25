@@ -102,7 +102,7 @@ class _ConceiveChartCardState extends State<ConceiveChartCard> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             [
-              if (chart.fertile != null) 'Shaded: estimated fertile days.',
+              if (chart.fertile != null) 'Shaded: days that could be fertile, estimated.',
               if (chart.coverline != null)
                 'Dashed: cover line. A rise above it can follow ovulation, but '
                     'does not confirm it.',

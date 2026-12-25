@@ -2,8 +2,11 @@
 // shows what is drawn, not that a button saves anything.
 //
 //   flutter test --dart-define=SHOTS=true test/shots/home_calendar_shots_test.dart
+import 'dart:math' as math;
+
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/theme/app_icons.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/home_seeds.dart';
@@ -37,6 +40,31 @@ void main() {
       await tester.tap(find.text('Phases and dates'));
       await settleShot(tester);
       await captureShot(tester, 'hc-full-$theme');
+      expect(tester.takeException(), isNull);
+    });
+
+    testShot('scrolled $theme', (tester) async {
+      for (final (route, name) in [
+        (AppRoutes.home, 'home'),
+        (AppRoutes.pet, 'pet'),
+        (AppRoutes.log, 'log'),
+        (AppRoutes.insights, 'insights'),
+      ]) {
+        await pumpShotApp(tester, route: route, dark: dark);
+        final scroll = tester
+            .stateList<ScrollableState>(find.byType(Scrollable))
+            .firstWhere(
+              (s) =>
+                  s.position.axis == Axis.vertical &&
+                  s.position.maxScrollExtent > 200,
+            );
+        scroll.position.jumpTo(
+          math.min(430, scroll.position.maxScrollExtent),
+        );
+        await settleShot(tester);
+        await captureShot(tester, 'hc-scrolled-$name-$theme');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
       expect(tester.takeException(), isNull);
     });
 

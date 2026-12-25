@@ -399,6 +399,10 @@ class _StripDay extends StatelessWidget {
               ),
               DayStatus.fertile ||
               DayStatus.ovulation => _bar(phases.fertile.fill, filled: false),
+              DayStatus.fertilePossible => _bar(
+                phases.fertile.fill.withValues(alpha: 0.45),
+                filled: false,
+              ),
               _ when hasLog => Container(
                 width: 5,
                 height: 5,

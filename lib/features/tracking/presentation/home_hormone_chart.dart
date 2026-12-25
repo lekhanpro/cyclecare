@@ -270,25 +270,15 @@ class _HormoneChartState extends State<HormoneChart> {
                 ),
               ],
             ),
-            SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 3,
-                overlayShape: SliderComponentShape.noOverlay,
-              ),
-              child: Semantics(
-                label: 'Explore hormone pattern by cycle day',
-                value: cycleDayValueText(model, day),
-                child: ExcludeSemantics(
-                  child: Slider(
-                    key: const ValueKey('hormone-slider'),
-                    min: 1,
-                    max: _length.toDouble(),
-                    divisions: math.max(1, _length - 1),
-                    value: day.toDouble(),
-                    onChanged: (v) => _select(v.round()),
-                  ),
-                ),
-              ),
+            GlassSlider(
+              key: const ValueKey('hormone-slider'),
+              min: 1,
+              max: _length.toDouble(),
+              divisions: math.max(1, _length - 1),
+              value: day.toDouble(),
+              semanticLabel: 'Explore hormone pattern by cycle day',
+              semanticValue: (v) => cycleDayValueText(model, v.round()),
+              onChanged: (v) => _select(v.round()),
             ),
             const SizedBox(height: 10),
             _readouts(context, ill, day, colors),

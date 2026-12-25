@@ -39,7 +39,8 @@ String cycleDateSemanticLabel({
       >= 0.3 => 'period estimated, possible',
       _ => 'period estimated, less likely',
     },
-    DayStatus.fertile => 'estimated fertile day',
+    DayStatus.fertile => 'most likely fertile, estimated',
+    DayStatus.fertilePossible => 'possibly fertile, estimated',
     DayStatus.ovulation => 'estimated ovulation day',
     DayStatus.pms => 'estimated premenstrual day',
     DayStatus.normal => null,
@@ -57,8 +58,9 @@ String cycleDateSemanticLabel({
 //   period recorded     solid
 //   spotting recorded   a solid bar under the number
 //   period estimated    an outline, filled higher the likelier the day
-//   fertile, estimated  a dashed outline
-//   ovulation, est.     a dashed outline around a dot
+//   most likely fertile a soft fill in a dashed outline
+//   possibly fertile    a faint dashed outline, not filled
+//   ovulation, est.     the same as most likely fertile, with a dot
 //   premenstrual, est.  a dashed bar under the number
 //
 // Solid means recorded; an open outline or a dashed line means estimated.
@@ -152,7 +154,8 @@ abstract final class DayMarks {
       case DayStatus.fertile || DayStatus.ovulation:
         canvas.drawRRect(
           shape,
-          Paint()..color = colors.fertile.surface.withValues(alpha: 0.7),
+          // Told from the possible days by the fill, not by a second colour.
+          Paint()..color = colors.fertile.fill.withValues(alpha: 0.24),
         );
         _outline(
           canvas,
@@ -171,6 +174,17 @@ abstract final class DayMarks {
             Paint()..color = colors.ovulation.fill,
           );
         }
+      case DayStatus.fertilePossible:
+        _outline(
+          canvas,
+          rect,
+          r,
+          left,
+          right,
+          colors.fertile.text.withValues(alpha: 0.5),
+          1,
+          dashed: true,
+        );
       case DayStatus.spotting:
         _bar(canvas, rect, false, false, colors.period.fill, dashed: false);
       case DayStatus.pms:
@@ -464,7 +478,8 @@ class _CycleCalendarState extends State<CycleCalendar>
       if (start) _painted = null;
       if (index == null || index == _painted) return;
       final cell = cells[index]!;
-      if (cell.dim) return;
+      // A stroke may run into the days ahead, but cannot begin there.
+      if (cell.dim && (start || _painted == null)) return;
       final first = start || _painted == null;
       _painted = index;
       if (!first) Haptics.scrub();

@@ -43,7 +43,7 @@ class HomeActions extends ConsumerWidget {
     Widget earlier({required bool quiet}) => GlassButton(
       key: const ValueKey('home-period-earlier'),
       label: quiet ? 'It started earlier' : 'Earlier day',
-      kind: quiet ? GlassButtonKind.quiet : GlassButtonKind.glass,
+      kind: GlassButtonKind.quiet,
       compact: quiet,
       expand: !quiet,
       onPressed: () => _choose(context, ref, title: 'When did it start?'),

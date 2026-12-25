@@ -531,7 +531,7 @@ class CalendarKey extends StatelessWidget {
 
   final EstimatePolicy policy;
 
-  /// The year view has room for the plain marks only.
+  /// The year view draws small versions of the plain marks only.
   final bool year;
 
   @override
@@ -553,7 +553,8 @@ class CalendarKey extends StatelessWidget {
           false,
         ),
       if (policy.fertility) ...[
-        ('Fertile', [(DayStatus.fertile, null)], false),
+        ('Fertile, most likely', [(DayStatus.fertile, null)], false),
+        ('Fertile, possible', [(DayStatus.fertilePossible, null)], false),
         ('Ovulation', [(DayStatus.ovulation, null)], false),
       ],
       if (policy.phases && !year)
@@ -608,6 +609,10 @@ class CalendarKey extends StatelessWidget {
           group('Recorded', recorded),
           const SizedBox(height: AppSpacing.lg),
           if (estimated.isNotEmpty) group('Estimated', estimated),
+          if (policy.fertility) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text('You can be fertile on days with no mark, too.', style: note),
+          ],
           if (policy.explanation != null) ...[
             const SizedBox(height: AppSpacing.md),
             Text(policy.explanation!, style: note),

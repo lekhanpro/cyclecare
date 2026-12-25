@@ -293,105 +293,110 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
     const overlap = 30.0;
     final phase = day?.phase;
 
-    return ListView(
-      padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
-      children: [
-        SizedBox(
-          height: sceneHeight - (large ? 0 : overlap),
-          child: _SceneBars(
-            palette: palette,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: sceneHeight,
-                  child: GardenScene(
-                    key: const ValueKey('care-scene'),
-                    type: state.type,
-                    controller: _pet,
-                    band: band,
-                    still: still,
-                    gentle: day?.gentle ?? false,
-                    tint: phase == null
-                        ? null
-                        : PhaseColors.of(context).phase(phase).fill,
-                    plants: beds.isEmpty ? const [] : beds.first.plants,
-                    today: day?.today,
-                    growth: _growth,
-                    placed: state.placed,
-                    // Beside the companion, clear of a large name.
-                    sun: large ? const Offset(.80, .46) : null,
-                    held: find?.id,
-                    semanticLabel: _spoken(state, day, mood),
-                    semanticActions: {
-                      const CustomSemanticsAction(label: 'Greet'): _pet.greet,
-                      const CustomSemanticsAction(label: 'Open garden'): () =>
-                          GardenScreen.open(context),
-                      const CustomSemanticsAction(label: 'Breathe'): () =>
-                          BreatheScreen.open(context),
-                    },
-                    onTapGround: () => GardenScreen.open(context),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: SafeArea(
-                    bottom: false,
-                    child: _SceneHeader(
-                      name: state.name,
-                      ink: palette.ink,
+    return StatusBarScrim(
+      // The sky carries its own light ink, so nothing fades in over it.
+      clearUntil: sceneHeight * .5,
+      child: ListView(
+        padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
+        children: [
+          SizedBox(
+            height: sceneHeight - (large ? 0 : overlap),
+            child: _SceneBars(
+              palette: palette,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: sceneHeight,
+                    child: GardenScene(
+                      key: const ValueKey('care-scene'),
+                      type: state.type,
+                      controller: _pet,
+                      band: band,
                       still: still,
-                      onMotion: () => _save(
-                        context,
-                        () => ref
-                            .read(petProvider.notifier)
-                            .setMotion(
-                              still
-                                  ? CompanionMotion.play
-                                  : CompanionMotion.pause,
-                            ),
-                      ),
-                      onMenu: () => _openMenu(state),
+                      gentle: day?.gentle ?? false,
+                      tint: phase == null
+                          ? null
+                          : PhaseColors.of(context).phase(phase).fill,
+                      plants: beds.isEmpty ? const [] : beds.first.plants,
+                      today: day?.today,
+                      growth: _growth,
+                      placed: state.placed,
+                      // Beside the companion, clear of a large name.
+                      sun: large ? const Offset(.80, .46) : null,
+                      held: find?.id,
+                      semanticLabel: _spoken(state, day, mood),
+                      semanticActions: {
+                        const CustomSemanticsAction(label: 'Greet'): _pet.greet,
+                        const CustomSemanticsAction(label: 'Open garden'): () =>
+                            GardenScreen.open(context),
+                        const CustomSemanticsAction(label: 'Breathe'): () =>
+                            BreatheScreen.open(context),
+                      },
+                      onTapGround: () => GardenScreen.open(context),
                     ),
                   ),
-                ),
-              ],
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: SafeArea(
+                      bottom: false,
+                      child: _SceneHeader(
+                        name: state.name,
+                        ink: palette.ink,
+                        still: still,
+                        onMotion: () => _save(
+                          context,
+                          () => ref
+                              .read(petProvider.notifier)
+                              .setMotion(
+                                still
+                                    ? CompanionMotion.play
+                                    : CompanionMotion.pause,
+                              ),
+                        ),
+                        onMenu: () => _openMenu(state),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        _Page(
-          children: [
-            if (large) const SizedBox(height: AppSpacing.lg),
-            if (!state.introSeen)
-              _Intro(state: state)
-            else if (find != null)
-              _BroughtBack(thing: find, name: state.name)
-            else
-              const _NoteCard(),
-            if (tracker.hasError && day == null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              InfoBanner(
-                icon: AppIcons.warning,
-                tone: AppColors.error,
-                message: 'Could not load your garden. Your records are safe.',
-                actionLabel: 'Try again',
-                onAction: () => ref.invalidate(cycleTrackerControllerProvider),
-              ),
+          _Page(
+            children: [
+              if (large) const SizedBox(height: AppSpacing.lg),
+              if (!state.introSeen)
+                _Intro(state: state)
+              else if (find != null)
+                _BroughtBack(thing: find, name: state.name)
+              else
+                const _NoteCard(),
+              if (tracker.hasError && day == null) ...[
+                const SizedBox(height: AppSpacing.lg),
+                InfoBanner(
+                  icon: AppIcons.warning,
+                  tone: AppColors.error,
+                  message: 'Could not load your garden. Your records are safe.',
+                  actionLabel: 'Try again',
+                  onAction: () =>
+                      ref.invalidate(cycleTrackerControllerProvider),
+                ),
+              ],
+              if (day != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                _DayLine(day: day),
+                const SizedBox(height: AppSpacing.xs),
+                ..._actions(state, day),
+              ],
             ],
-            if (day != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              _DayLine(day: day),
-              const SizedBox(height: AppSpacing.xs),
-              ..._actions(state, day),
-            ],
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
