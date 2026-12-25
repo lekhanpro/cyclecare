@@ -31,7 +31,7 @@ enum GlassTier {
   /// A heavier translucent fill and a lit rim, reading nothing behind it.
   painted,
 
-  /// Blur and saturation behind a lit rim. Works on every renderer.
+  /// Blur behind a lit rim. Works on every renderer.
   frosted,
 
   /// Refraction at the edge as well. Needs shader image filters (Impeller).
@@ -122,7 +122,7 @@ class GlassQualityNotifier extends Notifier<GlassQualityState> {
 
   /// Raise this when the glass gets cheaper or dearer to draw, so a phone's old
   /// result is measured again.
-  static const int _engine = 1;
+  static const int _engine = 2;
 
   /// A result is kept this long. A phone that was hot or saving power on the
   /// day it was measured gets another chance.
@@ -197,7 +197,8 @@ class GlassQualityNotifier extends Notifier<GlassQualityState> {
     if (budget == null) return;
     for (final timing in timings) {
       if (!budget.add(timing.rasterDuration)) continue;
-      final lower = GlassTier.values[state.tier.index - 1];
+      // Straight to painted: frost costs the same read of the page as the lens.
+      const lower = GlassTier.painted;
       state = state.copyWith(measured: lower);
       unawaited(_remember(lower));
       _measure();

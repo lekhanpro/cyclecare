@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -18,7 +19,7 @@ import 'page_header.dart';
 //   * Opaque, so a transition never shows two pages through each other.
 //   * Still. A moving wallpaper makes every blur above it run again for a
 //     change nobody can see.
-//   * Three radial gradients behind a RepaintBoundary, no blur.
+//   * Three radial gradients, painted once into a small image.
 //
 // Coverage is structural rather than per screen:
 //   * `LiquidPageTransitionsBuilder` (the theme's page transition on every
@@ -113,33 +114,19 @@ class _BackdropPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
     final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = GlassTokens.base(brightness));
-    if (plain) return;
-
-    canvas.save();
-    canvas.clipRect(rect);
-    for (final blob in GlassTokens.blobs(brightness, accent: accent)) {
-      final centre = blob.center.alongSize(size);
-      final radius = blob.radius * size.longestSide;
-      final color = blob.color;
-      final paint = Paint()
-        ..shader = ui.Gradient.radial(
-          centre,
-          radius,
-          // Fades to the same hue at zero alpha. Fading to transparent black
-          // would drag a grey ring through the middle of every field.
-          <Color>[
-            color.withValues(alpha: blob.opacity),
-            color.withValues(alpha: blob.opacity * 0.55),
-            color.withValues(alpha: 0),
-          ],
-          const <double>[0, 0.45, 1],
-        );
-      // A circle, not the full rect: only the pixels it reaches are shaded.
-      canvas.drawCircle(centre, radius, paint);
+    if (plain) {
+      canvas.drawRect(rect, Paint()..color = GlassTokens.base(brightness));
+      return;
     }
-    canvas.restore();
+    final image = _Wallpaper.of(size, brightness, accent);
+    canvas.drawImageRect(
+      image,
+      Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
+      rect,
+      Paint()..filterQuality = FilterQuality.low,
+    );
   }
 
   @override
@@ -147,6 +134,68 @@ class _BackdropPainter extends CustomPainter {
       oldDelegate.brightness != brightness ||
       oldDelegate.accent != accent ||
       oldDelegate.plain != plain;
+}
+
+/// The wallpaper as a small image, stretched over the page.
+///
+/// It is three gradients the size of the screen, under every page and every
+/// frame of a scroll. They have no detail, so a quarter of the points across
+/// holds all of them, and drawing it is one copy.
+abstract final class _Wallpaper {
+  static const double _scale = 0.25;
+
+  /// Both appearances, or one page rotated. Anything older is let go.
+  static const int _keep = 2;
+  static final Map<(Size, Brightness, Color), ui.Image> _images = {};
+
+  static ui.Image of(Size size, Brightness brightness, Color accent) {
+    final key = (size, brightness, accent);
+    final found = _images.remove(key);
+    if (found != null) return _images[key] = found;
+    while (_images.length >= _keep) {
+      _images.remove(_images.keys.first)!.dispose();
+    }
+    return _images[key] = _paint(size, brightness, accent);
+  }
+
+  static ui.Image _paint(Size size, Brightness brightness, Color accent) {
+    final width = math.max(1, (size.width * _scale).ceil());
+    final height = math.max(1, (size.height * _scale).ceil());
+    final recorder = ui.PictureRecorder();
+    // Fills the image exactly, or its last column would let the page through.
+    final canvas = Canvas(recorder)
+      ..scale(width / size.width, height / size.height);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = GlassTokens.base(brightness),
+    );
+    for (final blob in GlassTokens.blobs(brightness, accent: accent)) {
+      final centre = blob.center.alongSize(size);
+      final radius = blob.radius * size.longestSide;
+      final color = blob.color;
+      canvas.drawCircle(
+        centre,
+        radius,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            centre,
+            radius,
+            // Fades to the same hue at zero alpha. Fading to transparent black
+            // would drag a grey ring through the middle of every field.
+            <Color>[
+              color.withValues(alpha: blob.opacity),
+              color.withValues(alpha: blob.opacity * 0.55),
+              color.withValues(alpha: 0),
+            ],
+            const <double>[0, 0.45, 1],
+          ),
+      );
+    }
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    return image;
+  }
 }
 
 /// What every routed page is wrapped in: the backdrop and the host for the

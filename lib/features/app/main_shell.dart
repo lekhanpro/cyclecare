@@ -22,6 +22,8 @@ const _destinations = <_Destination>[
   _Destination(icon: AppIcons.selfCare, label: 'Care'),
 ];
 
+final int _careIndex = _destinations.indexWhere((d) => d.label == 'Care');
+
 @immutable
 class _Destination {
   const _Destination({
@@ -244,6 +246,8 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
                       key: const ValueKey('floating-navigation-surface'),
                       tone: GlassTone.chrome,
                       elevation: GlassElevation.floating,
+                      // The garden on Care moves for as long as it is open.
+                      readsBackdrop: widget.selectedIndex != _careIndex,
                       borderRadius: BorderRadius.circular(AppRadii.pill),
                       padding: const EdgeInsets.all(_barPadding),
                       child: _track(context, scale, widths, asked),

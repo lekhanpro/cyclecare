@@ -166,6 +166,8 @@ class _TipCard extends StatelessWidget {
       child: GlassSurface(
         tone: GlassTone.chrome,
         elevation: GlassElevation.raised,
+        // The tab bar right under it already reads the page.
+        readsBackdrop: false,
         borderRadius: BorderRadius.circular(AppRadii.card),
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
