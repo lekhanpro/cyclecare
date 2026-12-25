@@ -240,7 +240,10 @@ ChoiceChipGroup<Flow>(
 
 ```dart
 const SectionHeader(title: 'Your cycle', actionLabel: 'See all', onAction: open),
-const StatTile(label: 'Average cycle', value: '28', unit: 'days'),
+const StatGrid(columns: 3, children: [ // fewer across as text grows
+  StatTile(label: 'Average cycle', value: '28', unit: 'days'),
+  StatTile(label: 'Variation', value: 'Not enough yet'),
+]),
 const InlineBanner(title: 'Estimated', message: 'Two more cycles narrow this.'),
 EmptyState(title: 'Nothing here yet', message: 'Log a day to start.',
     actionLabel: 'Log today', onAction: log),
