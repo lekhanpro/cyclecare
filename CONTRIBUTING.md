@@ -20,7 +20,7 @@ flutter pub get
 flutter run
 ```
 
-No `.env`, Firebase config or Supabase project is required — the app is fully
+No `.env` or server is required — the app is fully
 functional offline. See [README.md](README.md#build-from-source) for details.
 
 **Toolchain:** Flutter 3.41.6, Dart 3.11.4 (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)

@@ -98,9 +98,20 @@ jobs:
             'cyclecare-release.jks' > android/key.properties
 
       - name: Build signed APK and app bundle
+        env:
+          PARTNER_LIVE: ${{ vars.PARTNER_LIVE }}
+          PARTNER_URL: ${{ secrets.SUPABASE_URL }}
+          PARTNER_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          flutter build apk --release --no-pub
-          flutter build appbundle --release --no-pub
+          # Live partner sharing is compiled in only when the PARTNER_LIVE
+          # repository variable is "true", which should wait until the
+          # migrations in supabase/migrations are applied.
+          DEFINES=()
+          if [ "$PARTNER_LIVE" = "true" ]; then
+            DEFINES=("--dart-define=PARTNER_URL=$PARTNER_URL" "--dart-define=PARTNER_KEY=$PARTNER_KEY")
+          fi
+          flutter build apk --release --no-pub "${DEFINES[@]}"
+          flutter build appbundle --release --no-pub "${DEFINES[@]}"
 
       - name: Verify signatures and checksum release files
         run: |

@@ -14,7 +14,7 @@ A private, offline-first period, fertility and wellbeing tracker for Android, bu
 [![License: MIT](https://img.shields.io/badge/License-MIT-9B7FE8)](LICENSE)
 
 [**Download for Android**](https://github.com/lekhanpro/cyclecare/releases/latest) ·
-[Release notes](docs/releases/2.4.0.md) ·
+[Release notes](docs/releases/3.0.0.md) ·
 [Website](https://cyclecare.lekhanhr.online) ·
 [Changelog](CHANGELOG.md) ·
 [Report a bug](https://github.com/lekhanpro/cyclecare/issues/new/choose)
@@ -45,98 +45,92 @@ A private, offline-first period, fertility and wellbeing tracker for Android, bu
 
 ## Why CycleCare
 
-- **Your records stay on your phone.** Tracking works offline with no account.
-  Nothing is uploaded unless you turn on a feature that needs it.
-- **Estimates are shown as estimates.** The next period is a date range with a
-  confidence level, never a single "guaranteed" day.
-- **Sharing is your decision.** Partner sharing starts with explicit consent,
-  shares the minimum by default and can be paused or stopped at any time.
-- **Sources you can check.** Every article in the library cites the
-  guidance it is based on.
+- **Your records stay on your phone, encrypted.** Tracking works offline with
+  no account. Nothing is sent unless you turn on a feature that needs it.
+- **Estimates are shown as estimates.** The next period is a date range, never
+  a single "guaranteed" day, and it updates every day.
+- **Sharing is your decision.** Your partner gets their own dashboard from a
+  short code, sees only what you choose, and you can stop at any time.
+- **Sources you can check.** Every article cites the guidance it is based on.
 
 ## Features
 
 ### Tracking
-- Periods with flow, start-only logging and reversible "exclude this cycle"
-  for unusual months.
-- Daily log across mood, symptoms, pain (with location and impact on your
-  day), discharge, sleep, water, weight, temperature, LH and pregnancy tests,
-  intimacy, medication, notes and custom tags. Hide or reorder categories
-  without ever hiding recorded data.
-- Journal: a searchable timeline of every logged day and period start.
-- CSV export and a plain-text cycle-health report for your clinician, with
-  sensitive fields left out unless you include them.
+- Today shows where you are and what is next. Flow, symptoms and mood are one
+  tap, with undo. The full log saves itself and can be searched.
+- Tap or drag days on the calendar to record a period, now or years back.
+- Mood, symptoms, pain, bleeding detail, discharge, sleep, water, weight,
+  temperature, tests, intimacy, medication, notes and your own tags. Hide what
+  you do not use; hidden never means deleted.
+- Journal, CSV export and import, and a PDF or plain-text report for your
+  clinician. Sensitive fields stay out unless you add them.
 
 ### Estimates and insights
-- Next-period range with a confidence level, from a recency-weighted model.
-- Fertile window and ovulation estimate that learns your luteal phase from LH
-  tests and temperature rises.
-- Cycle review over twelve months with four non-diagnostic pattern checks:
-  irregular, infrequent, prolonged bleeding and persistent spotting.
-- Symptom patterns by cycle day, and a retrospective accuracy check that
-  replays the estimator against your own history.
+- A probability for every day, from a model that allows for periods you did
+  not log, learns your own variation and keeps updating while a period is late.
+- Ovulation from LH tests and temperature when you add them.
+- Findings in plain words with their counts, symptom timing, pain and what
+  helped, and how close past estimates came.
+- Estimates pause in pregnancy and after it, fertile days are hidden with
+  hormonal contraception, and predictions can be switched off.
 
 ### Partner sharing
-- Guided setup with a consent step, privacy-first defaults (phase and period
-  estimate only) and per-category choices for mood, symptoms and fertility.
-- Choose how much history to share, preview exactly what your partner sees,
-  pause, or stop with one tap. Intimacy, tests and notes can never be shared.
-- Your partner gets a Today view with the estimated period range and
-  supportive tips.
+- Send an eight-character code, approve the person, and they get a separate
+  dashboard: Today, Calendar, Learn and Us.
+- Phase, period estimate and support ideas are suggested; everything else is
+  off until you choose it. Intimacy, tests, medication and private notes cannot
+  be shared.
+- Updates are encrypted on your phone before they are sent. Pause removes them
+  from the server.
+- Live sharing needs a [configured server](docs/partner/connection-setup.md).
+  Without one, the app offers a one-off snapshot code.
 
-### Modes and wellbeing
-- Five tracking modes: track periods, trying to conceive, pregnancy,
-  perimenopause, and symptoms and wellbeing. Switching modes never deletes
-  records.
-- Pregnancy: week-by-week guide, kick counter, appointments and a contraction
-  timer.
-- Birth-control tracking, reminders, paced breathing and comfort ideas, a
-  water goal, and an optional companion that grows with real logging.
+### Every stage
+- Track periods, try to conceive, follow a pregnancy, recover after a birth or
+  a loss, or understand perimenopause.
+- Week guide, appointments, movement notes, contraction timer and warning
+  signs in pregnancy. Contraception schedules and reminders.
+- Help numbers by country, one tap away.
 
-### Learn
-- 45 offline articles on cycles, fertility, symptoms and conditions, each
-  with its sources, a review date, bookmarks and reading progress.
-- Optional assistant that answers from the article library, or from an AI
-  provider you configure yourself. No provider key is bundled.
+### Companion and care
+- Four clay characters live in a garden that grows a plant for each day you
+  record. No levels, no streaks, no nagging. Hide it and nothing else changes.
+- Guided breathing, comfort ideas and 48 offline articles with sources.
+- An assistant that answers from the library, or from an AI provider you
+  connect with your own key.
 
-### Design
-- Liquid Glass throughout: clear, lit glass panels, a fluid tab bar, and
-  glass sheets and dialogs that blur the page behind them.
-- One icon family ([Lucide](https://lucide.dev)) with custom health glyphs.
-- Light and dark themes, large-text layouts, reduced motion and a Reduce
-  transparency setting.
-
-### Android
-- Home-screen widgets with a discreet mode, launcher shortcuts, local
-  reminders and a privacy mode that hides the app from the recent-apps
-  preview. App lock with PIN or biometrics.
+### Design and Android
+- Liquid Glass with automatic quality levels, spring motion, eight palettes,
+  light and dark, large text, reduced motion and reduced transparency.
+- Home-screen widgets, shortcuts, discreet reminders with Taken and Snooze,
+  and app lock with PIN or fingerprint.
 
 ## Privacy
 
 | Data | Where it lives |
 | --- | --- |
-| Periods, daily logs, settings | On your device (SharedPreferences). Backup files only when you export them. |
-| App-lock PIN | Hashed in Android secure storage. |
-| Partner sharing | Only the categories you choose, and only after you consent. Live sync sends that filtered snapshot to the configured Supabase project; one-off codes stay on your devices. |
-| Assistant | The article helper runs offline. A remote AI provider is used only if you add your own. |
-| Sign-in | Optional. Signing in does not upload your records. |
+| Periods, logs, notes, settings | On your phone, encrypted (AES-256-GCM, key in Android's secure storage). |
+| Backups | A file you save yourself, with an optional passphrase. Android cloud backup is off. |
+| App-lock PIN | Salted Argon2id hash in secure storage. |
+| Partner sharing | Only the categories you choose, encrypted before they are sent. |
+| Assistant | The library helper is offline. A remote provider is used only with your own key. |
+| Widget and scheduled reminders | The text they show, unencrypted in private storage. Discreet mode removes cycle details. |
 
-There are no ads and no analytics SDKs. See [SECURITY.md](SECURITY.md) to
-report a vulnerability.
+There are no accounts, no ads and no analytics. Versions before 3.0 contained
+Google Analytics. See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## How estimates work
 
-CycleCare weights recent cycles more heavily and reports the next period as a
-range that should contain about 80% of starts, with a confidence level based
-on how much history you have and how variable it is. The fertile window runs
-from five days before the estimated ovulation day to that day. Ovulation is
-estimated from a 13-day luteal phase, which is learned from your positive LH
-tests or a sustained temperature rise. Pattern-check thresholds match Apple
-HealthKit's cycle-deviation definitions.
+The model holds many possible cycle lengths and spreads and lets your own
+records decide between them. An interval may also hide a period that was not
+logged. Lengths already ruled out by today are removed, so an estimate is never
+in the past. The range is the shortest run of days holding 80% of the chance.
 
-On synthetic replay data, mean error is 3.29 days and 60% of estimates fall
-within two days. These figures describe simulated cycles, not clinical
-accuracy. Method and criteria: [prediction evaluation](docs/prediction-evaluation.md).
+On simulated people the average error is 3.49 days, against 4.10 for version
+2.4, and 80% of starts fall inside the 80% range. It is slightly worse than 2.4
+for people whose cycle length keeps drifting. These are simulations, not
+clinical accuracy. Method and results:
+[prediction evaluation](docs/prediction-evaluation.md).
 
 > [!IMPORTANT]
 > CycleCare is for tracking and education. It is not a contraceptive, does
@@ -157,16 +151,16 @@ suite. Dark and 200% text versions of every screen are in
 
 ## Install
 
-1. Download `cyclecare-v2.4.0.apk` from the
+1. Download the CycleCare 3.0.0 APK from the
    [latest release](https://github.com/lekhanpro/cyclecare/releases/latest).
 2. Optionally check it against `SHA256SUMS.txt` from the same release:
    `sha256sum -c SHA256SUMS.txt`.
 3. Open the file on your phone and allow installs from your browser or file
    manager when Android asks.
 
-Requires Android 7.0 (API 24) or later. Release builds are signed with the
-same key every version, so updates install over the previous version and
-keep your records.
+Requires Android 7.0 (API 24) or later. The release notes say which key an
+APK is signed with: only builds with the CycleCare release key install over an
+earlier version. Make a backup first.
 
 ## Build from source
 
@@ -203,8 +197,8 @@ then a GitHub release using `docs/releases/X.Y.Z.md` as notes.
 flowchart LR
   UI["Screens<br/>lib/features/*/presentation"] --> APP["Controllers<br/>Riverpod providers"]
   APP --> DOMAIN["Domain<br/>models, validation, prediction, analytics"]
-  APP --> STORE["Local storage<br/>SharedPreferences, secure storage"]
-  APP -. opt-in .-> PARTNER["Partner sync<br/>Supabase with row-level security"]
+  APP --> STORE["Encrypted storage<br/>AES-256-GCM files, key in secure storage"]
+  APP -. opt-in .-> PARTNER["Partner sharing<br/>encrypted updates"]
   APP -. opt-in .-> AI["Assistant provider<br/>user-configured"]
   UI --> KIT["Design system<br/>lib/core/theme, lib/widgets"]
 ```
@@ -214,13 +208,12 @@ flowchart LR
 | `lib/features/` | One folder per feature (`tracking`, `partner`, `education`, `pregnancy`, ...), split into `domain`, `application` and `presentation` |
 | `lib/core/` | Router, theme tokens, Liquid Glass materials, icons, platform bridges and services |
 | `lib/widgets/` | Shared components: glass panels, page scaffold, buttons, chips, sheets |
-| `shaders/` | The Liquid Glass refraction shader |
 | `supabase/migrations/` | Partner-sync schema and row-level security |
 | `test/` | Unit, widget and opt-in screenshot tests |
 | `tool/` | Icon-font and brand asset generators, device seeding |
 
 Stack: Flutter, Riverpod, go_router, SharedPreferences, flutter_secure_storage,
-flutter_local_notifications, fl_chart and Supabase for partner sync.
+flutter_local_notifications, fl_chart, cryptography and liquid_glass_widgets.
 
 ## Documentation
 
@@ -236,11 +229,10 @@ flutter_local_notifications, fl_chart and Supabase for partner sync.
 
 ## Roadmap
 
-- Verify the Liquid Glass refraction shader, privacy mode and widgets on
-  physical devices.
-- QR pairing and "last viewed" for partner sharing.
-- Full-feature backups (today's backup covers periods, daily logs and cycle
-  settings).
+- Test glass, smoothness, reminders and fingerprint unlock on physical phones.
+- Clinician review of the health text, and an outside review of the partner
+  encryption.
+- Health Connect, more languages and a Wear OS tile.
 - iOS release.
 
 Ideas and bug reports are welcome in
