@@ -132,8 +132,6 @@ Future<void> tapOn(WidgetTester tester, Finder finder) async {
 /// Everything a scrollable page can show, checked for overflow on the way.
 Future<void> scrollThrough(WidgetTester tester) async {
   expect(find.byType(ErrorWidget), findsNothing);
-  final report = FlutterError.onError;
-  FlutterError.onError = (d) { debugPrint(d.toString()); report?.call(d); };
   for (var i = 0; i < 60; i++) {
     expect(tester.takeException(), isNull);
     final position = tester
