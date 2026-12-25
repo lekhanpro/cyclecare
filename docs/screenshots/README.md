@@ -23,8 +23,7 @@ flutter test --no-pub --dart-define=SHOTS=true test/shots/release_screens_shots_
 ```
 
 Output is written to `build/shots/`; `release-validation.json` lists the routes
-and the copies kept here. `ai-chat.png` and `insights-charts.png` are older
-captures outside this release matrix.
+and the copies kept here.
 
 A PNG does not prove notification delivery, sharing, persistence, animation
 performance or screen-reader behaviour. Those need installed-device checks.
