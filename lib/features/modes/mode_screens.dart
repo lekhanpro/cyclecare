@@ -466,7 +466,8 @@ class _ModePage extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(20) +
+        EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),

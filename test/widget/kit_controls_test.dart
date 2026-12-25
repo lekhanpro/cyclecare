@@ -174,7 +174,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    for (final label in ['Today', 'Calendar', 'Log', 'Insights', 'Companion']) {
+    for (final label in ['Today', 'Calendar', 'Log', 'Insights', 'Care']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
 

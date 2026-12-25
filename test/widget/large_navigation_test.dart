@@ -8,7 +8,7 @@ void main() {
   testWidgets('five full navigation names remain readable and usable at 200 percent', (tester) async {
     await tester.runAsync(loadShotFonts);
     await pumpShotApp(tester, route: '/home', width: 320, height: 1000, textScale: 2);
-    for (final label in ['Today', 'Calendar', 'Log', 'Insights', 'Companion']) {
+    for (final label in ['Today', 'Calendar', 'Log', 'Insights', 'Care']) {
       final text = find.text(label).last;
       expect(text, findsOneWidget);
       expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse,

@@ -106,8 +106,8 @@ class CycleRing extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                               letterSpacing: 1.1,
                               color: context.mutedColor,
                             ),

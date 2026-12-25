@@ -17,7 +17,7 @@ import 'package:flutter/material.dart';
 //   Subheadline   15 / 400 / -0.1
 //   Footnote      13 / 400
 //   Caption       12 / 400
-//   Caption 2     11 / 500            the production floor; nothing is smaller
+//   Caption 2     12 / 500            the floor: nothing in the app is smaller
 //
 // Both bundled families still ship in `assets/fonts` and are declared in
 // pubspec — they are not loaded through `google_fonts`, because that package
@@ -79,7 +79,13 @@ class AppTextStyles {
     return requested < floor ? floor : requested;
   }
 
+  /// The smallest size any text is set in.
+  static const double floor = 12;
+
   /// A DM Sans style. Default 400 for copy; 500/600 for values and controls.
+  ///
+  /// Sizes under [floor] are raised to it. Older call sites ask for 10 and 11,
+  /// which are hard to read on a phone held at arm's length.
   static TextStyle body({
     required double fontSize,
     double height = 1.5,
@@ -88,7 +94,7 @@ class AppTextStyles {
   }) =>
       TextStyle(
         fontFamily: AppFonts.body,
-        fontSize: fontSize,
+        fontSize: fontSize < floor ? floor : fontSize,
         height: height,
         letterSpacing: letterSpacing,
         fontWeight: fontWeight,
@@ -96,12 +102,11 @@ class AppTextStyles {
 
   /// Small uppercase eyebrow above a page title or section.
   ///
-  /// 11px is the production floor, and the wide tracking is what keeps it
-  /// legible at that size.
+  /// Set at the floor; the tracking keeps capitals legible at that size.
   static TextStyle get overline => body(
-        fontSize: 11,
+        fontSize: 12,
         height: 1.4,
-        letterSpacing: 1.4,
+        letterSpacing: 1.1,
         fontWeight: FontWeight.w700,
       );
 
@@ -156,7 +161,7 @@ class AppTextStyles {
   static TextStyle get caption => body(fontSize: 12, height: 1.35);
 
   static TextStyle get caption2 =>
-      body(fontSize: 11, height: 1.3, fontWeight: FontWeight.w500);
+      body(fontSize: 12, height: 1.3, fontWeight: FontWeight.w500);
 
   static TextTheme get textTheme => TextTheme(
         // ── Display: welcome and celebration moments ────────────────────────

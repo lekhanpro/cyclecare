@@ -142,31 +142,35 @@ class GlassGroup extends StatelessWidget {
           borderRadius: radius,
           child: ClipRRect(
             borderRadius: radius,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0)
-                    Divider(
-                      height: AppStrokes.hairline,
-                      thickness: AppStrokes.hairline,
-                      indent: dividerInset,
-                      color: context.lineColor,
-                    ),
-                  // A ListRow carries no side padding of its own (it was
-                  // made for padded cards); inside a full-bleed group it
-                  // gets the group's gutter. Custom rows keep their own.
-                  if (children[i] is ListRow)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
+            // The group draws the hairlines, so its rows leave theirs out.
+            child: RowDividers(
+              visible: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < children.length; i++) ...[
+                    if (i > 0)
+                      Divider(
+                        height: AppStrokes.hairline,
+                        thickness: AppStrokes.hairline,
+                        indent: dividerInset,
+                        color: context.lineColor,
                       ),
-                      child: children[i],
-                    )
-                  else
-                    children[i],
+                    // A ListRow carries no side padding of its own, so in a
+                    // full-bleed group it gets the usual gutter. Custom rows
+                    // keep their own.
+                    if (children[i] is ListRow && padding == EdgeInsets.zero)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                        ),
+                        child: children[i],
+                      )
+                    else
+                      children[i],
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

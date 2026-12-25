@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'lit_glass_border.dart';
 import 'package:flutter/services.dart';
 
+import '../../widgets/glass.dart';
 import '../../widgets/liquid_backdrop.dart';
+import '../../widgets/spring_press.dart';
 import 'app_accents.dart';
 import 'app_colors.dart';
 import 'app_icons.dart';
 import 'app_text_styles.dart';
 import 'app_tokens.dart';
-import 'glass_tokens.dart';
 
 /// The app's Material theme, in the Liquid Glass direction.
 ///
@@ -34,6 +35,63 @@ class AppTheme {
         seed: seed,
         brightness: Brightness.dark,
       );
+
+  static const BorderRadius _capsuleRadius = BorderRadius.all(
+    Radius.circular(AppRadii.pill),
+  );
+
+  static GlassDecoration _litFill(Color fill, bool isDark) => GlassDecoration(
+        fill: fill,
+        borderRadius: _capsuleRadius,
+        rimTop: Colors.white.withValues(alpha: isDark ? 0.55 : 0.42),
+        rimBottom: Colors.white.withValues(alpha: 0.05),
+        sheen: isDark ? 0.08 : 0.07,
+      );
+
+  /// Draws a Material button's body inside the press, so the whole button moves
+  /// on a spring and not only its label.
+  ///
+  /// Material itself is left clear. Where a call site sets its own background,
+  /// Material paints that and this layer adds only the light. Material clips
+  /// this layer to the button's shape, so these buttons sink a little where the
+  /// app's own glass buttons swell.
+  static ButtonLayerBuilder _springLayer(
+    GlassDecoration Function(BuildContext context)? body, {
+    Color? disabledFill,
+    Color? glow,
+  }) =>
+      (context, states, child) {
+        final off = states.contains(WidgetState.disabled);
+        final ownFill = (Material.maybeOf(context)?.color?.a ?? 0) > 0;
+        final glass = body == null || ownFill ? null : body(context);
+        Widget layer = child ?? const SizedBox.shrink();
+        if (glass != null) {
+          layer = DecoratedBox(
+            decoration: off
+                ? GlassDecoration(
+                    fill: disabledFill ?? Colors.transparent,
+                    borderRadius: glass.borderRadius,
+                    shape: glass.shape,
+                    rimWidth: 0,
+                  )
+                : glass,
+            child: layer,
+          );
+        }
+        if (states.contains(WidgetState.focused)) {
+          final ring = AccentRoles.of(context).border;
+          layer = DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: ShapeDecoration(
+              shape: StadiumBorder(
+                side: BorderSide(color: ring, width: AppStrokes.focus),
+              ),
+            ),
+            child: layer,
+          );
+        }
+        return PressEffect(enabled: !off, glowColor: glow, child: layer);
+      };
 
   /// Text button height: shorter than a filled control, still a comfortable
   /// target.
@@ -134,24 +192,9 @@ class AppTheme {
     final disabledFill = ink.withValues(alpha: 0.08);
     final disabledInk = ink.withValues(alpha: 0.38);
 
-    Color? overlay(Set<WidgetState> states, Color tone) {
-      if (states.contains(WidgetState.pressed)) {
-        return tone.withValues(alpha: isDark ? 0.18 : 0.11);
-      }
-      if (states.contains(WidgetState.focused)) {
-        return tone.withValues(alpha: isDark ? 0.16 : 0.09);
-      }
-      if (states.contains(WidgetState.hovered)) {
-        return tone.withValues(alpha: isDark ? 0.11 : 0.06);
-      }
-      return null;
-    }
-
-    final accentOverlay =
-        WidgetStateProperty.resolveWith((s) => overlay(s, accent.text));
-    final onFillOverlay =
-        WidgetStateProperty.resolveWith((s) => overlay(s, accent.onFill));
-    final inkOverlay = WidgetStateProperty.resolveWith((s) => overlay(s, ink));
+    // Material's own highlight is off: the button's layer draws the light under
+    // the finger (see [_springLayer]).
+    const noOverlay = WidgetStatePropertyAll(Colors.transparent);
 
     // Inputs are inset glass wells: a translucent fill with a faint lit rim,
     // an accent stroke and soft ring on focus.
@@ -331,15 +374,22 @@ class AppTheme {
             AppLayout.minTouchTarget,
             AppLayout.minTouchTarget,
           ),
-          backgroundColor: accent.fill,
+          backgroundColor: Colors.transparent,
           foregroundColor: accent.onFill,
-          disabledBackgroundColor: disabledFill,
+          disabledBackgroundColor: Colors.transparent,
           disabledForegroundColor: disabledInk,
           elevation: 0,
           shape: capsule,
           textStyle: buttonLabel,
           padding: buttonPadding,
-        ).copyWith(overlayColor: onFillOverlay),
+        ).copyWith(
+          overlayColor: noOverlay,
+          backgroundBuilder: _springLayer(
+            (context) => _litFill(accent.fill, isDark),
+            disabledFill: disabledFill,
+            glow: Colors.white.withValues(alpha: 0.30),
+          ),
+        ),
       ),
       // Tinted: the accent's soft wash as glass, with accent ink.
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -348,17 +398,27 @@ class AppTheme {
             AppLayout.minTouchTarget,
             AppLayout.minTouchTarget,
           ),
-          backgroundColor: GlassTokens.tintedFill(accent.surface, brightness),
+          backgroundColor: Colors.transparent,
           foregroundColor: accent.onSurface,
-          disabledBackgroundColor: disabledFill,
+          disabledBackgroundColor: Colors.transparent,
           disabledForegroundColor: disabledInk,
           elevation: 0,
           shadowColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
-          shape: StadiumBorder(side: faintRim),
+          shape: capsule,
           textStyle: buttonLabel,
           padding: buttonPadding,
-        ).copyWith(overlayColor: accentOverlay),
+        ).copyWith(
+          overlayColor: noOverlay,
+          backgroundBuilder: _springLayer(
+            (context) => GlassDecoration.of(
+              context,
+              borderRadius: _capsuleRadius,
+              tint: accent.surface,
+            ),
+            disabledFill: disabledFill,
+          ),
+        ),
       ),
       // Glass: a clear capsule with a lit rim and accent ink.
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -367,20 +427,20 @@ class AppTheme {
             AppLayout.minTouchTarget,
             AppLayout.minTouchTarget,
           ),
-          backgroundColor: regular.fill,
+          backgroundColor: Colors.transparent,
           foregroundColor: accent.text,
           disabledForegroundColor: disabledInk,
+          side: BorderSide.none,
           shape: capsule,
           textStyle: buttonLabel,
           padding: buttonPadding,
         ).copyWith(
-          overlayColor: accentOverlay,
-          side: WidgetStateProperty.resolveWith((states) {
-            final disabled = states.contains(WidgetState.disabled);
-            return disabled
-                ? BorderSide(color: ink.withValues(alpha: 0.12), width: 0.8)
-                : rim;
-          }),
+          overlayColor: noOverlay,
+          backgroundBuilder: _springLayer(
+            (context) =>
+                GlassDecoration.of(context, borderRadius: _capsuleRadius),
+            disabledFill: disabledFill,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -399,7 +459,10 @@ class AppTheme {
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
-        ).copyWith(overlayColor: accentOverlay),
+        ).copyWith(
+          overlayColor: noOverlay,
+          backgroundBuilder: _springLayer(null),
+        ),
       ),
       // A 44pt circular glass button with a lit rim.
       iconButtonTheme: IconButtonThemeData(
@@ -408,12 +471,17 @@ class AppTheme {
           fixedSize: const Size.square(_iconButtonSize),
           padding: EdgeInsets.zero,
           iconSize: 20,
-          backgroundColor: regular.fill,
+          backgroundColor: Colors.transparent,
           foregroundColor: ink,
           disabledForegroundColor: disabledInk,
           shape: const CircleBorder(),
-          side: rim,
-        ).copyWith(overlayColor: inkOverlay),
+        ).copyWith(
+          overlayColor: noOverlay,
+          backgroundBuilder: _springLayer(
+            (context) => GlassDecoration.of(context, shape: BoxShape.circle),
+            disabledFill: disabledFill,
+          ),
+        ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
@@ -436,7 +504,7 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return AppTextStyles.body(
-            fontSize: 11,
+            fontSize: 12,
             height: 1.2,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ).copyWith(color: selected ? accent.text : muted);
@@ -584,7 +652,7 @@ class AppTheme {
         unselectedLabelStyle: textTheme.labelLarge?.copyWith(
           fontWeight: FontWeight.w500,
         ),
-        overlayColor: accentOverlay,
+        overlayColor: noOverlay,
         splashFactory: NoSplash.splashFactory,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -594,17 +662,19 @@ class AppTheme {
         refreshBackgroundColor: floating,
         linearMinHeight: AppSpacing.xs,
       ),
+      // Material sliders get the thumb `GlassSlider` draws; new code should use
+      // `GlassSlider`, which also springs and stretches.
       sliderTheme: SliderThemeData(
         activeTrackColor: accent.fill,
         inactiveTrackColor: well,
+        disabledActiveTrackColor: accent.fill.withValues(alpha: 0.4),
+        disabledInactiveTrackColor: well,
         thumbColor: isDark ? AppColors.darkText : Colors.white,
-        overlayColor: accent.fill.withValues(alpha: 0.12),
-        trackHeight: 4,
-        thumbShape: const RoundSliderThumbShape(
-          enabledThumbRadius: 12,
-          elevation: 3,
-          pressedElevation: 5,
-        ),
+        overlayColor: Colors.transparent,
+        activeTickMarkColor: Colors.transparent,
+        inactiveTickMarkColor: Colors.transparent,
+        trackHeight: 6,
+        thumbShape: _LitThumbShape(edge: accent.fill),
         valueIndicatorColor: floating,
         valueIndicatorTextStyle: AppTextStyles.footnote.copyWith(color: ink),
       ),
@@ -819,4 +889,56 @@ class _RingedInputBorder extends OutlineInputBorder {
 
   @override
   int get hashCode => Object.hash(super.hashCode, ringColor);
+}
+
+/// A flat glass thumb with one soft shadow, growing a little while held.
+class _LitThumbShape extends SliderComponentShape {
+  const _LitThumbShape({required this.edge});
+
+  final Color edge;
+  static const double _radius = 13;
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
+      const Size.fromRadius(_radius);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    final held = activationAnimation.value;
+    final body = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: center,
+        width: _radius * 2 + 6 * held,
+        height: _radius * 2 + 3 * held,
+      ),
+      const Radius.circular(_radius * 2),
+    );
+    context.canvas
+      ..drawRRect(
+        body.shift(const Offset(0, 2)),
+        Paint()
+          ..color = Colors.black.withValues(alpha: 0.20)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      )
+      ..drawRRect(body, Paint()..color = sliderTheme.thumbColor!)
+      ..drawRRect(
+        body.deflate(0.5),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = edge.withValues(alpha: 0.22 + 0.3 * held),
+      );
+  }
 }

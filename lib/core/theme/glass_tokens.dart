@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_accents.dart';
 import 'app_colors.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -105,110 +106,56 @@ class GlassTokens {
 
   // ── Backdrop ──────────────────────────────────────────────────────────────
 
-  /// The colour the backdrop's blobs are painted over.
-  static const Color lightBase = Color(0xFFFBF7F4);
-  static const Color darkBase = Color(0xFF120D14);
+  /// The colour the backdrop's fields are painted over.
+  static const Color lightBase = Color(0xFFF7F4F5);
+  static const Color darkBase = Color(0xFF110D13);
 
   static Color base(Brightness brightness) =>
       brightness == Brightness.dark ? darkBase : lightBase;
 
-  // Light: blush, peach, lilac and sage, saturated enough that glass has real
-  // colour to bend and frost — a pastel wash gives it nothing and the panes
-  // read as grey. No channel of any blob drops below 180, and the panes'
-  // fills are calibrated against the per-channel worst blend of all of them
-  // (worstBackdrop), so muted copy holds 4.5:1 everywhere.
-  static const Color _blush = Color(0xFFF6C3D4);
-  static const Color _peach = Color(0xFFF8D2B4);
-  static const Color _lilac = Color(0xFFD4C8F6);
-  static const Color _sage = Color(0xFFC3E5D1);
+  // The wallpaper is one hue, the accent's, over a near neutral, with a cooler
+  // and a warmer grey lower down to keep it from being flat. Rose, sage and
+  // violet belong to cycle data and never appear here: a page that is already
+  // pink cannot use pink to say anything.
+  static const Color _coolGrey = Color(0xFFE9E6F0);
+  static const Color _warmGrey = Color(0xFFF1E9E4);
+  static const Color _darkCool = Color(0xFF1D1927);
+  static const Color _darkWarm = Color(0xFF211920);
 
-  // Dark: jewel glows on plum-black. Green is held at or under 69 in every
-  // glow, because green carries most of a colour's luminance and a brighter
-  // glow would pull muted copy on glass under 4.5:1.
-  static const Color _plumGlow = Color(0xFF52264A);
-  static const Color _violetGlow = Color(0xFF36295E);
-  static const Color _tealGlow = Color(0xFF193F35);
-  static const Color _amberGlow = Color(0xFF4D311E);
-
-  /// The active accent as a backdrop blob: its hue, held to a fixed pastel
+  /// The active accent as a backdrop field: its hue, held to a fixed pale
   /// (light) or dim (dark) lightness so every palette stays inside the same
-  /// contrast envelope as the fixed blobs.
+  /// contrast envelope.
   static Color accentBlob(Color accent, Brightness brightness) {
     final hsl = HSLColor.fromColor(accent);
     return brightness == Brightness.dark
-        ? hsl.withSaturation(0.45).withLightness(0.18).toColor()
-        : hsl.withSaturation(0.62).withLightness(0.86).toColor();
+        ? hsl.withSaturation(0.34).withLightness(0.17).toColor()
+        : hsl.withSaturation(0.42).withLightness(0.885).toColor();
   }
 
-  /// The blobs the backdrop paints, in paint order.
+  /// The fields the backdrop paints, in paint order.
   static List<BackdropBlob> blobs(Brightness brightness, {Color? accent}) {
     final dark = brightness == Brightness.dark;
     final tint = accentBlob(accent ?? AppColors.plum, brightness);
-    return dark
-        ? <BackdropBlob>[
-            BackdropBlob(
-              center: const Alignment(-0.95, -0.90),
-              radius: 0.62,
-              color: _plumGlow,
-              opacity: 0.95,
-            ),
-            BackdropBlob(
-              center: const Alignment(1.05, -0.35),
-              radius: 0.52,
-              color: _violetGlow,
-              opacity: 0.90,
-            ),
-            BackdropBlob(
-              center: const Alignment(-0.85, 0.45),
-              radius: 0.50,
-              color: _tealGlow,
-              opacity: 0.80,
-            ),
-            BackdropBlob(
-              center: const Alignment(0.95, 0.95),
-              radius: 0.58,
-              color: _amberGlow,
-              opacity: 0.80,
-            ),
-            BackdropBlob(
-              center: const Alignment(0.10, -1.05),
-              radius: 0.42,
-              color: tint,
-              opacity: 0.85,
-            ),
-          ]
-        : <BackdropBlob>[
-            BackdropBlob(
-              center: const Alignment(-0.95, -0.92),
-              radius: 0.60,
-              color: _blush,
-              opacity: 0.95,
-            ),
-            BackdropBlob(
-              center: const Alignment(1.05, -0.40),
-              radius: 0.54,
-              color: _lilac,
-              opacity: 0.90,
-            ),
-            BackdropBlob(
-              center: const Alignment(-0.90, 0.40),
-              radius: 0.52,
-              color: _sage,
-              opacity: 0.85,
-            ),
-            BackdropBlob(
-              center: const Alignment(0.95, 0.95),
-              radius: 0.60,
-              color: _peach,
-              opacity: 0.95,
-            ),
-            BackdropBlob(
-              center: const Alignment(0.10, -1.05),
-              radius: 0.42,
-              color: tint,
-              opacity: 0.80,
-            ),
-          ];
+    return <BackdropBlob>[
+      BackdropBlob(
+        center: const Alignment(1.10, 0.10),
+        radius: 0.58,
+        color: dark ? _darkCool : _coolGrey,
+        opacity: 0.90,
+      ),
+      BackdropBlob(
+        center: const Alignment(-0.90, 1.05),
+        radius: 0.56,
+        color: dark ? _darkWarm : _warmGrey,
+        opacity: 0.90,
+      ),
+      BackdropBlob(
+        center: const Alignment(-0.55, -1.10),
+        radius: 0.66,
+        color: tint,
+        opacity: 0.95,
+      ),
+    ];
   }
 
   /// The worst colour glass can find itself over.
@@ -250,9 +197,9 @@ class GlassTokens {
       switch (material) {
         GlassMaterial.ultraThin => dark ? 0.34 : 0.30,
         GlassMaterial.thin => dark ? 0.48 : 0.62,
-        GlassMaterial.regular => dark ? 0.58 : 0.66,
-        GlassMaterial.thick => dark ? 0.72 : 0.80,
-        GlassMaterial.chrome => dark ? 0.64 : 0.72,
+        GlassMaterial.regular => dark ? 0.62 : 0.78,
+        GlassMaterial.thick => dark ? 0.78 : 0.86,
+        GlassMaterial.chrome => dark ? 0.78 : 0.74,
       };
 
   static GlassSpec spec(GlassMaterial material, Brightness brightness) {
@@ -269,7 +216,7 @@ class GlassTokens {
       rimTop: Colors.white.withValues(alpha: dark ? 0.34 : 1.0),
       rimBottom: Colors.white.withValues(alpha: dark ? 0.08 : 0.42),
       sheen: dark ? 0.06 : (heavy ? 0.26 : 0.20),
-      glow: dark ? 0.12 : 0.70,
+      glow: dark ? 0.10 : 0.70,
       blur: switch (material) {
         GlassMaterial.ultraThin => 10,
         GlassMaterial.thin => 14,
@@ -280,6 +227,64 @@ class GlassTokens {
       saturation: dark ? 1.4 : 1.7,
     );
   }
+
+  // ── Chrome over live content ──────────────────────────────────────────────
+
+  /// The fill of chrome that reads nothing behind it (the painted tier). With
+  /// no blur to calm what is underneath, only a heavier pane keeps ink legible.
+  static Color paintedFill(Color fill) =>
+      fill.withValues(alpha: fill.a < 0.93 ? 0.93 : fill.a);
+
+  /// The veil laid under the ink of a refractive pane. It stops short of the
+  /// edge, so the rim keeps bending light while the text area stays calm.
+  static Color veil(Brightness brightness, {bool platter = false}) =>
+      brightness == Brightness.dark
+      ? darkSmoke.withValues(alpha: platter ? 0.80 : 0.74)
+      : Colors.white.withValues(alpha: platter ? 0.66 : 0.56);
+
+  /// What refraction itself can hand the veil at worst: the light preset never
+  /// goes darker than this grey, the dark preset never brighter. Computed from
+  /// the liquid_glass_widgets 1.33.0 shader; see DESIGN.md.
+  static Color refractedWorst(Brightness brightness) =>
+      brightness == Brightness.dark
+      ? const Color(0xFFB9B9B9)
+      : const Color(0xFF858585);
+
+  /// The worst surface ink on floating chrome can land on, whatever scrolls
+  /// underneath: black content in the light appearance, white in the dark, on
+  /// whichever tier comes out worse.
+  static Color worstChrome(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    final frosted = Color.alphaBlend(
+      spec(GlassMaterial.chrome, brightness).fill,
+      dark ? Colors.white : Colors.black,
+    );
+    final refracted = Color.alphaBlend(
+      veil(brightness),
+      refractedWorst(brightness),
+    );
+    final frostedIsWorse =
+        frosted.computeLuminance() > refracted.computeLuminance() == dark;
+    return frostedIsWorse ? frosted : refracted;
+  }
+
+  /// The selection pill on floating chrome: the accent as a wash.
+  static Color chromeSelection(Color accentFill, Brightness brightness) =>
+      accentFill.withValues(alpha: brightness == Brightness.dark ? 0.17 : 0.13);
+
+  /// The accent as ink on floating chrome, deepened or lifted until it holds
+  /// 4.5:1 on [worstChrome] with the selection pill under it.
+  static Color chromeAccentInk(AccentRoles accent, Brightness brightness) =>
+      _chromeInk[(accent.text, accent.fill, brightness)] ??=
+          AccentRoles.readableOn(
+            Color.alphaBlend(
+              chromeSelection(accent.fill, brightness),
+              worstChrome(brightness),
+            ),
+            accent.text,
+          );
+
+  static final Map<(Color, Color, Brightness), Color> _chromeInk = {};
 
   /// [fill] as it is painted at a pane's top edge: light gathers there, so
   /// the top is brighter than the body. Same alpha, so legibility is measured

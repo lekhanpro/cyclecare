@@ -104,7 +104,7 @@ class CycleCalendar extends StatelessWidget {
 
   /// Month-title and weekday type sizes, used by [pageHeight].
   static const double monthLabelSize = 22;
-  static const double weekdayLabelSize = 11.5;
+  static const double weekdayLabelSize = 12;
 
   /// Height of the month header at the current text scale.
   ///
@@ -170,6 +170,9 @@ class CycleCalendar extends StatelessWidget {
           _WeekHeader(weekStart: weekStart),
           const SizedBox(height: AppSpacing.xs),
           GridView.builder(
+            // Without this the grid takes the page's own bottom padding, which
+            // under the floating tab bar is the bar's height.
+            padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: days.length,
@@ -409,10 +412,9 @@ class _WeekHeader extends StatelessWidget {
                 _initials[weekday]!,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: context.subtleColor,
-                  fontWeight: FontWeight.w800,
+                  color: context.mutedColor,
+                  fontWeight: FontWeight.w600,
                   fontSize: CycleCalendar.weekdayLabelSize,
-                  letterSpacing: 0.6,
                 ),
               ),
             ),
@@ -446,6 +448,9 @@ class _DayCell extends StatelessWidget {
   final bool connectsLeft;
   final bool connectsRight;
   final VoidCallback onTap;
+
+  /// Weight of a forecast's outline.
+  static const double _outline = 1.5;
 
   @override
   Widget build(BuildContext context) {
@@ -521,8 +526,6 @@ class _DayCell extends StatelessWidget {
             color: filled ? swatch.onFill : context.accentColor,
             width: AppStrokes.selected,
           )
-        : isForecast && swatch != null && inMonth
-        ? Border.all(color: swatch.border, width: AppStrokes.hairline + 0.5)
         : null;
 
     Widget surface = AnimatedContainer(
@@ -554,8 +557,8 @@ class _DayCell extends StatelessWidget {
                   color: foreground,
                   height: 1.1,
                   fontWeight: selected || today
-                      ? FontWeight.w900
-                      : FontWeight.w700,
+                      ? FontWeight.w800
+                      : FontWeight.w500,
                 ),
               ),
             ),
@@ -583,7 +586,9 @@ class _DayCell extends StatelessWidget {
     if (isForecast && swatch != null) {
       surface = DecoratedBox(
         decoration: BoxDecoration(
-          color: swatch.border,
+          color: inMonth
+              ? swatch.border
+              : swatch.border.withValues(alpha: swatch.border.a * 0.4),
           borderRadius: pillRadius,
         ),
         child: Padding(
@@ -591,10 +596,10 @@ class _DayCell extends StatelessWidget {
           // same state, so a run of forecast days reads as one bar instead of
           // a row of boxes.
           padding: EdgeInsets.only(
-            left: connectsLeft ? 0 : AppStrokes.hairline,
-            right: connectsRight ? 0 : AppStrokes.hairline,
-            top: AppStrokes.hairline,
-            bottom: AppStrokes.hairline,
+            left: connectsLeft ? 0 : _outline,
+            right: connectsRight ? 0 : _outline,
+            top: _outline,
+            bottom: _outline,
           ),
           child: surface,
         ),
@@ -654,11 +659,7 @@ class _Legend extends StatelessWidget {
           label: 'Expected',
           outlined: true,
         ),
-        _LegendItem(
-          swatch: phases.fertile,
-          label: 'Fertile',
-          outlined: true,
-        ),
+        _LegendItem(swatch: phases.fertile, label: 'Fertile', outlined: true),
         _LegendItem(
           swatch: phases.ovulation,
           label: 'Ovulation',

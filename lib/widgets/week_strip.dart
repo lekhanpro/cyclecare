@@ -152,8 +152,8 @@ class _StripDay extends StatelessWidget {
             Text(
               DateFormat.E().format(day).substring(0, 1),
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
                 color: context.mutedColor,
               ),
             ),
