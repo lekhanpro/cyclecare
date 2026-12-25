@@ -9,6 +9,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
+import '../../../core/utils/units.dart';
 import '../../../widgets/widgets.dart';
 import '../../birth_control/application/birth_control_controller.dart';
 import '../../birth_control/domain/birth_control_method.dart';
@@ -87,6 +88,12 @@ class HomeWaterRow extends ConsumerStatefulWidget {
 }
 
 class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
+  VolumeUnit get _volume => ref.read(appSettingsSyncProvider).units.volume;
+
+  String _show(int ml) => _volume == VolumeUnit.millilitres
+      ? formatWaterMl(ml)
+      : _volume.show(ml);
+
   Future<void> _add(int ml) async {
     final today = ref.read(todayProvider);
     final controller = ref.read(cycleTrackerControllerProvider.notifier);
@@ -119,7 +126,7 @@ class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
     }
     showUndoToast(
       context,
-      message: '${formatWaterMl(done.appliedMl)} added',
+      message: '${_show(done.appliedMl)} added',
       onUndo: () => controller.patchLog(today, done.undo),
     );
   }
@@ -132,12 +139,12 @@ class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
         builder: (sheet) => Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final ml in hydrationQuickAddMl)
+            for (final ml in _volume.quickAdds)
               ListRow(
-                title: formatWaterMl(ml),
+                title: _show(ml),
                 icon: AppIcons.water,
                 showChevron: false,
-                showDivider: ml != hydrationQuickAddMl.last,
+                showDivider: ml != _volume.quickAdds.last,
                 onTap: () => Navigator.of(sheet).pop(ml),
               ),
           ],
@@ -158,7 +165,12 @@ class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
         (s) => s.valueOrNull?.logFor(today),
       ),
     );
-    final progress = hydrationProgress(log, goalMl: goal);
+    final volume = ref.watch(
+      appSettingsSyncProvider.select((s) => s.units.volume),
+    );
+    // A glass: 250 ml, or 8 oz.
+    final glass = volume.quickAdds[1];
+    final progress = hydrationProgress(log, goalMl: goal, unit: volume);
     return _CareRow(
       key: const ValueKey('home-water-card'),
       title: 'Water',
@@ -180,10 +192,10 @@ class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
           : const _Tile(icon: AppIcons.water),
       onTap: _choose,
       action: GlassButton(
-        label: '+250 ml',
+        label: '+${_show(glass)}',
         kind: GlassButtonKind.tonal,
         compact: true,
-        onPressed: () => _add(250),
+        onPressed: () => _add(glass),
       ),
     );
   }

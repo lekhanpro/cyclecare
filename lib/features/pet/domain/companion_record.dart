@@ -1,4 +1,5 @@
 import '../../../core/utils/calendar_day.dart';
+import '../../../core/utils/units.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/tracking_options.dart';
 
@@ -94,7 +95,10 @@ class CompanionRecord {
   ].join('|');
 
   /// What the day holds, in a few words, for the garden list and for speech.
-  String get summary {
+  String get summary => describe();
+
+  /// [summary], with water in the person's own unit.
+  String describe({VolumeUnit volume = VolumeUnit.millilitres}) {
     final parts = <String>[
       if (bled) '${flow!.label} flow',
       if (moods.isNotEmpty) moods.take(3).join(', ').toLowerCase(),
@@ -104,7 +108,7 @@ class CompanionRecord {
       if (sleepHours != null) '${_hours(sleepHours!)} hours of sleep',
       if (exercised) 'movement',
       if (careActions.isNotEmpty) 'care noted',
-      if (waterMl != null) '$waterMl ml of water',
+      if (waterMl != null) '${volume.show(waterMl!)} of water',
     ];
     if (parts.isEmpty) return 'A day you recorded';
     final text = parts.take(4).join(', ');
