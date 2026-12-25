@@ -23,9 +23,11 @@ class DismissedAdviceNotifier extends Notifier<Set<String>> {
   static String id(DateTime day, UrgentReason reason) =>
       '${DateFormat('yyyy-MM-dd').format(day)}:${reason.name}';
 
+  Future<void> _loading = Future.value();
+
   @override
   Set<String> build() {
-    _load();
+    _loading = _load();
     return const {};
   }
 
@@ -36,6 +38,7 @@ class DismissedAdviceNotifier extends Notifier<Set<String>> {
 
   Future<void> dismiss(DateTime day, UrgentReason reason) async {
     state = {...state, id(day, reason)};
+    await _loading; // Merges what was stored into state first.
     // The list only has to outlive the days people edit, not grow forever.
     final kept = state.toList()..sort();
     await (await SharedPreferences.getInstance()).setStringList(

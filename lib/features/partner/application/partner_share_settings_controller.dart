@@ -37,8 +37,11 @@ class PartnerShareSettingsController
 
   DateTime _now() => ref.read(clockProvider)();
 
-  PartnerShareSettings get _current =>
-      state.valueOrNull ?? const PartnerShareSettings();
+  /// Changes what is stored, after what is stored has been read: a change
+  /// made from defaults would otherwise replace the consent on file.
+  Future<void> _update(
+    PartnerShareSettings Function(PartnerShareSettings current) change,
+  ) async => _save(change(await future));
 
   Future<void> _save(PartnerShareSettings next) async {
     final previous = state;
@@ -58,10 +61,10 @@ class PartnerShareSettingsController
   }) {
     final error = PartnerShareSettings.validateNote(choices.note);
     if (error != null) throw ArgumentError(error);
-    return _save(
-      choices.copyWith(
+    return _update(
+      (current) => choices.copyWith(
         note: choices.note.trim(),
-        noteAt: choices.note.trim() == _current.note ? _current.noteAt : _now(),
+        noteAt: choices.note.trim() == current.note ? current.noteAt : _now(),
         paused: false,
         consentedAt: _now(),
         consentedStage: PartnerShareSettings.stageOf(stage),
@@ -71,8 +74,8 @@ class PartnerShareSettingsController
   }
 
   /// Keeps the same choices after a change of life stage.
-  Future<void> confirmStage(EstimatePolicy stage) => _save(
-    _current.copyWith(
+  Future<void> confirmStage(EstimatePolicy stage) => _update(
+    (current) => current.copyWith(
       consentedStage: PartnerShareSettings.stageOf(stage),
       consentedAt: _now(),
       stageHeld: false,
@@ -93,12 +96,12 @@ class PartnerShareSettingsController
   Future<void> setNote(String note) {
     final error = PartnerShareSettings.validateNote(note);
     if (error != null) throw ArgumentError(error);
-    return _save(
-      _current.copyWith(
+    return _update(
+      (current) => current.copyWith(
         note: note.trim(),
         noteAt: _now(),
         categories: {
-          ..._current.categories.difference({PartnerCategory.note}),
+          ...current.categories.difference({PartnerCategory.note}),
           if (note.trim().isNotEmpty) PartnerCategory.note,
         },
       ),
@@ -106,29 +109,29 @@ class PartnerShareSettingsController
   }
 
   Future<void> setHelps(Set<HelpIdea> helps) =>
-      _save(_current.copyWith(helps: helps));
+      _update((c) => c.copyWith(helps: helps));
 
   Future<void> setReactions(bool allowed) =>
-      _save(_current.copyWith(reactions: allowed));
+      _update((c) => c.copyWith(reactions: allowed));
 
   /// Pauses or resumes. Paused: no snapshot, code or upload is produced.
   Future<void> setPaused(bool paused) =>
-      _save(_current.copyWith(paused: paused));
+      _update((c) => c.copyWith(paused: paused));
 
   Future<void> markShared(DateTime when) =>
-      _save(_current.copyWith(lastSharedAt: when));
+      _update((c) => c.copyWith(lastSharedAt: when));
 
   /// Withdraws consent on this phone, so nothing more can leave it. What the
   /// owner wrote is kept for next time, unless [forgetWords].
-  Future<void> withdraw({bool forgetWords = false}) => _save(
-    forgetWords
+  Future<void> withdraw({bool forgetWords = false}) => _update(
+    (current) => forgetWords
         ? const PartnerShareSettings()
         : PartnerShareSettings(
-            historyWindow: _current.historyWindow,
-            note: _current.note,
-            noteAt: _current.noteAt,
-            helps: _current.helps,
-            reactions: _current.reactions,
+            historyWindow: current.historyWindow,
+            note: current.note,
+            noteAt: current.noteAt,
+            helps: current.helps,
+            reactions: current.reactions,
           ),
   );
 }

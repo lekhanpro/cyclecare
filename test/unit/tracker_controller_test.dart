@@ -207,6 +207,9 @@ void main() {
     }
     expect(state.statusFor(state.prediction!.ovulationDate),
         DayStatus.ovulation);
+    // Pregnancy moves the goal itself when it finds it out of step; let that
+    // write finish before the container is disposed.
+    await pumpEventQueue();
   });
 
   group('repeated starts', () {
