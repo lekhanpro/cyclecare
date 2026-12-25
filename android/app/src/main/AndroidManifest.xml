@@ -80,6 +80,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Runs the Taken and Snooze buttons without opening the app. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false" />
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false" />

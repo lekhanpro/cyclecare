@@ -1,11 +1,16 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show immutable, kIsWeb;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart' as system;
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+
+import '../../features/reminders/domain/reminder.dart' show ReminderPrivacy;
+import '../../features/reminders/domain/reminder_planner.dart' show NoticeRepeat;
+import 'notification_actions.dart';
 
 bool _timeZonesInitialized = false;
 
@@ -165,6 +170,7 @@ class ReminderScheduleReport {
     required this.accepted,
     required this.failures,
     required this.skipped,
+    this.next = const {},
   });
 
   const ReminderScheduleReport.none()
@@ -172,7 +178,8 @@ class ReminderScheduleReport {
       requested = 0,
       accepted = 0,
       failures = const [],
-      skipped = const [];
+      skipped = const [],
+      next = const {};
 
   final NotificationEnvironment environment;
 
@@ -184,6 +191,20 @@ class ReminderScheduleReport {
 
   final List<ScheduleFailure> failures;
   final List<ScheduleSkip> skipped;
+
+  /// The next accepted notice of each reminder, by reminder id.
+  final Map<String, DateTime> next;
+
+  /// Why reminder [id] is not armed, or null when it is.
+  String? reasonFor(String id) {
+    for (final failure in failures) {
+      if (failure.reminderId == id) return failure.reason;
+    }
+    for (final skip in skipped) {
+      if (skip.reminderId == id) return skip.reason;
+    }
+    return null;
+  }
 
   bool get hasFailures => failures.isNotEmpty;
   bool get hasSkips => skipped.isNotEmpty;
@@ -230,7 +251,10 @@ class ScheduleRequest {
     required this.channelId,
     required this.channelName,
     required this.channelDescription,
-    required this.repeatDaily,
+    this.repeat = NoticeRepeat.never,
+    this.privacy = ReminderPrivacy.discreet,
+    this.payload,
+    this.doneLabel,
   });
 
   final int id;
@@ -241,9 +265,20 @@ class ScheduleRequest {
   final String channelName;
   final String channelDescription;
 
-  /// Daily reminders repeat at the same clock time. A reminder anchored to a
-  /// predicted date is a one-shot: it is rescheduled when the estimate moves.
-  final bool repeatDaily;
+  /// Clock reminders repeat. A notice tied to an estimated date does not: it
+  /// is rescheduled when the estimate moves.
+  final NoticeRepeat repeat;
+  final ReminderPrivacy privacy;
+
+  /// Travels with the notification, so a tap or an action still knows what it
+  /// is about when the app is closed.
+  final NotificationPayload? payload;
+
+  /// Label of the "done" action. Null for a notice with nothing to tick off,
+  /// which then has no buttons at all.
+  final String? doneLabel;
+
+  bool get repeatDaily => repeat == NoticeRepeat.daily;
 }
 
 /// The platform calls the reminder flows depend on.
@@ -279,6 +314,12 @@ abstract class NotificationGateway {
 
   Future<void> cancel(int id);
 
+  /// Clears every scheduled and visible notification CycleCare owns.
+  Future<void> cancelAll();
+
+  /// Opens Android's "Alarms & reminders" grant. Null where there is none.
+  Future<bool?> requestExactAlarms();
+
   /// Opens the app's own system settings. False when the platform has none.
   Future<bool> openSystemSettings();
 
@@ -289,10 +330,15 @@ abstract class NotificationGateway {
 /// The real gateway: flutter_local_notifications, plus permission_handler for
 /// the one thing the notification plugin cannot do — open system settings.
 class PluginNotificationGateway implements NotificationGateway {
-  PluginNotificationGateway({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  PluginNotificationGateway({
+    FlutterLocalNotificationsPlugin? plugin,
+    this.onResponse,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
+
+  /// Called when a notification is tapped while the app is running.
+  final DidReceiveNotificationResponseCallback? onResponse;
   bool _initialized = false;
 
   bool get _isAndroid => !kIsWeb && Platform.isAndroid;
@@ -317,18 +363,17 @@ class PluginNotificationGateway implements NotificationGateway {
     tz.setLocalLocation(notificationTimeZone(zone.identifier));
     if (_initialized) return;
 
-    // Every `request*Permission` flag is false on purpose. The Darwin
-    // initializer requests at startup when they are true, which spends the
-    // one prompt iOS allows before the person has seen a single reminder.
-    const settings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      ),
+    Future<void> start(String icon) => _plugin.initialize(
+      notificationSettings(icon),
+      onDidReceiveNotificationResponse: onResponse,
+      onDidReceiveBackgroundNotificationResponse: handleNotificationAction,
     );
-    await _plugin.initialize(settings);
+    try {
+      await start(notificationIcon);
+    } on PlatformException {
+      // A build without the drawable must still remind people.
+      await start('@mipmap/ic_launcher');
+    }
     _initialized = true;
   }
 
@@ -358,37 +403,39 @@ class PluginNotificationGateway implements NotificationGateway {
   }
 
   @override
-  Future<void> schedule(ScheduleRequest request, {required bool exact}) async {
-    final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        request.channelId,
-        request.channelName,
-        channelDescription: request.channelDescription,
-        importance: Importance.high,
-        priority: Priority.high,
-      ),
-      iOS: const DarwinNotificationDetails(),
-    );
+  Future<bool?> requestExactAlarms() async =>
+      _isAndroid ? _android?.requestExactAlarmsPermission() : null;
 
-    await _plugin.zonedSchedule(
-      request.id,
-      request.title,
-      request.body,
-      tz.TZDateTime.from(request.when, tz.local),
-      details,
-      // Falling back to inexact rather than throwing: a reminder that arrives
-      // in the next maintenance window is worth far more than no reminder, and
-      // the drift is reported instead of hidden.
-      androidScheduleMode: exact
-          ? AndroidScheduleMode.exactAllowWhileIdle
-          : AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: request.repeatDaily
-          ? DateTimeComponents.time
-          : null,
-    );
-  }
+  @override
+  Future<void> schedule(ScheduleRequest request, {required bool exact}) =>
+      _plugin.zonedSchedule(
+        request.id,
+        request.title,
+        request.body,
+        tz.TZDateTime.from(request.when, tz.local),
+        notificationDetails(
+          channelId: request.channelId,
+          channelName: request.channelName,
+          channelDescription: request.channelDescription,
+          privacy: request.privacy,
+          doneLabel: request.doneLabel,
+        ),
+        payload: request.payload?.encode(),
+        // Falling back to inexact rather than throwing: a reminder that
+        // arrives in the next maintenance window is worth far more than no
+        // reminder, and the drift is reported instead of hidden.
+        androidScheduleMode: exact
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: switch (request.repeat) {
+          NoticeRepeat.never => null,
+          NoticeRepeat.daily => DateTimeComponents.time,
+          NoticeRepeat.weekly => DateTimeComponents.dayOfWeekAndTime,
+          NoticeRepeat.monthly => DateTimeComponents.dayOfMonthAndTime,
+        },
+      );
 
   @override
   Future<void> showNow({
@@ -402,20 +449,15 @@ class PluginNotificationGateway implements NotificationGateway {
       id,
       title,
       body,
-      NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelId,
-          channelName,
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-        iOS: const DarwinNotificationDetails(),
-      ),
+      notificationDetails(channelId: channelId, channelName: channelName),
     );
   }
 
   @override
   Future<void> cancel(int id) => _plugin.cancel(id);
+
+  @override
+  Future<void> cancelAll() => _plugin.cancelAll();
 
   @override
   Future<bool> openSystemSettings() async {

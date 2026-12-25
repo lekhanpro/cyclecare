@@ -1,94 +1,64 @@
 import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../features/reminders/domain/reminder.dart';
+import '../../features/reminders/domain/reminder_planner.dart';
 import '../../features/tracking/domain/cycle_models.dart';
 import '../platform/launch_route_bridge.dart';
 import '../platform/launch_routes.dart';
 import 'notification_access.dart';
+import 'notification_actions.dart';
 
-enum ReminderType {
-  periodReminder,
-  ovulationReminder,
-  fertileWindowReminder,
-  dailyLogReminder,
-  pillReminder,
-  customReminder,
-}
+export '../../features/reminders/domain/reminder.dart';
+export '../../features/reminders/domain/reminder_planner.dart'
+    show NoticeRepeat, ReminderFacts;
 
-class Reminder {
-  final String id;
-  final ReminderType type;
-  final String title;
-  final String body;
-  final int hour;
-  final int minute;
-  final int? daysBefore; // for period/ovulation reminders
-  final bool enabled;
-  final DateTime? createdAt;
+/// What a discreet notification says, whatever it is about.
+const String discreetTitle = 'CycleCare';
+const String discreetBody = 'You have a reminder.';
 
-  const Reminder({
+/// An appointment to be reminded about, with its lead times.
+@immutable
+class AppointmentReminder {
+  const AppointmentReminder({
     required this.id,
-    required this.type,
     required this.title,
-    required this.body,
-    required this.hour,
-    required this.minute,
-    this.daysBefore,
-    this.enabled = true,
-    this.createdAt,
+    required this.at,
+    this.notice = const [Duration(days: 1), Duration(hours: 2)],
   });
+
+  final String id;
+  final String title;
+  final DateTime at;
+  final List<Duration> notice;
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'type': type.name,
     'title': title,
-    'body': body,
-    'hour': hour,
-    'minute': minute,
-    'daysBefore': daysBefore,
-    'enabled': enabled,
-    'createdAt': createdAt?.toIso8601String(),
+    'at': at.toIso8601String(),
+    'notice': [for (final n in notice) n.inMinutes],
   };
 
-  factory Reminder.fromJson(Map<String, dynamic> json) => Reminder(
-    id: json['id'] as String,
-    type: ReminderType.values.firstWhere(
-      (e) => e.name == json['type'],
-      orElse: () => ReminderType.customReminder,
-    ),
-    title: json['title'] as String,
-    body: json['body'] as String,
-    hour: json['hour'] as int,
-    minute: json['minute'] as int,
-    daysBefore: json['daysBefore'] as int?,
-    enabled: json['enabled'] as bool? ?? true,
-    createdAt: json['createdAt'] != null
-        ? DateTime.parse(json['createdAt'] as String)
-        : null,
-  );
-
-  Reminder copyWith({
-    String? id,
-    ReminderType? type,
-    String? title,
-    String? body,
-    int? hour,
-    int? minute,
-    int? daysBefore,
-    bool? enabled,
-    DateTime? createdAt,
-  }) => Reminder(
-    id: id ?? this.id,
-    type: type ?? this.type,
-    title: title ?? this.title,
-    body: body ?? this.body,
-    hour: hour ?? this.hour,
-    minute: minute ?? this.minute,
-    daysBefore: daysBefore ?? this.daysBefore,
-    enabled: enabled ?? this.enabled,
-    createdAt: createdAt ?? this.createdAt,
-  );
+  static AppointmentReminder? fromJson(Object? json) {
+    try {
+      final map = json as Map<String, dynamic>;
+      return AppointmentReminder(
+        id: map['id'] as String,
+        title: map['title'] as String,
+        at: DateTime.parse(map['at'] as String),
+        notice: [
+          for (final n in map['notice'] as List<dynamic>)
+            Duration(minutes: n as int),
+        ],
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 /// Local preferences are the desired state; reports describe OS acceptance.
@@ -97,16 +67,29 @@ class NotificationService {
     FlutterLocalNotificationsPlugin? plugin,
     NotificationGateway? gateway,
     DateTime Function()? clock,
-  }) : _gateway = gateway ?? RoutedNotificationGateway(plugin: plugin),
+  }) : _gateway =
+           gateway ??
+           PluginNotificationGateway(
+             plugin: plugin,
+             onResponse: handleNotificationResponse,
+           ),
        _plugin = plugin,
        _clock = clock ?? DateTime.now;
 
   final NotificationGateway _gateway;
   final FlutterLocalNotificationsPlugin? _plugin;
   final DateTime Function() _clock;
+
   static const _remindersKey = 'cyclecare.reminders.v1';
   static const _askedKey = 'cyclecare.notifications.asked.v1';
   static const _stableIdsKey = 'cyclecare.notifications.stable_ids.v1';
+  static const _settingsKey = 'cc.reminders.settings.v1';
+  static const _appointmentsKey = 'cc.reminders.appointments.v1';
+
+  /// Notification id to the time it fires, 0 for a repeating one. Lets a
+  /// reschedule cancel exactly what is no longer wanted.
+  static const _scheduledKey = 'cc.reminders.scheduled.v1';
+
   ReminderScheduleReport lastReport = const ReminderScheduleReport.none();
 
   Future<void> initialize() => _gateway.initialize();
@@ -138,217 +121,371 @@ class NotificationService {
     return environment();
   }
 
+  Future<void> requestExactAlarms() async {
+    await initialize();
+    await _gateway.requestExactAlarms();
+  }
+
   Future<bool> openSystemSettings() => _gateway.openSystemSettings();
 
+  // ── Stored choices ─────────────────────────────────────────────────────────
+
+  /// Every reminder, stored or built in. Built-in reminders a person has never
+  /// touched are listed switched off, so they can be found and turned on.
   Future<List<Reminder>> loadReminders({CyclePreferences? preferences}) async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_remindersKey);
     if (raw == null) {
       return [
-        for (final reminder in _defaultReminders())
+        for (final reminder in builtInReminders)
           reminder.copyWith(
             enabled: switch (reminder.type) {
-              ReminderType.periodReminder =>
-                preferences?.periodReminderEnabled ?? reminder.enabled,
+              ReminderType.periodReminder => preferences?.periodReminderEnabled,
               ReminderType.ovulationReminder =>
-                preferences?.ovulationReminderEnabled ?? reminder.enabled,
+                preferences?.ovulationReminderEnabled,
               ReminderType.dailyLogReminder =>
-                preferences?.dailyLogReminderEnabled ?? reminder.enabled,
-              ReminderType.pillReminder =>
-                preferences?.pillReminderEnabled ?? reminder.enabled,
-              _ => reminder.enabled,
+                preferences?.dailyLogReminderEnabled,
+              ReminderType.pillReminder => preferences?.pillReminderEnabled,
+              _ => null,
             },
           ),
       ];
     }
-    return (jsonDecode(raw) as List<dynamic>)
-        .map((e) => Reminder.fromJson(e as Map<String, dynamic>))
-        .toList();
+    final stored = [
+      for (final e in jsonDecode(raw) as List<dynamic>)
+        Reminder.fromJson(e as Map<String, dynamic>),
+    ];
+    final types = {for (final r in stored) r.type};
+    return [
+      ...stored,
+      for (final builtIn in builtInReminders)
+        if (!types.contains(builtIn.type)) builtIn.copyWith(enabled: false),
+    ];
   }
 
   Future<ReminderScheduleReport> saveReminders(
     List<Reminder> reminders, {
-    CyclePrediction? prediction,
+    ReminderFacts facts = const ReminderFacts(),
   }) async {
     for (final reminder in reminders) {
-      if (reminder.id.isEmpty ||
-          reminder.title.trim().isEmpty ||
-          reminder.hour < 0 ||
-          reminder.hour > 23 ||
-          reminder.minute < 0 ||
-          reminder.minute > 59 ||
-          (reminder.daysBefore ?? 0) < 0 ||
-          (reminder.daysBefore ?? 0) > 30) {
-        throw ArgumentError('Reminder name, time or notice is invalid.');
-      }
+      final problem = reminder.problem;
+      if (problem != null) throw ArgumentError(problem);
     }
-    final previous = await loadReminders();
-    final prefs = await SharedPreferences.getInstance();
-    if (!await prefs.setString(
+    await _write(
       _remindersKey,
-      jsonEncode(reminders.map((r) => r.toJson()).toList()),
-    )) {
+      jsonEncode([for (final r in reminders) r.toJson()]),
+    );
+    return reschedule(reminders, facts: facts);
+  }
+
+  Future<ReminderSettings> loadSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_settingsKey);
+    if (raw == null) return const ReminderSettings();
+    try {
+      return ReminderSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return const ReminderSettings();
+    }
+  }
+
+  Future<void> saveSettings(ReminderSettings settings) =>
+      _write(_settingsKey, jsonEncode(settings.toJson()));
+
+  /// Replaces every appointment reminder. Takes effect at the next reschedule.
+  Future<void> saveAppointments(List<AppointmentReminder> appointments) =>
+      _write(
+        _appointmentsKey,
+        jsonEncode([for (final a in appointments) a.toJson()]),
+      );
+
+  Future<List<AppointmentReminder>> loadAppointments() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final raw = jsonDecode(prefs.getString(_appointmentsKey) ?? '[]');
+      return [
+        for (final entry in raw as List<dynamic>)
+          if (AppointmentReminder.fromJson(entry) case final appointment?)
+            appointment,
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _write(String key, String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setString(key, value)) {
       throw StateError('Could not save reminders. Please try again.');
     }
-    return reschedule(reminders, prediction: prediction, previous: previous);
   }
+
+  // ── Scheduling ─────────────────────────────────────────────────────────────
 
   Future<ReminderScheduleReport> reschedule(
     List<Reminder> reminders, {
-    CyclePrediction? prediction,
-    List<Reminder> previous = const [],
+    ReminderFacts facts = const ReminderFacts(),
   }) async {
+    final enabled = reminders.where((r) => r.enabled).toList();
     NotificationEnvironment env;
     try {
       env = await environment();
     } catch (_) {
       return lastReport = ReminderScheduleReport(
         environment: const NotificationEnvironment.unknown(),
-        requested: reminders.where((r) => r.enabled).length,
+        requested: enabled.length,
         accepted: 0,
         failures: const [
           ScheduleFailure(
             reminderId: 'system',
             reminderTitle: 'Reminders',
             reason:
-                'Reminders are saved, but the system scheduler is unavailable. Retry.',
+                'Reminders are saved, but the phone’s scheduler is not '
+                'answering. Try again.',
           ),
         ],
         skipped: const [],
       );
     }
+
+    final settings = await loadSettings();
+    final now = _clock();
     final failures = <ScheduleFailure>[];
     final skipped = <ScheduleSkip>[];
+    final wanted = <(Reminder?, List<ScheduleRequest>)>[];
+
+    for (final reminder in enabled) {
+      final plan = planReminder(
+        reminder,
+        facts: facts,
+        now: now,
+        settings: settings,
+      );
+      final waiting = env.blocked || env.canRequest
+          ? 'Notifications are off for CycleCare on this phone.'
+          : plan.waiting;
+      if (waiting != null) {
+        skipped.add(
+          ScheduleSkip(
+            reminderId: reminder.id,
+            reminderTitle: reminder.name,
+            reason: waiting,
+          ),
+        );
+        continue;
+      }
+      wanted.add((
+        reminder,
+        [
+          for (final (index, notice) in plan.notices.indexed)
+            _request(reminder, notice, index, settings.privacy),
+        ],
+      ));
+    }
+    if (!env.blocked && !env.canRequest) {
+      for (final appointment in await loadAppointments()) {
+        wanted.add((null, _appointmentRequests(appointment, now, settings)));
+      }
+    }
+
+    final scheduled = await _cancelStale(
+      keep: {
+        for (final (_, requests) in wanted)
+          for (final request in requests) request.id,
+      },
+      reminders: reminders,
+      now: now,
+      failures: failures,
+    );
+
     var accepted = 0;
-    final prefs = await SharedPreferences.getInstance();
-    final clearLegacyIds = prefs.getBool(_stableIdsKey) != true;
-    // Retire alarms created by the former hashCode-based scheduler once.
-    // Cancel only IDs owned by reminders, never unrelated appointment alarms.
-    for (final id in {
-      ...previous.map((r) => r.id),
-      ...reminders.map((r) => r.id),
-    }) {
+    final next = <String, DateTime>{};
+    for (final (reminder, requests) in wanted) {
       try {
-        await _gateway.cancel(notificationId(id));
-        if (clearLegacyIds) await _gateway.cancel(id.hashCode);
+        for (final request in requests) {
+          // Recorded first: a refused id may still have an older alarm.
+          scheduled[request.id] = request.repeat == NoticeRepeat.never
+              ? request.when.millisecondsSinceEpoch
+              : 0;
+          // Scheduling an id again replaces its alarm and leaves a notice the
+          // person has not read yet on screen. Cancelling first would not.
+          await _gateway.schedule(request, exact: env.exactAlarms);
+        }
+        if (reminder != null) {
+          accepted++;
+          next[reminder.id] = requests.first.when;
+        }
       } catch (_) {
         failures.add(
           ScheduleFailure(
-            reminderId: id,
-            reminderTitle: 'Reminder',
-            reason: 'The system could not cancel the previous schedule. Retry.',
+            reminderId: reminder?.id ?? 'appointment',
+            reminderTitle: reminder?.name ?? 'Appointment',
+            reason: 'Your phone did not accept this reminder. Try again.',
           ),
         );
       }
     }
-    if (clearLegacyIds && failures.isEmpty) {
-      await prefs.setBool(_stableIdsKey, true);
-    }
-    for (final reminder in reminders.where((r) => r.enabled)) {
-      final when = plannedTime(reminder, prediction: prediction, now: _clock());
-      if (when == null) {
-        skipped.add(
-          ScheduleSkip(
-            reminderId: reminder.id,
-            reminderTitle: reminder.title,
-            reason: prediction == null
-                ? 'Log a period to estimate a reminder date.'
-                : 'The notice date has passed. Waiting for a new period estimate.',
-          ),
-        );
-        continue;
-      }
-      if (env.blocked || env.canRequest) {
-        skipped.add(
-          ScheduleSkip(
-            reminderId: reminder.id,
-            reminderTitle: reminder.title,
-            reason: 'Allow notifications to schedule this reminder.',
-          ),
-        );
-        continue;
-      }
-      try {
-        await _gateway.schedule(
-          ScheduleRequest(
-            id: notificationId(reminder.id),
-            title: reminder.title,
-            body: reminder.body,
-            when: when,
-            channelId: 'cyclecare_${reminder.type.name}',
-            channelName: _channelName(reminder.type),
-            channelDescription: _channelDescription(reminder.type),
-            repeatDaily: !isCycleReminder(reminder.type),
-          ),
-          exact: env.exactAlarms,
-        );
-        accepted++;
-      } catch (_) {
-        failures.add(
-          ScheduleFailure(
-            reminderId: reminder.id,
-            reminderTitle: reminder.title,
-            reason:
-                'The system did not accept this schedule. Retry or check system settings.',
-          ),
-        );
-      }
-    }
+    await _write(
+      _scheduledKey,
+      jsonEncode({for (final e in scheduled.entries) '${e.key}': e.value}),
+    );
     return lastReport = ReminderScheduleReport(
       environment: env,
-      requested: reminders.where((r) => r.enabled).length,
+      requested: enabled.length,
       accepted: accepted,
       failures: failures,
       skipped: skipped,
+      next: next,
     );
   }
 
-  static bool isCycleReminder(ReminderType type) => switch (type) {
-    ReminderType.periodReminder ||
-    ReminderType.ovulationReminder ||
-    ReminderType.fertileWindowReminder => true,
-    _ => false,
+  /// Cancels what is scheduled but no longer wanted, and returns the rest.
+  Future<Map<int, int>> _cancelStale({
+    required Set<int> keep,
+    required List<Reminder> reminders,
+    required DateTime now,
+    required List<ScheduleFailure> failures,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    var scheduled = <int, int>{};
+    final raw = prefs.getString(_scheduledKey);
+    if (raw == null) {
+      // Alarms from versions that kept no record.
+      scheduled = {for (final r in reminders) notificationId(r.id): 0};
+    } else {
+      try {
+        scheduled = (jsonDecode(raw) as Map<String, dynamic>).map(
+          (id, when) => MapEntry(int.parse(id), when as int),
+        );
+      } catch (_) {
+        scheduled = {for (final r in reminders) notificationId(r.id): 0};
+      }
+    }
+
+    Future<bool> cancel(int id) async {
+      try {
+        await _gateway.cancel(id);
+        return true;
+      } catch (_) {
+        failures.add(
+          const ScheduleFailure(
+            reminderId: 'system',
+            reminderTitle: 'Reminders',
+            reason: 'An old reminder could not be cancelled. Try again.',
+          ),
+        );
+        return false;
+      }
+    }
+
+    // Retire alarms created by the former hashCode-based scheduler once.
+    if (prefs.getBool(_stableIdsKey) != true) {
+      var clean = true;
+      for (final reminder in reminders) {
+        clean = await cancel(reminder.id.hashCode) && clean;
+      }
+      if (clean) await prefs.setBool(_stableIdsKey, true);
+    }
+
+    final remaining = <int, int>{};
+    for (final MapEntry(key: id, value: firesAt) in scheduled.entries) {
+      if (keep.contains(id)) continue;
+      // Already delivered: cancelling would only wipe it off the screen.
+      if (firesAt != 0 && firesAt <= now.millisecondsSinceEpoch) continue;
+      if (await cancel(id)) {
+        await cancel(snoozeIdFor(id));
+      } else {
+        remaining[id] = firesAt;
+      }
+    }
+    return remaining;
+  }
+
+  static ScheduleRequest _request(
+    Reminder reminder,
+    PlannedNotice notice,
+    int index,
+    ReminderPrivacy privacy,
+  ) {
+    final plain = privacy == ReminderPrivacy.full || reminder.hasOwnWords;
+    final channel = _channel(reminder.type);
+    final title = plain ? notice.title : discreetTitle;
+    final body = plain ? notice.body : discreetBody;
+    final doneLabel = !reminder.type.isDose
+        ? null
+        : plain &&
+              (reminder.type == ReminderType.pillReminder ||
+                  reminder.type == ReminderType.medicationReminder)
+        ? 'Taken'
+        : 'Done';
+    return ScheduleRequest(
+      id: notificationId(index == 0 ? reminder.id : '${reminder.id}#$index'),
+      title: title,
+      body: body,
+      when: notice.when,
+      channelId: channel.id,
+      channelName: channel.name,
+      channelDescription: channel.description,
+      repeat: notice.repeat,
+      privacy: privacy,
+      doneLabel: doneLabel,
+      payload: NotificationPayload(
+        reminderId: reminder.id,
+        launchUri: launchUriForType(reminder.type),
+        channelId: channel.id,
+        channelName: channel.name,
+        title: title,
+        body: body,
+        privacy: privacy,
+        doneLabel: doneLabel,
+      ),
+    );
+  }
+
+  static List<ScheduleRequest> _appointmentRequests(
+    AppointmentReminder appointment,
+    DateTime now,
+    ReminderSettings settings,
+  ) {
+    final full = settings.privacy == ReminderPrivacy.full;
+    return [
+      for (final (index, notice) in appointment.notice.indexed)
+        if (appointment.at.subtract(notice) case final time
+            when time.isAfter(now))
+          ScheduleRequest(
+            id: notificationId('appointment.${appointment.id}#$index'),
+            title: full ? appointment.title : discreetTitle,
+            body: full
+                ? 'Appointment ${_lead(notice)}.'
+                : 'You have something booked ${_lead(notice)}.',
+            when: time,
+            channelId: 'cyclecare_appointments',
+            channelName: 'Appointments',
+            channelDescription: 'Appointments you asked to be reminded about',
+            privacy: settings.privacy,
+            payload: NotificationPayload(
+              reminderId: 'appointment.${appointment.id}',
+              launchUri: launchUriFor('pregnancy'),
+            ),
+          ),
+    ];
+  }
+
+  static String _lead(Duration notice) => switch (notice) {
+    Duration(inDays: 1) => 'tomorrow',
+    Duration(inDays: > 1) => 'in ${notice.inDays} days',
+    Duration(inHours: 1) => 'in an hour',
+    Duration(inHours: > 1) => 'in ${notice.inHours} hours',
+    Duration(inMinutes: > 0) => 'in ${notice.inMinutes} minutes',
+    _ => 'now',
   };
 
-  /// No fabricated rollover for a late cycle: wait until its estimate changes.
-  static DateTime? plannedTime(
-    Reminder reminder, {
-    CyclePrediction? prediction,
-    required DateTime now,
-  }) {
-    if (!isCycleReminder(reminder.type)) {
-      var time = DateTime(
-        now.year,
-        now.month,
-        now.day,
-        reminder.hour,
-        reminder.minute,
-      );
-      if (!time.isAfter(now)) {
-        time = DateTime(
-          now.year,
-          now.month,
-          now.day + 1,
-          reminder.hour,
-          reminder.minute,
-        );
-      }
-      return time;
-    }
-    if (prediction == null) return null;
-    final anchor = switch (reminder.type) {
-      ReminderType.periodReminder => prediction.nextPeriodStart,
-      ReminderType.ovulationReminder => prediction.ovulationDate,
-      _ => prediction.fertileWindowStart,
-    };
-    final time = DateTime(
-      anchor.year,
-      anchor.month,
-      anchor.day - (reminder.daysBefore ?? 0),
-      reminder.hour,
-      reminder.minute,
-    );
-    return time.isAfter(now) ? time : null;
+  /// Clears every alarm and visible notification. Used when erasing the app.
+  Future<void> cancelAll() async {
+    await initialize();
+    await _gateway.cancelAll();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_scheduledKey);
   }
 
   /// Stable positive 31-bit FNV-1a ID, independent of Dart runtime hash seeds.
@@ -362,28 +499,36 @@ class NotificationService {
 
   // ── Notification taps ──────────────────────────────────────────────────────
   //
-  // A tapped reminder opens the screen it is about. The route is recovered
-  // from the notification ID — every scheduled reminder's ID is
-  // [notificationId] of its reminder ID — so nothing extra is stored with the
-  // OS. An explicit payload, when present, must itself be an allow-listed
-  // `cyclecare://` launch URI. Either way the result goes through
-  // [LaunchRouteBridge], which waits for unlock and onboarding.
+  // A tapped reminder opens the screen it is about. The payload names one of
+  // the allow-listed `cyclecare://` launch links; alarms set by older versions
+  // carry none, so theirs is recovered from the notification id. Either way
+  // the result goes through [LaunchRouteBridge], which waits for unlock and
+  // onboarding.
 
   /// The launch URI a reminder of [type] opens.
   static String launchUriForType(ReminderType type) => launchUriFor(
     switch (type) {
-      ReminderType.periodReminder ||
-      ReminderType.ovulationReminder ||
-      ReminderType.fertileWindowReminder => 'home',
-      ReminderType.dailyLogReminder => 'log',
-      ReminderType.pillReminder => 'birth-control',
+      ReminderType.latePeriodReminder => 'period-start',
+      ReminderType.periodEndReminder => 'calendar',
+      ReminderType.dailyLogReminder ||
+      ReminderType.temperatureReminder ||
+      ReminderType.ovulationTestReminder ||
+      ReminderType.waterReminder => 'log',
+      ReminderType.pillReminder ||
+      ReminderType.patchReminder ||
+      ReminderType.ringReminder ||
+      ReminderType.injectionReminder => 'birth-control',
+      ReminderType.medicationReminder ||
+      ReminderType.breastCheckReminder ||
       ReminderType.customReminder => 'reminders',
+      _ => 'home',
     },
   );
 
   /// The launch URI for a tapped notification, or null to just open the app.
   Future<String?> launchUriForNotification({int? id, String? payload}) async {
-    if (parseLaunchRouteString(payload) != null) return payload!.trim();
+    final link = NotificationPayload.decode(payload)?.launchUri ?? payload;
+    if (parseLaunchRouteString(link) != null) return link!.trim();
     if (id == null) return null;
     try {
       for (final reminder in await loadReminders()) {
@@ -416,7 +561,7 @@ class NotificationService {
     }
   }
 
-  /// Tap handler registered with the plugin by [RoutedNotificationGateway].
+  /// Tap handler registered with the plugin.
   static void handleNotificationResponse(NotificationResponse response) {
     unawaited(
       NotificationService()
@@ -426,36 +571,6 @@ class NotificationService {
           )
           .then(LaunchRouteBridge.instance.offerUri),
     );
-  }
-
-  Future<void> scheduleOneTimeNotification({
-    required int id,
-    required String title,
-    required String body,
-    required DateTime scheduledDate,
-  }) async {
-    final env = await environment();
-    await _gateway.schedule(
-      ScheduleRequest(
-        id: id,
-        title: title,
-        body: body,
-        when: scheduledDate,
-        channelId: 'cyclecare_custom',
-        channelName: 'Custom Reminders',
-        channelDescription: 'One-time reminders',
-        repeatDaily: false,
-      ),
-      exact: env.exactAlarms,
-    );
-  }
-
-  Future<void> cancelReminder(String id) => _gateway.cancel(notificationId(id));
-  Future<void> cancelAll() async {
-    final reminders = await loadReminders();
-    for (final reminder in reminders) {
-      await cancelReminder(reminder.id);
-    }
   }
 
   Future<TestNotificationReport> sendTest() async {
@@ -468,144 +583,69 @@ class NotificationService {
       );
     }
     try {
-      await showInstantNotification(
-        title: 'CycleCare test reminder',
-        body: 'If you can read this, your test notification appeared.',
+      await _gateway.showNow(
+        id: 2147483646,
+        title: discreetTitle,
+        body: 'Test reminder. Yours will arrive like this.',
+        channelId: 'cyclecare_test',
+        channelName: 'Test',
       );
       return TestNotificationReport(handedToSystem: true, environment: env);
     } catch (_) {
       return TestNotificationReport(
         handedToSystem: false,
         environment: env,
-        failureReason: 'The system did not accept the test. Try again.',
+        failureReason: 'Your phone did not accept the test. Try again.',
       );
     }
   }
 
-  Future<void> showInstantNotification({
-    required String title,
-    required String body,
-    String? payload,
-  }) async {
-    await initialize();
-    await _gateway.showNow(
-      id: 2147483646,
-      title: title,
-      body: body,
-      channelId: 'cyclecare_test',
-      channelName: 'CycleCare notifications',
-    );
-  }
-
-  List<Reminder> _defaultReminders() {
-    return [
-      const Reminder(
-        id: 'period_reminder_default',
-        type: ReminderType.periodReminder,
-        title: 'Period Reminder',
-        body: 'Your period is expected soon. Be prepared!',
-        hour: 8,
-        minute: 0,
-        daysBefore: 3,
-        enabled: true,
-      ),
-      const Reminder(
-        id: 'ovulation_reminder_default',
-        type: ReminderType.ovulationReminder,
-        title: 'Fertility Window',
-        body: 'Your fertile window is approaching.',
-        hour: 9,
-        minute: 0,
-        daysBefore: 2,
-        enabled: false,
-      ),
-      const Reminder(
-        id: 'fertile_window_reminder_default',
-        type: ReminderType.fertileWindowReminder,
-        title: 'Fertile Window',
-        body: 'Your estimated fertile window starts soon.',
-        hour: 9,
-        minute: 0,
-        daysBefore: 1,
-        enabled: false,
-      ),
-      const Reminder(
-        id: 'daily_log_reminder_default',
-        type: ReminderType.dailyLogReminder,
-        title: 'Daily Check-in',
-        body: 'Take a minute to log how you feel today.',
-        hour: 20,
-        minute: 0,
-        enabled: false,
-      ),
-      const Reminder(
-        id: 'pill_reminder_default',
-        type: ReminderType.pillReminder,
-        title: 'Pill Reminder',
-        body: 'Time to take your pill.',
-        hour: 21,
-        minute: 0,
-        enabled: false,
-      ),
-    ];
-  }
-
-  String _channelName(ReminderType type) {
-    return switch (type) {
-      ReminderType.periodReminder => 'Period Reminders',
-      ReminderType.ovulationReminder => 'Ovulation & Fertility',
-      ReminderType.fertileWindowReminder => 'Fertile Window',
-      ReminderType.dailyLogReminder => 'Daily Logging',
-      ReminderType.pillReminder => 'Birth Control',
-      ReminderType.customReminder => 'Custom Reminders',
-    };
-  }
-
-  String _channelDescription(ReminderType type) {
-    return switch (type) {
-      ReminderType.periodReminder => 'Reminders for upcoming periods',
-      ReminderType.ovulationReminder => 'Fertile window and ovulation alerts',
-      ReminderType.fertileWindowReminder => 'Fertile window alerts',
-      ReminderType.dailyLogReminder => 'Daily tracking reminders',
-      ReminderType.pillReminder => 'Daily birth control pill reminders',
-      ReminderType.customReminder => 'User-created custom reminders',
-    };
-  }
-}
-
-/// [PluginNotificationGateway] that also routes notification taps.
-///
-/// The plugin is a process-wide singleton, and every `initialize` call
-/// replaces its tap callback. The base gateway initialises without one, so
-/// this subclass registers [onResponse] again right after it. Settings must
-/// match the base gateway's: in particular no permission is requested here.
-class RoutedNotificationGateway extends PluginNotificationGateway {
-  RoutedNotificationGateway({
-    super.plugin,
-    this.onResponse = NotificationService.handleNotificationResponse,
-  }) : _routedPlugin = plugin ?? FlutterLocalNotificationsPlugin();
-
-  final FlutterLocalNotificationsPlugin _routedPlugin;
-  final DidReceiveNotificationResponseCallback onResponse;
-  bool _routed = false;
-
-  static const _settings = InitializationSettings(
-    android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-    iOS: DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
+  /// Channels are listed in the phone's own settings, where someone else may
+  /// look, so their names stay plain. Ids from earlier versions are kept:
+  /// changing one would reset choices made there.
+  static ({String id, String name, String description}) _channel(
+    ReminderType type,
+  ) => switch (type) {
+    ReminderType.periodReminder ||
+    ReminderType.latePeriodReminder ||
+    ReminderType.periodEndReminder ||
+    ReminderType.pmsReminder => (
+      id: 'cyclecare_periodReminder',
+      name: 'Dates',
+      description: 'Upcoming dates',
     ),
-  );
-
-  @override
-  Future<void> initialize() async {
-    await super.initialize();
-    if (_routed) return;
-    await _routedPlugin.initialize(
-      _settings,
-      onDidReceiveNotificationResponse: onResponse,
-    );
-    _routed = true;
-  }
+    ReminderType.ovulationReminder => (
+      id: 'cyclecare_ovulationReminder',
+      name: 'Estimated days',
+      description: 'Estimated days',
+    ),
+    ReminderType.fertileWindowReminder ||
+    ReminderType.ovulationTestReminder => (
+      id: 'cyclecare_fertileWindowReminder',
+      name: 'Estimated windows',
+      description: 'Estimated windows and tests',
+    ),
+    ReminderType.dailyLogReminder ||
+    ReminderType.temperatureReminder ||
+    ReminderType.waterReminder ||
+    ReminderType.breastCheckReminder => (
+      id: 'cyclecare_dailyLogReminder',
+      name: 'Daily care',
+      description: 'Check-ins and habits',
+    ),
+    ReminderType.pillReminder ||
+    ReminderType.patchReminder ||
+    ReminderType.ringReminder ||
+    ReminderType.injectionReminder ||
+    ReminderType.medicationReminder => (
+      id: 'cyclecare_pillReminder',
+      name: 'Medicine',
+      description: 'Doses and changes',
+    ),
+    ReminderType.customReminder => (
+      id: 'cyclecare_customReminder',
+      name: 'Your own reminders',
+      description: 'Reminders you created',
+    ),
+  };
 }

@@ -1,7 +1,9 @@
 import 'package:cyclecare/core/services/notification_access.dart';
+import 'package:cyclecare/core/services/notification_actions.dart';
 import 'package:cyclecare/core/services/notification_service.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
+import 'package:cyclecare/features/tracking/domain/life_stage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
@@ -28,6 +30,7 @@ class FakeNotificationGateway implements NotificationGateway {
   @override
   Future<bool?> requestNotificationPermission() async {
     permissionRequests++;
+    if (grantOnRequest) enabled = true;
     return enabled;
   }
 
@@ -36,6 +39,19 @@ class FakeNotificationGateway implements NotificationGateway {
   @override
   Future<void> cancel(int id) async {
     cancelled.add(id);
+  }
+
+  int exactRequests = 0;
+  int clears = 0;
+  bool grantOnRequest = false;
+
+  @override
+  Future<void> cancelAll() async => clears++;
+
+  @override
+  Future<bool?> requestExactAlarms() async {
+    exactRequests++;
+    return exact;
   }
 
   @override
@@ -76,12 +92,23 @@ const period = Reminder(
   daysBefore: 3,
 );
 
+final pregnancyPolicy = resolveEstimatePolicy(
+  goal: TrackingGoal.pregnancy,
+  pregnancyActive: true,
+  postpartum: false,
+  hormonalContraception: false,
+  predictPeriods: true,
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final now = DateTime(2026, 11, 2, 10);
   late FakeNotificationGateway gateway;
   late NotificationService service;
   late CyclePrediction prediction;
+
+  Future<Reminder> saved(String id) async =>
+      (await service.loadReminders()).firstWhere((r) => r.id == id);
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -116,7 +143,7 @@ void main() {
       );
       final report = await earlier.saveReminders(
         reminders,
-        prediction: prediction,
+        facts: ReminderFacts(prediction: prediction),
       );
       expect(report.accepted, 3);
       expect(gateway.scheduled.every((r) => !r.repeatDaily), isTrue);
@@ -127,8 +154,14 @@ void main() {
       ];
       for (var i = 0; i < reminders.length; i++) {
         final anchor = anchors[i];
+        // The first of several: later cycles are scheduled too.
         expect(
-          gateway.scheduled[i].when,
+          gateway.scheduled
+              .firstWhere(
+                (r) =>
+                    r.id == NotificationService.notificationId(reminders[i].id),
+              )
+              .when,
           DateTime(
             anchor.year,
             anchor.month,
@@ -160,12 +193,12 @@ void main() {
       expect((await service.saveReminders([period])).skipped, hasLength(1));
       final lateService = NotificationService(
         gateway: gateway,
-        clock: () => DateTime(2027, 1, 1),
+        clock: () => DateTime(2027, 3, 1),
       );
       expect(
         (await lateService.saveReminders([
           period,
-        ], prediction: prediction)).skipped,
+        ], facts: ReminderFacts(prediction: prediction))).skipped,
         hasLength(1),
       );
       expect(gateway.scheduled, isEmpty);
@@ -189,7 +222,7 @@ void main() {
       expect(report.accepted, 0);
       expect(report.skipped, hasLength(1));
       expect(gateway.scheduled, isEmpty);
-      expect((await service.loadReminders()).single.enabled, isTrue);
+      expect((await saved('daily')).enabled, isTrue);
     },
   );
 
@@ -211,7 +244,7 @@ void main() {
       final report = await service.saveReminders([daily]);
       expect(report.accepted, 0);
       expect(report.failures, hasLength(1));
-      expect((await service.loadReminders()).single.id, 'daily');
+      expect((await saved('daily')).enabled, isTrue);
       gateway.rejectSchedule = false;
       expect(
         (await service.reschedule(await service.loadReminders())).accepted,
@@ -226,8 +259,9 @@ void main() {
       await service.saveReminders([daily]);
       gateway.cancelled.clear();
       await service.saveReminders([]);
-      expect(gateway.cancelled, [NotificationService.notificationId('daily')]);
-      expect(gateway.cancelled, isNot(contains(12345)));
+      final id = NotificationService.notificationId('daily');
+      // The alarm and the copy a snooze may have left, and nothing else.
+      expect(gateway.cancelled, [id, snoozeIdFor(id)]);
     },
   );
 
@@ -265,7 +299,45 @@ void main() {
     expect(gateway.cancelled, contains('daily'.hashCode));
     gateway.cancelled.clear();
     await service.reschedule([daily]);
-    expect(gateway.cancelled, [NotificationService.notificationId('daily')]);
+    expect(gateway.cancelled, isEmpty);
+  });
+
+  test('opening the app does not wipe a reminder that was not read yet', () async {
+    await service.reschedule([daily]);
+    gateway.cancelled.clear();
+    // Android removes the visible notification when its id is cancelled.
+    await service.reschedule([daily]);
+    expect(
+      gateway.cancelled,
+      isNot(contains(NotificationService.notificationId('daily'))),
+    );
+    expect(gateway.scheduled, hasLength(2), reason: 'the alarm is renewed');
+  });
+
+  test('a notice already delivered is left on screen when it is replaced', () async {
+    final facts = ReminderFacts(prediction: prediction);
+    var clock = DateTime(2026, 11, 2, 10);
+    final moving = NotificationService(gateway: gateway, clock: () => clock);
+    await moving.reschedule([period], facts: facts);
+    gateway.cancelled.clear();
+    clock = DateTime(2027, 3, 1);
+    await moving.reschedule([period], facts: facts);
+    expect(gateway.cancelled, isEmpty);
+  });
+
+  test('alarms from a version that kept no record are cancelled when paused', () async {
+    await service.reschedule(
+      [period],
+      facts: ReminderFacts(
+        prediction: prediction,
+        policy: pregnancyPolicy,
+      ),
+    );
+    expect(
+      gateway.cancelled,
+      contains(NotificationService.notificationId('period')),
+    );
+    expect(gateway.scheduled, isEmpty);
   });
 
   test('invalid times are rejected before replacing saved reminders', () async {
@@ -274,7 +346,7 @@ void main() {
       service.saveReminders([daily.copyWith(hour: 25)]),
       throwsArgumentError,
     );
-    expect((await service.loadReminders()).single.hour, 20);
+    expect((await saved('daily')).hour, 20);
   });
 
   test('rapid concurrent edits preserve both changes', () async {
@@ -289,10 +361,10 @@ void main() {
       controller.setEnabled('daily', true),
       controller.setTime('daily', 6, 45),
     ]);
-    final saved = (await service.loadReminders()).single;
-    expect(saved.enabled, isTrue);
-    expect(saved.hour, 6);
-    expect(saved.minute, 45);
+    final after = await saved('daily');
+    expect(after.enabled, isTrue);
+    expect(after.hour, 6);
+    expect(after.minute, 45);
   });
 
   test('first-run defaults honor onboarding reminder choices', () async {
@@ -314,5 +386,157 @@ void main() {
           .enabled,
       isTrue,
     );
+  });
+
+  group('what a notification says', () {
+    const pill = Reminder(
+      id: 'pill',
+      type: ReminderType.pillReminder,
+      title: 'Pill',
+      body: 'Time to take your pill.',
+      hour: 21,
+      minute: 0,
+    );
+
+    test('is discreet by default and never names a pill or a period', () async {
+      await service.saveReminders([
+        pill,
+        period,
+      ], facts: ReminderFacts(prediction: prediction));
+      expect(gateway.scheduled, isNotEmpty);
+      for (final request in gateway.scheduled) {
+        expect(request.title, discreetTitle);
+        expect(request.body, discreetBody);
+        expect(request.privacy, ReminderPrivacy.discreet);
+        final carried = request.payload!.encode().toLowerCase();
+        expect(carried, isNot(contains('time to take')));
+        expect(carried, isNot(contains('period may')));
+      }
+    });
+
+    test('full text is an explicit choice', () async {
+      await service.saveSettings(
+        const ReminderSettings(privacy: ReminderPrivacy.full),
+      );
+      await service.saveReminders([
+        pill,
+        period,
+      ], facts: ReminderFacts(prediction: prediction));
+      expect(gateway.scheduled.first.title, 'Pill time');
+      expect(gateway.scheduled.first.doneLabel, 'Taken');
+      expect(gateway.scheduled.last.title, startsWith('Your period may start'));
+      expect(gateway.scheduled.last.body, contains('between'));
+    });
+
+    test('words the person wrote are kept even when discreet', () async {
+      await service.saveReminders([
+        pill.copyWith(title: 'Vitamins', body: 'You know', textEdited: true),
+      ]);
+      expect(gateway.scheduled.single.title, 'Vitamins');
+      expect(gateway.scheduled.single.body, 'You know');
+    });
+
+    test('an unreadable setting falls back to discreet, never to full', () {
+      expect(
+        ReminderSettings.fromJson({'privacy': 'everything'}).privacy,
+        ReminderPrivacy.discreet,
+      );
+    });
+
+    test('only doses carry buttons', () async {
+      await service.saveReminders([pill, daily]);
+      expect(gateway.scheduled.first.doneLabel, 'Done');
+      expect(gateway.scheduled.last.doneLabel, isNull);
+    });
+  });
+
+  test('a tap opens the screen the reminder is about', () async {
+    await service.saveReminders([
+      daily,
+      period.copyWith(type: ReminderType.latePeriodReminder),
+    ], facts: ReminderFacts(prediction: prediction));
+    for (final request in gateway.scheduled) {
+      final link = await service.launchUriForNotification(
+        id: request.id,
+        payload: request.payload!.encode(),
+      );
+      expect(
+        link,
+        request.payload!.reminderId == 'daily'
+            ? 'cyclecare://log'
+            : 'cyclecare://period-start',
+      );
+    }
+    // Alarms set by 2.4 carry no payload.
+    expect(
+      await service.launchUriForNotification(
+        id: NotificationService.notificationId('daily'),
+      ),
+      'cyclecare://log',
+    );
+    expect(
+      await service.launchUriForNotification(id: 1, payload: 'https://x.test'),
+      isNull,
+    );
+  });
+
+  group('appointments', () {
+    final visit = AppointmentReminder(
+      id: 'a1',
+      title: '20-week scan',
+      at: DateTime(2026, 11, 5, 9, 30),
+    );
+
+    test('are sent a day and two hours before, discreetly', () async {
+      await service.saveAppointments([visit]);
+      await service.reschedule([]);
+      expect([for (final r in gateway.scheduled) r.when], [
+        DateTime(2026, 11, 4, 9, 30),
+        DateTime(2026, 11, 5, 7, 30),
+      ]);
+      expect(gateway.scheduled.first.title, discreetTitle);
+      expect(gateway.scheduled.first.body, isNot(contains('scan')));
+    });
+
+    test('are cancelled when removed, and survive reminder edits', () async {
+      await service.saveAppointments([visit]);
+      await service.saveReminders([daily]);
+      expect(gateway.scheduled, hasLength(3));
+      gateway.cancelled.clear();
+      await service.saveAppointments([]);
+      await service.reschedule([daily]);
+      expect(gateway.cancelled, hasLength(4), reason: 'two notices, two snoozes');
+    });
+  });
+
+  test('erasing the app clears every alarm', () async {
+    await service.saveReminders([daily]);
+    await service.cancelAll();
+    expect(gateway.clears, 1);
+    expect(
+      (await SharedPreferences.getInstance()).containsKey(
+        'cc.reminders.scheduled.v1',
+      ),
+      isFalse,
+    );
+  });
+
+  test('reminders saved by 2.4 load, and new kinds appear switched off', () async {
+    SharedPreferences.setMockInitialValues({
+      'cyclecare.reminders.v1':
+          '[{"id":"pill_reminder_default","type":"pillReminder",'
+          '"title":"Pill Reminder","body":"Time to take your pill.",'
+          '"hour":22,"minute":15,"daysBefore":null,"enabled":true,'
+          '"createdAt":null}]',
+    });
+    final loaded = await service.loadReminders();
+    final pill = loaded.firstWhere((r) => r.id == 'pill_reminder_default');
+    expect((pill.hour, pill.minute, pill.enabled), (22, 15, true));
+    final others = loaded.where((r) => r.id != pill.id);
+    expect(others, isNotEmpty);
+    expect(others.every((r) => !r.enabled), isTrue);
+    expect({for (final r in loaded) r.type}, {
+      for (final r in builtInReminders) r.type,
+    });
   });
 }
