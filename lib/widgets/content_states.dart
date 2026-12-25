@@ -39,11 +39,8 @@ class LoadingSkeleton extends StatelessWidget {
   });
 
   /// `.sp-skeleton-line` — a full-width 14pt bar with a 7pt radius.
-  const LoadingSkeleton.line({
-    Key? key,
-    double? width,
-    bool animate = true,
-  }) : this(key: key, width: width, height: 14, radius: 7, animate: animate);
+  const LoadingSkeleton.line({Key? key, double? width, bool animate = true})
+    : this(key: key, width: width, height: 14, radius: 7, animate: animate);
 
   /// A larger filled block: a card, a chart, an image.
   const LoadingSkeleton.block({
@@ -53,12 +50,12 @@ class LoadingSkeleton extends StatelessWidget {
     double radius = AppRadii.calendarDay,
     bool animate = true,
   }) : this(
-          key: key,
-          width: width,
-          height: height,
-          radius: radius,
-          animate: animate,
-        );
+         key: key,
+         width: width,
+         height: height,
+         radius: radius,
+         animate: animate,
+       );
 
   /// A round placeholder: an avatar, a pet portrait, the cycle ring's hub.
   const LoadingSkeleton.circle({
@@ -66,12 +63,12 @@ class LoadingSkeleton extends StatelessWidget {
     double size = 40,
     bool animate = true,
   }) : this(
-          key: key,
-          width: size,
-          height: size,
-          shape: BoxShape.circle,
-          animate: animate,
-        );
+         key: key,
+         width: size,
+         height: size,
+         shape: BoxShape.circle,
+         animate: animate,
+       );
 
   final double? width;
   final double height;
@@ -115,37 +112,37 @@ class SkeletonListRows extends StatelessWidget {
       child: SkeletonShimmer(
         animate: animate,
         child: Column(
-        children: [
-          for (var i = 0; i < count; i++)
-            Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: context.lineColor,
-                    width: AppStrokes.hairline,
-                  ),
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 21),
-              child: Row(
-                children: [
-                  const ShimmerBlock(width: 40, height: 40, circle: true),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const ShimmerBlock(width: 187),
-                        const SizedBox(height: AppSpacing.sm),
-                        const ShimmerBlock(width: 120),
-                      ],
+          children: [
+            for (var i = 0; i < count; i++)
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: context.lineColor,
+                      width: AppStrokes.hairline,
                     ),
                   ),
-                ],
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 21),
+                child: Row(
+                  children: [
+                    const ShimmerBlock(width: 40, height: 40, circle: true),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const ShimmerBlock(width: 187),
+                          const SizedBox(height: AppSpacing.sm),
+                          const ShimmerBlock(width: 120),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
@@ -213,7 +210,8 @@ class EmptyStateView extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Center(
-                child: artwork ??
+                child:
+                    artwork ??
                     (icon == null
                         ? null
                         : Icon(
@@ -245,8 +243,10 @@ class EmptyStateView extends StatelessWidget {
             child: Text(
               message!,
               textAlign: TextAlign.center,
-              style: AppTextStyles.body(fontSize: 15, height: 1.45)
-                  .copyWith(color: context.mutedColor),
+              style: AppTextStyles.body(
+                fontSize: 15,
+                height: 1.45,
+              ).copyWith(color: context.mutedColor),
             ),
           ),
         ],
@@ -346,7 +346,10 @@ class ErrorRetryView extends StatelessWidget {
                 Container(
                   width: 115,
                   height: 115,
-                  decoration: BoxDecoration(color: peach, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: peach,
+                    shape: BoxShape.circle,
+                  ),
                   child: Center(child: Icon(icon, size: 48, color: onPeach)),
                 ),
                 Positioned(
@@ -396,8 +399,10 @@ class ErrorRetryView extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     noteMessage!,
-                    style: AppTextStyles.body(fontSize: 14, height: 1.45)
-                        .copyWith(color: context.mutedColor),
+                    style: AppTextStyles.body(
+                      fontSize: 14,
+                      height: 1.45,
+                    ).copyWith(color: context.mutedColor),
                   ),
                 ),
             ],
@@ -421,8 +426,10 @@ class ErrorRetryView extends StatelessWidget {
           Text(
             caption!,
             textAlign: TextAlign.center,
-            style: AppTextStyles.body(fontSize: 13, height: 1.4)
-                .copyWith(color: context.mutedColor),
+            style: AppTextStyles.body(
+              fontSize: 13,
+              height: 1.4,
+            ).copyWith(color: context.mutedColor),
           ),
         ],
         if (secondaryLabel != null && onSecondary != null) ...[
@@ -549,8 +556,10 @@ class _UnsavedChangesDialog extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTextStyles.body(fontSize: 15, height: 1.45)
-                  .copyWith(color: context.mutedColor),
+              style: AppTextStyles.body(
+                fontSize: 15,
+                height: 1.45,
+              ).copyWith(color: context.mutedColor),
             ),
             const SizedBox(height: 23),
             GlassButton(

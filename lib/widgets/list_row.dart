@@ -204,7 +204,7 @@ class ListRow extends StatelessWidget {
                       const SizedBox(height: AppSpacing.sm),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                      child: trailingWidget,
+                        child: trailingWidget,
                       ),
                     ],
                   ],
@@ -213,9 +213,9 @@ class ListRow extends StatelessWidget {
               if (trailingWidget != null && !stackTrailing) ...[
                 const SizedBox(width: AppSpacing.md),
                 if (trailing == null && value != null)
-                Flexible(child: trailingWidget)
+                  Flexible(child: trailingWidget)
                 else
-                trailingWidget,
+                  trailingWidget,
               ],
               if (chevron) ...[
                 const SizedBox(width: AppSpacing.sm),

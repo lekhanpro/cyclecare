@@ -852,6 +852,7 @@ class ChoiceChipGroup<T> extends StatelessWidget {
 
   Widget _chips(BuildContext context) => Wrap(
     spacing: AppSpacing.sm,
+    runSpacing: AppSpacing.sm,
     children: [
       for (final choice in choices)
         SelectableChip(

@@ -74,7 +74,8 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   @override
   void didUpdateWidget(Reveal oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final configurationChanged = oldWidget.enabled != widget.enabled ||
+    final configurationChanged =
+        oldWidget.enabled != widget.enabled ||
         oldWidget.index != widget.index ||
         oldWidget.duration != widget.duration;
     if (!configurationChanged) return;
@@ -161,11 +162,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 
 /// Cross-fades between two children with a subtle scale handover.
 class BlurSwap extends StatelessWidget {
-  const BlurSwap({
-    super.key,
-    required this.child,
-    this.duration,
-  });
+  const BlurSwap({super.key, required this.child, this.duration});
 
   final Widget child;
   final Duration? duration;
@@ -217,10 +214,8 @@ class AnimatedCount extends StatelessWidget {
       tween: Tween<double>(end: value.toDouble()),
       duration: motion(duration ?? AppDurations.normal),
       curve: AppCurves.inOut,
-      builder: (context, animated, _) => Text(
-        '${animated.round()}${suffix ?? ''}',
-        style: style,
-      ),
+      builder: (context, animated, _) =>
+          Text('${animated.round()}${suffix ?? ''}', style: style),
     );
   }
 }

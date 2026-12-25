@@ -90,7 +90,8 @@ class _DropPainter extends CustomPainter {
     if (level > 0) {
       canvas
         ..save()
-        ..clipRect(Rect.fromLTRB(0, 22 - 18 * level, 24, 24))
+        // Starts above the drop's own outline, so a little still shows.
+        ..clipRect(Rect.fromLTRB(0, 20 - 16 * level, 24, 24))
         ..drawPath(_drop, Paint()..color = color.withValues(alpha: 0.80))
         ..restore();
     }

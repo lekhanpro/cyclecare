@@ -76,6 +76,7 @@ class CalendarYearView extends StatelessWidget {
             final columns = constraints.maxWidth >= 520 ? 4 : 3;
             return GridView.count(
               crossAxisCount: columns,
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: AppSpacing.md,

@@ -324,7 +324,13 @@ class _SheetScaffoldState extends State<SheetScaffold> {
                     padding: widget.action == null
                         ? gutter.copyWith(bottom: gutter.bottom + safeBottom)
                         : gutter,
-                    child: widget.child,
+                    // The sheet has already cleared the edge; a list inside it
+                    // must not add the same space again.
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeBottom: true,
+                      child: widget.child,
+                    ),
                   ),
                 ),
                 if (widget.action != null)
