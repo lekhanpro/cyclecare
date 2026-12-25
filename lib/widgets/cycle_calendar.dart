@@ -481,7 +481,8 @@ class _DayCell extends StatelessWidget {
     final filled = swatch != null && !isForecast;
 
     const radius = Radius.circular(AppRadii.calendarDay);
-    const connectedRadius = Radius.circular(AppRadii.connected);
+    // Square where two days meet, or the run shows a notch at every seam.
+    const connectedRadius = Radius.zero;
     final pillRadius = BorderRadius.only(
       topLeft: connectsLeft ? connectedRadius : radius,
       bottomLeft: connectsLeft ? connectedRadius : radius,
@@ -628,7 +629,10 @@ class _DayCell extends StatelessWidget {
           curve: AppCurves.out,
           foregroundDecoration: ring == null
               ? null
-              : BoxDecoration(borderRadius: pillRadius, border: ring),
+              : BoxDecoration(
+                  borderRadius: const BorderRadius.all(radius),
+                  border: ring,
+                ),
           child: surface,
         ),
       ),
