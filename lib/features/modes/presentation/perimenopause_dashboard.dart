@@ -35,10 +35,7 @@ class PerimenopauseDashboard extends ConsumerWidget {
     final changes = hormonal
         ? const <String>[]
         : cycleChangeObservations(periods: data.periods, today: today);
-    final earlyNote = earlyChangeNote(
-      data.preferences.profileBirthYear,
-      today,
-    );
+    final earlyNote = earlyChangeNote(data.preferences.profileBirthYear, today);
     final recent = [
       for (final log in data.logs)
         if (calendarDaysBetween(log.date, today) case >= 0 && < 14) log,

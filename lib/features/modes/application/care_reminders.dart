@@ -38,7 +38,8 @@ class NotificationCareReminders implements CareReminders {
   }) async {
     if (!when.isAfter(DateTime.now())) return false;
     var environment = await _service.environment();
-    if (environment.canRequest) environment = await _service.requestPermission();
+    if (environment.canRequest)
+      environment = await _service.requestPermission();
     if (environment.blocked || environment.canRequest) return false;
     await _service.scheduleOneTimeNotification(
       id: NotificationService.notificationId(id),

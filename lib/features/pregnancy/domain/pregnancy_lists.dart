@@ -90,7 +90,8 @@ const List<ListSuggestion> pregnancyTodos = [
   ListSuggestion(
     'todo.glucose',
     'Ask if you need a glucose test',
-    detail: 'Often between 24 and 28 weeks, if you have a higher chance of '
+    detail:
+        'Often between 24 and 28 weeks, if you have a higher chance of '
         'gestational diabetes.',
     trimester: 2,
   ),
@@ -143,7 +144,10 @@ const Map<PregnancyListKind, List<ListSuggestion>> hospitalBag = {
     ListSuggestion('bag.medicines', 'Any medicines you take'),
     ListSuggestion('bag.labour', 'Loose, comfortable clothes for labour'),
     ListSuggestion('bag.gown', 'Dressing gown, slippers and socks'),
-    ListSuggestion('bag.night', 'Nightwear, front-opening if you will breastfeed'),
+    ListSuggestion(
+      'bag.night',
+      'Nightwear, front-opening if you will breastfeed',
+    ),
     ListSuggestion('bag.clothes', 'Three changes of comfortable clothes'),
     ListSuggestion('bag.underwear', 'Five or six pairs of underwear'),
     ListSuggestion('bag.bras', 'Two or three bras and breast pads'),
@@ -185,7 +189,10 @@ const List<ListSuggestion> birthPreferenceTopics = [
   ListSuggestion('pref.skin', 'Skin to skin and cutting the cord'),
   ListSuggestion('pref.feeding', 'Feeding my baby'),
   ListSuggestion('pref.vitaminK', 'Vitamin K for my baby'),
-  ListSuggestion('pref.other', 'Anything else, including faith or access needs'),
+  ListSuggestion(
+    'pref.other',
+    'Anything else, including faith or access needs',
+  ),
 ];
 
 /// Suggested questions, by completed week.

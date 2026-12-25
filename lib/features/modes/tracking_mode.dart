@@ -10,59 +10,60 @@ class TrackingModeDescription {
   final IconData icon;
 }
 
-TrackingModeDescription describeTrackingMode(TrackingGoal goal) =>
-    switch (goal) {
-      TrackingGoal.trackPeriods => const TrackingModeDescription(
-        'Your cycle',
-        'Keep period dates, daily observations and estimates together.',
-        [
-          'Period dates and cycle calendar',
-          'Daily check-ins and reminders',
-          'Cycle history and reports',
-        ],
-        AppIcons.goalTrack,
-      ),
-      TrackingGoal.tryingToConceive => const TrackingModeDescription(
-        'Your fertility journal',
-        'Bring calendar estimates and recorded fertility signs into one view.',
-        [
-          'Your estimated fertile days, and why',
-          'Temperature, LH, mucus and sex on one chart',
-          'When a test is worth taking, and when to ask for help',
-        ],
-        AppIcons.goalConceive,
-      ),
-      TrackingGoal.pregnancy => const TrackingModeDescription(
-        'Your pregnancy space',
-        'Follow your pregnancy from a scan, last period, conception or IVF date.',
-        [
-          'Your week, and when to get help',
-          'Appointments with questions to ask',
-          'Lists, birth preferences and a contraction timer',
-        ],
-        AppIcons.goalPregnancy,
-      ),
-      TrackingGoal.perimenopause => const TrackingModeDescription(
-        'Your changing patterns',
-        'Keep a clear record of cycle changes and how you feel.',
-        [
-          'One-tap hot flush log',
-          'Sleep, and months since your last period',
-          'What your cycles show, in plain words',
-        ],
-        AppIcons.goalPerimenopause,
-      ),
-      TrackingGoal.symptomWellness => const TrackingModeDescription(
-        'Your daily wellbeing',
-        'Focus on symptoms, mood and daily care at your own pace.',
-        [
-          'Symptoms, mood, sleep and energy',
-          'Coverage and patterns from recorded days',
-          'Pain diary and care-team reports',
-        ],
-        AppIcons.goalWellness,
-      ),
-    };
+TrackingModeDescription describeTrackingMode(
+  TrackingGoal goal,
+) => switch (goal) {
+  TrackingGoal.trackPeriods => const TrackingModeDescription(
+    'Your cycle',
+    'Keep period dates, daily observations and estimates together.',
+    [
+      'Period dates and cycle calendar',
+      'Daily check-ins and reminders',
+      'Cycle history and reports',
+    ],
+    AppIcons.goalTrack,
+  ),
+  TrackingGoal.tryingToConceive => const TrackingModeDescription(
+    'Your fertility journal',
+    'Bring calendar estimates and recorded fertility signs into one view.',
+    [
+      'Your estimated fertile days, and why',
+      'Temperature, LH, mucus and sex on one chart',
+      'When a test is worth taking, and when to ask for help',
+    ],
+    AppIcons.goalConceive,
+  ),
+  TrackingGoal.pregnancy => const TrackingModeDescription(
+    'Your pregnancy space',
+    'Follow your pregnancy from a scan, last period, conception or IVF date.',
+    [
+      'Your week, and when to get help',
+      'Appointments with questions to ask',
+      'Lists, birth preferences and a contraction timer',
+    ],
+    AppIcons.goalPregnancy,
+  ),
+  TrackingGoal.perimenopause => const TrackingModeDescription(
+    'Your changing patterns',
+    'Keep a clear record of cycle changes and how you feel.',
+    [
+      'One-tap hot flush log',
+      'Sleep, and months since your last period',
+      'What your cycles show, in plain words',
+    ],
+    AppIcons.goalPerimenopause,
+  ),
+  TrackingGoal.symptomWellness => const TrackingModeDescription(
+    'Your daily wellbeing',
+    'Focus on symptoms, mood and daily care at your own pace.',
+    [
+      'Symptoms, mood, sleep and energy',
+      'Coverage and patterns from recorded days',
+      'Pain diary and care-team reports',
+    ],
+    AppIcons.goalWellness,
+  ),
+};
 
 String modeBoundary(TrackingGoal goal) => switch (goal) {
   TrackingGoal.tryingToConceive =>

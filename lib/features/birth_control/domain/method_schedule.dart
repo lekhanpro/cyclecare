@@ -32,20 +32,28 @@ class MethodInterval {
   String get label =>
       '$count ${count == 1 ? unit.name.substring(0, unit.name.length - 1) : unit.name}';
 
+  /// "every week", "every 13 weeks".
+  String get every => count == 1
+      ? 'every ${unit.name.substring(0, unit.name.length - 1)}'
+      : 'every $label';
+
   String get code => '${unit.name}:$count';
 
   static MethodInterval? fromCode(Object? code) {
     if (code is! String) return null;
     final parts = code.split(':');
     if (parts.length != 2) return null;
-    final unit = IntervalUnit.values.where((u) => u.name == parts[0]).firstOrNull;
+    final unit = IntervalUnit.values
+        .where((u) => u.name == parts[0])
+        .firstOrNull;
     final count = int.tryParse(parts[1]);
     if (unit == null || count == null || count < 1 || count > 1000) return null;
     return MethodInterval._(count, unit);
   }
 
   @override
-  bool operator ==(Object other) => other is MethodInterval && other.code == code;
+  bool operator ==(Object other) =>
+      other is MethodInterval && other.code == code;
 
   @override
   int get hashCode => code.hashCode;
@@ -68,7 +76,10 @@ enum MethodAction {
 
   /// The action that begins a new run of the method.
   bool get startsAgain =>
-      this == apply || this == insertRing || this == injection || this == replace;
+      this == apply ||
+      this == insertRing ||
+      this == injection ||
+      this == replace;
 }
 
 class MethodEvent {

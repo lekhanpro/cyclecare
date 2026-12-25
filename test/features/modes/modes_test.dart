@@ -31,15 +31,10 @@ void main() {
 
   group('conceive guidance', () {
     test('a positive test counts only in this cycle', () {
-      DateTime? positive(List<DailyLog> logs) => positiveTestDay(
-        periods: cycles(33),
-        logs: logs,
-        today: today,
-      );
-      DailyLog test(int ago, String result) => DailyLog(
-        date: addCalendarDays(today, -ago),
-        pregnancyTest: result,
-      );
+      DateTime? positive(List<DailyLog> logs) =>
+          positiveTestDay(periods: cycles(33), logs: logs, today: today);
+      DailyLog test(int ago, String result) =>
+          DailyLog(date: addCalendarDays(today, -ago), pregnancyTest: result);
       expect(positive([test(1, 'Positive')]), addCalendarDays(today, -1));
       expect(positive([test(40, 'Positive')]), isNull);
       expect(positive([test(1, 'Negative'), test(2, 'Unclear')]), isNull);
@@ -99,10 +94,7 @@ void main() {
         periods: const [],
         logs: [
           DailyLog(date: today, flow: FlowIntensity.spotting),
-          DailyLog(
-            date: addCalendarDays(today, -1),
-            flow: FlowIntensity.none,
-          ),
+          DailyLog(date: addCalendarDays(today, -1), flow: FlowIntensity.none),
         ],
         today: today,
       );
@@ -116,10 +108,7 @@ void main() {
       );
       expect(varied.first, contains('differed by 7 days or more'));
       expect(varied.last, contains('60 days or longer'));
-      final steady = cycleChangeObservations(
-        periods: cycles(5),
-        today: today,
-      );
+      final steady = cycleChangeObservations(periods: cycles(5), today: today);
       expect(steady.single, contains('between 28 and 28'));
       expect(
         [...varied, ...steady].join().toLowerCase(),
@@ -178,10 +167,7 @@ void main() {
       goal: TrackingGoal.tryingToConceive,
       periods: periods,
       logs: [
-        DailyLog(
-          date: addCalendarDays(today, -1),
-          pregnancyTest: 'Positive',
-        ),
+        DailyLog(date: addCalendarDays(today, -1), pregnancyTest: 'Positive'),
       ],
     );
     final container = world.container();

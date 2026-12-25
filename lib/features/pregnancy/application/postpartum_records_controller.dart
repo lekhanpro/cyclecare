@@ -104,9 +104,9 @@ class PostpartumRecords {
 
   bool withinYearOf(DateTime today) =>
       birth != null &&
-      !calendarDay(today).isAfter(
-        DateTime(birth!.year + 1, birth!.month, birth!.day),
-      );
+      !calendarDay(
+        today,
+      ).isAfter(DateTime(birth!.year + 1, birth!.month, birth!.day));
 
   PostpartumRecords copyWith({
     bool? closed,
@@ -214,9 +214,11 @@ final postpartumModeProvider = Provider<bool>((ref) {
 });
 
 /// True when the "When to get help" card belongs on screen after a birth.
-final afterBirthHelpProvider = Provider<bool>((ref) =>
-    ref
-        .watch(postpartumRecordsProvider)
-        .valueOrNull
-        ?.withinYearOf(ref.watch(todayProvider)) ??
-    false);
+final afterBirthHelpProvider = Provider<bool>(
+  (ref) =>
+      ref
+          .watch(postpartumRecordsProvider)
+          .valueOrNull
+          ?.withinYearOf(ref.watch(todayProvider)) ??
+      false,
+);

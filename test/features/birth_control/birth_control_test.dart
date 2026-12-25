@@ -34,10 +34,7 @@ void main() {
         for (var i = 0; i < 40; i++)
           bcDateKey(addCalendarDays(DateTime(2026, 3, 1), i)): true,
       };
-      final stats = AdherenceStats.from(
-        checkIns,
-        today: DateTime(2026, 4, 9),
-      );
+      final stats = AdherenceStats.from(checkIns, today: DateTime(2026, 4, 9));
       expect(stats.longestStreak, 40);
       expect(stats.currentStreak, 40);
     });
@@ -149,9 +146,9 @@ void main() {
         DateTime(2032, 3, 1),
       );
       await notifier.save(before!);
-      final reopened = await world
-          .container()
-          .read(methodSchedulesProvider.future);
+      final reopened = await world.container().read(
+        methodSchedulesProvider.future,
+      );
       expect(
         jsonEncode(reopened[BirthControlMethod.implant]!.toJson()),
         jsonEncode(implant.toJson()),

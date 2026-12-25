@@ -57,7 +57,10 @@ class PregnancyNotifier extends AsyncNotifier<PregnancyState> {
     return parsed == null ? null : calendarDay(parsed);
   }
 
-  Future<void> _onGoal(CycleTrackerState? before, CycleTrackerState? now) async {
+  Future<void> _onGoal(
+    CycleTrackerState? before,
+    CycleTrackerState? now,
+  ) async {
     if (now == null || _changingGoal) return;
     final goal = now.preferences.goal;
     if (before?.preferences.goal == goal) return;
@@ -168,10 +171,11 @@ class PregnancyNotifier extends AsyncNotifier<PregnancyState> {
   /// an average. Uses the same per-period exclusion people can set themselves.
   Future<void> _excludeGap(DateTime? gestationStart, DateTime end) async {
     final tracker = await ref.read(cycleTrackerControllerProvider.future);
-    final before = tracker.periods
-        .where((p) => !calendarDay(p.startDate).isAfter(end))
-        .toList()
-      ..sort((a, b) => b.startDate.compareTo(a.startDate));
+    final before =
+        tracker.periods
+            .where((p) => !calendarDay(p.startDate).isAfter(end))
+            .toList()
+          ..sort((a, b) => b.startDate.compareTo(a.startDate));
     final controller = ref.read(cycleTrackerControllerProvider.notifier);
     for (final (index, period) in before.indexed) {
       final during =

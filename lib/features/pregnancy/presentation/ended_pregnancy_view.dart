@@ -21,7 +21,8 @@ class EndedPregnancyView extends StatelessWidget {
       const SectionGap(),
       GlassGroup(
         title: 'If you want support',
-        dividerInset: 0,
+        dividerInset: AppSpacing.lg,
+        padding: EdgeInsets.zero,
         children: [
           for (final (title, subtitle, url) in EndedPregnancyCopy.support)
             ListRow(

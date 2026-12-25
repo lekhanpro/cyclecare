@@ -19,10 +19,7 @@ const List<(String, String)> perimenopauseSources = [
     'Bleeding after menopause (NHS)',
     'https://www.nhs.uk/conditions/post-menopausal-bleeding/',
   ),
-  (
-    'Early menopause (NHS)',
-    'https://www.nhs.uk/conditions/early-menopause/',
-  ),
+  ('Early menopause (NHS)', 'https://www.nhs.uk/conditions/early-menopause/'),
 ];
 
 /// Whole months from [from] to [to].

@@ -55,13 +55,12 @@ class BirthControlState {
     int? streak,
     bool? takenToday,
     DateTime? lastTaken,
-  }) =>
-      BirthControlState(
-        method: method ?? this.method,
-        streak: streak ?? this.streak,
-        takenToday: takenToday ?? this.takenToday,
-        lastTaken: lastTaken ?? this.lastTaken,
-      );
+  }) => BirthControlState(
+    method: method ?? this.method,
+    streak: streak ?? this.streak,
+    takenToday: takenToday ?? this.takenToday,
+    lastTaken: lastTaken ?? this.lastTaken,
+  );
 }
 
 class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
@@ -79,8 +78,9 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
     final methodName = prefs.getString(_methodKey) ?? 'none';
     final streak = prefs.getInt(_streakKey) ?? 0;
     final lastTakenStr = prefs.getString(_lastTakenKey);
-    final lastTaken =
-        lastTakenStr != null ? DateTime.tryParse(lastTakenStr) : null;
+    final lastTaken = lastTakenStr != null
+        ? DateTime.tryParse(lastTakenStr)
+        : null;
     final takenToday =
         lastTaken != null && calendarDaysBetween(lastTaken, today) == 0;
 
@@ -130,12 +130,14 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
     await prefs.setInt(_streakKey, newStreak);
     await prefs.setString(_lastTakenKey, now.toIso8601String());
 
-    state = AsyncData(BirthControlState(
-      method: current.method,
-      streak: newStreak,
-      takenToday: true,
-      lastTaken: now,
-    ));
+    state = AsyncData(
+      BirthControlState(
+        method: current.method,
+        streak: newStreak,
+        takenToday: true,
+        lastTaken: now,
+      ),
+    );
   }
 
   /// Undoes today's check-in. The original screen had no way back from a
@@ -159,19 +161,21 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
       await prefs.setString(_lastTakenKey, previousDay.toIso8601String());
     }
 
-    state = AsyncData(BirthControlState(
-      method: current.method,
-      streak: rewound,
-      takenToday: false,
-      lastTaken: rewound == 0 ? null : previousDay,
-    ));
+    state = AsyncData(
+      BirthControlState(
+        method: current.method,
+        streak: rewound,
+        takenToday: false,
+        lastTaken: rewound == 0 ? null : previousDay,
+      ),
+    );
   }
 }
 
 final birthControlProvider =
     AsyncNotifierProvider<BirthControlNotifier, BirthControlState>(
-  BirthControlNotifier.new,
-);
+      BirthControlNotifier.new,
+    );
 
 // ─── Per-date check-in log ───────────────────────────────────────────────────
 
@@ -284,8 +288,8 @@ class BirthControlCheckInsNotifier extends Notifier<Map<String, bool>> {
 
 final birthControlCheckInsProvider =
     NotifierProvider<BirthControlCheckInsNotifier, Map<String, bool>>(
-  BirthControlCheckInsNotifier.new,
-);
+      BirthControlCheckInsNotifier.new,
+    );
 
 // ─── Adherence maths ─────────────────────────────────────────────────────────
 
@@ -314,8 +318,9 @@ class AdherenceStats {
 
   bool get hasData => trackedInWindow > 0;
 
-  int? get adherencePercent =>
-      trackedInWindow == 0 ? null : ((takenInWindow / trackedInWindow) * 100).round();
+  int? get adherencePercent => trackedInWindow == 0
+      ? null
+      : ((takenInWindow / trackedInWindow) * 100).round();
 
   /// Builds the summary from a raw check-in map.
   factory AdherenceStats.from(
@@ -357,13 +362,14 @@ class AdherenceStats {
     }
 
     // ── Longest streak ──
-    final takenDays = checkIns.entries
-        .where((entry) => entry.value)
-        .map((entry) => DateTime.tryParse(entry.key))
-        .whereType<DateTime>()
-        .map(bcDateOnly)
-        .toList()
-      ..sort();
+    final takenDays =
+        checkIns.entries
+            .where((entry) => entry.value)
+            .map((entry) => DateTime.tryParse(entry.key))
+            .whereType<DateTime>()
+            .map(bcDateOnly)
+            .toList()
+          ..sort();
 
     var longest = 0;
     var run = 0;
@@ -423,13 +429,13 @@ enum PillPackLayout {
   int get totalDays => activeDays + breakDays;
 
   String get description => switch (this) {
-        PillPackLayout.active21 =>
-          '21 active days followed by 7 placebo or break days.',
-        PillPackLayout.active24 =>
-          '24 active days followed by 4 placebo or break days.',
-        PillPackLayout.continuous =>
-          'All 28 days active, with no break days in the pack.',
-      };
+    PillPackLayout.active21 =>
+      '21 active days followed by 7 placebo or break days.',
+    PillPackLayout.active24 =>
+      '24 active days followed by 4 placebo or break days.',
+    PillPackLayout.continuous =>
+      'All 28 days active, with no break days in the pack.',
+  };
 }
 
 class PillPackSettings {
@@ -488,11 +494,10 @@ class PillPackSettings {
     PillPackLayout? layout,
     DateTime? packStart,
     bool clearStart = false,
-  }) =>
-      PillPackSettings(
-        layout: layout ?? this.layout,
-        packStart: clearStart ? null : (packStart ?? this.packStart),
-      );
+  }) => PillPackSettings(
+    layout: layout ?? this.layout,
+    packStart: clearStart ? null : (packStart ?? this.packStart),
+  );
 }
 
 class PillPackNotifier extends Notifier<PillPackSettings> {
@@ -519,8 +524,9 @@ class PillPackNotifier extends Notifier<PillPackSettings> {
 
     final storedLayout = prefs.getString(layoutKey);
     final storedStart = prefs.getString(startKey);
-    final parsedStart =
-        storedStart == null ? null : DateTime.tryParse(storedStart);
+    final parsedStart = storedStart == null
+        ? null
+        : DateTime.tryParse(storedStart);
 
     state = PillPackSettings(
       layout: PillPackLayout.values.firstWhere(

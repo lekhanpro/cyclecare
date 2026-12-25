@@ -27,10 +27,10 @@ class Contraction {
   /// timed keeps its true start across a restart in another time zone or
   /// after a daylight-saving change.
   Map<String, Object?> toJson() => {
-        'id': id,
-        'start': start.toUtc().toIso8601String(),
-        if (end != null) 'end': end!.toUtc().toIso8601String(),
-      };
+    'id': id,
+    'start': start.toUtc().toIso8601String(),
+    if (end != null) 'end': end!.toUtc().toIso8601String(),
+  };
 
   /// Null for a row that cannot be read, so one bad row never drops the rest.
   /// Times are returned in local time.
@@ -90,10 +90,11 @@ class ContractionStats {
     Duration window = defaultWindow,
   }) {
     final since = now.subtract(window);
-    final recent = contractions
-        .where((c) => !c.start.isBefore(since) && !c.start.isAfter(now))
-        .toList()
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final recent =
+        contractions
+            .where((c) => !c.start.isBefore(since) && !c.start.isAfter(now))
+            .toList()
+          ..sort((a, b) => a.start.compareTo(b.start));
     final completed = recent.where((c) => !c.inProgress).toList();
     Duration? averageDuration;
     if (completed.isNotEmpty) {
@@ -107,9 +108,12 @@ class ContractionStats {
     Duration? lastInterval;
     if (recent.length >= 2) {
       final span = recent.last.start.difference(recent.first.start);
-      averageInterval =
-          Duration(microseconds: span.inMicroseconds ~/ (recent.length - 1));
-      lastInterval = recent.last.start.difference(recent[recent.length - 2].start);
+      averageInterval = Duration(
+        microseconds: span.inMicroseconds ~/ (recent.length - 1),
+      );
+      lastInterval = recent.last.start.difference(
+        recent[recent.length - 2].start,
+      );
     }
     return ContractionStats(
       window: window,

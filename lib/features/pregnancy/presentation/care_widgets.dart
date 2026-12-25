@@ -74,6 +74,12 @@ TextStyle careBody(BuildContext context, {double size = 14}) =>
       height: 1.45,
     ).copyWith(color: context.mutedColor);
 
+/// A text link that lines up with the copy above it.
+final ButtonStyle careLinkStyle = TextButton.styleFrom(
+  padding: EdgeInsets.zero,
+  alignment: AlignmentDirectional.centerStart,
+);
+
 /// Title, one idea per line, and whatever goes under it.
 class CareCard extends StatelessWidget {
   const CareCard({
@@ -186,9 +192,7 @@ class CheckRow extends StatelessWidget {
                   Icon(
                     checked ? AppIcons.checkCircle : AppIcons.radioOff,
                     size: 22,
-                    color: checked
-                        ? context.accent.text
-                        : context.mutedColor,
+                    color: checked ? context.accent.text : context.mutedColor,
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -287,7 +291,8 @@ class SourceLinks extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassGroup(
     title: title,
-    dividerInset: 0,
+    dividerInset: AppSpacing.lg,
+    padding: EdgeInsets.zero,
     children: [
       for (final (label, url) in sources)
         ListRow(

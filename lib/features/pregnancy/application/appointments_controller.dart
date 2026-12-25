@@ -87,15 +87,15 @@ class Appointment {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        if (doctor != null) 'doctor': doctor,
-        'dateTime': dateTime.toIso8601String(),
-        if (location != null) 'location': location,
-        if (notes.isNotEmpty) 'notes': notes,
-        if (questions.isNotEmpty) 'questions': questions,
-        if (reminderMinutes != null) 'reminderMinutes': reminderMinutes,
-      };
+    'id': id,
+    'title': title,
+    if (doctor != null) 'doctor': doctor,
+    'dateTime': dateTime.toIso8601String(),
+    if (location != null) 'location': location,
+    if (notes.isNotEmpty) 'notes': notes,
+    if (questions.isNotEmpty) 'questions': questions,
+    if (reminderMinutes != null) 'reminderMinutes': reminderMinutes,
+  };
 
   /// Returns null for a row that cannot be read, so a corrupt entry is dropped
   /// instead of failing the whole decode.
@@ -210,12 +210,14 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
     if (when == null) return true;
     try {
       // Neutral wording: a lock screen is not a private place.
-      return await ref.read(careRemindersProvider).schedule(
-        appointment.id,
-        when: when,
-        title: 'Appointment coming up',
-        body: 'Open CycleCare for the time and your questions.',
-      );
+      return await ref
+          .read(careRemindersProvider)
+          .schedule(
+            appointment.id,
+            when: when,
+            title: 'Appointment coming up',
+            body: 'Open CycleCare for the time and your questions.',
+          );
     } catch (_) {
       return false;
     }
@@ -285,8 +287,8 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
 
 final appointmentsProvider =
     NotifierProvider<AppointmentsNotifier, List<Appointment>>(
-  AppointmentsNotifier.new,
-);
+      AppointmentsNotifier.new,
+    );
 
 /// Appointments still ahead, soonest first.
 ///

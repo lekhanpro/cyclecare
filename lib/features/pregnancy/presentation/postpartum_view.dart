@@ -55,7 +55,8 @@ class PostpartumView extends ConsumerWidget {
       for (final p
           in ref.watch(cycleTrackerControllerProvider).valueOrNull?.periods ??
               const [])
-        if (calendarDaysBetween(since, p.startDate) > 0) p.startDate as DateTime,
+        if (calendarDaysBetween(since, p.startDate) > 0)
+          p.startDate as DateTime,
     ]..sort();
     final firstPeriod = logged.isEmpty ? null : logged.first;
 
@@ -111,6 +112,7 @@ class PostpartumView extends ConsumerWidget {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
+                style: careLinkStyle,
                 onPressed: () => openHelp(context),
                 child: const Text('Get help now'),
               ),
@@ -148,8 +150,7 @@ class PostpartumView extends ConsumerWidget {
                               today,
                             ) ==
                             0,
-                    onSelected: (_) =>
-                        _addBleeding(context, notifier, amount),
+                    onSelected: (_) => _addBleeding(context, notifier, amount),
                   ),
               ],
             ),
@@ -238,7 +239,8 @@ class PostpartumView extends ConsumerWidget {
               if (ok && context.mounted) {
                 showAppToast(
                   context,
-                  message: 'Home is back to your cycle. This page stays in '
+                  message:
+                      'Home is back to your cycle. This page stays in '
                       'Pregnancy.',
                   kind: ToastKind.info,
                 );
@@ -258,7 +260,8 @@ class PostpartumView extends ConsumerWidget {
       context,
       title: 'How are you feeling?',
       hint: 'In your own words',
-      help: 'Only you can see this. If you ever think about harming yourself '
+      help:
+          'Only you can see this. If you ever think about harming yourself '
           'or your baby, please get help now.',
     );
     if (text == null || !context.mounted) return;
@@ -316,9 +319,8 @@ class PostpartumView extends ConsumerWidget {
     if (day == null || !context.mounted) return;
     await trySave(
       context,
-      () => ref
-          .read(cycleTrackerControllerProvider.notifier)
-          .logPeriodStart(day),
+      () =>
+          ref.read(cycleTrackerControllerProvider.notifier).logPeriodStart(day),
     );
   }
 }

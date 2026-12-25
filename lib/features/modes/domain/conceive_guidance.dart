@@ -34,10 +34,7 @@ const List<ListSuggestion> preconceptionChecklist = [
         'Usually 400 micrograms a day, ideally from 3 months before. Ask if '
         'you need a higher dose.',
   ),
-  ListSuggestion(
-    'pre.vitaminD',
-    'Ask about vitamin D',
-  ),
+  ListSuggestion('pre.vitaminD', 'Ask about vitamin D'),
   ListSuggestion(
     'pre.medicines',
     'Go over your medicines with a doctor',
@@ -99,7 +96,8 @@ String fertileStatus(FertileDays days, DateTime today) {
 }
 
 /// When ovulation tests become worth starting: a few days before the surge.
-DateTime lhTestingStart(FertileDays days) => addCalendarDays(days.ovulation, -5);
+DateTime lhTestingStart(FertileDays days) =>
+    addCalendarDays(days.ovulation, -5);
 
 /// Latest period start on or before [today].
 DateTime? currentCycleStart(List<CycleEvent> periods, DateTime today) {
@@ -143,7 +141,8 @@ List<String> pregnancyTestAdvice({
   final due = calendarDay(prediction.nextPeriodStart);
   if (today.isBefore(due)) {
     return [
-      'Most tests are reliable from the first day of a missed period, around '
+      'Most pregnancy tests are reliable from the first day of a missed '
+          'period, around '
           '${_day(due)}.',
       if (prediction.periodRangeDays >= 4 || prediction.isIrregular) unsure,
     ];
@@ -157,8 +156,8 @@ List<String> pregnancyTestAdvice({
       )
       .length;
   return [
-    'Your period was estimated for ${_day(due)}. A test can tell you '
-        'something now.',
+    'Your period was estimated for ${_day(due)}. A pregnancy test '
+        'can tell you something now.',
     if (negatives == 0)
       'A negative can still change. If your period does not come, test again '
           'in a few days.'

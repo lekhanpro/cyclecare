@@ -43,8 +43,7 @@ class ConceiveDashboard extends ConsumerWidget {
       return _PositiveTest(
         day: positive,
         lastPeriod: start,
-        onLater: () =>
-            trySave(context, () => notifier.dismissTest(positive)),
+        onLater: () => trySave(context, () => notifier.dismissTest(positive)),
       );
     }
 
@@ -118,7 +117,10 @@ class ConceiveDashboard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Estimated fertile days', style: careBody(context, size: 13)),
+              Text(
+                'Estimated fertile days',
+                style: careBody(context, size: 13),
+              ),
               const SizedBox(height: AppSpacing.xs),
               Semantics(
                 header: true,
@@ -137,8 +139,9 @@ class ConceiveDashboard extends ConsumerWidget {
                 fertile != null
                     ? fertileStatus(fertile, today)
                     : !policy.fertility
-                    ? policy.explanation ?? 'Fertile days are turned off in '
-                          'Settings.'
+                    ? policy.explanation ??
+                          'Fertile days are turned off in '
+                              'Settings.'
                     : 'Log a period to see an estimate.',
                 style: careBody(context),
               ),
@@ -146,6 +149,7 @@ class ConceiveDashboard extends ConsumerWidget {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton(
+                    style: careLinkStyle,
                     onPressed: () => _explain(context),
                     child: const Text('Why these days?'),
                   ),
@@ -212,7 +216,9 @@ class ConceiveDashboard extends ConsumerWidget {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
-                onPressed: () => _tryingSince(context, notifier, choices, today),
+                style: careLinkStyle,
+                onPressed: () =>
+                    _tryingSince(context, notifier, choices, today),
                 child: Text(
                   choices.tryingSince == null
                       ? 'Add when you started trying'

@@ -81,44 +81,43 @@ List<(String, String)> pharmacistFacts({
 }
 
 /// Official guidance to read with the leaflet in hand.
-List<(String, String)> missedDoseLinks(BirthControlMethod method) =>
-    switch (method) {
-      BirthControlMethod.pill => const [
-        (
-          'Missed combined pill (NHS)',
-          'https://www.nhs.uk/conditions/contraception/miss-combined-pill/',
-        ),
-        (
-          'Combined pill, patch and ring (CDC)',
-          'https://cdc.gov/contraception/hcp/usspr/combined-hormonal-contraceptives.html',
-        ),
-      ],
-      BirthControlMethod.progestinPill => const [
-        (
-          'Progestin-only pills (CDC)',
-          'https://cdc.gov/contraception/hcp/usspr/progestin-only-pills.html',
-        ),
-      ],
-      BirthControlMethod.patch || BirthControlMethod.ring => const [
-        (
-          'Combined pill, patch and ring (CDC)',
-          'https://cdc.gov/contraception/hcp/usspr/combined-hormonal-contraceptives.html',
-        ),
-      ],
-      BirthControlMethod.injection => const [
-        (
-          'Contraceptive injection (CDC)',
-          'https://cdc.gov/contraception/hcp/usspr/injectables.html',
-        ),
-        (
-          'Contraceptive injection (NHS)',
-          'https://www.nhs.uk/conditions/contraception/contraceptive-injection/',
-        ),
-      ],
-      _ => const [
-        ('Contraception (NHS)', 'https://www.nhs.uk/contraception/'),
-      ],
-    };
+List<(String, String)> missedDoseLinks(
+  BirthControlMethod method,
+) => switch (method) {
+  BirthControlMethod.pill => const [
+    (
+      'Missed combined pill (NHS)',
+      'https://www.nhs.uk/conditions/contraception/miss-combined-pill/',
+    ),
+    (
+      'Combined pill, patch and ring (CDC)',
+      'https://cdc.gov/contraception/hcp/usspr/combined-hormonal-contraceptives.html',
+    ),
+  ],
+  BirthControlMethod.progestinPill => const [
+    (
+      'Progestin-only pills (CDC)',
+      'https://cdc.gov/contraception/hcp/usspr/progestin-only-pills.html',
+    ),
+  ],
+  BirthControlMethod.patch || BirthControlMethod.ring => const [
+    (
+      'Combined pill, patch and ring (CDC)',
+      'https://cdc.gov/contraception/hcp/usspr/combined-hormonal-contraceptives.html',
+    ),
+  ],
+  BirthControlMethod.injection => const [
+    (
+      'Contraceptive injection (CDC)',
+      'https://cdc.gov/contraception/hcp/usspr/injectables.html',
+    ),
+    (
+      'Contraceptive injection (NHS)',
+      'https://www.nhs.uk/conditions/contraception/contraceptive-injection/',
+    ),
+  ],
+  _ => const [('Contraception (NHS)', 'https://www.nhs.uk/contraception/')],
+};
 
 const (String, String) emergencyContraceptionLink = (
   'Emergency contraception (NHS)',

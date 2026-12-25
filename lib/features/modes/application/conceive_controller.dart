@@ -5,7 +5,11 @@ import '../../pregnancy/data/json_record_store.dart';
 
 /// Choices made in trying-to-conceive mode.
 class ConceiveChoices {
-  const ConceiveChoices({this.tryingSince, this.dismissedTest, this.quietUntil});
+  const ConceiveChoices({
+    this.tryingSince,
+    this.dismissedTest,
+    this.quietUntil,
+  });
 
   final DateTime? tryingSince;
 

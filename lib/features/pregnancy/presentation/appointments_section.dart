@@ -54,6 +54,8 @@ class AppointmentsSection extends ConsumerWidget {
           )
         else
           GlassGroup(
+            dividerInset: 72,
+            padding: EdgeInsets.zero,
             children: [for (final a in upcoming) _row(context, a, today)],
           ),
         if (past.isNotEmpty)
@@ -372,6 +374,7 @@ class _AppointmentSheetState extends ConsumerState<_AppointmentSheet> {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
+                style: careLinkStyle,
                 onPressed: () => _addQuestion(suggestion),
                 child: Text(suggestion),
               ),

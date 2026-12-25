@@ -83,6 +83,8 @@ class _Body extends ConsumerWidget {
             _ScheduleCard(method: method),
           const SectionGap(),
           GlassGroup(
+            dividerInset: 72,
+            padding: EdgeInsets.zero,
             children: [
               ListRow(
                 icon: method.icon,
@@ -323,10 +325,7 @@ class _PackCard extends ConsumerWidget {
                     trySave(context, () => notifier.setLayout(layout)),
               ),
               const SizedBox(height: AppSpacing.sm),
-              Text(
-                pack.layout.description,
-                style: careBody(context, size: 13),
-              ),
+              Text(pack.layout.description, style: careBody(context, size: 13)),
               const SizedBox(height: AppSpacing.md),
               if (start == null) ...[
                 PrimaryButton(
@@ -656,24 +655,30 @@ class _ScheduleCard extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         GlassGroup(
+          dividerInset: AppSpacing.lg,
+          padding: EdgeInsets.zero,
           children: [
             ListRow(
               icon: AppIcons.edit,
               title: 'Date and interval',
               subtitle:
-                  '${DateFormat.yMMMd().format(schedule.start)}, every '
-                  '${schedule.interval.label}'
+                  '${DateFormat.yMMMd().format(schedule.start)}, '
+                  '${schedule.interval.every}'
                   '${schedule.hasBreakChoice && schedule.withBreak ? ', with a break week' : ''}',
               showDivider: false,
               onTap: () => _edit(context, schedule),
             ),
-            SwitchRow(
-              title: 'Remind me',
-              description: 'At 9 in the morning. The message does not name '
-                  'your method.',
-              value: schedule.remind,
-              showDivider: false,
-              onChanged: (value) => _remind(context, ref, schedule, value),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: SwitchRow(
+                title: 'Remind me',
+                description:
+                    'At 9 in the morning. The message does not name '
+                    'your method.',
+                value: schedule.remind,
+                showDivider: false,
+                onChanged: (value) => _remind(context, ref, schedule, value),
+              ),
             ),
           ],
         ),
@@ -763,7 +768,8 @@ class _ScheduleSheetState extends ConsumerState<_ScheduleSheet> {
 
   /// Never guessed: the right interval depends on the product.
   late MethodInterval? _interval =
-      widget.existing?.interval ?? (_options.length == 1 ? _options.first : null);
+      widget.existing?.interval ??
+      (_options.length == 1 ? _options.first : null);
   late bool _break = widget.existing?.withBreak ?? true;
 
   bool get _cyclic =>

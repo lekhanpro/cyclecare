@@ -104,7 +104,9 @@ void main() {
               temperatureCelsius: d == 4
                   ? null
                   : (d > 14 ? 36.75 : 36.4) + (d % 3) * 0.03,
-              temperatureContext: d == 7 ? const [] : const ['Usual conditions'],
+              temperatureContext: d == 7
+                  ? const []
+                  : const ['Usual conditions'],
               cervicalMucus: d < 6
                   ? null
                   : d < 9

@@ -94,11 +94,7 @@ class PregnancyListsNotifier extends AsyncNotifier<PregnancyLists> {
       current.copyWith(
         added: [
           ...current.added,
-          AddedListItem(
-            id: newRecordId('item'),
-            kind: kind,
-            text: text.trim(),
-          ),
+          AddedListItem(id: newRecordId('item'), kind: kind, text: text.trim()),
         ],
       ),
     );

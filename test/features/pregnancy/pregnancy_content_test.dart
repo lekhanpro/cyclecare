@@ -70,10 +70,9 @@ void main() {
   });
 
   test('help speaks to the person it is for', () {
-    String text(HelpAudience a) => HelpGuidance.signsFor(a)
-        .map((s) => '${s.title} ${s.detail}')
-        .join(' ')
-        .toLowerCase();
+    String text(HelpAudience a) => HelpGuidance.signsFor(
+      a,
+    ).map((s) => '${s.title} ${s.detail}').join(' ').toLowerCase();
     expect(text(HelpAudience.pregnant), contains('moving less'));
     expect(text(HelpAudience.afterBirth), contains('heavy bleeding'));
     expect(text(HelpAudience.afterBirth), isNot(contains('moving less')));
@@ -101,7 +100,13 @@ void main() {
   });
 
   test('long contraction gaps read as hours, not thousands of minutes', () {
-    expect(formatContractionDuration(const Duration(minutes: 1600)), '26 h 40 min');
-    expect(formatContractionDuration(const Duration(minutes: 59)), '59 min 00 s');
+    expect(
+      formatContractionDuration(const Duration(minutes: 1600)),
+      '26 h 40 min',
+    );
+    expect(
+      formatContractionDuration(const Duration(minutes: 59)),
+      '59 min 00 s',
+    );
   });
 }

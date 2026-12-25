@@ -284,36 +284,41 @@ void main() {
     });
   });
 
-  test('the old kick count reads as one dated note and is not deleted', () async {
-    seed(
-      extra: {
-        'cc.preg.kicks': 7,
-        'cc.preg.kickSession': '2026-12-01T10:00:00.000',
-      },
-    );
-    final c = TestWorld(DateTime(2026, 12, 26)).container();
-    final notes = await c.read(movementNotesProvider.future);
-    expect(notes.single.text, contains('7 movements'));
-    await c.read(movementNotesProvider.notifier).add('Busy after dinner');
-    expect(c.read(movementNotesProvider).requireValue, hasLength(2));
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt('cc.preg.kicks'), 7);
-  });
+  test(
+    'the old kick count reads as one dated note and is not deleted',
+    () async {
+      seed(
+        extra: {
+          'cc.preg.kicks': 7,
+          'cc.preg.kickSession': '2026-12-01T10:00:00.000',
+        },
+      );
+      final c = TestWorld(DateTime(2026, 12, 26)).container();
+      final notes = await c.read(movementNotesProvider.future);
+      expect(notes.single.text, contains('7 movements'));
+      await c.read(movementNotesProvider.notifier).add('Busy after dinner');
+      expect(c.read(movementNotesProvider).requireValue, hasLength(2));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt('cc.preg.kicks'), 7);
+    },
+  );
 
-  test('a full appointment list says so instead of dropping the entry',
-      () async {
-    seed();
-    final c = TestWorld(DateTime(2026, 12, 26)).container();
-    final notifier = c.read(appointmentsProvider.notifier);
-    final visit = Appointment(
-      id: '',
-      title: 'Visit',
-      dateTime: DateTime(2027),
-    );
-    await notifier.add(visit);
-    for (var i = 1; i < AppointmentsNotifier.maxAppointments; i++) {
-      await notifier.add(visit.copyWith(id: 'a$i'));
-    }
-    await expectLater(notifier.add(visit), throwsStateError);
-  });
+  test(
+    'a full appointment list says so instead of dropping the entry',
+    () async {
+      seed();
+      final c = TestWorld(DateTime(2026, 12, 26)).container();
+      final notifier = c.read(appointmentsProvider.notifier);
+      final visit = Appointment(
+        id: '',
+        title: 'Visit',
+        dateTime: DateTime(2027),
+      );
+      await notifier.add(visit);
+      for (var i = 1; i < AppointmentsNotifier.maxAppointments; i++) {
+        await notifier.add(visit.copyWith(id: 'a$i'));
+      }
+      await expectLater(notifier.add(visit), throwsStateError);
+    },
+  );
 }

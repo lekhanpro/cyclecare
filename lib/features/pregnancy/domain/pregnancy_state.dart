@@ -86,7 +86,8 @@ class PregnancyState {
   }
 
   /// Calendar days to the due date; negative once it has passed.
-  int get daysToDue => dueDate == null ? 0 : calendarDaysBetween(today, dueDate!);
+  int get daysToDue =>
+      dueDate == null ? 0 : calendarDaysBetween(today, dueDate!);
 
   int get daysUntilDue => daysToDue < 0 ? 0 : daysToDue;
   bool get isOverdue => dueDate != null && daysToDue < 0;

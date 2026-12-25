@@ -85,6 +85,8 @@ class PregnancySetup extends ConsumerWidget {
       ),
       const GlassGroup(
         title: 'What is here',
+        dividerInset: 72,
+        padding: EdgeInsets.zero,
         children: [
           ListRow(
             icon: AppIcons.weekByWeek,

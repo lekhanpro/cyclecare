@@ -60,9 +60,7 @@ Future<bool> showModeChange(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(focus),
               ),
-            const Text(
-              'Your records and reminders stay.',
-            ),
+            const Text('Your records and reminders stay.'),
             const SizedBox(height: 12),
             Text(modeBoundary(target)),
           ],

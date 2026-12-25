@@ -21,9 +21,9 @@ import 'help_screen.dart';
 import 'pregnancy_lists_view.dart';
 
 /// Opens "When to get help" for the person's current situation.
-void openHelp(BuildContext context) => Navigator.of(context).push(
-  MaterialPageRoute<void>(builder: (_) => const PregnancyHelpScreen()),
-);
+void openHelp(BuildContext context) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => const PregnancyHelpScreen()));
 
 /// The pregnancy Home: where you are, when to get help, this week, what is
 /// coming up, and the lists.
@@ -57,6 +57,8 @@ class PregnancyHome extends ConsumerWidget {
       const SectionGap(),
       GlassGroup(
         title: 'Getting ready',
+        dividerInset: 72,
+        padding: EdgeInsets.zero,
         children: [
           ListRow(
             icon: AppIcons.inventory,
@@ -85,6 +87,8 @@ class PregnancyHome extends ConsumerWidget {
       const SectionGap(),
       GlassGroup(
         title: 'Your pregnancy',
+        dividerInset: 72,
+        padding: EdgeInsets.zero,
         children: [
           ListRow(
             key: const ValueKey('edit-pregnancy-dates'),
@@ -115,9 +119,8 @@ class PregnancyHome extends ConsumerWidget {
     ],
   );
 
-  static void _open(BuildContext context, Widget page) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => page));
+  static void _open(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 }
 
 class _WhereYouAre extends StatelessWidget {
@@ -288,6 +291,7 @@ class _WeekSectionState extends State<_WeekSection> {
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton(
+                      style: careLinkStyle,
                       onPressed: () => showAppSheet<void>(
                         context: context,
                         title: 'Where this comes from',
@@ -381,7 +385,9 @@ class MovementCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final start = pregnancy.gestationStart;
     final notes = [
-      for (final n in ref.watch(movementNotesProvider).valueOrNull ?? const <MovementNote>[])
+      for (final n
+          in ref.watch(movementNotesProvider).valueOrNull ??
+              const <MovementNote>[])
         if (start == null || !n.at.isBefore(start)) n,
     ];
     final early = pregnancy.weeksPregnant < 24;
@@ -433,7 +439,8 @@ class MovementCard extends ConsumerWidget {
       context,
       title: 'Movement note',
       hint: 'Often busy after dinner',
-      help: 'What is usual for your baby. If today feels different, call '
+      help:
+          'What is usual for your baby. If today feels different, call '
           'first and write later.',
     );
     if (text == null || !context.mounted) return;

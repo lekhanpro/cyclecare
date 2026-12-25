@@ -287,6 +287,7 @@ class _Body extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
+                style: careLinkStyle,
                 onPressed: () =>
                     openExternal(context, ContractionCopy.sourceUrl),
                 child: const Text('Source: NHS, signs of labour'),

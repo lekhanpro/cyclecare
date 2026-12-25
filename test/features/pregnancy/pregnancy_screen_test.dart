@@ -75,8 +75,10 @@ void main() {
     await tapOn(tester, find.text('Continue'));
     expect(find.text(EndedPregnancyCopy.title), findsOneWidget);
     expect(find.text('Miscarriage UK'), findsOneWidget);
-    expect(find.textContaining(RegExp('baby|week ', caseSensitive: false)),
-        findsNothing);
+    expect(
+      find.textContaining(RegExp('baby|week ', caseSensitive: false)),
+      findsNothing,
+    );
     expect(container.read(postpartumProvider).requireValue!.birth, isFalse);
     await scrollThrough(tester);
   });

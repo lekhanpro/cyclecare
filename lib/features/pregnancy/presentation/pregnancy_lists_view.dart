@@ -46,6 +46,7 @@ class ChecklistCard extends ConsumerWidget {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
+            style: careLinkStyle,
             onPressed: () async {
               final text = await askForText(
                 context,
@@ -112,7 +113,8 @@ class BirthPreferencesScreen extends ConsumerWidget {
         ),
         const SectionGap(),
         GlassGroup(
-          dividerInset: 0,
+          dividerInset: AppSpacing.lg,
+          padding: EdgeInsets.zero,
           children: [
             for (final topic in birthPreferenceTopics)
               ListRow(

@@ -92,7 +92,8 @@ class PregnancyHelpScreen extends ConsumerWidget {
         const SectionGap(),
         GlassGroup(
           title: 'If you need to talk',
-          dividerInset: 0,
+          dividerInset: AppSpacing.lg,
+          padding: EdgeInsets.zero,
           children: [
             ListRow(
               title: 'Find a free, confidential helpline',
@@ -128,7 +129,8 @@ class PregnancyHelpScreen extends ConsumerWidget {
       context,
       title: 'Number to call',
       hint: 'Phone number',
-      help: 'It is on your maternity notes or your clinic website. It stays '
+      help:
+          'It is on your maternity notes or your clinic website. It stays '
           'on this phone.',
       initial: current,
       maxLines: 1,

@@ -68,13 +68,15 @@ class MethodSchedulesNotifier
     final times = schedule.remindersFrom(ref.read(clockProvider)());
     try {
       for (final (i, time) in times.take(_reminderSlots).indexed) {
-        final set = await ref.read(careRemindersProvider).schedule(
-          _id(schedule.method, i),
-          when: time,
-          // Neutral wording: a lock screen is not a private place.
-          title: 'A date you saved is coming up',
-          body: 'Open CycleCare to see it.',
-        );
+        final set = await ref
+            .read(careRemindersProvider)
+            .schedule(
+              _id(schedule.method, i),
+              when: time,
+              // Neutral wording: a lock screen is not a private place.
+              title: 'A date you saved is coming up',
+              body: 'Open CycleCare to see it.',
+            );
         if (!set) return false;
       }
       return true;

@@ -31,8 +31,7 @@ class _ConceiveChartCardState extends State<ConceiveChartCard> {
 
   void _select(Offset position, double width, double axis) {
     final plot = width - axis;
-    final day =
-        ((position.dx - axis) / plot * widget.chart.length).floor() + 1;
+    final day = ((position.dx - axis) / plot * widget.chart.length).floor() + 1;
     setState(() => _selected = day.clamp(1, widget.chart.length));
   }
 
@@ -66,18 +65,16 @@ class _ConceiveChartCardState extends State<ConceiveChartCard> {
                   'Use the list for each day.',
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapDown: (d) =>
-                    _select(
-                      d.localPosition,
-                      constraints.maxWidth,
-                      _axisFor(scale),
-                    ),
-                onHorizontalDragUpdate: (d) =>
-                    _select(
-                      d.localPosition,
-                      constraints.maxWidth,
-                      _axisFor(scale),
-                    ),
+                onTapDown: (d) => _select(
+                  d.localPosition,
+                  constraints.maxWidth,
+                  _axisFor(scale),
+                ),
+                onHorizontalDragUpdate: (d) => _select(
+                  d.localPosition,
+                  constraints.maxWidth,
+                  _axisFor(scale),
+                ),
                 child: CustomPaint(
                   size: Size(constraints.maxWidth, height),
                   painter: _ConceivePainter(
@@ -117,6 +114,7 @@ class _ConceiveChartCardState extends State<ConceiveChartCard> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton(
+            style: careLinkStyle,
             onPressed: () => setState(() => _asList = !_asList),
             child: Text(_asList ? 'Show as chart' : 'Show as list'),
           ),
@@ -189,11 +187,17 @@ class _ConceivePainter extends CustomPainter {
         if (d.celsius != null) d,
     ];
     if (readings.isEmpty) {
-      _text(canvas, 'No temperatures yet', Offset(left + 8, tempHeight / 2 - 8));
+      _text(
+        canvas,
+        'No temperatures yet',
+        Offset(left + 8, tempHeight / 2 - 8),
+      );
     } else {
       final values = readings.map((d) => d.celsius!);
-      final low = math.min(values.reduce(math.min), chart.coverline ?? 99) - 0.1;
-      final high = math.max(values.reduce(math.max), chart.coverline ?? 0) + 0.1;
+      final low =
+          math.min(values.reduce(math.min), chart.coverline ?? 99) - 0.1;
+      final high =
+          math.max(values.reduce(math.max), chart.coverline ?? 0) + 0.1;
       double y(double c) =>
           tempHeight - 12 - (c - low) / (high - low) * (tempHeight - 24);
       _text(canvas, high.toStringAsFixed(1), const Offset(0, 4));
@@ -298,12 +302,7 @@ class _ConceivePainter extends CustomPainter {
 
     // ── Days ──
     for (var day = 1; day <= chart.length; day += 7) {
-      _text(
-        canvas,
-        '$day',
-        Offset(x(day), lanesBottom + 6),
-        centre: true,
-      );
+      _text(canvas, '$day', Offset(x(day), lanesBottom + 6), centre: true);
     }
   }
 
@@ -318,10 +317,7 @@ class _ConceivePainter extends CustomPainter {
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
-    painter.paint(
-      canvas,
-      centre ? at.translate(-painter.width / 2, 0) : at,
-    );
+    painter.paint(canvas, centre ? at.translate(-painter.width / 2, 0) : at);
     painter.dispose();
   }
 
