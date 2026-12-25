@@ -503,9 +503,7 @@ void main() {
       // Nothing worked out here may change with it.
       final tested = companionDay(
         periods: p,
-        logs: [
-          for (final log in both) log.copyWith(ovulationTest: 'Positive'),
-        ],
+        logs: [for (final log in both) log.copyWith(ovulationTest: 'Positive')],
       );
       final plain = companionDay(periods: p, logs: both);
       expect(tested.records.keys, plain.records.keys);
