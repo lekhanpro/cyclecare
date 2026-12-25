@@ -731,7 +731,7 @@ class CycleDialPainter extends CustomPainter {
         canvas,
         from,
         to,
-        arc.quiet ? arc.color.withValues(alpha: 0.42) : arc.color,
+        arc.quiet ? arc.color.withValues(alpha: 0.32) : arc.color,
       );
       canvas.restore();
     }
