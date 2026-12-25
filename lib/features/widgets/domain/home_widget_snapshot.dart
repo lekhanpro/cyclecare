@@ -6,6 +6,7 @@ import '../../../core/utils/date_helpers.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/cycle_phase_model.dart';
 import '../../tracking/domain/cycle_prediction_service.dart';
+import '../../tracking/domain/life_stage.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Home screen widget snapshot
@@ -158,6 +159,9 @@ class HomeWidgetSnapshotBuilder {
     bool showFertileWindow = true,
     bool showOvulation = true,
     bool discreet = false,
+    // The same answer Home uses. Null keeps the old behaviour for callers
+    // that have no policy, such as older tests.
+    EstimatePolicy? policy,
     int days = kHomeWidgetDays,
   }) {
     final start = dateOnly(today);
@@ -185,7 +189,10 @@ class HomeWidgetSnapshotBuilder {
 
     // Pregnancy mode replaces the cycle view in the app; a period countdown on
     // the home screen would contradict it.
-    if (preferences.goal == TrackingGoal.pregnancy) {
+    // After a birth or a loss the goal is "track periods" again, so the goal
+    // alone is not enough: the policy says whether estimates exist at all.
+    if (preferences.goal == TrackingGoal.pregnancy ||
+        (policy != null && !policy.period)) {
       return HomeWidgetSnapshot(
         discreet: false,
         actionLabel: logActionLabel,
@@ -204,8 +211,8 @@ class HomeWidgetSnapshotBuilder {
       final model = CyclePhaseModel.maybeFromPrediction(
         prediction,
         today: date,
-        showFertileWindow: showFertileWindow,
-        showOvulation: showOvulation,
+        showFertileWindow: showFertileWindow && (policy?.fertility ?? true),
+        showOvulation: showOvulation && (policy?.fertility ?? true),
       );
       entries.add(
         model == null
