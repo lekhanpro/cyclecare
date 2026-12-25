@@ -157,7 +157,10 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.reminders.done.v1', StorageKind.backup, json: true),
   StorageKey('cc.reminders.one_time.v1', StorageKind.backup, json: true),
   StorageKey('cc.companion.enabled', StorageKind.backup),
-  StorageKey('cc.pet.v1', StorageKind.backup, label: 'Companion', json: true),
+  StorageKey('cc.companion.v2', StorageKind.backup,
+      label: 'Companion', json: true),
+  // The version before it, kept for one release so an older app still opens.
+  StorageKey('cc.pet.v1', StorageKind.backup, json: true),
   StorageKey('cyclecare.education_bookmarks.v1', StorageKind.backup,
       label: 'Saved articles', merge: MergeRule.textSet),
   StorageKey('cyclecare.education_read.v1', StorageKind.backup,
@@ -185,6 +188,7 @@ const List<StorageKey> storageRegistry = [
   // This phone only
   StorageKey('cc.feature-tour.v1', StorageKind.deviceOnly),
   StorageKey('cc.tips.v1', StorageKind.deviceOnly),
+  StorageKey('cc.companion.corrupt', StorageKind.deviceOnly),
   StorageKey('cc.tracking.estimate.v1', StorageKind.deviceOnly),
   StorageKey('cc.tracking.not_yet.v1', StorageKind.deviceOnly),
   StorageKey('cc.health.advice_dismissed', StorageKind.deviceOnly),

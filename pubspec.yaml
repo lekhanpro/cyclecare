@@ -60,14 +60,12 @@ dependencies:
   share_plus: ^10.1.4
   url_launcher: ^6.3.1
   permission_handler: ^11.3.1
-  video_player: 2.10.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.1
-  video_player_platform_interface: 6.9.0
 
 flutter:
   uses-material-design: true
@@ -77,12 +75,9 @@ flutter:
     - assets/images/
     - assets/lottie/
     - assets/education/
-    - assets/pets/
-    - assets/pets/films/
-    - assets/pets/films/luna/
-    - assets/pets/films/miso/
-    - assets/pets/films/maple/
-    - assets/pets/films/pip/
+    - assets/pets/still/
+    - assets/pets/rig/
+    - assets/pets/garden/
 
   # Bundled rather than fetched at runtime. The approved design is built on
   # Fraunces and DM Sans, and google_fonts downloads a family on first use —
