@@ -373,6 +373,13 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
       _syncQueued = false;
       if (!identical(repository, _repository)) return;
       try {
+        // Before anything that needs the network, so a hold seen offline is
+        // still remembered when life returns to the stage agreed in.
+        if (ref.read(partnerPolicyProvider) case final policy?) {
+          await ref
+              .read(partnerShareSettingsProvider.notifier)
+              .noteHeld(policy);
+        }
         await _flush();
         await repository.refresh();
         await _reconcile();
@@ -525,6 +532,19 @@ class _PartnerSyncBoundaryState extends ConsumerState<PartnerSyncBoundary>
   Widget build(BuildContext context) {
     if (_enabled) {
       ref.listen(partnerOutgoingProvider, (_, __) => _soon());
+      // Remembered at once, also with no link: a one-off code made after
+      // cycles return must wait for the owner too.
+      ref.listen(partnerHeldProvider, (_, held) {
+        final policy = ref.read(partnerPolicyProvider);
+        if (held && policy != null) {
+          unawaited(
+            ref
+                .read(partnerShareSettingsProvider.notifier)
+                .noteHeld(policy)
+                .catchError((Object _) {}),
+          );
+        }
+      });
       ref.listen(
         partnerShareSettingsProvider.select((s) => s.valueOrNull?.reactions),
         (_, __) => _soon(),

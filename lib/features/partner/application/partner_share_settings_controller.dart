@@ -61,12 +61,11 @@ class PartnerShareSettingsController
     return _save(
       choices.copyWith(
         note: choices.note.trim(),
-        noteAt: choices.note.trim() == _current.note
-            ? _current.noteAt
-            : _now(),
+        noteAt: choices.note.trim() == _current.note ? _current.noteAt : _now(),
         paused: false,
         consentedAt: _now(),
         consentedStage: PartnerShareSettings.stageOf(stage),
+        stageHeld: false,
       ),
     );
   }
@@ -76,8 +75,20 @@ class PartnerShareSettingsController
     _current.copyWith(
       consentedStage: PartnerShareSettings.stageOf(stage),
       consentedAt: _now(),
+      stageHeld: false,
     ),
   );
+
+  /// Remembers that sharing is held for a change of stage, so a return to
+  /// the stage agreed in still waits for the owner. See
+  /// [PartnerShareSettings.heldFor].
+  Future<void> noteHeld(EstimatePolicy policy) async {
+    final current = state.valueOrNull;
+    if (current == null || current.stageHeld || !current.heldFor(policy)) {
+      return;
+    }
+    await _save(current.copyWith(stageHeld: true));
+  }
 
   Future<void> setNote(String note) {
     final error = PartnerShareSettings.validateNote(note);
