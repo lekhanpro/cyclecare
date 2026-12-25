@@ -1,42 +1,19 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/daily_log_validator.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Backup & restore
+// Version 1 backups
 //
-// Export has always worked — it hands the user a JSON string and gets out of
-// the way. Restore is the half that was missing, which made the export a
-// souvenir rather than a backup.
-//
-// There is no file picker in this project, so the transport is the clipboard:
-// the user pastes a previously exported backup and CycleCare reads it. Crude,
-// but it needs no permissions, works between devices, and the user can see
-// exactly what they are handing over.
-//
-// The important part is that a restore *overwrites*. So nothing is written
-// until the backup has been fully parsed into real models. Validating the
-// shape and then writing the raw text would still let a subtly wrong file
-// through, and the failure would surface later as a crash on load with the
-// original data already gone.
+// Up to 2.4 a backup was JSON text with periods, daily logs and cycle
+// settings. This reads it into real models without touching storage, so a
+// subtly wrong file is refused here and not found out as a crash later. The
+// full backup file is in full_backup.dart; writing happens in
+// full_backup_service.dart.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// The storage slots a restore writes.
-///
-/// These must stay identical to the keys `CycleRepository` reads from — a
-/// restore is only useful if the repository picks up exactly what was written.
-class BackupKeys {
-  BackupKeys._();
-
-  static const String periods = 'cyclecare.periods.v1';
-  static const String dailyLogs = 'cyclecare.daily_logs.v1';
-  static const String preferences = 'cyclecare.preferences.v1';
-}
 
 /// A backup that parsed cleanly, alongside the counts the confirmation copy
 /// needs so the user can recognise their own data before replacing it.
@@ -239,82 +216,6 @@ class BackupService {
     );
   }
 
-  /// Overwrites the stored cycle data with [backup].
-  ///
-  /// Re-encoded from the parsed models rather than passed through as text, so
-  /// anything the current schema does not understand is dropped instead of
-  /// being written back into storage.
-  Future<void> restore(BackupPreview backup) async {
-    final prefs = await SharedPreferences.getInstance();
-    final replacements = <String, String>{
-      BackupKeys.periods:
-          jsonEncode([for (final period in backup.periods) period.toJson()]),
-      BackupKeys.dailyLogs:
-          jsonEncode([for (final log in backup.logs) log.toJson()]),
-      if (backup.preferences case final restored?)
-        BackupKeys.preferences: jsonEncode(
-          // Onboarding is forced complete. Anyone holding a backup has
-          // already been through it, and writing `false` here would bounce
-          // them back to the setup flow.
-          restored.copyWith(onboardingCompleted: true).toJson(),
-        ),
-    };
-    final previous = <String, String?>{
-      for (final key in replacements.keys) key: prefs.getString(key),
-    };
-    final attempted = <String>[];
-
-    try {
-      for (final entry in replacements.entries) {
-        // SharedPreferences updates its memory cache before the platform write
-        // completes, so even a false result must be rolled back.
-        attempted.add(entry.key);
-        final saved = await prefs.setString(entry.key, entry.value);
-        if (!saved) {
-          throw StateError('CycleCare could not write the backup.');
-        }
-      }
-    } catch (error, stackTrace) {
-      final rolledBack = await _restorePreviousValues(
-        prefs,
-        previous,
-        attempted.reversed,
-      );
-      if (!rolledBack) {
-        Error.throwWithStackTrace(
-          StateError(
-            'CycleCare could not restore the previous data after a failed '
-            'backup write.',
-          ),
-          stackTrace,
-        );
-      }
-      Error.throwWithStackTrace(error, stackTrace);
-    }
-  }
-
-  Future<bool> _restorePreviousValues(
-    SharedPreferences prefs,
-    Map<String, String?> previous,
-    Iterable<String> keys,
-  ) async {
-    var restoredEverything = true;
-    for (final key in keys) {
-      try {
-        final oldValue = previous[key];
-        final restored = oldValue == null
-            ? await prefs.remove(key)
-            : await prefs.setString(key, oldValue);
-        if (!restored) restoredEverything = false;
-      } catch (_) {
-        // Keep trying the remaining slots so one rollback failure does not
-        // leave every earlier write in its replacement state.
-        restoredEverything = false;
-      }
-    }
-    return restoredEverything;
-  }
-
   Object? _tryDecode(String source) {
     try {
       return jsonDecode(source);
@@ -332,6 +233,3 @@ class BackupService {
     }
   }
 }
-
-final Provider<BackupService> backupServiceProvider =
-    Provider<BackupService>((ref) => const BackupService());
