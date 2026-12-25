@@ -298,7 +298,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       _host(
-        const Row(
+        Row(
           children: [
             for (var i = 0; i < 4; i++)
               Expanded(
