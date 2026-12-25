@@ -5,6 +5,7 @@ import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/features/app/cyclecare_app.dart';
 import 'package:cyclecare/features/pet/pet_models.dart';
 import 'package:cyclecare/features/pet/pet_provider.dart';
+import 'package:cyclecare/features/pet/pet_screen.dart';
 import 'package:cyclecare/features/pet/presentation/breathe_screen.dart';
 import 'package:cyclecare/features/pet/presentation/garden_scene.dart';
 import 'package:cyclecare/features/pet/presentation/garden_screen.dart';
@@ -215,7 +216,11 @@ void main() {
     scroll.jumpTo(420);
     await tester.pump(const Duration(milliseconds: 100));
     // Still built, just above the edge: the ticker is what has to stop.
-    final away = find.byType(PetActor, skipOffstage: false);
+    final away = find.descendant(
+      of: find.byType(PetScreen),
+      matching: find.byType(PetActor, skipOffstage: false),
+      skipOffstage: false,
+    );
     expect(tester.getRect(away).bottom, lessThan(0));
     final from = pet.frame.value;
     await tester.pump(const Duration(milliseconds: 100));
