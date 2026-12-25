@@ -95,10 +95,6 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.log.hide_private.v1', StorageKind.backup),
   StorageKey('cc.tracking.quarantine.v1', StorageKind.backup),
   StorageKey('cc.tracking.period_merges.v1', StorageKind.backup),
-  StorageKey('cc.life.hormones_from', StorageKind.backup),
-  StorageKey('cc.life.hormones_until', StorageKind.backup),
-  StorageKey('cc.log.favourites.v1', StorageKind.backup),
-  StorageKey('cc.log.hide_private.v1', StorageKind.backup),
 
   // Health
   StorageKey('cyclecare.pain_entries.v1', StorageKind.backup,
@@ -195,6 +191,9 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.unit.volume', StorageKind.backup),
 
   // This phone only
+  // Chosen and measured for this phone, so another phone starts afresh.
+  StorageKey('cc.glass_quality', StorageKind.deviceOnly),
+  StorageKey('cc.glass_measured', StorageKind.deviceOnly),
   StorageKey('cc.feature-tour.v1', StorageKind.deviceOnly),
   StorageKey('cc.tips.v1', StorageKind.deviceOnly),
   StorageKey('cc.companion.corrupt', StorageKind.deviceOnly),
