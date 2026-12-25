@@ -263,32 +263,6 @@ Future<DateTime?> askPeriodDay(
   );
 }
 
-/// Asks what bleeding logged on a day means for the recorded periods.
-void showPeriodOfferToast(
-  BuildContext context,
-  CycleTrackerController controller,
-  PeriodOffer offer,
-) {
-  final start = offer.kind == PeriodOfferKind.start;
-  showAppToast(
-    context,
-    message: start
-        ? 'Saved. Is this the start of a period?'
-        : 'Saved. This day is still part of a recorded period.',
-    kind: ToastKind.info,
-    duration: const Duration(seconds: 8),
-    action: SnackBarAction(
-      label: start ? 'Start period' : 'Remove day',
-      onPressed: () => start
-          ? controller.startPeriod(
-              offer.date,
-              decision: PeriodDecision.newPeriod,
-            )
-          : controller.setPeriodDay(offer.date, false),
-    ),
-  );
-}
-
 /// Asks whether a period started today and records it on confirmation.
 /// Returns true when a period start was saved.
 Future<bool> confirmPeriodStartToday(

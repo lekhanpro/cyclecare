@@ -478,9 +478,10 @@ class _CycleCalendarState extends State<CycleCalendar>
       if (start) _painted = null;
       if (index == null || index == _painted) return;
       final cell = cells[index]!;
-      // A stroke may run into the days ahead, but cannot begin there.
-      if (cell.dim && (start || _painted == null)) return;
       final first = start || _painted == null;
+      // A stroke cannot begin on a day ahead, but one that runs past today
+      // still fills up to today: the session stops it there.
+      if (cell.dim && first) return;
       _painted = index;
       if (!first) Haptics.scrub();
       widget.onPaint!(cell.day, start: first);

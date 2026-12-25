@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../providers/app_settings_provider.dart';
 import '../../features/app/main_shell.dart';
 import '../../features/auth/landing_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
@@ -79,6 +80,7 @@ final _partnerRoleStoreProvider = FutureProvider<SharedPreferences>(
 class _RouterNotifier extends ChangeNotifier {
   _RouterNotifier(this._ref) {
     _ref.listen(_partnerRoleStoreProvider, (_, __) => notifyListeners());
+    _ref.listen(appSettingsProvider, (_, __) => notifyListeners());
     _ref.listen<AsyncValue<CycleTrackerState>>(
       cycleTrackerControllerProvider,
       (before, after) {
@@ -111,9 +113,11 @@ class _RouterNotifier extends ChangeNotifier {
     if (data == null) {
       return loc == AppRoutes.splash ? null : AppRoutes.splash;
     }
-    // Which space to open is not known yet either.
+    // Which space to open is not known yet either, nor whether estimates
+    // were turned off: until settings load they read as on.
     if (loc == AppRoutes.splash &&
-        _ref.read(_partnerRoleStoreProvider).isLoading) {
+        (_ref.read(_partnerRoleStoreProvider).isLoading ||
+            _ref.read(appSettingsProvider).isLoading)) {
       return null;
     }
 

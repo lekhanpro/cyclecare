@@ -1203,10 +1203,12 @@ class CyclePrediction {
   int get expectedCurrentCycleLength =>
       currentCycleLength ?? averageCycleLength;
 
-  /// True once today is past even the latest day of the range.
+  /// True once today is past even the latest day of the range first
+  /// expected. The range itself moves on as days pass without a period, so
+  /// [originalPeriodLatest] is the one to compare with.
   bool isBeyondRange(DateTime today) {
     final t = DateTime(today.year, today.month, today.day);
-    return t.isAfter(periodRangeEnd);
+    return t.isAfter(originalPeriodLatest ?? periodRangeEnd);
   }
 
   /// Plain words for where the ovulation estimate came from.

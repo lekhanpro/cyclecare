@@ -3,6 +3,7 @@ import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/domain/cycle_analytics.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/cycle_phase_model.dart';
+import '../../tracking/domain/cycle_prediction_service.dart';
 import '../../tracking/domain/life_stage.dart';
 import 'companion_record.dart';
 
@@ -51,6 +52,28 @@ class CompanionDay {
         ? null
         : calendarDaysBetween(starts.last, today) + 1;
     final active = paused ? null : tracker.activePeriod;
+    // An ovulation test is private, and it moves the estimate and the phases
+    // worked out for past cycles. The companion works them out without it.
+    final private = tracker.logs.any((log) => log.ovulationTest != null);
+    final open = private
+        ? [for (final log in tracker.logs) log.copyWith(ovulationTest: null)]
+        : tracker.logs;
+    final analytics = private
+        ? CycleAnalytics(
+            periods: tracker.periods,
+            logs: open,
+            preferences: tracker.preferences,
+          )
+        : tracker.analytics;
+    final prediction = private && tracker.prediction != null
+        ? const CyclePredictionService().buildPrediction(
+            periods: tracker.periods,
+            preferences: tracker.preferences,
+            logs: open,
+            referenceDate: today,
+            context: tracker.context,
+          )
+        : tracker.prediction;
     final recorded =
         active != null &&
         (active.recordedToday || (records[today]?.bled ?? false));
@@ -66,12 +89,12 @@ class CompanionDay {
       policy: policy,
       records: records,
       periods: tracker.periods,
-      cycles: tracker.analytics.cycleHistory(),
-      phases: policy.phases ? tracker.analytics.phaseByDate() : const {},
-      prediction: tracker.prediction,
+      cycles: analytics.cycleHistory(),
+      phases: policy.phases ? analytics.phaseByDate() : const {},
+      prediction: prediction,
       phaseModel: policy.phases
           ? CyclePhaseModel.maybeFromPrediction(
-              tracker.prediction,
+              prediction,
               today: today,
               showFertileWindow: policy.fertility,
               showOvulation: policy.fertility && showOvulation,

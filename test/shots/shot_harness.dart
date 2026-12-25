@@ -244,6 +244,7 @@ Future<void> pumpShotApp(
   bool reducedMotion = true,
 }) async {
   SharedPreferences.setMockInitialValues(_withTheme(prefs ?? ShotSeed.typical(), dark));
+  await preloadCompanionArt(tester);
   _configureView(
     tester,
     dark: dark,
@@ -276,6 +277,7 @@ Future<void> pumpShotScreen(
   bool reducedMotion = true,
 }) async {
   SharedPreferences.setMockInitialValues(_withTheme(prefs ?? ShotSeed.typical(), dark));
+  await preloadCompanionArt(tester);
   _configureView(
     tester,
     dark: dark,
@@ -302,6 +304,17 @@ Future<void> pumpShotScreen(
   ));
   await settleShot(tester);
 }
+
+/// Loads the garden and every rig with real async work, before any widget
+/// asks for them. A load first started by a widget runs in the test's fake
+/// zone, and awaiting that same cached future from [WidgetTester.runAsync]
+/// never completes.
+Future<void> preloadCompanionArt(WidgetTester tester) => tester.runAsync(() async {
+  await GardenArt.load();
+  for (final type in PetType.values) {
+    await PetAssets.load(type);
+  }
+});
 
 /// Advances frames and lets real async work (asset loading, image decoding)
 /// finish. Deliberately not pumpAndSettle: a breathing companion or a looping

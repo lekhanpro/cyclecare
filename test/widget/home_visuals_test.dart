@@ -336,6 +336,8 @@ void main() {
 
     testWidgets('dial and chart share the selected day', (tester) async {
       await tester.pumpWidget(host(_Linked(model: designModel(), chart: true)));
+      // The dial is a painted ring now, not a Slider: report day 16 the way
+      // dragging it does.
       tester.widget<CycleDial>(find.byType(CycleDial)).onDayChanged!(16);
       await tester.pumpAndSettle();
       // Ovulation is the next start (Nov 5) minus the typical 13-day luteal

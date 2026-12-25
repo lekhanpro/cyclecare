@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
+import '../../../core/providers/today_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/units.dart';
+import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_review_providers.dart';
 import '../application/cycle_tracker_controller.dart';
@@ -14,6 +16,7 @@ import '../application/life_stage_provider.dart';
 import '../domain/insights_extras.dart';
 import '../domain/insights_summary.dart';
 import '../domain/life_stage.dart';
+import 'calendar_screen.dart' show calendarEditRequestProvider;
 import 'insights_cycles.dart';
 import 'insights_patterns.dart';
 import 'insights_section.dart';
@@ -183,7 +186,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             'Needs $minCyclesForInsight finished cycles. You have '
             '${summary.completed}.',
         action: 'Add past periods',
-        onTap: () => context.go(AppRoutes.calendar),
+        onTap: () => _addPastPeriods(context, ref),
       ),
     if (summary.symptoms.every((row) => row.cycles < 2))
       MissingInsight(
@@ -212,12 +215,21 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   }
 }
 
+/// Opens the calendar ready to mark days, a cycle back from today.
+void _addPastPeriods(BuildContext context, WidgetRef ref) {
+  ref.read(calendarEditRequestProvider.notifier).state = addCalendarDays(
+    ref.read(todayProvider),
+    -28,
+  );
+  context.go(AppRoutes.calendar);
+}
+
 /// Nothing recorded: say what this page needs and offer both ways to do it.
-class _NoPeriods extends StatelessWidget {
+class _NoPeriods extends ConsumerWidget {
   const _NoPeriods();
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
     padding: const EdgeInsets.only(top: AppSpacing.xxxl),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -229,7 +241,7 @@ class _NoPeriods extends StatelessWidget {
               'Dates you remember are enough. Three finished cycles show how '
               'regular they are.',
           actionLabel: 'Add past periods',
-          onAction: () => context.go(AppRoutes.calendar),
+          onAction: () => _addPastPeriods(context, ref),
         ),
         Center(
           child: TextButton(

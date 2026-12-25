@@ -217,8 +217,9 @@ void main() {
     scroll.jumpTo(420);
     await tester.pump(const Duration(milliseconds: 100));
     // Still built, just above the edge: the ticker is what has to stop.
+    // Home, offstage behind Care, has its own small one in the companion card.
     final away = find.descendant(
-      of: find.byType(PetScreen),
+      of: find.byType(PetScreen, skipOffstage: false),
       matching: find.byType(PetActor, skipOffstage: false),
       skipOffstage: false,
     );
