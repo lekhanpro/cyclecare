@@ -33,6 +33,9 @@ dependencies:
   # The calendar, cycle ring and week strip are first-party widgets in
   # lib/widgets, so no third-party calendar or animation kit is pulled in.
   fl_chart: ^0.69.0
+  # Refraction for floating glass (bars, sheets, buttons). Pinned exactly:
+  # it releases often. Only lib/widgets may import it.
+  liquid_glass_widgets: 1.33.0
 
   # ── Notifications ─────────────────────────────────────────────────────────
   flutter_local_notifications: ^18.0.1
