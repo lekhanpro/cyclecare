@@ -1,43 +1,32 @@
-import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
-
-import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_motion.dart';
+import '../core/theme/glass_tokens.dart';
 import 'glass.dart';
 import 'page_header.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Liquid backdrop
 //
-// The ambient wallpaper every route paints: a soft mesh of pastel fields in
-// light, dim glows on plum-black in dark. Glass needs something luminous
-// beneath it or it reads as a grey box, so this is the floor the whole glass
-// system stands on.
+// The wallpaper every route paints: a near neutral page with the accent's own
+// light falling from the top. Glass needs a little light and shade beneath it
+// or it reads as a grey box, but the page has to stay quiet enough for a small
+// phase colour to be noticed.
 //
-// It is opaque, slow and cheap:
-//   * opaque, so a route transition never shows two pages through each other;
-//   * drifting — the fields wander a few pixels a second, so the glass above
-//     them is never quite still. A 4 Hz timer (not a ticker: nothing runs at
-//     the display rate) repaints it; at that speed a step is under a pixel.
-//     The drift stops when motion is reduced, transparency is reduced, the
-//     route is covered (TickerMode), or the app is in the background, and it
-//     never runs under a test binding, so pumpAndSettle still settles;
-//   * a handful of radial gradients behind a RepaintBoundary, no blur at all.
+//   * Opaque, so a transition never shows two pages through each other.
+//   * Still. A moving wallpaper makes every blur above it run again for a
+//     change nobody can see.
+//   * Three radial gradients behind a RepaintBoundary, no blur.
 //
-// Coverage is structural rather than per-screen:
+// Coverage is structural rather than per screen:
 //   * `LiquidPageTransitionsBuilder` (the theme's page transition on every
-//     platform) wraps every MaterialPageRoute and MaterialPage — go_router
-//     `builder:` routes, the error page, nested shell branches, raw
-//     `Navigator.push(MaterialPageRoute(...))` and `MaterialApp(home:)`;
+//     platform) wraps every MaterialPageRoute and MaterialPage;
 //   * the custom pages in `core/router/app_transitions.dart` wrap their child;
 //   * the app root paints one more, unscoped, behind the navigator, for the
 //     lock screen and anything else drawn outside a route.
-// A screen does not add a backdrop itself; it just leaves its Scaffold
-// transparent.
+// A screen does not add a backdrop itself; it leaves its Scaffold transparent.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Paints the ambient backdrop behind [child].
@@ -47,7 +36,7 @@ import 'page_header.dart';
 /// not pay for a second wallpaper. Pass [force] where the page must be opaque
 /// on its own anyway — a route pushed on top of another inside the same
 /// navigator, which would otherwise show the page beneath it.
-class LiquidBackdrop extends StatefulWidget {
+class LiquidBackdrop extends StatelessWidget {
   const LiquidBackdrop({
     super.key,
     required this.child,
@@ -73,99 +62,30 @@ class LiquidBackdrop extends StatefulWidget {
       context.getInheritedWidgetOfExactType<_LiquidBackdropScope>() != null;
 
   @override
-  State<LiquidBackdrop> createState() => _LiquidBackdropState();
-}
-
-class _LiquidBackdropState extends State<LiquidBackdrop>
-    with WidgetsBindingObserver {
-  // One key for the life of the page, so every grouped blur beneath it shares
-  // a single backdrop capture.
-  final BackdropKey _backdropKey = BackdropKey();
-
-  final ValueNotifier<double> _phase = ValueNotifier<double>(0);
-  final Stopwatch _clock = Stopwatch();
-  Timer? _drift;
-  bool _wantsDrift = false;
-  bool _resumed = true;
-
-  /// Only the real app binding drifts; test bindings must be able to settle.
-  static bool get _liveBinding =>
-      WidgetsBinding.instance is WidgetsFlutterBinding;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    _resumed = state == AppLifecycleState.resumed;
-    _syncDrift();
-  }
-
-  void _syncDrift() {
-    final run = _wantsDrift && _resumed && _liveBinding;
-    if (run && _drift == null) {
-      _clock.start();
-      _drift = Timer.periodic(const Duration(milliseconds: 250), (_) {
-        _phase.value = _clock.elapsedMilliseconds / 1000;
-      });
-    } else if (!run && _drift != null) {
-      _drift!.cancel();
-      _drift = null;
-      _clock.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _drift?.cancel();
-    _phase.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final nested =
         context.dependOnInheritedWidgetOfExactType<_LiquidBackdropScope>() !=
         null;
-    if (nested && !widget.force) return widget.child;
+    if (nested && !force) return child;
 
     final theme = Theme.of(context);
-    final plain = GlassPreferences.reduceTransparencyOf(context);
-    _wantsDrift =
-        !plain && !Motion.of(context).reduced && TickerMode.of(context);
-    _syncDrift();
-
     final wallpaper = RepaintBoundary(
       child: CustomPaint(
         isComplex: true,
         painter: _BackdropPainter(
           brightness: theme.brightness,
-          accent: widget.accent ?? theme.colorScheme.primary,
-          plain: plain,
-          phase: _phase,
+          accent: accent ?? theme.colorScheme.primary,
+          plain: GlassPreferences.reduceTransparencyOf(context),
         ),
         child: const SizedBox.expand(),
       ),
     );
 
-    final content = widget.establishScope
-        ? _LiquidBackdropScope(
-            child: BackdropGroup(
-              backdropKey: _backdropKey,
-              child: widget.child,
-            ),
-          )
-        : widget.child;
-
     return Stack(
       fit: StackFit.passthrough,
       children: [
         Positioned.fill(child: ExcludeSemantics(child: wallpaper)),
-        content,
+        establishScope ? _LiquidBackdropScope(child: child) : child,
       ],
     );
   }
@@ -179,18 +99,11 @@ class _LiquidBackdropScope extends InheritedWidget {
 }
 
 class _BackdropPainter extends CustomPainter {
-  _BackdropPainter({
+  const _BackdropPainter({
     required this.brightness,
     required this.accent,
     required this.plain,
-    required this.phase,
-  }) : super(repaint: phase);
-
-  /// Seconds of drift. Each field orbits its home on its own slow period.
-  final ValueListenable<double> phase;
-
-  static const List<double> _periods = [47, 61, 53, 71, 43];
-  static const double _amplitude = 0.035;
+  });
 
   final Brightness brightness;
   final Color accent;
@@ -204,24 +117,15 @@ class _BackdropPainter extends CustomPainter {
     canvas.drawRect(rect, Paint()..color = GlassTokens.base(brightness));
     if (plain) return;
 
-    final longest = size.longestSide;
     canvas.save();
     canvas.clipRect(rect);
-    final seconds = phase.value;
-    final blobs = GlassTokens.blobs(brightness, accent: accent);
-    for (var i = 0; i < blobs.length; i++) {
-      final blob = blobs[i];
-      final period = _periods[i % _periods.length];
-      final angle = 2 * math.pi * seconds / period + i * 1.7;
-      final center =
-          blob.center.alongSize(size) +
-          Offset(math.cos(angle), math.sin(angle * 0.8)) *
-              (_amplitude * longest);
-      final radius = blob.radius * longest;
+    for (final blob in GlassTokens.blobs(brightness, accent: accent)) {
+      final centre = blob.center.alongSize(size);
+      final radius = blob.radius * size.longestSide;
       final color = blob.color;
       final paint = Paint()
         ..shader = ui.Gradient.radial(
-          center,
+          centre,
           radius,
           // Fades to the same hue at zero alpha. Fading to transparent black
           // would drag a grey ring through the middle of every field.
@@ -232,9 +136,8 @@ class _BackdropPainter extends CustomPainter {
           ],
           const <double>[0, 0.45, 1],
         );
-      // A circle, not the full rect: only the pixels the field reaches are
-      // shaded.
-      canvas.drawCircle(center, radius, paint);
+      // A circle, not the full rect: only the pixels it reaches are shaded.
+      canvas.drawCircle(centre, radius, paint);
     }
     canvas.restore();
   }
@@ -246,9 +149,8 @@ class _BackdropPainter extends CustomPainter {
       oldDelegate.plain != plain;
 }
 
-/// What every routed page is wrapped in: the backdrop, a shared backdrop group
-/// for the page's blurred chrome, and the host for the collapsing glass top
-/// bar that [PageHeader] drives.
+/// What every routed page is wrapped in: the backdrop and the host for the
+/// collapsing glass top bar that [PageHeader] drives.
 ///
 /// Applied by the routing layer — see the file header. Wrap a screen in this
 /// by hand only when it is shown outside a route (an isolated test, a preview).
@@ -281,10 +183,10 @@ class LiquidPageTransitionsBuilder extends PageTransitionsBuilder {
       CupertinoPageTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => AppDurations.modal;
+  Duration get transitionDuration => AppDurations.push;
 
   @override
-  Duration get reverseTransitionDuration => AppDurations.navigation;
+  Duration get reverseTransitionDuration => AppDurations.pop;
 
   @override
   DelegatedTransitionBuilder? get delegatedTransition =>

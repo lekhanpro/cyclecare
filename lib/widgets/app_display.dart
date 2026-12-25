@@ -10,6 +10,7 @@ import '../core/theme/app_text_styles.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
 import 'app_card.dart';
+import 'glass_button.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -38,8 +39,8 @@ Color _tintFor(BuildContext context, Color? custom) => custom == null
 
 /// Section title with an optional trailing action.
 ///
-/// The design's `.section-head`: a 16 px DM Sans 600 title with a muted
-/// subtitle, and an accent text action on the right.
+/// Titles are the strongest text on a page after the page title, so a screen
+/// can be read by its headings alone. The action is the accent, in words.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -73,10 +74,10 @@ class SectionHeader extends StatelessWidget {
                   child: Text(
                     title,
                     style: AppTextStyles.body(
-                      fontSize: 16,
-                      height: 1.3,
-                      letterSpacing: -0.1,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 19,
+                      height: 1.25,
+                      letterSpacing: -0.4,
+                      fontWeight: FontWeight.w700,
                     ).copyWith(color: context.inkColor),
                   ),
                 ),
@@ -84,10 +85,9 @@ class SectionHeader extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: AppTextStyles.body(
-                      fontSize: 12,
-                      height: 1.4,
-                    ).copyWith(color: context.mutedColor),
+                    style: AppTextStyles.footnote.copyWith(
+                      color: context.mutedColor,
+                    ),
                   ),
                 ],
               ],
@@ -111,7 +111,7 @@ class SectionHeader extends StatelessWidget {
                       Text(
                         actionLabel!,
                         style: AppTextStyles.body(
-                          fontSize: 12,
+                          fontSize: 14,
                           height: 1.25,
                           fontWeight: FontWeight.w600,
                         ).copyWith(color: accent),
@@ -181,7 +181,7 @@ class MetricPill extends StatelessWidget {
                   Text(
                     label,
                     style: AppTextStyles.body(
-                      fontSize: 11,
+                      fontSize: 12,
                       height: 1.25,
                       fontWeight: FontWeight.w500,
                     ).copyWith(color: context.mutedColor),
@@ -196,9 +196,10 @@ class MetricPill extends StatelessWidget {
   }
 }
 
-/// Full-width stat card for the insights grid.
+/// One number and what it measures.
 ///
-/// The value is a Fraunces numeral, as in the design's `.stat strong`.
+/// A null-like value ("Not enough data yet") goes in [value] as words: the tile
+/// sets it smaller, so a missing number never looks like a zero.
 class StatTile extends StatelessWidget {
   const StatTile({
     super.key,
@@ -216,6 +217,8 @@ class StatTile extends StatelessWidget {
   final IconData? icon;
   final Color? accent;
   final String? caption;
+
+  bool get _hasNumber => value.contains(RegExp(r'\d'));
 
   @override
   Widget build(BuildContext context) {
@@ -242,7 +245,7 @@ class StatTile extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.body(
-                    fontSize: 12,
+                    fontSize: 13,
                     height: 1.3,
                     fontWeight: FontWeight.w500,
                   ).copyWith(color: context.mutedColor),
@@ -260,11 +263,15 @@ class StatTile extends StatelessWidget {
                 children: [
                   Text(
                     value,
-                    style: AppTextStyles.heading(
-                      fontSize: 26,
-                      height: 1.1,
-                      letterSpacing: -0.8,
-                    ).copyWith(color: context.inkColor),
+                    style:
+                        AppTextStyles.heading(
+                          fontSize: _hasNumber ? 28 : 17,
+                          height: 1.1,
+                          letterSpacing: _hasNumber ? -0.8 : -0.3,
+                        ).copyWith(
+                          color: context.inkColor,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                   ),
                   if (unit != null)
                     Padding(
@@ -272,7 +279,7 @@ class StatTile extends StatelessWidget {
                       child: Text(
                         unit!,
                         style: AppTextStyles.body(
-                          fontSize: 12,
+                          fontSize: 14,
                           height: 1.3,
                           fontWeight: FontWeight.w500,
                         ).copyWith(color: context.mutedColor),
@@ -284,10 +291,9 @@ class StatTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   caption!,
-                  style: AppTextStyles.body(
-                    fontSize: 11,
-                    height: 1.35,
-                  ).copyWith(color: context.mutedColor),
+                  style: AppTextStyles.caption.copyWith(
+                    color: context.mutedColor,
+                  ),
                 ),
               ],
             ],
@@ -346,8 +352,9 @@ class ActionTile extends StatelessWidget {
                 Text(
                   title,
                   style: AppTextStyles.body(
-                    fontSize: 14,
+                    fontSize: 16,
                     height: 1.3,
+                    letterSpacing: -0.2,
                     fontWeight: FontWeight.w600,
                   ).copyWith(color: context.inkColor),
                 ),
@@ -355,10 +362,9 @@ class ActionTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    style: AppTextStyles.body(
-                      fontSize: 12,
-                      height: 1.35,
-                    ).copyWith(color: context.mutedColor),
+                    style: AppTextStyles.footnote.copyWith(
+                      color: context.mutedColor,
+                    ),
                   ),
                 ],
               ],
@@ -372,6 +378,9 @@ class ActionTile extends StatelessWidget {
     );
   }
 }
+
+/// The inline notice by its design-system name.
+typedef InlineBanner = InfoBanner;
 
 /// Inline notice. Used for late periods, irregular-cycle notes, and medical
 /// disclaimers.
@@ -436,8 +445,9 @@ class InfoBanner extends StatelessWidget {
                   Text(
                     title!,
                     style: AppTextStyles.body(
-                      fontSize: 13,
+                      fontSize: 15,
                       height: 1.3,
+                      letterSpacing: -0.1,
                       fontWeight: FontWeight.w600,
                     ).copyWith(color: context.inkColor),
                   ),
@@ -446,9 +456,13 @@ class InfoBanner extends StatelessWidget {
                 Text(
                   message,
                   style: AppTextStyles.body(
-                    fontSize: 12,
-                    height: 1.45,
-                  ).copyWith(color: context.mutedColor),
+                    fontSize: 14,
+                    height: 1.4,
+                  ).copyWith(
+                    // The tint takes a little contrast, so the copy is ink
+                    // rather than muted.
+                    color: context.inkColor.withValues(alpha: 0.88),
+                  ),
                 ),
                 if (actionLabel != null && onAction != null) ...[
                   const SizedBox(height: 4),
@@ -458,14 +472,16 @@ class InfoBanner extends StatelessWidget {
                     semanticLabel: actionLabel,
                     excludeChildSemantics: true,
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 36),
+                      constraints: const BoxConstraints(
+                        minHeight: AppLayout.minTouchTarget,
+                      ),
                       child: Align(
                         alignment: AlignmentDirectional.centerStart,
                         widthFactor: 1,
                         child: Text(
                           actionLabel!,
                           style: AppTextStyles.body(
-                            fontSize: 12,
+                            fontSize: 14,
                             height: 1.25,
                             fontWeight: FontWeight.w600,
                           ).copyWith(color: color),
@@ -570,8 +586,8 @@ class EmptyState extends StatelessWidget {
                 message,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.body(
-                  fontSize: 13,
-                  height: 1.5,
+                  fontSize: 15,
+                  height: 1.45,
                 ).copyWith(color: context.mutedColor),
               ),
             ),
@@ -579,10 +595,7 @@ class EmptyState extends StatelessWidget {
               const SizedBox(height: 22),
               Reveal(
                 index: 3,
-                child: FilledButton(
-                  onPressed: onAction,
-                  child: Text(actionLabel!),
-                ),
+                child: GlassButton(label: actionLabel!, onPressed: onAction),
               ),
             ],
           ],

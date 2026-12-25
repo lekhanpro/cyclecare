@@ -3,9 +3,7 @@
 // here is what GlassDecoration paints: the backdrop's darkest (light mode) or
 // brightest (dark mode) blend, then the material's fill at its lit top edge
 // and at its body, alpha-blended on top.
-import 'package:cyclecare/core/theme/app_colors.dart';
-import 'package:cyclecare/core/theme/app_contrast.dart';
-import 'package:cyclecare/core/theme/glass_tokens.dart';
+import 'package:cyclecare/core/theme/cyclecare_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,6 +50,75 @@ void main() {
           expect(AppContrast.ratio(muted, opaque), greaterThanOrEqualTo(4.5));
         }
       });
+
+      for (final palette in AppPalette.values) {
+        test('${palette.label} tab bar over anything', () {
+          // Black content behind the bar in light, white in dark, on whichever
+          // tier comes out worse.
+          final accent = AccentRoles.resolve(palette.seed, brightness);
+          final chrome = GlassTokens.worstChrome(brightness);
+          final pill = _over(
+            GlassTokens.chromeSelection(accent.fill, brightness),
+            chrome,
+          );
+          expect(AppContrast.ratio(ink, chrome), greaterThanOrEqualTo(4.5));
+          final selected = GlassTokens.chromeAccentInk(accent, brightness);
+          expect(AppContrast.ratio(selected, pill), greaterThanOrEqualTo(4.5));
+          expect(
+            AppContrast.ratio(selected, chrome),
+            greaterThanOrEqualTo(4.5),
+          );
+        });
+
+        test('${palette.label} accent ink on cards', () {
+          final accent = AccentRoles.resolve(palette.seed, brightness);
+          final card = _over(
+            GlassTokens.spec(GlassMaterial.regular, brightness).fill,
+            GlassTokens.worstBackdrop(brightness, accent: palette.seed),
+          );
+          expect(
+            AppContrast.ratio(accent.text, card),
+            greaterThanOrEqualTo(4.5),
+          );
+        });
+
+        test('${palette.label} selected glass carries its ink', () {
+          final accent = AccentRoles.resolve(palette.seed, brightness);
+          final chip = _over(
+            GlassTokens.tintedFill(accent.surface, brightness),
+            GlassTokens.worstBackdrop(brightness, accent: palette.seed),
+          );
+          expect(
+            AppContrast.ratio(accent.onSurface, chip),
+            greaterThanOrEqualTo(4.5),
+          );
+        });
+      }
+
+      test('the painted tier holds ink with nothing blurred behind it', () {
+        final fill = GlassTokens.paintedFill(
+          GlassTokens.spec(GlassMaterial.chrome, brightness).fill,
+        );
+        final behind = dark ? Colors.white : Colors.black;
+        expect(
+          AppContrast.ratio(muted, _over(fill, behind)),
+          greaterThanOrEqualTo(4.5),
+        );
+      });
+
+      test('a refractive sheet holds ink at its worst', () {
+        final sheet = _over(
+          GlassTokens.veil(brightness, platter: true),
+          GlassTokens.refractedWorst(brightness),
+        );
+        expect(AppContrast.ratio(ink, sheet), greaterThanOrEqualTo(4.5));
+      });
     });
   }
+
+  test('no text style is set under 12 points', () {
+    expect(AppTextStyles.body(fontSize: 10).fontSize, 12);
+    expect(AppTextStyles.overline.fontSize, 12);
+    expect(AppTextStyles.caption2.fontSize, 12);
+  });
 }

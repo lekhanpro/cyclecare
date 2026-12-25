@@ -7,6 +7,8 @@ import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/fluid_selection.dart';
 import '../../widgets/glass.dart';
+import '../../widgets/glass_button.dart';
+import '../../widgets/glass_sheet.dart';
 import '../../widgets/motion.dart';
 
 const _destinations = <_Destination>[
@@ -14,7 +16,7 @@ const _destinations = <_Destination>[
   _Destination(icon: AppIcons.calendar, label: 'Calendar'),
   _Destination(icon: AppIcons.plus, label: 'Log', isLog: true),
   _Destination(icon: AppIcons.insights, label: 'Insights'),
-  _Destination(icon: AppIcons.petBunny, label: 'Companion'),
+  _Destination(icon: AppIcons.selfCare, label: 'Care'),
 ];
 
 @immutable
@@ -37,45 +39,107 @@ class MainShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
-      // Clear: the shell's route paints the ambient backdrop behind both the
-      // branch content and the floating tab bar.
+      // Clear: the shell's route paints the backdrop behind both the branch
+      // content and the floating tab bar.
       backgroundColor: Colors.transparent,
       // Resize once at the shell. Scaffold removes the consumed keyboard
       // inset from its body, keeping a nested form's save bar above the IME.
       resizeToAvoidBottomInset: true,
-      // Keep the dock in layout: a branch's save bar must never sit behind it.
-      extendBody: false,
+      // Pages run on under the tab bar, which is what the glass is for. The
+      // Scaffold hands them the bar's height as bottom padding, so every page
+      // ends its scroll view with `MediaQuery.paddingOf(context).bottom` and
+      // docks its own bar in a SafeArea.
+      extendBody: true,
       body: SizedBox.expand(
         key: const ValueKey('main-safe-content'),
         child: shell,
       ),
       bottomNavigationBar: keyboardVisible
           ? null
-          : CycleNavigationBar(
-              selectedIndex: shell.currentIndex,
-              onDestinationSelected: (index) {
-                if (shell.currentIndex != index) Haptics.selection();
-                shell.goBranch(
-                  index,
-                  initialLocation: index == shell.currentIndex,
-                );
-              },
+          : _Dock(
+              child: CycleNavigationBar(
+                selectedIndex: shell.currentIndex,
+                onDestinationSelected: (index) {
+                  if (shell.currentIndex != index) Haptics.scrub();
+                  shell.goBranch(
+                    index,
+                    initialLocation: index == shell.currentIndex,
+                  );
+                },
+              ),
             ),
+    );
+  }
+}
+
+/// The tab bar's place at the bottom of the screen: a soft fade that calms what
+/// passes behind it, and the way it leaves while a sheet is open.
+class _Dock extends StatelessWidget {
+  const _Dock({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = GlassTokens.base(Theme.of(context).brightness);
+    return ValueListenableBuilder<int>(
+      valueListenable: GlassSheetRoute.openSheets,
+      builder: (context, sheets, dock) {
+        final away = sheets > 0;
+        return IgnorePointer(
+          ignoring: away,
+          child: ExcludeSemantics(
+            excluding: away,
+            child: SpringBuilder(
+              value: away ? 1 : 0,
+              spring: away ? AppSprings.sheetOut : AppSprings.sheetIn,
+              builder: (context, t, child) => FractionalTranslation(
+                translation: Offset(0, 1.2 * t),
+                child: child,
+              ),
+              child: dock,
+            ),
+          ),
+        );
+      },
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            top: -AppSpacing.lg,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      base.withValues(alpha: 0),
+                      base.withValues(alpha: 0.72),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
     );
   }
 }
 
 /// The floating Liquid Glass tab bar.
 ///
-/// A blurred chrome capsule with a lit rim and a soft shadow. The selection is
-/// a glass "lens" — an accent-tinted pill that slides between items — and the
-/// Log item carries its own accent disc so the primary action reads at a
-/// glance. Under reduced motion the lens moves instantly.
+/// Five places in one capsule, with the accent kept for the one in the middle:
+/// Log is what the app is opened for. The selection is a pill of accent-tinted
+/// glass. Tap a tab, or slide along the bar and let go.
 ///
-/// Layout follows the actual safe width and text size, not a device name. Full
-/// labels remain available; enlarged text gets rows instead of smaller type,
-/// and in rows each item carries its own highlight instead of the lens.
-class CycleNavigationBar extends StatelessWidget {
+/// Labels grow with the person's text size for as long as all five fit on one
+/// row. Past that the bar would cover half the page, so instead the tab being
+/// touched is shown above the bar at full size, the way iOS does it. A screen
+/// reader hears the same names either way.
+class CycleNavigationBar extends StatefulWidget {
   const CycleNavigationBar({
     super.key,
     required this.selectedIndex,
@@ -84,177 +148,171 @@ class CycleNavigationBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
 
-  static const double _barPadding = 6;
+  @override
+  State<CycleNavigationBar> createState() => _CycleNavigationBarState();
+}
+
+class _CycleNavigationBarState extends State<CycleNavigationBar> {
+  static const double _barPadding = 5;
+  static const double _labelGutter = 5;
+
+  static final TextStyle _label = AppTextStyles.body(
+    fontSize: 12,
+    height: 1.25,
+    letterSpacing: -0.1,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// The tab a finger is on, while its label is smaller than the person asked
+  /// for.
+  final ValueNotifier<int?> _peek = ValueNotifier<int?>(null);
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        container: true,
-        explicitChildNodes: true,
-        label: 'Main navigation',
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: LayoutBuilder(
-                builder: (context, outer) {
-                  final scaler = MediaQuery.textScalerOf(context);
-                  final inner = outer.maxWidth - _barPadding * 2;
-                  final widths = [
-                    for (final d in _destinations)
-                      _minimumItemWidth(context, d, scaler),
-                  ];
-                  final total = widths.reduce((a, b) => a + b);
-                  final singleRow = total <= inner;
-                  return GlassSurface(
-                    key: const ValueKey('floating-navigation-surface'),
-                    tone: GlassTone.chrome,
-                    elevation: GlassElevation.floating,
-                    borderRadius: BorderRadius.circular(
-                      singleRow ? AppRadii.pill : 30,
+  void dispose() {
+    _peek.dispose();
+    super.dispose();
+  }
+
+  /// The label scale and slot widths that fit [inner].
+  (double, List<double>) _fit(BuildContext context, double inner) {
+    final asked = MediaQuery.textScalerOf(context).scale(12) / 12;
+    final natural = <double>[];
+    for (final d in _destinations) {
+      final painter = TextPainter(
+        text: TextSpan(text: d.label, style: _label),
+        textDirection: Directionality.of(context),
+      )..layout();
+      natural.add(painter.width);
+      painter.dispose();
+    }
+    List<double> at(double scale) => [
+      for (final w in natural)
+        math.max(
+          AppLayout.minTouchTarget,
+          (w * scale).ceilToDouble() + _labelGutter * 2,
+        ),
+    ];
+    double total(List<double> widths) => widths.fold(0, (a, b) => a + b);
+
+    var scale = asked;
+    var widths = at(scale);
+    while (scale > 1 && total(widths) > inner) {
+      scale = math.max(1, scale - 0.05);
+      widths = at(scale);
+    }
+    final spare = (inner - total(widths)) / widths.length;
+    return (scale, [for (final w in widths) w + spare]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Main navigation',
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: LayoutBuilder(
+              builder: (context, outer) {
+                final (scale, widths) = _fit(
+                  context,
+                  outer.maxWidth - _barPadding * 2,
+                );
+                final asked = MediaQuery.textScalerOf(context).scale(12) / 12;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    GlassSurface(
+                      key: const ValueKey('floating-navigation-surface'),
+                      tone: GlassTone.chrome,
+                      elevation: GlassElevation.floating,
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                      padding: const EdgeInsets.all(_barPadding),
+                      child: _track(context, scale, widths, asked),
                     ),
-                    padding: const EdgeInsets.all(_barPadding),
-                    child: singleRow
-                        ? _singleRow(context, scaler, widths, inner)
-                        : _rows(context, scaler, widths, inner),
-                  );
-                },
-              ),
+                    if (asked > scale + 0.1)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: _height(scale) + AppSpacing.xxl,
+                        child: _LargeLabel(peek: _peek),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 
-  double _rowHeight(TextScaler scaler) =>
-      // 10 padding + 26 glyph + 4 gap + the label line, rounded up: a
-      // fractional line height otherwise overflows by a sub-pixel at 200%.
-      math.max(58.0, 42 + (scaler.scale(11) * 1.3).ceilToDouble());
+  double _iconSize(double scale) => 24 * math.min(scale, 1.25);
 
-  Widget _item(int index, {required bool ownHighlight}) => _NavItem(
-        key: ValueKey('main-nav-$index'),
-        destination: _destinations[index],
-        selected: selectedIndex == index,
-        position: index,
-        ownHighlight: ownHighlight,
-        onTap: () => onDestinationSelected(index),
-      );
+  double _height(double scale) => math.max(
+    60,
+    14 + _iconSize(scale) + 6 + 3 + (12 * scale * 1.25).ceilToDouble(),
+  );
 
-  Widget _singleRow(
+  Widget _track(
     BuildContext context,
-    TextScaler scaler,
+    double scale,
     List<double> widths,
-    double inner,
+    double asked,
   ) {
-    final extra = (inner - widths.reduce((a, b) => a + b)) / widths.length;
-    final slots = [for (final w in widths) w + extra];
-    var lensStart = 0.0;
-    for (var i = 0; i < selectedIndex && i < slots.length; i++) {
-      lensStart += slots[i];
-    }
-    final hasSelection =
-        selectedIndex >= 0 && selectedIndex < _destinations.length;
+    final small = asked > scale + 0.1;
     return SizedBox(
-      height: _rowHeight(scaler),
-      child: Stack(
-        children: [
-          // The lens is liquid: it stretches toward the tab it is moving to
-          // and settles on a spring (instantly under reduced motion).
-          if (hasSelection)
-            FluidSelection(
-              start: Directionality.of(context) == TextDirection.rtl
-                  ? slots.fold<double>(0, (a, b) => a + b) -
-                      lensStart -
-                      slots[selectedIndex]
-                  : lensStart,
-              width: slots[selectedIndex],
-              child: const _Lens(),
-            ),
-          Row(
-            children: [
-              for (var i = 0; i < _destinations.length; i++)
-                SizedBox(width: slots[i], child: _item(i, ownHighlight: false)),
-            ],
+      height: _height(scale),
+      child: FluidTrack(
+        widths: widths,
+        selected: widget.selectedIndex,
+        onSelected: widget.onDestinationSelected,
+        onScrub: small ? (index) => _peek.value = index : null,
+        pill: const _SelectionPill(),
+        slotBuilder: (context, i, highlighted) => Listener(
+          onPointerDown: small ? (_) => _peek.value = i : null,
+          onPointerUp: small ? (_) => _peek.value = null : null,
+          onPointerCancel: small ? (_) => _peek.value = null : null,
+          child: _NavItem(
+            key: ValueKey('main-nav-$i'),
+            destination: _destinations[i],
+            selected: i == widget.selectedIndex,
+            highlighted: highlighted,
+            position: i,
+            labelScale: scale,
+            iconSize: _iconSize(scale),
+            onTap: () => widget.onDestinationSelected(i),
           ),
-        ],
+        ),
       ),
     );
-  }
-
-  Widget _rows(
-    BuildContext context,
-    TextScaler scaler,
-    List<double> widths,
-    double inner,
-  ) {
-    final maxWidth = widths.reduce(math.max);
-    final columns = (inner / maxWidth).floor().clamp(1, 5);
-    const gap = 4.0;
-    final width = (inner - gap * (columns - 1)) / columns;
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: gap,
-      runSpacing: gap,
-      children: [
-        for (var i = 0; i < _destinations.length; i++)
-          SizedBox(
-            width: width,
-            height: _rowHeight(scaler),
-            child: _item(i, ownHighlight: true),
-          ),
-      ],
-    );
-  }
-
-  double _minimumItemWidth(
-    BuildContext context,
-    _Destination d,
-    TextScaler scaler,
-  ) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: d.label,
-        style: AppTextStyles.body(fontSize: 11, fontWeight: FontWeight.w700),
-      ),
-      textScaler: scaler,
-      textDirection: Directionality.of(context),
-    )..layout();
-    final result = math.max(
-      AppLayout.minTouchTarget,
-      painter.width.ceilToDouble() + 12,
-    );
-    painter.dispose();
-    return result;
   }
 }
 
-/// The sliding selection: an accent-tinted glass pill with a lit rim.
-class _Lens extends StatelessWidget {
-  const _Lens();
+/// The selection: a pill of accent-tinted glass resting in the bar.
+class _SelectionPill extends StatelessWidget {
+  const _SelectionPill();
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: _lensDecoration(context),
-      );
-}
-
-Decoration _lensDecoration(BuildContext context) {
-  final dark = context.isDark;
-  final plain = GlassPreferences.reduceTransparencyOf(context);
-  // A drop of accent-tinted glass resting in the bar: brighter rim and an
-  // inner glow so it reads as a lens on the pane, not a flat highlight.
-  return GlassDecoration.of(
-    context,
-    material: GlassMaterial.thin,
-    borderRadius: BorderRadius.circular(AppRadii.pill),
-    tint: context.accent.fill.withValues(alpha: dark ? 0.28 : 0.13),
-  ).copyWith(
-    rimTop: Colors.white.withValues(alpha: dark ? 0.42 : 1),
-    rimBottom: Colors.white.withValues(alpha: dark ? 0.10 : 0.55),
-    glow: plain ? 0 : (dark ? 0.16 : 0.85),
-    sheen: plain ? 0 : (dark ? 0.08 : 0.28),
-  );
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final dark = brightness == Brightness.dark;
+    final plain = GlassPreferences.reduceTransparencyOf(context);
+    return DecoratedBox(
+      decoration: GlassDecoration(
+        fill: GlassTokens.chromeSelection(context.accent.fill, brightness),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        rimTop: Colors.white.withValues(alpha: dark ? 0.30 : 0.95),
+        rimBottom: Colors.white.withValues(alpha: dark ? 0.06 : 0.40),
+        rimWidth: plain ? 0 : 0.8,
+      ),
+    );
+  }
 }
 
 class _NavItem extends StatelessWidget {
@@ -262,41 +320,34 @@ class _NavItem extends StatelessWidget {
     super.key,
     required this.destination,
     required this.selected,
+    required this.highlighted,
     required this.position,
-    required this.ownHighlight,
+    required this.labelScale,
+    required this.iconSize,
     required this.onTap,
   });
   final _Destination destination;
   final bool selected;
-  final int position;
 
-  /// True where the item paints its own selection (wrapped rows) instead of
-  /// sitting over the sliding lens.
-  final bool ownHighlight;
+  /// Drawn as selected: it is, or the pill is being held over it.
+  final bool highlighted;
+  final int position;
+  final double labelScale;
+  final double iconSize;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final motion = Motion.of(context);
     final accent = context.accent;
-    final color = selected ? accent.text : context.mutedColor;
+    final brightness = Theme.of(context).brightness;
+    // Muted ink cannot hold 4.5:1 over whatever scrolls behind the bar, so the
+    // tabs at rest are full ink and the selected one is told apart by its pill,
+    // its weight and the accent.
+    final ink = highlighted
+        ? GlassTokens.chromeAccentInk(accent, brightness)
+        : context.inkColor;
 
-    final Widget glyph = destination.isLog
-        // The primary action: the accent capsule disc, in every state.
-        ? Container(
-            width: 34,
-            height: 26,
-            decoration: ShapeDecoration(
-              shape: const StadiumBorder(),
-              color: accent.fill,
-            ),
-            child: Center(
-              child: Icon(destination.icon, size: 18, color: accent.onFill),
-            ),
-          )
-        : Icon(destination.icon, size: 23, color: color);
-
-    return Pressable(
+    return SpringPressable(
       onTap: onTap,
       haptic: false,
       selected: selected,
@@ -305,36 +356,105 @@ class _NavItem extends StatelessWidget {
       semanticValue: 'Tab ${position + 1} of ${_destinations.length}',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.pill),
-      // iOS 26 tab press: the item swells and the pane lights under the
-      // finger, rather than shrinking away from it.
-      scale: 1.07,
-      bloom: true,
-      child: AnimatedContainer(
-        duration: motion(AppDurations.fast),
-        curve: AppCurves.out,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-        decoration: ownHighlight && selected
-            ? _lensDecoration(context)
-            : const BoxDecoration(),
-        child: SizedBox.expand(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              glyph,
-              const SizedBox(height: 4),
-              Text(
-                destination.label,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.body(
-                  fontSize: 11,
-                  height: 1.3,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ).copyWith(color: color),
+      growth: 5,
+      child: SizedBox.expand(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              height: iconSize + 6,
+              child: Center(
+                child: destination.isLog
+                    ? _LogMark(icon: destination.icon, size: iconSize)
+                    : Icon(destination.icon, size: iconSize, color: ink),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              destination.label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+              textAlign: TextAlign.center,
+              textScaler: TextScaler.linear(labelScale),
+              style: _CycleNavigationBarState._label.copyWith(
+                color: ink,
+                fontWeight: highlighted ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// The primary action's mark: the one solid accent shape on the bar.
+class _LogMark extends StatelessWidget {
+  const _LogMark({required this.icon, required this.size});
+
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = context.accent;
+    return DecoratedBox(
+      decoration: prominentGlass(context, accent.fill),
+      child: SizedBox(
+        width: size * 1.9,
+        height: size + 6,
+        child: Icon(icon, size: size * 0.86, color: accent.onFill),
+      ),
+    );
+  }
+}
+
+/// The touched tab at the person's own text size, above the bar.
+class _LargeLabel extends StatelessWidget {
+  const _LargeLabel({required this.peek});
+
+  final ValueNotifier<int?> peek;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: Center(
+        child: ValueListenableBuilder<int?>(
+          valueListenable: peek,
+          builder: (context, index, _) => AnimatedSwitcher(
+            duration: Motion.of(context)(AppDurations.press),
+            child: index == null
+                ? const SizedBox.shrink()
+                : GlassPanel(
+                    key: ValueKey<int>(index),
+                    material: GlassMaterial.thick,
+                    elevation: GlassElevation.floating,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xxl,
+                      vertical: AppSpacing.lg,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _destinations[index].icon,
+                          size: 40,
+                          color: context.inkColor,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          _destinations[index].label,
+                          style: AppTextStyles.headline.copyWith(
+                            color: context.inkColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

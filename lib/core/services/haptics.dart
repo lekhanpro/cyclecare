@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 //
 // Touch feedback is the cheapest way to make an interface feel physical, and
 // the fastest way to make it feel cheap if overused. The rule here: haptics
-// confirm that a *state changed*, never that a finger moved. Scrolling,
+// confirm that a *state changed*, never that a finger touched the screen. Scrolling,
 // hovering, and navigating stay silent; selecting, saving, and completing
 // speak.
 //
@@ -33,6 +33,17 @@ class Haptics {
 
   /// Discrete selection change: a chip toggled, a segment picked, a day tapped.
   static Future<void> selection() => _fire(HapticFeedback.selectionClick);
+
+  static DateTime _lastScrub = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// One step of a drag: a tab, a segment or a day passed under the finger.
+  /// Limited to one tick per 40 ms, so a fast sweep is a purr and not a buzz.
+  static Future<void> scrub() async {
+    final now = DateTime.now();
+    if (now.difference(_lastScrub).inMilliseconds.abs() < 40) return;
+    _lastScrub = now;
+    await selection();
+  }
 
   /// A button press registered.
   static Future<void> tap() => _fire(HapticFeedback.lightImpact);

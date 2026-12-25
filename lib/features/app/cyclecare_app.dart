@@ -20,14 +20,12 @@ class CycleCareApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The refractive glass rim. Loads once; until (or unless) it is ready,
-    // glass is frosted only. Never throws.
-    LiquidGlassProgram.ensureLoaded();
     ref.watch(remindersControllerProvider);
     final router = ref.watch(appRouterProvider);
     final settingsState = ref.watch(appSettingsProvider);
     final settings = settingsState.settings;
     final trackerState = ref.watch(cycleTrackerControllerProvider);
+    final glassTier = ref.watch(glassQualityProvider.select((q) => q.tier));
     final startupReady =
         settingsState.valueOrNull != null && trackerState.valueOrNull != null;
 
@@ -52,10 +50,11 @@ class CycleCareApp extends ConsumerWidget {
         Widget app = MotionScope(
           reduced: reduced,
           // Settings > Reduce transparency (or the platform's high-contrast
-          // setting) swaps every glass fill for an opaque surface and removes
-          // every backdrop blur.
+          // setting) makes every surface opaque, whatever tier this phone
+          // draws glass at.
           child: GlassPreferences(
             reduceTransparency: settings.reduceTransparency,
+            tier: glassTier,
             // The unscoped root backdrop sits behind the navigator, so the
             // lock screen and anything drawn outside a route still stand on
             // the ambient wallpaper. Each route paints (and scopes) its own.

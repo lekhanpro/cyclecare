@@ -4,32 +4,28 @@ import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
-import 'glass.dart';
+import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Toggles
+// Switches
 //
-// The iOS switch, in the Liquid Glass direction: a 51×31 capsule track with a
-// 27pt white knob that carries a soft two-layer shadow. The track is a
-// recessed glass well when off and the palette's sage when on (sage, not the
-// accent, because "on" is a state, not a brand moment — and it is the colour
-// every settings spec in the redesign uses).
+// A 51 by 31 capsule with a 27 point knob, in a 48 point target. The knob can
+// be tapped, flicked or dragged. It widens under a finger, stretches with its
+// speed, and squashes against the end it lands on instead of stopping dead.
 //
-//  * The painted track is 31 tall; the *gesture* target is 48, because a 31pt
-//    tap target fails the project's touch-target invariant. The extra height
-//    is transparent.
-//  * Dark mode's ON track is the pale sage token (#acd1b9). A white knob on it
-//    measures about 1.4:1 and disappears, so dark mode's knob is the dark ink
-//    the design puts on its pale `.dark .primary` fill.
-//  * The knob travels in 190ms on the strong ease-out; under reduced motion it
-//    moves instantly. Its position is the signal, so the state still reads
-//    with colour removed.
+//  * On is sage, not the accent: "on" is a state, not an action.
+//  * Dark mode's track is a pale sage on which a white knob measures 1.4:1, so
+//    the knob darkens as it crosses. Every colour follows the knob's position,
+//    so nothing flips halfway.
+//  * It is one painter on one spring: moving it rebuilds nothing.
+//  * Under reduced motion the knob jumps. Its position is the signal.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// The iOS-style switch. A switch, not a checkbox: the knob's position is the
-/// signal, so it still reads with colour removed.
-class AppToggle extends StatelessWidget {
-  const AppToggle({
+/// The app's switch, under the name most call sites use.
+typedef AppToggle = DragSwitch;
+
+class DragSwitch extends StatefulWidget {
+  const DragSwitch({
     super.key,
     required this.value,
     required this.onChanged,
@@ -60,134 +56,279 @@ class AppToggle extends StatelessWidget {
 
   bool get enabled => onChanged != null;
 
+  @override
+  State<DragSwitch> createState() => _DragSwitchState();
+}
+
+class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
+  static const double _travel =
+      DragSwitch.trackWidth - DragSwitch.trackInset * 2 - DragSwitch.knobSize;
+
+  late final SpringValue _knob = SpringValue(
+    vsync: this,
+    initial: widget.value ? 1 : 0,
+  );
+  late final SpringValue _hold = SpringValue(vsync: this);
+  double _drag = 0;
+  bool _focused = false;
+
+  /// The side the knob was last on during a drag, for the tick at the middle.
+  bool _side = false;
+
+  bool get _reduced => Motion.of(context).reduced;
+  double get _forward =>
+      Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+
+  @override
+  void didUpdateWidget(DragSwitch old) {
+    super.didUpdateWidget(old);
+    if (widget.value != old.value) _settle();
+  }
+
+  void _settle() {
+    final target = widget.value ? 1.0 : 0.0;
+    if (_reduced) {
+      _knob.jumpTo(target);
+    } else {
+      _knob.animateTo(target, AppSprings.toggle);
+    }
+  }
+
+  void _held(bool held) {
+    if (!widget.enabled) return;
+    if (_reduced) {
+      _hold.jumpTo(held ? 1 : 0);
+    } else {
+      _hold.animateTo(
+        held ? 1 : 0,
+        held ? AppSprings.press : AppSprings.release,
+      );
+    }
+  }
+
   void _toggle() {
-    Haptics.selection();
-    onChanged!(!value);
+    if (!widget.enabled) return;
+    Haptics.tap();
+    widget.onChanged!(!widget.value);
+  }
+
+  void _dragStart(DragStartDetails details) {
+    _drag = _knob.value.clamp(0.0, 1.0);
+    _side = widget.value;
+    _held(true);
+  }
+
+  void _dragUpdate(DragUpdateDetails details) {
+    _drag += details.delta.dx * _forward / _travel;
+    // Past either end the knob gives a little and no more.
+    final eased = _drag < 0
+        ? -0.18 * (1 - 1 / (1 - _drag))
+        : _drag > 1
+        ? 1 + 0.18 * (1 - 1 / _drag)
+        : _drag;
+    _knob.jumpTo(eased);
+    final side = _drag > 0.5;
+    if (side != _side) {
+      _side = side;
+      Haptics.tap();
+    }
+  }
+
+  void _dragEnd(DragEndDetails details) {
+    _held(false);
+    final speed = details.velocity.pixelsPerSecond.dx * _forward / _travel;
+    final next = speed.abs() > 6 ? speed > 0 : _drag > 0.5;
+    if (_reduced) {
+      _knob.jumpTo(next ? 1 : 0);
+    } else {
+      _knob.animateTo(
+        next ? 1 : 0,
+        AppSprings.toggle,
+        velocity: speed.clamp(-20.0, 20.0),
+      );
+    }
+    if (next == widget.value) return;
+    if (next != _side) Haptics.tap();
+    widget.onChanged!(next);
+    // The owner may refuse, a permission dialog for one. Then the knob goes
+    // back to what is true.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _settle();
+    });
+  }
+
+  @override
+  void dispose() {
+    _knob.dispose();
+    _hold.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final motion = Motion.of(context);
+    final dark = context.isDark;
+    final enabled = widget.enabled;
 
-    final trackOn = isDark ? AppColors.darkSage : AppColors.sage;
-    final trackOff = isDark
-        ? Colors.white.withValues(alpha: 0.18)
-        : AppColors.ink.withValues(alpha: 0.14);
-    final knobColor = value && isDark
-        ? AppColors.darkOnAccent
-        : AppColors.white;
-
-    // The knob is a drop of glass: it stretches along the track while it
-    // travels and settles on the Liquid Glass spring. Under reduced motion it
-    // jumps; its position alone carries the state.
-    const travel = trackWidth - trackInset * 2 - knobSize;
-    Widget control = TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: value ? 1 : 0),
-      duration: motion(AppDurations.normal),
-      curve: AppCurves.liquid,
-      builder: (context, t, _) {
-        final p = t.clamp(0.0, 1.0);
-        final moving = !motion.reduced && p > 0.02 && p < 0.98;
-        final stretch = moving ? math.sin(math.pi * p) * 9 : 0.0;
-        final knobWidth = knobSize + stretch;
-        final left = (t * travel - stretch / 2).clamp(
-          0.0,
-          travel + knobSize - knobWidth,
-        );
-        final track = Color.lerp(trackOff, trackOn, p)!;
-        return Container(
-          width: trackWidth,
-          height: trackHeight,
-          padding: const EdgeInsets.all(trackInset),
-          decoration: ShapeDecoration(
-            color: track,
-            shape: const StadiumBorder(),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                left: left,
-                top: 0,
-                width: knobWidth,
-                height: knobSize,
-                child: DecoratedBox(
-                  decoration: GlassDecoration(
-                    // In flight the knob turns to clear glass, so the track
-                    // colour shows through it; at rest it is solid.
-                    fill: moving
-                        ? knobColor.withValues(alpha: isDark ? 0.78 : 0.72)
-                        : knobColor,
-                    borderRadius: BorderRadius.circular(AppRadii.pill),
-                    rimTop: Colors.white.withValues(alpha: isDark ? 0.5 : 1),
-                    rimBottom: Colors.white.withValues(
-                      alpha: isDark ? 0.1 : 0.6,
-                    ),
-                    rimWidth: 0.8,
-                    glow: moving ? (isDark ? 0.2 : 0.9) : 0,
-                    shadows: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.30 : 0.12,
-                        ),
-                        blurRadius: 1,
-                        offset: const Offset(0, 1),
-                      ),
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.30 : 0.14,
-                        ),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-
-    if (!enabled) {
-      control = Opacity(opacity: 0.45, child: control);
-    }
-
-    final target = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: enabled ? _toggle : null,
-      child: SizedBox(
-        width: trackWidth,
-        height: AppLayout.minTouchTarget,
-        child: Center(child: control),
+    Widget control = RepaintBoundary(
+      child: CustomPaint(
+        size: const Size(DragSwitch.trackWidth, DragSwitch.trackHeight),
+        painter: _SwitchPainter(
+          knob: _knob,
+          hold: _hold,
+          trackOn: dark ? AppColors.darkSage : AppColors.sage,
+          trackOff: dark
+              ? Colors.white.withValues(alpha: 0.20)
+              : AppColors.ink.withValues(alpha: 0.18),
+          knobOn: dark ? AppColors.darkOnAccent : AppColors.white,
+          opacity: enabled ? 1 : 0.45,
+          mirrored: _forward < 0,
+          ring: _focused ? context.accent.border : null,
+        ),
       ),
     );
 
-    if (!includeSemantics) return ExcludeSemantics(child: target);
+    control = FocusableActionDetector(
+      enabled: enabled && widget.includeSemantics,
+      mouseCursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+      onShowFocusHighlight: (value) => setState(() => _focused = value),
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) => _toggle(),
+        ),
+      },
+      child: Listener(
+        onPointerDown: (_) => _held(true),
+        onPointerUp: (_) => _held(false),
+        onPointerCancel: (_) => _held(false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: enabled ? _toggle : null,
+          // A list took the touch.
+          onTapCancel: enabled ? () => _held(false) : null,
+          onHorizontalDragStart: enabled ? _dragStart : null,
+          onHorizontalDragUpdate: enabled ? _dragUpdate : null,
+          onHorizontalDragEnd: enabled ? _dragEnd : null,
+          onHorizontalDragCancel: enabled ? () => _held(false) : null,
+          child: SizedBox(
+            width: DragSwitch.trackWidth,
+            height: AppLayout.minTouchTarget,
+            child: Center(child: control),
+          ),
+        ),
+      ),
+    );
+
+    if (!widget.includeSemantics) return ExcludeSemantics(child: control);
 
     return Semantics(
       container: true,
-      toggled: value,
+      toggled: widget.value,
       enabled: enabled,
-      label: semanticLabel,
-      hint: semanticHint,
+      label: widget.semanticLabel,
+      hint: widget.semanticHint,
       // The action is restated here because the child's semantics are
       // excluded; without it the node would describe a switch nobody can
       // activate with assistive technology.
       onTap: enabled ? _toggle : null,
       excludeSemantics: true,
-      child: target,
+      child: control,
     );
   }
 }
 
-/// The design's `.sp-switch-row`: a title, a muted description and a trailing
-/// [AppToggle], over a bottom hairline.
+class _SwitchPainter extends CustomPainter {
+  _SwitchPainter({
+    required this.knob,
+    required this.hold,
+    required this.trackOn,
+    required this.trackOff,
+    required this.knobOn,
+    required this.opacity,
+    required this.mirrored,
+    required this.ring,
+  }) : super(repaint: Listenable.merge([knob, hold]));
+
+  final SpringValue knob;
+  final SpringValue hold;
+  final Color trackOn;
+  final Color trackOff;
+  final Color knobOn;
+  final double opacity;
+  final bool mirrored;
+  final Color? ring;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (mirrored) {
+      canvas
+        ..translate(size.width, 0)
+        ..scale(-1, 1);
+    }
+    Color faded(Color c) => c.withValues(alpha: c.a * opacity);
+    final raw = knob.value;
+    final p = raw.clamp(0.0, 1.0);
+    final track = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(size.height / 2),
+    );
+    canvas.drawRRect(
+      track,
+      Paint()..color = faded(Color.lerp(trackOff, trackOn, p)!),
+    );
+
+    const inset = DragSwitch.trackInset;
+    const side = DragSwitch.knobSize;
+    final beyond = (raw - p).abs();
+    // Wider while held and with speed, narrower against an end.
+    final width =
+        side +
+        4 * hold.value.clamp(0.0, 1.2) +
+        math.min(knob.velocity.abs() * 0.7, 6) -
+        math.min(beyond * 34, 5);
+    final left = inset + (size.width - inset * 2 - width) * p;
+    final tall = math.min(beyond * 6, 1.0);
+    final body = RRect.fromRectAndRadius(
+      Rect.fromLTWH(left, inset - tall, width, side + tall * 2),
+      const Radius.circular(side / 2 + 1),
+    );
+    canvas
+      ..drawRRect(
+        body.shift(const Offset(0, 2)),
+        Paint()
+          ..color = Colors.black.withValues(alpha: 0.18 * opacity)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      )
+      ..drawRRect(
+        body,
+        Paint()..color = faded(Color.lerp(AppColors.white, knobOn, p)!),
+      );
+    final ring = this.ring;
+    if (ring != null) {
+      canvas.drawRRect(
+        track.inflate(3),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = ring,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SwitchPainter old) =>
+      old.trackOn != trackOn ||
+      old.trackOff != trackOff ||
+      old.knobOn != knobOn ||
+      old.opacity != opacity ||
+      old.mirrored != mirrored ||
+      old.ring != ring;
+}
+
+/// A title, a muted description and a trailing [DragSwitch], over a hairline.
 ///
-/// The whole row is the control. That is both what the boards imply and the
-/// only way the description text is tappable, which matters more than it
-/// sounds — the switch itself is 51pt wide on a 342pt row.
+/// The whole row is the control: the switch itself is 51 points wide on a 342
+/// point row. The switch at its end can still be dragged.
 class SwitchRow extends StatelessWidget {
   const SwitchRow({
     super.key,
@@ -220,7 +361,7 @@ class SwitchRow extends StatelessWidget {
   bool get enabled => onChanged != null;
 
   void _toggle() {
-    Haptics.selection();
+    Haptics.tap();
     onChanged!(!value);
   }
 
@@ -236,9 +377,10 @@ class SwitchRow extends StatelessWidget {
       hint: description,
       onTap: enabled ? _toggle : null,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: SpringPressable(
         onTap: enabled ? _toggle : null,
+        haptic: false,
+        growth: 0,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: showDivider

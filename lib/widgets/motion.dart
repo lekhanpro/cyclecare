@@ -2,232 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../core/services/haptics.dart';
-import '../core/theme/app_accents.dart';
 import '../core/theme/app_motion.dart';
-import '../core/theme/app_tokens.dart';
+
+export 'spring_press.dart' show Pressable, SpringPressable;
+export 'spring_value.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Motion primitives
+//
+// Presses live in `spring_press.dart`. This file holds the entrances and the
+// swaps: movement that nobody is holding, so it can run on a curve.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Adds Material press, focus, keyboard, and semantic behavior to a custom
-/// surface while keeping the surface's own layout and decoration intact.
-class Pressable extends StatefulWidget {
-  const Pressable({
-    super.key,
-    required this.child,
-    this.onTap,
-    this.onLongPress,
-    this.scale = 0.97,
-    this.haptic = true,
-    this.borderRadius,
-    this.behavior = HitTestBehavior.opaque,
-    this.enabled,
-    this.selected,
-    this.semanticLabel,
-    this.semanticValue,
-    this.semanticHint,
-    this.semanticButton = true,
-    this.excludeChildSemantics = false,
-    this.liveRegion = false,
-    this.inMutuallyExclusiveGroup = false,
-    this.focusNode,
-    this.autofocus = false,
-    this.mouseCursor,
-    this.minimumSize = const Size.square(AppLayout.minTouchTarget),
-    this.bloom = false,
-  });
-
-  final Widget child;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-
-  /// Resting-to-pressed scale. Large surfaces generally use a subtler value.
-  final double scale;
-
-  final bool haptic;
-  final BorderRadius? borderRadius;
-  final HitTestBehavior behavior;
-
-  /// Optional explicit state keeps intentionally disabled controls exposed as
-  /// disabled buttons instead of turning them into unlabelled decoration.
-  final bool? enabled;
-  final bool? selected;
-  final String? semanticLabel;
-  final String? semanticValue;
-  final String? semanticHint;
-  final bool semanticButton;
-  final bool excludeChildSemantics;
-  final bool liveRegion;
-  final bool inMutuallyExclusiveGroup;
-  final FocusNode? focusNode;
-  final bool autofocus;
-  final MouseCursor? mouseCursor;
-  final Size minimumSize;
-
-  /// Liquid Glass press: while held, a soft white highlight blooms from the
-  /// touch point across the control, as light does through a pressed pane.
-  /// Pair it with a [scale] just above 1 for the iOS 26 swell.
-  final bool bloom;
-
-  @override
-  State<Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<Pressable> {
-  bool _down = false;
-  bool _focused = false;
-  Alignment _bloomAt = Alignment.center;
-  final GlobalKey _boxKey = GlobalKey();
-
-  void _trackPointer(PointerDownEvent event) {
-    if (!widget.bloom) return;
-    final box = _boxKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize || box.size.isEmpty) return;
-    final local = box.globalToLocal(event.position);
-    _bloomAt = Alignment(
-      (local.dx / box.size.width * 2 - 1).clamp(-1.0, 1.0),
-      (local.dy / box.size.height * 2 - 1).clamp(-1.0, 1.0),
-    );
-  }
-
-  bool get _hasAction => widget.onTap != null || widget.onLongPress != null;
-  bool get _enabled => (widget.enabled ?? true) && _hasAction;
-  bool get _isControl =>
-      widget.enabled != null || _hasAction || widget.selected != null;
-
-  void _setDown(bool value) {
-    if (!_enabled || _down == value) return;
-    setState(() => _down = value);
-  }
-
-  void _setFocused(bool value) {
-    if (_focused == value) return;
-    setState(() => _focused = value);
-  }
-
-  void _handleTap() {
-    if (!_enabled || widget.onTap == null) return;
-    if (widget.haptic) Haptics.tap();
-    widget.onTap!();
-  }
-
-  void _handleLongPress() {
-    if (!_enabled || widget.onLongPress == null) return;
-    if (widget.haptic) Haptics.longPress();
-    widget.onLongPress!();
-  }
-
-  Decoration? _foreground(BorderRadius radius, AccentRoles roles, bool dark) {
-    final bloom = widget.bloom && _down && _enabled;
-    if (!_focused && !bloom) return null;
-    return BoxDecoration(
-      borderRadius: radius,
-      border: _focused
-          ? Border.all(color: roles.border, width: AppStrokes.focus)
-          : null,
-      gradient: bloom
-          ? RadialGradient(
-              center: _bloomAt,
-              radius: 1.1,
-              colors: <Color>[
-                Colors.white.withValues(alpha: dark ? 0.18 : 0.38),
-                Colors.white.withValues(alpha: 0),
-              ],
-            )
-          : null,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final motion = Motion.of(context);
-    final roles = AccentRoles.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final radius = widget.borderRadius ?? BorderRadius.zero;
-
-    final overlay = WidgetStateProperty.resolveWith<Color?>((states) {
-      if (!_enabled) return Colors.transparent;
-      if (states.contains(WidgetState.pressed)) {
-        return roles.text.withOpacity(dark ? 0.18 : 0.11);
-      }
-      if (states.contains(WidgetState.focused)) {
-        return roles.text.withOpacity(dark ? 0.16 : 0.09);
-      }
-      if (states.contains(WidgetState.hovered)) {
-        return roles.text.withOpacity(dark ? 0.11 : 0.06);
-      }
-      return null;
-    });
-
-    final surface = Material(
-      type: MaterialType.transparency,
-      borderRadius: radius,
-      clipBehavior:
-          widget.borderRadius == null ? Clip.none : Clip.antiAlias,
-      child: InkWell(
-        onTap: _enabled && widget.onTap != null ? _handleTap : null,
-        onLongPress:
-            _enabled && widget.onLongPress != null ? _handleLongPress : null,
-        onHighlightChanged: _setDown,
-        onFocusChange: _setFocused,
-        focusNode: widget.focusNode,
-        autofocus: widget.autofocus,
-        canRequestFocus: _enabled,
-        mouseCursor: widget.mouseCursor,
-        borderRadius: radius,
-        overlayColor: overlay,
-        splashFactory: Theme.of(context).splashFactory,
-        excludeFromSemantics: true,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minWidth: widget.minimumSize.width,
-            minHeight: widget.minimumSize.height,
-          ),
-          child: AnimatedScale(
-            scale: _down ? motion.scale(widget.scale) : 1,
-            duration: motion(AppDurations.press),
-            curve: widget.scale > 1 ? AppCurves.liquid : AppCurves.out,
-            child: Listener(
-              onPointerDown: _trackPointer,
-              child: AnimatedContainer(
-                key: _boxKey,
-                duration: motion(AppDurations.press),
-                curve: AppCurves.out,
-                foregroundDecoration: _foreground(radius, roles, dark),
-                child: widget.child,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    if (!_isControl &&
-        widget.semanticLabel == null &&
-        widget.semanticValue == null &&
-        widget.semanticHint == null) {
-      return surface;
-    }
-
-    return Semantics(
-      button: widget.semanticButton && _isControl,
-      enabled: _isControl ? _enabled : null,
-      selected: widget.selected,
-      label: widget.semanticLabel,
-      value: widget.semanticValue,
-      hint: widget.semanticHint,
-      liveRegion: widget.liveRegion,
-      inMutuallyExclusiveGroup: widget.inMutuallyExclusiveGroup,
-      excludeSemantics: widget.excludeChildSemantics,
-      onTap: _enabled && widget.onTap != null ? _handleTap : null,
-      onLongPress:
-          _enabled && widget.onLongPress != null ? _handleLongPress : null,
-      child: surface,
-    );
-  }
-}
 
 /// Fades and lifts a widget into place on first build.
 class Reveal extends StatefulWidget {
@@ -260,6 +45,10 @@ class Reveal extends StatefulWidget {
 
 class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  late final CurvedAnimation _eased = CurvedAnimation(
+    parent: _controller,
+    curve: AppCurves.out,
+  );
   Timer? _delay;
   bool _scheduled = false;
   bool? _reduced;
@@ -339,6 +128,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _delay?.cancel();
+    _eased.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -348,31 +138,23 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     final motion = Motion.of(context);
 
     if (motion.reduced) {
-      return FadeTransition(
-        opacity: CurvedAnimation(parent: _controller, curve: AppCurves.fade),
-        child: widget.child,
-      );
+      return FadeTransition(opacity: _eased, child: widget.child);
     }
 
-    final eased = CurvedAnimation(parent: _controller, curve: AppCurves.out);
-
-    return AnimatedBuilder(
-      animation: eased,
-      builder: (context, child) {
-        final t = eased.value;
-        return Opacity(
-          opacity: t.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(0, motion.offset(widget.offsetY) * (1 - t)),
-            child: Transform.scale(
-              scale: motion.scale(widget.scaleFrom) +
-                  (1 - motion.scale(widget.scaleFrom)) * t,
-              child: child,
-            ),
-          ),
-        );
-      },
-      child: widget.child,
+    // Opacity and transform only, both applied while compositing: the child is
+    // neither rebuilt nor laid out again on the way in.
+    return FadeTransition(
+      opacity: _eased,
+      child: MatrixTransition(
+        animation: _eased,
+        onTransform: (t) {
+          final scale = widget.scaleFrom + (1 - widget.scaleFrom) * t;
+          return Matrix4.identity()
+            ..translateByDouble(0, widget.offsetY * (1 - t), 0, 1)
+            ..scaleByDouble(scale, scale, 1, 1);
+        },
+        child: widget.child,
+      ),
     );
   }
 }

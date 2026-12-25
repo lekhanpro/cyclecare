@@ -11,7 +11,7 @@ import 'motion.dart';
 //
 //   button.list-row   342x69, padding 12 0, gap 12, bottom hairline
 //     span.icon-tile  44x44, radius 14, accent-soft fill, accent 24pt glyph
-//     span            strong 14/600  +  small 11/15.4 muted, 4 above
+//     span            strong 16/600  +  small 13/17.5 muted, 4 above
 //     svg.forward     16x24, muted
 //
 // 12 + 44 + 12 + 1 is the 69 the boards show, so the height is a *result* of
@@ -48,10 +48,10 @@ class ListRow extends StatelessWidget {
     this.verticalPadding = 12,
   });
 
-  /// `strong` — DM Sans 14/600.
+  /// DM Sans 16/600.
   final String title;
 
-  /// `small` — DM Sans 11, muted. The design's rows use it for the current
+  /// DM Sans 13, muted. The design's rows use it for the current
   /// setting in words ("Understand my cycle"), not for help text.
   final String? subtitle;
 
@@ -137,7 +137,7 @@ class ListRow extends StatelessWidget {
         value!,
         textAlign: TextAlign.end,
         style: AppTextStyles.body(
-          fontSize: 12,
+          fontSize: 14,
           height: 1.35,
         ).copyWith(color: muted),
       );
@@ -168,8 +168,9 @@ class ListRow extends StatelessWidget {
                     Text(
                       title,
                       style: AppTextStyles.body(
-                        fontSize: 14,
+                        fontSize: 16,
                         height: 1.3,
+                        letterSpacing: -0.2,
                         fontWeight: FontWeight.w600,
                       ).copyWith(color: titleColor),
                     ),
@@ -179,8 +180,8 @@ class ListRow extends StatelessWidget {
                         child: Text(
                           subtitle!,
                           style: AppTextStyles.body(
-                            fontSize: 11,
-                            height: 1.4,
+                            fontSize: 13,
+                            height: 1.35,
                           ).copyWith(color: muted),
                         ),
                       ),
@@ -287,7 +288,7 @@ class ListRowBadge extends StatelessWidget {
       child: Text(
         label,
         style: AppTextStyles.body(
-          fontSize: 11,
+          fontSize: 12,
           height: 1.3,
           fontWeight: FontWeight.w600,
         ).copyWith(color: color ?? accent.onSurface),

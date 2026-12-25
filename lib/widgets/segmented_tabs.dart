@@ -2,27 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
+import 'fitting_text.dart';
 import 'fluid_selection.dart';
 import 'glass.dart';
+import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Segmented tabs
+// Segmented control
 //
-// The calendar's Month / Year overview control, from its spec:
+// A recessed well with a raised glass thumb under the selected option. Tap an
+// option, or put a finger on the control and slide: the thumb follows it, ticks
+// as it crosses each option, and settles on the one you let go over.
 //
-//   div.segmented  342x40, accent-soft fill, radius 14, padding 4
-//     button.active 167x32, paper fill, accent text, 11/600, radius 10,
-//                   shadow rgba(57,32,45,.02) 0 2px 8px
-//     button        muted text, 11/400, no fill
-//
-// The selected segment slides rather than cutting, because the track makes the
-// travel legible — and under reduced motion the slide collapses to an instant
-// swap, which is why the position is animated through [Motion] rather than by
-// a bare AnimatedAlign.
-//
-// Selection is carried by fill, weight *and* contrast, not by colour alone,
-// and each segment is announced as a tab in a mutually exclusive group so a
-// screen reader says "selected" instead of leaving the user to infer it.
+// Selection is carried by the thumb, weight and contrast, not by colour alone.
+// Each segment is announced as one of a mutually exclusive group.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// One option in a [SegmentedTabs].
@@ -46,6 +39,9 @@ class SegmentOption<T> {
   final String? semanticLabel;
 }
 
+/// The segmented control by its design-system name.
+typedef DragSegmented<T> = SegmentedTabs<T>;
+
 class SegmentedTabs<T> extends StatelessWidget {
   const SegmentedTabs({
     super.key,
@@ -56,7 +52,7 @@ class SegmentedTabs<T> extends StatelessWidget {
     this.height = 40,
   });
 
-  /// `.segmented{height:40px;padding:4px;border-radius:14px}`.
+  /// Gap between the well's edge and the thumb.
   static const double trackPadding = 4;
 
   final List<SegmentOption<T>> segments;
@@ -80,8 +76,6 @@ class SegmentedTabs<T> extends StatelessWidget {
       child: Container(
         constraints: BoxConstraints(minHeight: height < 48 ? 48 : height),
         padding: const EdgeInsets.all(trackPadding),
-        // A recessed glass well; the selection is a raised glass thumb that
-        // slides (instantly under reduced motion).
         decoration: ShapeDecoration(
           color: GlassTokens.well(brightness),
           shape: StadiumBorder(
@@ -98,42 +92,35 @@ class SegmentedTabs<T> extends StatelessWidget {
                 ? 0.0
                 : constraints.maxWidth / count;
 
-            return Stack(
-              children: [
-                // The moving selection sits under the labels so the text does
-                // not cross-fade with it.
-                // A liquid glass thumb: it stretches toward the new segment
-                // and settles on a spring (one frame under reduced motion).
-                if (selectedIndex >= 0)
-                  FluidSelection(
-                    start: Directionality.of(context) == TextDirection.rtl
-                        ? constraints.maxWidth -
-                            segmentWidth * (selectedIndex + 1)
-                        : segmentWidth * selectedIndex,
-                    width: segmentWidth,
-                    squash: 0.12,
-                    child: DecoratedBox(
-                      decoration: glassThumbDecoration(context),
-                    ),
-                  ),
-                Row(
-                  children: [
-                    for (final segment in segments)
-                      Expanded(
-                        child: _Segment<T>(
-                          segment: segment,
-                          selected: segment.value == value,
-                          enabled: enabled,
-                          onTap: () {
-                            if (segment.value == value) return;
-                            Haptics.selection();
-                            onChanged!(segment.value);
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ],
+            final scale = fittingTextScale(
+              context,
+              labels: [for (final s in segments) s.label],
+              style: _Segment.labelStyle.copyWith(fontWeight: FontWeight.w700),
+              maxWidth:
+                  segmentWidth -
+                  _Segment.gutter * 2 -
+                  (segments.any((s) => s.icon != null) ? 21 : 0),
+            );
+            return MediaQuery.withClampedTextScaling(
+              maxScaleFactor: scale,
+              child: FluidTrack(
+              widths: List<double>.filled(count, segmentWidth),
+              selected: selectedIndex,
+              onSelected: enabled ? (i) => onChanged!(segments[i].value) : null,
+              pill: DecoratedBox(decoration: glassThumbDecoration(context)),
+              slotBuilder: (context, i, highlighted) => _Segment<T>(
+                segment: segments[i],
+                position: '${i + 1} of $count',
+                selected: segments[i].value == value,
+                highlighted: highlighted,
+                enabled: enabled,
+                onTap: () {
+                  if (segments[i].value == value) return;
+                  Haptics.selection();
+                  onChanged!(segments[i].value);
+                },
+              ),
+            ),
             );
           },
         ),
@@ -145,41 +132,57 @@ class SegmentedTabs<T> extends StatelessWidget {
 class _Segment<T> extends StatelessWidget {
   const _Segment({
     required this.segment,
+    required this.position,
     required this.selected,
+    required this.highlighted,
     required this.enabled,
     required this.onTap,
   });
 
   final SegmentOption<T> segment;
+  final String position;
   final bool selected;
+
+  /// Drawn as selected: it is, or a finger is holding the thumb over it.
+  final bool highlighted;
   final bool enabled;
   final VoidCallback onTap;
+
+  static const double gutter = AppSpacing.sm;
+  static TextStyle get labelStyle => AppTextStyles.body(
+    fontSize: 14,
+    height: 1.3,
+    letterSpacing: -0.1,
+    fontWeight: FontWeight.w500,
+  );
 
   @override
   Widget build(BuildContext context) {
     final accent = context.accent;
     final color = !enabled
         ? context.subtleColor
-        : selected
+        : highlighted
         ? accent.text
         : context.inkColor;
 
-    return Semantics(
+    return SpringPressable(
+      onTap: enabled ? onTap : null,
+      enabled: enabled,
       selected: selected,
       inMutuallyExclusiveGroup: true,
-      button: true,
-      enabled: enabled,
-      label: segment.semanticLabel ?? segment.label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: enabled ? onTap : null,
-        child: Center(
-          heightFactor: 1,
-          child: Padding(
+      semanticLabel: segment.semanticLabel ?? segment.label,
+      semanticValue: position,
+      excludeChildSemantics: true,
+      haptic: false,
+      growth: 3,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      minimumSize: const Size(0, 40),
+      child: Center(
+        heightFactor: 1,
+        child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm,
-              vertical: 11,
+              horizontal: gutter,
+              vertical: 9,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -193,19 +196,16 @@ class _Segment<T> extends StatelessWidget {
                   child: Text(
                     segment.label,
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.body(
-                      fontSize: 13,
-                      height: 1.3,
-                      letterSpacing: -0.1,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ).copyWith(color: color),
+                    style: labelStyle.copyWith(
+                      color: color,
+                      fontWeight: highlighted ? FontWeight.w700 : null,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

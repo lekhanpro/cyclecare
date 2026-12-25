@@ -104,7 +104,7 @@ class CycleCalendar extends StatelessWidget {
 
   /// Month-title and weekday type sizes, used by [pageHeight].
   static const double monthLabelSize = 22;
-  static const double weekdayLabelSize = 11.5;
+  static const double weekdayLabelSize = 12;
 
   /// Height of the month header at the current text scale.
   ///
@@ -409,10 +409,9 @@ class _WeekHeader extends StatelessWidget {
                 _initials[weekday]!,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: context.subtleColor,
-                  fontWeight: FontWeight.w800,
+                  color: context.mutedColor,
+                  fontWeight: FontWeight.w600,
                   fontSize: CycleCalendar.weekdayLabelSize,
-                  letterSpacing: 0.6,
                 ),
               ),
             ),
@@ -554,8 +553,8 @@ class _DayCell extends StatelessWidget {
                   color: foreground,
                   height: 1.1,
                   fontWeight: selected || today
-                      ? FontWeight.w900
-                      : FontWeight.w700,
+                      ? FontWeight.w800
+                      : FontWeight.w500,
                 ),
               ),
             ),

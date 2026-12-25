@@ -187,7 +187,7 @@ class _CollapsedTopBar extends StatelessWidget {
                       ? null
                       : GlassIconButton(
                           icon: AppIcons.back,
-                          size: 36,
+                          size: 40,
                           iconSize: 18,
                           onTap: onBack,
                           semanticLabel: backLabel == null
@@ -208,8 +208,10 @@ class _CollapsedTopBar extends StatelessWidget {
   }
 }
 
-/// A full-width bar of blurred chrome glass with a bottom hairline: the
+/// A full-width bar of frosted chrome glass with a bottom hairline: the
 /// collapsed top bar, and the background of [GlassAppBar].
+///
+/// Frosted on every phone. It runs edge to edge, so it has no rim to refract.
 class GlassBar extends StatelessWidget {
   const GlassBar({super.key, required this.child, this.showSeparator = true});
 
@@ -219,27 +221,29 @@ class GlassBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final plain = GlassPreferences.reduceTransparencyOf(context);
+    final tier = GlassPreferences.tierOf(context);
     final spec = GlassTokens.spec(GlassMaterial.chrome, brightness);
+    final fill = switch (tier) {
+      GlassTier.solid => spec.opaqueFill,
+      GlassTier.painted => GlassTokens.paintedFill(spec.fill),
+      GlassTier.frosted || GlassTier.refractive => spec.fill,
+    };
     return ClipRect(
       child: GlassBlur(
         material: GlassMaterial.chrome,
-        child: LiquidLens(
-          spec: LensSpec.bar,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: plain ? spec.opaqueFill : spec.fill,
-              border: showSeparator
-                  ? Border(
-                      bottom: BorderSide(
-                        color: GlassTokens.separator(brightness),
-                        width: 0.5,
-                      ),
-                    )
-                  : null,
-            ),
-            child: child,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: fill,
+            border: showSeparator
+                ? Border(
+                    bottom: BorderSide(
+                      color: GlassTokens.separator(brightness),
+                      width: 0.5,
+                    ),
+                  )
+                : null,
           ),
+          child: child,
         ),
       ),
     );
