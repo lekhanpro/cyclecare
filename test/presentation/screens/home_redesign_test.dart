@@ -275,7 +275,7 @@ void main() {
       tester,
     ) async {
       await pump(tester, state('conceive'), height: 5200);
-      expect(find.text('Fertile days'), findsOneWidget);
+      expect(find.text('Most fertile days in about'), findsOneWidget);
       expect(find.text('Estimated fertile days'), findsNothing);
       expect(find.text('When to test'), findsOneWidget);
       await close(tester);

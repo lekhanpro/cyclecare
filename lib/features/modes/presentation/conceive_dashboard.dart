@@ -143,9 +143,7 @@ class ConceiveDashboard extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 fertile != null
-                    ? '${fertileStatus(fertile, today, likely: likely)} Less '
-                          'likely but possible: '
-                          '${dayRange(fertile.start, fertile.end)}.'
+                    ? fertileStatus(fertile, today, likely: likely)
                     : !policy.fertility
                     ? policy.explanation ??
                           'Fertile days are turned off in '
@@ -153,7 +151,12 @@ class ConceiveDashboard extends ConsumerWidget {
                     : 'Log a period to see an estimate.',
                 style: careBody(context),
               ),
-              if (fertile != null)
+              if (fertile != null) ...[
+                Text(
+                  'Less likely, but possible: '
+                  '${dayRange(fertile.start, fertile.end)}.',
+                  style: careBody(context),
+                ),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton(
@@ -162,6 +165,7 @@ class ConceiveDashboard extends ConsumerWidget {
                     child: const Text('Why these days?'),
                   ),
                 ),
+              ],
               const SizedBox(height: AppSpacing.md),
               PrimaryButton(
                 label: 'Log today’s signs',
