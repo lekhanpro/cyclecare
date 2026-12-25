@@ -1,41 +1,73 @@
-name: Deploy GitHub Pages
+name: Website
 
+# Publishes only the files docs/site/build.py lists, so internal documents in
+# docs/ never go out. Settings > Pages > Source must be "GitHub Actions" for
+# this to be what visitors get. Until then GitHub serves main:/docs through
+# docs/_config.yml, which leaves out the same files.
 on:
   push:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'README.md'
+      - 'lib/features/education/**'
+      - 'android/app/src/main/AndroidManifest.xml'
+      - 'pubspec.yaml'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'lib/features/education/**'
+      - 'android/app/src/main/AndroidManifest.xml'
+      - 'pubspec.yaml'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy to GitHub Pages
+  check:
+    name: Check website
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
+      - name: Check pages, links, claims and published files
+        run: python3 docs/site/check.py
+
+      - name: Collect published files
+        run: |
+          python3 docs/site/build.py --list > "$RUNNER_TEMP/files"
+          mkdir _site
+          rsync -a --files-from="$RUNNER_TEMP/files" docs/ _site/
 
       - name: Upload artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: docs/site
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
 
       - name: Deploy to GitHub Pages
         id: deployment
