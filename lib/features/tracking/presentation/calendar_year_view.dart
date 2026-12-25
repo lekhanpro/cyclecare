@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -71,16 +73,56 @@ class CalendarYearView extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           LayoutBuilder(builder: (context, constraints) {
-            // Three across on a phone, four once there is room.
-            final columns = constraints.maxWidth >= 520 ? 4 : 3;
-            return GridView.count(
-              crossAxisCount: columns,
+            // Three across on a phone, four once there is room, and two when
+            // large text would not fit a month's name.
+            final style = Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            );
+            final scaler = MediaQuery.textScalerOf(context);
+            var nameWidth = 0.0, nameHeight = 0.0;
+            for (var m = 1; m <= 12; m++) {
+              final label = TextPainter(
+                text: TextSpan(
+                  text: DateFormat('MMM').format(DateTime(year, m)),
+                  style: style,
+                ),
+                textScaler: scaler,
+                textDirection: Directionality.of(context),
+                maxLines: 1,
+              )..layout();
+              nameWidth = math.max(nameWidth, label.width);
+              nameHeight = math.max(nameHeight, label.height);
+              label.dispose();
+            }
+            double across(int columns) =>
+                (constraints.maxWidth - AppSpacing.md * (columns - 1)) /
+                columns;
+            var columns = constraints.maxWidth >= 520 ? 4 : 3;
+            while (columns > 2 &&
+                across(columns) - AppSpacing.sm * 2 < nameWidth) {
+              columns--;
+            }
+            final width = across(columns);
+            final inner = width - AppSpacing.sm * 2;
+            // The dots keep six rows of a seventh of the width under the name.
+            final height = math.max(
+              width / 0.82,
+              AppSpacing.sm * 2 +
+                  nameHeight +
+                  AppSpacing.xs +
+                  inner * 6 / 7 +
+                  1,
+            );
+            return GridView(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: AppSpacing.md,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisExtent: height,
+              ),
               padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: AppSpacing.md,
-              crossAxisSpacing: AppSpacing.md,
-              childAspectRatio: 0.82,
               children: [
                 for (var m = 1; m <= 12; m++)
                   _MiniMonth(
