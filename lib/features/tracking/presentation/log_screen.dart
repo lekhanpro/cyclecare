@@ -1119,12 +1119,14 @@ class _FootRow extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm),
             Expanded(child: Text(label, style: logNoteStyle(context))),
             const SizedBox(width: AppSpacing.sm),
-            Text(
-              action,
-              style: AppTextStyles.body(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ).copyWith(color: context.accent.text),
+            Flexible(
+              child: Text(
+                action,
+                style: AppTextStyles.body(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ).copyWith(color: context.accent.text),
+              ),
             ),
           ],
         ),

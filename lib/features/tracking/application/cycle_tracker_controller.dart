@@ -1,17 +1,22 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/today_provider.dart';
 import '../../../core/utils/date_helpers.dart';
+import '../../health/application/health_controller.dart'
+    show myConditionsProvider;
 import '../data/cycle_repository.dart';
 import '../domain/cycle_analytics.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_prediction_service.dart';
 import '../domain/daily_log_patch.dart';
 import '../domain/daily_log_validator.dart';
+import '../domain/estimate_change.dart';
 import '../domain/life_stage.dart';
+import '../domain/ovulation_signals.dart';
 import '../domain/period_editing.dart';
 import 'life_stage_provider.dart';
 
@@ -44,6 +49,8 @@ class CycleTrackerState {
     DateTime? today,
     this.merges = const PeriodMergeRecord(),
     this.unreadable = const [],
+    this.context = const PredictionContext(),
+    this.estimateChange,
   }) : today = calendarDay(today ?? DateTime.now());
 
   /// Newest first.
@@ -62,6 +69,13 @@ class CycleTrackerState {
 
   /// Stored records this version could not read. They are kept, and exported.
   final List<QuarantinedRecord> unreadable;
+
+  /// What [prediction] was told besides the records. Pass it on to anything
+  /// that builds its own forecast, so the two agree.
+  final PredictionContext context;
+
+  /// Why the estimate last moved, or null when it has not yet.
+  final EstimateChange? estimateChange;
 
   /// Days are looked up by the hundred when the calendar draws, so both kinds
   /// of record are indexed once per state.
@@ -136,7 +150,7 @@ class CycleTrackerState {
     }
 
     final forecast = prediction;
-    if (forecast == null) return DayStatus.normal;
+    if (forecast == null || forecast.isTimingUnknown) return DayStatus.normal;
 
     bool within(DateTime from, DateTime to) =>
         !target.isBefore(from) && !target.isAfter(to);
@@ -194,6 +208,8 @@ class CycleTrackerState {
     today: today,
     merges: merges,
     unreadable: unreadable,
+    context: context,
+    estimateChange: estimateChange,
   );
 }
 
@@ -224,11 +240,24 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
 
   int _idCounter = 0;
 
+  /// False between a dispose and the next build. The day or a setting can
+  /// change after the screen that held this is gone.
+  bool _alive = false;
+
+  /// The last forecast and what it was built from. Most saves (water, mood,
+  /// notes) cannot change it.
+  (String, List<CycleEvent>, CyclePrediction?)? _lastForecast;
+
   @override
   Future<CycleTrackerState> build() {
     final opening = ref.watch(cycleRepositoryProvider.future);
     // Not watched: a rebuild would reload storage and drop the selected day.
-    ref.listen(todayProvider, (_, __) => unawaited(_refresh()));
+    _alive = true;
+    ref.onDispose(() => _alive = false);
+    void changed(Object? _, Object? __) => unawaited(_refresh());
+    ref.listen(todayProvider, changed);
+    ref.listen(myConditionsProvider, changed);
+    ref.listen(hormoneSpanProvider, changed);
     return _enqueue(() async {
       final repository = await opening;
       await repository.recoverQuarantined();
@@ -257,11 +286,20 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
         try {
           return await work(repository);
         } finally {
-          state = AsyncData(_compose(repository));
+          if (_alive) {
+            final next = await _compose(repository);
+            if (_alive) state = AsyncData(next);
+          }
         }
       });
 
-  Future<void> _refresh() => _write((_) async {});
+  Future<void> _refresh() => _enqueue(() async {
+    if (!_alive) return;
+    final repository = await ref.read(cycleRepositoryProvider.future);
+    if (!_alive) return;
+    final next = await _compose(repository);
+    if (_alive) state = AsyncData(next);
+  });
 
   DateTime get _today => ref.read(todayProvider);
 
@@ -469,6 +507,22 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
   Future<PeriodChange> deletePeriod(String id) =>
       _editPeriods((book) => book.remove(id));
 
+  /// The answer to "Did you miss a period here?" for a long gap: it really
+  /// was that long.
+  Future<void> confirmCycleLength(String periodId, {bool confirmed = true}) =>
+      _write((repository) async {
+        await repository.savePeriods([
+          for (final period in repository.loadPeriods())
+            period.id == periodId
+                ? period.copyWith(lengthConfirmed: confirmed)
+                : period,
+        ]);
+      });
+
+  /// "Not yet": no period has come up to and including today.
+  Future<void> confirmNoPeriodYet() =>
+      _write((repository) => repository.saveNotYet(_today));
+
   /// Joins starts an earlier version recorded twice for one bleed. The
   /// originals are stored first, so the merge can be shown and undone.
   Future<void> _mergeRepeatedStarts(CycleRepository repository) async {
@@ -572,27 +626,109 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
 
   // ── State ─────────────────────────────────────────────────────────────────
 
-  CycleTrackerState _compose(CycleRepository repository) {
+  Future<CycleTrackerState> _compose(CycleRepository repository) async {
     final today = _today;
     final periods = repository.loadPeriods();
     final logs = repository.loadLogs();
     final preferences = repository.loadPreferences();
+    final hormones = ref.read(hormoneSpanProvider).valueOrNull;
+    final context = PredictionContext(
+      notYetOn: repository.loadNotYet(),
+      polycystic: ref.read(myConditionsProvider).contains('pcos'),
+      hormonesFrom: hormones?.from,
+      hormonesUntil: hormones?.until,
+    );
+    final prediction = _forecast(periods, logs, preferences, today, context);
     return CycleTrackerState(
       periods: periods,
       logs: logs,
       preferences: preferences,
-      prediction: _predictionService.buildPrediction(
-        periods: periods,
-        preferences: preferences,
-        // LH tests and temperature rises personalise the luteal length and
-        // can date this cycle's ovulation.
-        logs: logs,
-        referenceDate: today,
-      ),
+      prediction: prediction,
       selectedDate: _selected ?? today,
       today: today,
       merges: repository.loadPeriodMerges(),
       unreadable: repository.loadQuarantined(),
+      context: context,
+      estimateChange: await _trackEstimate(
+        repository,
+        prediction,
+        periods,
+        preferences,
+        today,
+      ),
     );
+  }
+
+  CyclePrediction? _forecast(
+    List<CycleEvent> periods,
+    List<DailyLog> logs,
+    CyclePreferences preferences,
+    DateTime today,
+    PredictionContext context,
+  ) {
+    final basis = [
+      today,
+      jsonEncode(preferences.toJson()),
+      context.notYetOn,
+      context.polycystic,
+      context.hormonesFrom,
+      context.hormonesUntil,
+      for (final log in logs)
+        if (log.ovulationTest != null || isUndisturbedReading(log))
+          '${log.date} ${log.ovulationTest} ${log.temperatureCelsius} '
+              '${log.temperatureContext}',
+    ].join('|');
+    final last = _lastForecast;
+    if (last != null && last.$1 == basis && identical(last.$2, periods)) {
+      return last.$3;
+    }
+    final prediction = _predictionService.buildPrediction(
+      periods: periods,
+      preferences: preferences,
+      logs: logs,
+      referenceDate: today,
+      context: context,
+    );
+    _lastForecast = (basis, periods, prediction);
+    return prediction;
+  }
+
+  /// Compares the estimate with the last one shown and stores it when it
+  /// moved, so the reason survives a restart.
+  Future<EstimateChange?> _trackEstimate(
+    CycleRepository repository,
+    CyclePrediction? prediction,
+    List<CycleEvent> periods,
+    CyclePreferences preferences,
+    DateTime today,
+  ) async {
+    if (prediction == null || prediction.isTimingUnknown) return null;
+    final now = EstimateSnapshot.of(
+      prediction,
+      today: today,
+      lastStart: periods
+          .where((period) => !period.startDate.isAfter(today))
+          .map((period) => period.startDate)
+          .reduce((a, b) => a.isAfter(b) ? a : b),
+      periods: periods,
+      preferences: preferences,
+    );
+    final stored = repository.loadEstimate();
+    final last = EstimateSnapshot.fromJson(stored?['current']);
+    final before = EstimateSnapshot.fromJson(stored?['previous']);
+    final moved = last == null || !last.sameDates(now);
+    if (moved) {
+      try {
+        await repository.saveEstimate({
+          'current': now.toJson(),
+          'previous': last?.toJson(),
+        });
+      } catch (_) {
+        // An explanation is not worth failing a save for.
+      }
+    }
+    final from = moved ? last : before;
+    final to = moved ? now : last;
+    return from == null ? null : EstimateChange.between(from, to);
   }
 }

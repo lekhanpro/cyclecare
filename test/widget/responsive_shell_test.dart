@@ -6,6 +6,7 @@ import 'package:cyclecare/features/tracking/presentation/calendar_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
 import 'package:cyclecare/features/tracking/presentation/home_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/insights_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/log_header.dart';
 import 'package:cyclecare/features/tracking/presentation/log_screen.dart';
 import 'package:cyclecare/widgets/app_feedback.dart';
 import 'package:cyclecare/widgets/cycle_calendar.dart';
@@ -116,17 +117,16 @@ void main() {
             isTrue,
           );
         } else if (route == 'insights') {
-          final group = find.byKey(
-            const PageStorageKey('insight-group-Your cycle, measured'),
-          );
-          await tester.ensureVisible(group);
           expect(
-            tester.getRect(group).center.dx,
+            tester
+                .getRect(find.byKey(const ValueKey('insights-finding')))
+                .center
+                .dx,
             closeTo(viewport.center.dx, 0.1),
           );
         } else if (route == 'log') {
           expect(
-            tester.getRect(find.byType(PageHeader)).center.dx,
+            tester.getRect(find.byType(LogHeader)).center.dx,
             closeTo(viewport.center.dx, 0.1),
           );
         } else if (route == 'pet') {

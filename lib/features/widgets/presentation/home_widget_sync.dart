@@ -99,6 +99,7 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync> {
           periods: tracker.periods,
           preferences: tracker.preferences,
           logs: tracker.logs,
+          context: tracker.context,
           today: widget.clock(),
           showFertileWindow: settings.showFertileWindow,
           showOvulation: settings.showOvulation,

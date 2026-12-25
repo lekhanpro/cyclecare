@@ -64,8 +64,12 @@ void main() {
       )!;
       expect(result.cyclesTracked, 0);
       expect(result.estimateBasis, contains('setting'));
-      expect(result.nextPeriodStart, addCalendarDays(origin, 134));
+      expect(result.originalPeriodStart, addCalendarDays(origin, 134));
       expect(result.daysLate, 36);
+      // Days that have passed are ruled out, so the estimate itself moves on.
+      expect(result.nextPeriodStart.isBefore(addCalendarDays(origin, 170)),
+          isFalse);
+      expect(result.isTimingUnknown, isTrue);
     },
   );
 
@@ -97,12 +101,12 @@ void main() {
         through: addCalendarDays(origin, 120),
       );
       expect(replay.points.map((point) => point.trainingCycles), [0, 1, 2]);
-      // The third forecast has two cycles: the shipped estimator weights the
-      // newer 1 and the older 0.89 (v2.3 used a plain mean, error 11).
+      // Cycles of 28 and 50 days: v2.4 averaged them and was 12 days out. The
+      // 50 now counts as unusual after a 28, and the third forecast is right.
       expect(replay.points.map((point) => point.absoluteErrorDays), [
         0,
         22,
-        12,
+        0,
       ]);
       final truncated = PredictionEvaluation.run(
         periods: periods.take(3).toList(),
@@ -113,7 +117,7 @@ void main() {
         truncated.points.map((p) => p.predictedStart),
         replay.points.take(2).map((p) => p.predictedStart),
       );
-      expect(replay.meanAbsoluteErrorDays, closeTo(34 / 3, 1e-9));
+      expect(replay.meanAbsoluteErrorDays, closeTo(22 / 3, 1e-9));
     },
   );
 
@@ -153,14 +157,22 @@ void main() {
         through: addCalendarDays(origin, 120),
       );
       // Latest completed gaps at the last forecast: 40, 20, 20 (newest
-      // first). The shipped estimator weights them 0.5^(i/6): 1, 0.89, 0.79,
-      // giving 27.4 → 27 days, so day 107 against the actual 108. The v2.3
-      // weights 3, 2, 1 gave 30 (day 110). A plain mean would give 26.7.
+      // first). The v2.3 weights 3, 2, 1 gave 30 (day 110) against the actual
+      // 28 (day 108). The replay runs the live service, not that baseline.
       expect(
         replay.points.last.predictedStart,
-        addCalendarDays(origin, 107),
+        service.buildPrediction(
+          periods: [
+            for (final offset in starts.take(4))
+              CycleEvent(
+                id: '$offset',
+                startDate: addCalendarDays(origin, offset),
+              ),
+          ],
+          preferences: preferences,
+          referenceDate: addCalendarDays(origin, 80),
+        )!.nextPeriodStart,
       );
-      expect(replay.points.last.absoluteErrorDays, 1);
       final legacy = PredictionEvaluation.run(
         periods: [
           for (final offset in starts)

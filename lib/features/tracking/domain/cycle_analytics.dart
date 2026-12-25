@@ -476,7 +476,7 @@ class CycleAnalytics {
 
   int? _periodLengthFor(DateTime start) {
     for (final period in periods) {
-      if (dateOnly(period.startDate) != start) continue;
+      if (!isSameDate(period.startDate, start)) continue;
       final end = period.endDate;
       if (end == null) return null;
       final length = calendarDaysBetween(start, end) + 1;
@@ -516,20 +516,19 @@ class CycleAnalytics {
       preferences: preferences,
       periods: periods,
       logs: logs,
-    ).days;
+    );
     final dated = {
       for (final e in estimateOvulations(periods: periods, logs: logs))
         if (e.isComplete) e.cycleStart: e.date,
     };
 
+    final excluded = {
+      for (final period in periods)
+        if (period.excludeFromPredictions) dateOnly(period.startDate),
+    };
     for (var i = 0; i < starts.length - 1; i++) {
       final start = starts[i + 1];
-      if (periods.any(
-        (period) =>
-            dateOnly(period.startDate) == start &&
-            period.excludeFromPredictions,
-      ))
-        continue;
+      if (excluded.contains(start)) continue;
       final nextStart = starts[i];
       final length = calendarDaysBetween(start, nextStart);
       if (length < 15 || length > 90) continue;
@@ -540,7 +539,7 @@ class CycleAnalytics {
       final datedOvulation = dated[start];
       final ovulationDay = datedOvulation != null
           ? calendarDaysBetween(start, datedOvulation) + 1
-          : length - luteal + 1;
+          : length - luteal.forCycle(length).round() + 1;
 
       for (var day = 1; day <= length; day++) {
         final date = addCalendarDays(start, day - 1);
