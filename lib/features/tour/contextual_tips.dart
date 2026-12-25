@@ -9,7 +9,8 @@ import '../../widgets/widgets.dart';
 
 /// One sentence for the first visit to a screen, in place of a forced tour.
 const Map<String, String> contextualTips = {
-  '/home': 'Dates ahead are estimates. They get closer each time you add a '
+  '/home':
+      'Dates ahead are estimates. They get closer each time you add a '
       'period start.',
   '/calendar': 'Tap any day to see it or add to it.',
   '/log': 'Everything here is optional. Leave out what you do not track.',
@@ -148,51 +149,57 @@ class _TipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     type: MaterialType.transparency,
-    child: GlassSurface(
-      tone: GlassTone.chrome,
-      elevation: GlassElevation.raised,
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.sm,
-      ),
-      child: Row(
-        children: [
-          ExcludeSemantics(
-            child: Icon(
-              AppIcons.bulb,
-              size: AppSpacing.xl,
-              color: context.accentColor,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Semantics(
-              container: true,
-              liveRegion: true,
-              child: Text(
-                tip,
-                style: AppTextStyles.body(
-                  fontSize: 14,
-                  height: 1.4,
-                ).copyWith(color: context.inkColor),
+    // Its own semantics boundary: above the navigator the close button would
+    // otherwise merge into the screen-wide node and be read as the whole page.
+    child: Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: GlassSurface(
+        tone: GlassTone.chrome,
+        elevation: GlassElevation.raised,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.sm,
+          AppSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            ExcludeSemantics(
+              child: Icon(
+                AppIcons.bulb,
+                size: AppSpacing.xl,
+                color: context.accentColor,
               ),
             ),
-          ),
-          // Not an IconButton: this layer sits above the navigator, where a
-          // tooltip has no overlay to open in.
-          Pressable(
-            onTap: onDismiss,
-            semanticLabel: 'Close tip',
-            excludeChildSemantics: true,
-            child: const SizedBox.square(
-              dimension: AppLayout.minTouchTarget,
-              child: Icon(AppIcons.close, size: 18),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Semantics(
+                container: true,
+                liveRegion: true,
+                child: Text(
+                  tip,
+                  style: AppTextStyles.body(
+                    fontSize: 14,
+                    height: 1.4,
+                  ).copyWith(color: context.inkColor),
+                ),
+              ),
             ),
-          ),
-        ],
+            // Not an IconButton: this layer sits above the navigator, where a
+            // tooltip has no overlay to open in.
+            Pressable(
+              onTap: onDismiss,
+              semanticLabel: 'Close tip',
+              excludeChildSemantics: true,
+              child: const SizedBox.square(
+                dimension: AppLayout.minTouchTarget,
+                child: Icon(AppIcons.close, size: 18),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
