@@ -2,7 +2,6 @@ import 'package:cyclecare/core/services/notification_service.dart';
 import 'package:cyclecare/features/birth_control/application/method_schedule_controller.dart';
 import 'package:cyclecare/features/birth_control/domain/birth_control_method.dart';
 import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
-import 'package:cyclecare/features/reminders/domain/reminder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
