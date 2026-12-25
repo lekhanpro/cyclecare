@@ -1,5 +1,6 @@
 package com.lekhanpro.cyclecare
 
+import android.app.UiModeManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -21,7 +22,8 @@ import io.flutter.plugin.common.MethodChannel
  *    home screen widgets; asks the launcher to pin one.
  *  - launch: hands the route of a widget or shortcut tap to Dart. Dart checks
  *    it against an allow-list and opens it only after the app lock.
- *  - privacy: sets or clears FLAG_SECURE for the Settings "Privacy mode".
+ *  - privacy: sets or clears FLAG_SECURE for the app lock and "Hide in recent
+ *    apps", and passes on the chosen light or dark appearance.
  *
  * Route intents are explicit (component + custom action + cyclecare:// data);
  * there is deliberately no exported VIEW/BROWSABLE filter, and Flutter's own
@@ -89,9 +91,30 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     result.success(true)
                 }
+                "setNightMode" -> {
+                    result.success(setNightMode(call.arguments as? String))
+                }
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /**
+     * Tells Android 12+ which appearance was chosen in the app. The system
+     * remembers it, so the next launch screen already has the right colours.
+     */
+    private fun setNightMode(mode: String?): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val manager = getSystemService(UiModeManager::class.java) ?: return false
+        manager.setApplicationNightMode(
+            when (mode) {
+                "light" -> UiModeManager.MODE_NIGHT_NO
+                "dark" -> UiModeManager.MODE_NIGHT_YES
+                // For a single app this means "follow the phone".
+                else -> UiModeManager.MODE_NIGHT_AUTO
+            }
+        )
+        return true
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

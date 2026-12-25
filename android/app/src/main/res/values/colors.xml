@@ -2,6 +2,8 @@
 <resources>
     <!-- First frame before Flutter draws; matches the app background. -->
     <color name="launch_background">#FBEFF4</color>
+    <color name="splash_ring">#E86F91</color>
+    <color name="splash_heart">#D9577D</color>
     <color name="ic_launcher_background">#E86F91</color>
 
     <!-- Home screen widgets: Liquid Glass inspired, light appearance.
