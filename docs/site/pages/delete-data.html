@@ -1,0 +1,33 @@
+{
+  "title": "Delete your CycleCare data",
+  "description": "How to erase CycleCare records from your phone and from partner sharing, with or without the phone."
+}
+---
+<article class="wrap block prose legal">
+<h1>Delete your CycleCare data</h1>
+<p class="lead">There is no account to close. Your records are on your phone, so you can erase them yourself, at once.</p>
+<h2>Erase everything in the app</h2>
+<ol>
+<li>Open CycleCare and go to Settings.</li>
+<li>Under your data, choose <strong>Erase everything</strong>.</li>
+<li>Read what will be removed, then confirm.</li>
+</ol>
+<p>This removes your records, settings, reminders, companion and app lock from the phone. If you share with a partner, it also ends the connection and deletes your updates from the server. Stay online until it says it has finished.</p>
+<p>There is no undo. Make a backup first if you might want the records later.</p>
+<h2>Uninstall instead</h2>
+<p>Uninstalling CycleCare removes everything it stored on the phone. If you share with a partner, stop sharing first, so the server copy is deleted straight away. Otherwise it expires by itself, at most {{updateDays}} days after your last update.</p>
+<h2>Only stop partner sharing</h2>
+<p>Open Partner, choose the connection, then <strong>Stop sharing</strong>. Your updates are deleted from the server. Your own records stay on your phone.</p>
+<h2>If you lost the phone</h2>
+<p>You do not need to install CycleCare again. If you used partner sharing, your partner can end the connection from their phone, or it expires as described above.</p>
+<p>You can also email <a href="mailto:{{email}}?subject=Delete%20my%20CycleCare%20data">{{email}}</a> with the subject “Delete my CycleCare data”. Please do not send health details. The server holds no name or email, so we will ask for the time the connection was made to find the right one. We answer within {{replyDays}} days.</p>
+<h2>What we cannot delete</h2>
+<ul>
+<li>Exports, reports and backup files you saved or sent</li>
+<li>What a partner already saw, or saved outside the app</li>
+{{if aiProvider}}<li>Messages you sent to an AI provider you connected. Ask that provider</li>
+{{end}}</ul>
+<h2>What we keep</h2>
+<p>No health information. Ended partner connections are removed within {{deletedLinkDays}} days. If you emailed us, we keep the conversation only as long as needed to help you.</p>
+<p><a class="more" href="/privacy/">Read the privacy policy{{icon forward}}</a></p>
+</article>
