@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cyclecare/features/partner/application/partner_live_controller.dart';
 import 'package:cyclecare/features/partner/application/partner_share_settings_controller.dart';
 import 'package:cyclecare/features/partner/data/partner_repository.dart';
@@ -41,6 +43,14 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
 
 ProviderContainer containerOf(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+
+/// Not awaited: the sync lives in the test's clock, which only moves on a pump.
+Future<void> syncNow(WidgetTester tester) async {
+  unawaited(
+    containerOf(tester).read(partnerLiveProvider.notifier).sync(),
+  );
+  await settle(tester);
+}
 
 void main() {
   late FakePartnerServer server;
@@ -97,9 +107,7 @@ void main() {
 
     final sam = phone(MemoryPartnerStorage());
     await tester.runAsync(() => sam.redeem(code, 'Sam'));
-    final live = containerOf(tester).read(partnerLiveProvider.notifier);
-    await tester.runAsync(live.sync);
-    await settle(tester);
+    await syncNow(tester);
     expect(find.text('Sam wants to connect'), findsOneWidget);
     expect(server.count('publish'), 0);
 
@@ -109,8 +117,7 @@ void main() {
     expect(sam.links.single.snapshot!.mood, 'Calm');
 
     await tap(tester, key('partner-pause'));
-    await tester.runAsync(live.sync);
-    await settle(tester);
+    await syncNow(tester);
     expect(find.textContaining('Paused.'), findsOneWidget);
     await tester.runAsync(sam.refresh);
     expect(sam.links.single.snapshot, isNull);
@@ -230,9 +237,7 @@ void main() {
         ),
       ),
     );
-    final live = containerOf(tester).read(partnerLiveProvider.notifier);
-    await tester.runAsync(live.sync);
-    await settle(tester);
+    await syncNow(tester);
     expect(find.text('Luteal phase'), findsOneWidget);
     expect(find.text('Tired'), findsOneWidget);
     expect(find.text('Pizza tonight?'), findsOneWidget);
@@ -285,13 +290,10 @@ void main() {
     await settle(tester);
     expect(find.text('No update right now'), findsOneWidget);
     await tester.runAsync(() => asha.pause(asha.links.single.id));
-    final live = containerOf(tester).read(partnerLiveProvider.notifier);
-    await tester.runAsync(live.sync);
-    await settle(tester);
+    await syncNow(tester);
     expect(find.text('No update right now'), findsOneWidget);
     await tester.runAsync(() => asha.unlink(asha.links.single.id));
-    await tester.runAsync(live.sync);
-    await settle(tester);
+    await syncNow(tester);
     expect(find.text('Not connected any more'), findsOneWidget);
     expect(find.textContaining('stopped'), findsNothing);
     await tester.pumpWidget(const SizedBox());

@@ -62,9 +62,15 @@ final partnerOutgoingProvider = Provider<PartnerOutgoing>((ref) {
   final policy = ref.watch(partnerPolicyProvider);
   if (policy == null) return const OutgoingUnknown();
   if (settings.heldFor(policy)) return const OutgoingNothing();
-  return OutgoingSnapshot(
-    _snapshot(ref, settings, policy, lifetime: liveSnapshotLifetime),
+  final snapshot = _snapshot(
+    ref,
+    settings,
+    policy,
+    lifetime: liveSnapshotLifetime,
   );
+  return snapshot == null
+      ? const OutgoingUnknown()
+      : OutgoingSnapshot(snapshot);
 });
 
 /// The snapshot [settings] would produce, whether or not sharing is on. The
@@ -85,13 +91,15 @@ final ownerSnapshotProvider = Provider.autoDispose<PartnerSnapshot?>((ref) {
   return _snapshot(ref, settings, policy, lifetime: shareCodeLifetime);
 });
 
-PartnerSnapshot _snapshot(
+/// Null while records are loading.
+PartnerSnapshot? _snapshot(
   Ref ref,
   PartnerShareSettings settings,
   EstimatePolicy policy, {
   required Duration lifetime,
 }) {
-  final data = ref.watch(cycleTrackerControllerProvider).requireValue;
+  final data = ref.watch(cycleTrackerControllerProvider).valueOrNull;
+  if (data == null) return null;
   // A new day must be sent as a new day, even if the app was never closed.
   final today = ref.watch(todayProvider);
   return buildPartnerSnapshot(
