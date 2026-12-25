@@ -120,6 +120,8 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
         ),
         const SectionGap(),
         GlassGroup(
+          padding: EdgeInsets.zero,
+          dividerInset: 72,
           title: 'Provider',
           children: [
             for (final option in [

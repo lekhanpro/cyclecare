@@ -384,28 +384,51 @@ CycleReport buildCycleReport({
 
   // ── Only when chosen ──────────────────────────────────────────────────────
   if (options.includeMedication) {
-    final rows = [
-      for (final l in entries)
-        if (l.medicineTaken != null ||
-            l.medicineName != null ||
-            l.medicineDose != null)
-          [
-            reportDay(l.date),
+    // One row per medicine and dose. Two pages of "taken" help nobody.
+    final byMedicine = <(String, String), List<DailyLog>>{};
+    for (final l in entries) {
+      if (l.medicineTaken == null &&
+          l.medicineName == null &&
+          l.medicineDose == null) {
+        continue;
+      }
+      byMedicine
+          .putIfAbsent((
             l.medicineName ?? 'Not named',
             l.medicineDose ?? '',
-            switch (l.medicineTaken) {
-              true => 'Taken',
-              false => 'Not taken',
-              null => '',
-            },
-          ],
+          ), () => [])
+          .add(l);
+    }
+    String days(int count) => '$count ${count == 1 ? 'day' : 'days'}';
+    final rows = [
+      for (final MapEntry(:key, value: used) in byMedicine.entries)
+        [
+          key.$1,
+          key.$2,
+          [
+            if (used.any((l) => l.medicineTaken == true))
+              'taken ${days(used.where((l) => l.medicineTaken == true).length)}',
+            if (used.any((l) => l.medicineTaken == false))
+              'not taken ${days(used.where((l) => l.medicineTaken == false).length)}',
+            if (used.any((l) => l.medicineTaken == null))
+              'noted ${days(used.where((l) => l.medicineTaken == null).length)}',
+          ].join(', '),
+          used.length == 1
+              ? reportDay(used.first.date)
+              : '${reportDay(used.first.date)} to '
+                    '${reportDay(used.last.date)}',
+        ],
     ];
     sections.add(
       ReportSection('Medicines', [
         if (rows.isEmpty)
           const ReportLines(['No medicines logged.'])
-        else
-          ReportTable(const ['Date', 'Medicine', 'Dose', ''], rows),
+        else ...[
+          ReportTable(const ['Medicine', 'Dose', 'Logged', 'Between'], rows),
+          const ReportLines([
+            'Days without an entry are not counted as missed.',
+          ]),
+        ],
       ]),
     );
   }

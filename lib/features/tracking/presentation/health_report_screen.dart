@@ -395,6 +395,8 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
       ],
       const SectionGap(),
       GlassGroup(
+        padding: EdgeInsets.zero,
+        dividerInset: 72,
         title: 'Also include',
         subtitle: 'Off unless you choose them',
         children: [

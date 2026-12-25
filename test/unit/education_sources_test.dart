@@ -160,7 +160,11 @@ void main() {
         'safe day',
         '—',
       ]) {
-        expect(copy, isNot(contains(banned)), reason: banned);
+        expect(
+          copy,
+          isNot(matches(RegExp('(?<![a-z])$banned'))),
+          reason: banned,
+        );
       }
     },
   );

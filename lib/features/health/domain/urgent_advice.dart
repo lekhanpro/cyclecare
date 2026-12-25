@@ -230,14 +230,14 @@ UrgentAdvice? urgentAdviceForText(String input) {
     r'\b(get|getting|become|becoming|to be|avoid|prevent|stop|chances? of|trying for) (a )?pregnan',
   );
   final pregnant =
-      has(r'\bectopic\b|\bmiscarr') ||
+      has(r'\bmiscarr') ||
       (!aboutConceiving &&
           has(r'\bpregnan|\bpositive (pregnancy )?test\b|\bweeks along\b'));
   final afterBirth = has(
     r'\bpost-?partum\b|\bpost-?natal|\bafter (the |giving |my )?birth\b|'
     r'\b(gave|given) birth\b|\bc-?section\b',
   );
-  if (has(r'\bpre-?eclampsia\b') ||
+  if (has(r'\bpre-?eclampsia\b|\bectopic\b') ||
       (pregnant &&
           has(
             r'\bble(e)?d|\bspotting\b|\bpain|\bcramp|\bhurts?\b|\bshoulder\b',

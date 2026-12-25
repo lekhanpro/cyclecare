@@ -151,6 +151,8 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
         ],
         const SectionGap(),
         GlassGroup(
+          padding: EdgeInsets.zero,
+          dividerInset: 72,
           title: 'Include',
           subtitle: 'Off unless you choose them for this export',
           children: [

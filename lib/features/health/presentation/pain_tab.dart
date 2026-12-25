@@ -70,6 +70,8 @@ class _PainTabState extends ConsumerState<PainTab> {
     final periods =
         ref.watch(cycleTrackerControllerProvider).valueOrNull?.periods ??
         const [];
+    // "No pain" days count in the summary but would bury the days that hurt.
+    final painful = history.where((day) => day.level != 0).toList();
     final relief = summariseRelief(ref.watch(painEntriesProvider));
 
     return Column(
@@ -107,12 +109,15 @@ class _PainTabState extends ConsumerState<PainTab> {
         const SectionGap(),
         const SectionHeader(title: 'What helped'),
         _Relief(summaries: relief),
-        if (history.isNotEmpty) ...[
+        if (painful.isNotEmpty) ...[
           const SectionGap(),
-          const SectionHeader(title: 'By day', subtitle: 'Newest first'),
-          for (final day in history.take(_shown))
+          const SectionHeader(
+            title: 'By day',
+            subtitle: 'Days with pain, newest first',
+          ),
+          for (final day in painful.take(_shown))
             _PainDayCard(day: day, onDelete: _delete),
-          if (history.length > _shown)
+          if (painful.length > _shown)
             PrimaryButton(
               label: 'Show earlier days',
               outlined: true,
@@ -221,8 +226,8 @@ class PainByCycleDayChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Day 1', style: healthNote(context)),
-              Text('Day $last', style: healthNote(context)),
+              Flexible(child: Text('Day 1', style: healthNote(context))),
+              Flexible(child: Text('Day $last', style: healthNote(context))),
             ],
           ),
         ],
@@ -314,11 +319,7 @@ class _PainDayCard extends StatelessWidget {
                     ).copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
-                    '${level == null
-                        ? 'No level'
-                        : level == 0
-                        ? 'No pain'
-                        : '$level of 10'} · '
+                    '${level == null ? 'No level' : '$level of 10'} · '
                     '${day.sourceLabel}',
                     style: healthNote(context),
                   ),

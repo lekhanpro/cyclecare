@@ -81,6 +81,8 @@ void main() {
     expect(shared, isEmpty);
     expect(copied, isNull);
 
+    await tester.ensureVisible(find.text('Copy text'));
+    await tester.pump();
     await tester.tap(find.text('Copy text'));
     await settleShot(tester);
     expect(copied, contains('Private medicine'));

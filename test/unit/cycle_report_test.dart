@@ -44,7 +44,7 @@ void main() {
       temperatureCelsius: 36.71,
       intimacy: 'Partnered',
       protection: 'Condom',
-      libido: 'High',
+      libido: 'More-libido',
       weightKg: 61.5,
     ),
     DailyLog(date: DateTime(2026, 7, 2), painLevel: 0),
@@ -85,7 +85,7 @@ void main() {
   );
 
   /// Never in any report: there is no switch for these.
-  const never = ['Partnered', 'Condom', 'High', '61.5'];
+  const never = ['Partnered', 'Condom', 'More-libido', '61.5'];
   const onlyWhenChosen = [
     'PRIVATE',
     'sex',

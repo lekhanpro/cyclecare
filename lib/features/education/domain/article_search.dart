@@ -85,6 +85,7 @@ const _synonyms = <String, List<String>>{
   'teen': ['school', 'first'],
   'teenager': ['school', 'first'],
   'hrt': ['menopause'],
+  'flush': ['menopause'],
   'bbt': ['temperature'],
   'opk': ['ovulation', 'lh'],
   'late': ['missed'],
@@ -308,5 +309,10 @@ const kRelatedArticles = <String, List<String>>{
     'contraception-effectiveness',
   ],
   'early-pregnancy': ['pregnancy-tests', 'pregnancy-week-guide', 'spotting'],
+  'sexual-health': [
+    'discharge',
+    'contraception-basics',
+    'emergency-contraception',
+  ],
   'after-birth': ['contraception-basics', 'missed-periods', 'pms-pmdd'],
 };

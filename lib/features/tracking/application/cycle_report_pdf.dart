@@ -66,6 +66,8 @@ Future<Uint8List> buildCycleReportPdf(
       style: const pw.TextStyle(fontSize: 9, color: _muted),
     ),
     for (final section in report.sections) ...[
+      // Keeps a heading with the start of its section.
+      pw.NewPage(freeSpace: 90),
       heading(section.title),
       for (final block in section.blocks)
         ...switch (block) {
@@ -223,52 +225,65 @@ PdfColor _blend(double strength) {
 pw.Widget _painChart(ReportPainChart chart) {
   final byDay = {for (final day in chart.days) day.cycleDay: day};
   final last = chart.days.last.cycleDay < 28 ? 28 : chart.days.last.cycleDay;
-  const height = 60.0;
+  const height = 60.0, cell = 11.0;
+  pw.Widget labels(String Function(int day) label) => pw.Row(
+    children: [
+      for (var day = 1; day <= last; day++)
+        pw.SizedBox(
+          width: cell,
+          child: pw.Text(
+            label(day),
+            textAlign: pw.TextAlign.center,
+            style: const pw.TextStyle(fontSize: 6, color: _muted),
+          ),
+        ),
+    ],
+  );
   return pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: [
       pw.SizedBox(height: 6),
       pw.Text(
-        'Average pain by cycle day, 0 to 10. The number under a bar is how '
-        'many days it averages.',
+        'Average pain by cycle day, 0 to 10. Under each bar: the cycle day, '
+        'then how many days it averages.',
         style: const pw.TextStyle(fontSize: 8, color: _muted),
       ),
       pw.SizedBox(height: 4),
-      pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.end,
-        children: [
-          for (var day = 1; day <= last; day++)
-            pw.SizedBox(
-              width: 11,
-              child: pw.Column(
-                mainAxisAlignment: pw.MainAxisAlignment.end,
-                children: [
-                  if (byDay[day] != null)
-                    pw.Text(
-                      byDay[day]!.average.toStringAsFixed(0),
-                      style: const pw.TextStyle(fontSize: 6),
-                    ),
-                  pw.Container(
-                    width: 8,
-                    height: byDay[day] == null
-                        ? 0
-                        : 1 + height * byDay[day]!.average / 10,
-                    color: _fill,
-                  ),
-                  pw.Container(height: 0.5, color: _muted),
-                  pw.Text(
-                    day == 1 || day % 5 == 0 ? '$day' : ' ',
-                    style: const pw.TextStyle(fontSize: 6, color: _muted),
-                  ),
-                  pw.Text(
-                    byDay[day] == null ? ' ' : '${byDay[day]!.levels.length}',
-                    style: const pw.TextStyle(fontSize: 6, color: _muted),
-                  ),
-                ],
+      pw.Container(
+        width: last * cell,
+        height: height + 10,
+        decoration: const pw.BoxDecoration(
+          border: pw.Border(bottom: pw.BorderSide(color: _muted, width: 0.5)),
+        ),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.end,
+          children: [
+            for (var day = 1; day <= last; day++)
+              pw.SizedBox(
+                width: cell,
+                child: byDay[day] == null
+                    ? pw.SizedBox()
+                    : pw.Column(
+                        mainAxisSize: pw.MainAxisSize.min,
+                        children: [
+                          pw.Text(
+                            byDay[day]!.average.toStringAsFixed(0),
+                            style: const pw.TextStyle(fontSize: 6),
+                          ),
+                          pw.Container(
+                            width: 8,
+                            height: 1 + (height - 1) * byDay[day]!.average / 10,
+                            color: _fill,
+                          ),
+                        ],
+                      ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
+      labels((day) => day == 1 || day % 5 == 0 ? '$day' : ''),
+      pw.SizedBox(height: 2),
+      labels((day) => byDay[day] == null ? '' : '${byDay[day]!.levels.length}'),
     ],
   );
 }

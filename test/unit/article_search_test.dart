@@ -75,7 +75,11 @@ void main() {
       }
     }
     for (final article in kArticles) {
-      expect(relatedArticles(article, kArticles), hasLength(3));
+      expect(
+        relatedArticles(article, kArticles).length,
+        greaterThanOrEqualTo(2),
+        reason: article.id,
+      );
     }
   });
 

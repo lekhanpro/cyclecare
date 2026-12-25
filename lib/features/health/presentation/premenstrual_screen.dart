@@ -74,7 +74,7 @@ class _PremenstrualScreenState extends ConsumerState<PremenstrualScreen> {
         Text('How was today?', style: AppTextStyles.heading(fontSize: 28)),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Rate the day, not the week. Skip anything you like.',
+          '0 is not at all, 4 is extremely. Skip anything you like.',
           style: healthBody(context, muted: true),
         ),
         const SizedBox(height: AppSpacing.md),

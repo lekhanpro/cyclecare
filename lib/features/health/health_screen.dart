@@ -156,7 +156,11 @@ class _Overview extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GlassGroup(children: [for (final tool in tools) tool.$2]),
+        GlassGroup(
+          padding: EdgeInsets.zero,
+          dividerInset: 72,
+          children: [for (final tool in tools) tool.$2],
+        ),
         const SectionGap(),
         SectionHeader(
           title: 'Conditions',
@@ -165,6 +169,8 @@ class _Overview extends ConsumerWidget {
               : '${mine.length} chosen',
         ),
         GlassGroup(
+          padding: EdgeInsets.zero,
+          dividerInset: 72,
           children: [
             for (final pack in packs)
               ListRow(

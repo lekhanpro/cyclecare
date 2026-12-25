@@ -778,11 +778,7 @@ const kArticleSources = <String, List<ArticleSource>>{
     _paperPhaseCognition,
     _paperSeedCycling,
   ],
-  'first-three-years': [
-    _paperIrregularByAge,
-    _nhsStartingPeriods,
-    _nhsMissed,
-  ],
+  'first-three-years': [_paperIrregularByAge, _nhsStartingPeriods, _nhsMissed],
   'periods-at-school': [
     _nhsStartingPeriods,
     _nhsPain,

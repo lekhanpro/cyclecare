@@ -258,7 +258,8 @@ class _PeriodImportScreenState extends ConsumerState<PeriodImportScreen> {
         GlassGroup(
           title: 'To add',
           subtitle: 'Newest first',
-          dividerInset: 0,
+          dividerInset: AppSpacing.lg,
+          padding: EdgeInsets.zero,
           children: [
             for (final period in plan.toAdd.reversed)
               ListRow(

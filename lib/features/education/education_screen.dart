@@ -444,6 +444,8 @@ class _Picks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GlassGroup(
+    padding: EdgeInsets.zero,
+    dividerInset: 72,
     children: [
       for (final pick in picks)
         ListRow(
