@@ -33,6 +33,8 @@ const _privateValues = [
   'Positive',
   'Unclear',
   _noteMarker,
+  'During or after sex',
+  'zq-private-day-note',
 ];
 const _privateWords = [
   'intimacy',
@@ -91,6 +93,8 @@ void main() {
     pregnancyTest: 'Positive',
     ovulationTest: 'Unclear',
     testNote: _noteMarker,
+    painContexts: const ['During or after sex'],
+    notes: 'zq-private-day-note',
   );
 
   void expectNoPrivateData(String text, {required String where}) {
@@ -151,12 +155,11 @@ void main() {
         where: 'the decoded share code');
   });
 
-  test('AI requests never carry private fields, even with intimacy allowed',
+  test('AI requests never carry private fields, even with sharing on',
       () async {
     final client = _CapturingClient();
     final service = AIService(
       client: client,
-      contextBuilder: const AIContextBuilder(),
     );
 
     await service.ask(
@@ -166,7 +169,6 @@ void main() {
       periods: periods,
       recentLogs: [log],
       prediction: prediction,
-      includeIntimacy: true,
     );
 
     final context = client.messages.map((m) => m['content']).join('\n');
@@ -183,7 +185,6 @@ void main() {
       periods: periods,
       recentLogs: [log],
       prediction: prediction,
-      includeIntimacy: true,
     );
     expectNoPrivateData(messages.map((m) => m['content']).join('\n'),
         where: 'the AI user context');
