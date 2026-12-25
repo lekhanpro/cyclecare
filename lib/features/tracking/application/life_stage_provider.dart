@@ -1,0 +1,75 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/providers/app_settings_provider.dart';
+import '../../birth_control/application/birth_control_controller.dart';
+import '../../pregnancy/pregnancy_screen.dart' show pregnancyProvider;
+import '../domain/cycle_models.dart';
+import '../domain/life_stage.dart';
+import 'cycle_tracker_controller.dart';
+
+/// The day a pregnancy ended, until a period is recorded after it.
+final postpartumProvider =
+    AsyncNotifierProvider<PostpartumNotifier, PostpartumState?>(
+      PostpartumNotifier.new,
+    );
+
+class PostpartumState {
+  const PostpartumState({required this.since, required this.birth});
+
+  final DateTime since;
+
+  /// False after a loss. Nothing about a baby may be shown then.
+  final bool birth;
+}
+
+class PostpartumNotifier extends AsyncNotifier<PostpartumState?> {
+  static const _sinceKey = 'cc.life.postpartum_since';
+  static const _birthKey = 'cc.life.postpartum_birth';
+
+  @override
+  Future<PostpartumState?> build() async {
+    final prefs = await SharedPreferences.getInstance();
+    final since = DateTime.tryParse(prefs.getString(_sinceKey) ?? '');
+    if (since == null) return null;
+    return PostpartumState(
+      since: since,
+      birth: prefs.getBool(_birthKey) ?? true,
+    );
+  }
+
+  Future<void> begin(DateTime since, {required bool birth}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_birthKey, birth);
+    await prefs.setString(_sinceKey, since.toIso8601String());
+    state = AsyncData(PostpartumState(since: since, birth: birth));
+  }
+
+  Future<void> end() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_sinceKey);
+    await prefs.remove(_birthKey);
+    state = const AsyncData(null);
+  }
+}
+
+/// The one place that decides which estimates may be shown.
+final estimatePolicyProvider = Provider<EstimatePolicy>((ref) {
+  final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
+  final settings = ref.watch(appSettingsSyncProvider);
+  final postpartum = ref.watch(postpartumProvider).valueOrNull;
+  // A period recorded after the pregnancy ended means cycles are back.
+  final returned =
+      postpartum != null &&
+      (tracker?.periods.any((p) => p.startDate.isAfter(postpartum.since)) ??
+          false);
+  final method = ref.watch(birthControlProvider).valueOrNull?.method;
+  return resolveEstimatePolicy(
+    goal: tracker?.preferences.goal ?? TrackingGoal.trackPeriods,
+    pregnancyActive: ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false,
+    postpartum: postpartum != null && !returned,
+    hormonalContraception: method?.hormoneTag == 'Hormonal',
+    predictPeriods: settings.predictPeriods,
+    showFertility: settings.showFertileWindow,
+  );
+});

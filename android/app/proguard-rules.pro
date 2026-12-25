@@ -1,47 +1,8 @@
-# CycleCare ProGuard Rules
+# Libraries ship their own consumer rules. Only what they do not cover is here.
 
-# Flutter
--keep class io.flutter.** { *; }
--keep class io.flutter.plugins.** { *; }
--dontwarn io.flutter.**
-
-# Kotlin
--keep class kotlin.** { *; }
--keep class kotlinx.** { *; }
--dontwarn kotlin.**
-
-# Riverpod / Dart
--keep class com.google.** { *; }
--dontwarn com.google.**
-
-# Local notifications
+# flutter_local_notifications stores scheduled reminders as JSON with Gson.
+-keepattributes Signature,*Annotation*,SourceFile,LineNumberTable
 -keep class com.dexterous.** { *; }
-
-# Supabase / Realtime
--keep class io.github.jan.supabase.** { *; }
--dontwarn io.github.jan.supabase.**
-
-# OkHttp (used by Dio)
--dontwarn okhttp3.**
--dontwarn okio.**
--keep class okhttp3.** { *; }
--keep class okio.** { *; }
-
-# Gson (JSON serialization)
--keepattributes Signature
--keepattributes *Annotation*
--dontwarn sun.misc.**
--keep class com.google.gson.** { *; }
-
-# Biometric
--keep class androidx.biometric.** { *; }
-
-# Secure storage
--keep class com.it_nomads.fluttersecurestorage.** { *; }
-
-# Keep all model classes
--keep class com.lekhanpro.cyclecare.** { *; }
-
-# General Android
--keepattributes SourceFile,LineNumberTable
--keep public class * extends java.lang.Exception
+-keep class * extends com.google.gson.reflect.TypeToken
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**

@@ -23,11 +23,8 @@ import '../../core/theme/app_icons.dart';
 // is for, and it is the only elevated surface here so the eye lands on the
 // promise before it reaches the buttons.
 //
-// Copy accuracy note: this screen used to say signing in "adds sync across
-// devices". It does not. `FirebaseSyncService` is still a stub, so nothing a
-// user logs leaves the device whether they sign in or not. The account is
-// described as optional, and the local-first promise is stated without
-// qualification because it is currently unconditional.
+// There are no accounts. Nothing is sent anywhere unless someone turns on
+// partner sharing or the optional AI connection.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class LandingScreen extends ConsumerWidget {
@@ -158,17 +155,14 @@ class LandingScreen extends ConsumerWidget {
                           Reveal(
                             index: 5,
                             child: PrimaryButton(
-                              label: 'Sign in',
+                              label: 'I have a partner code',
+                              icon: AppIcons.people,
                               outlined: true,
-                              onPressed: () => context.push(AppRoutes.signIn),
+                              onPressed: () =>
+                                  context.go(AppRoutes.partnerDashboard),
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xl),
-                          TextButton.icon(
-                            onPressed: () => context.go('/partner-dashboard'),
-                            icon: const Icon(AppIcons.people),
-                            label: const Text('I’m here as a partner'),
-                          ),
                           const Reveal(index: 6, child: _AccountFootnote()),
                         ],
                       ),
@@ -294,11 +288,7 @@ class _BenefitDivider extends StatelessWidget {
   }
 }
 
-/// The honest version of the old "signing in adds sync across devices" line.
-///
-/// Sync is not implemented, so this says what is actually true today: the app
-/// needs no account, and choosing to sign in does not move anything off the
-/// device.
+/// What is true today: no account, no ads, nothing sent by default.
 class _AccountFootnote extends StatelessWidget {
   const _AccountFootnote();
 
@@ -318,8 +308,8 @@ class _AccountFootnote extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Flexible(
           child: Text(
-            'No account needed. Signing in is optional and keeps your entries '
-            'on this device either way.',
+            'No account, no ads and no tracking. Your entries stay on this '
+            'phone unless you share or export them.',
             textAlign: TextAlign.start,
             style: text.labelSmall?.copyWith(
               height: 1.45,

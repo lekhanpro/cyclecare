@@ -8,7 +8,6 @@ import 'package:cyclecare/features/tracking/presentation/calendar_year_view.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -54,7 +53,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  GoogleFonts.config.allowRuntimeFetching = false;
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
   void size(WidgetTester tester, Size s) {

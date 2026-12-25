@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Records what the screen saves instead of writing to storage.
@@ -77,7 +76,6 @@ Future<void> _save(WidgetTester tester) async {
 }
 
 void main() {
-  GoogleFonts.config.allowRuntimeFetching = false;
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     _RecordingController.saved.clear();

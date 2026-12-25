@@ -53,6 +53,7 @@ class AppSettings {
     this.reduceTransparency = false,
     this.hydrationGoalMl,
     this.showDeviationNotices = true,
+    this.predictPeriods = true,
   });
 
   /// Smallest and largest daily water goal a person can set, in millilitres.
@@ -87,6 +88,10 @@ class AppSettings {
   /// record is changed.
   final bool showDeviationNotices;
 
+  /// Whether future periods are estimated at all. Off suits long or absent
+  /// cycles, where a monthly guess is only noise.
+  final bool predictPeriods;
+
   /// Retained so existing callers keep compiling. Prefer [themeMode] — it
   /// distinguishes "follow the system" from an explicit light choice, which
   /// a plain boolean cannot.
@@ -104,6 +109,7 @@ class AppSettings {
     bool? reduceTransparency,
     Object? hydrationGoalMl = _unset,
     bool? showDeviationNotices,
+    bool? predictPeriods,
   }) =>
       AppSettings(
         palette: palette ?? this.palette,
@@ -121,6 +127,7 @@ class AppSettings {
             ? this.hydrationGoalMl
             : hydrationGoalMl as int?,
         showDeviationNotices: showDeviationNotices ?? this.showDeviationNotices,
+        predictPeriods: predictPeriods ?? this.predictPeriods,
       );
 
   static const Object _unset = Object();
@@ -139,6 +146,7 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
   static const _reduceTransparencyKey = 'cc.reduce_transparency';
   static const _hydrationGoalKey = 'cc.hydration_goal_ml';
   static const _deviationNoticesKey = 'cc.deviation_notices';
+  static const _predictPeriodsKey = 'cc.predict_periods';
 
   @override
   Future<AppSettings> build() async {
@@ -159,6 +167,7 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
       reduceTransparency: prefs.getBool(_reduceTransparencyKey) ?? false,
       hydrationGoalMl: _readHydrationGoal(prefs),
       showDeviationNotices: prefs.getBool(_deviationNoticesKey) ?? true,
+      predictPeriods: prefs.getBool(_predictPeriodsKey) ?? true,
     );
     Haptics.enabled = settings.hapticsEnabled;
     return settings;
@@ -286,6 +295,11 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
           : prefs.setInt(_hydrationGoalKey, value),
     );
   }
+
+  Future<void> setPredictPeriods(bool value) => _persist(
+        _current.copyWith(predictPeriods: value),
+        (prefs) => prefs.setBool(_predictPeriodsKey, value),
+      );
 
   Future<void> setShowDeviationNotices(bool value) => _persist(
         _current.copyWith(showDeviationNotices: value),

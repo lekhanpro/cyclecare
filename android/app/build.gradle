@@ -2,7 +2,6 @@ plugins {
     id "com.android.application"
     id "kotlin-android"
     id "dev.flutter.flutter-gradle-plugin"
-    id "com.google.gms.google-services"
 }
 
 def localProperties = new Properties()
@@ -32,12 +31,12 @@ android {
 
     compileOptions {
         coreLibraryDesugaringEnabled true
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = '11'
+        jvmTarget = '17'
     }
 
     sourceSets {
@@ -59,7 +58,7 @@ android {
         applicationId "com.lekhanpro.cyclecare"
         manifestPlaceholders.appLabel = 'CycleCare'
         minSdkVersion flutter.minSdkVersion
-        targetSdk 35
+        targetSdk flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true
@@ -72,6 +71,8 @@ android {
     buildTypes {
         release {
             signingConfig keyPropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+            // A build without the release key is signed with the debug key and
+            // cannot update an installed release. release.yml never does this.
             // Installable beside the public release for a review build. The
             // default release keeps its production application ID and signing.
             if (project.findProperty('cyclecareSideBySide') == 'true') {
@@ -99,8 +100,5 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
-    implementation platform('com.google.firebase:firebase-bom:33.7.0')
-    implementation 'com.google.firebase:firebase-analytics'
-    implementation 'com.google.firebase:firebase-messaging'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
 }

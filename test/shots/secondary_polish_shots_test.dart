@@ -21,7 +21,7 @@ const _typicalRoutes = [
   'mode-introduction',
 ];
 
-const _firstRunRoutes = ['landing', 'sign-in', 'onboarding'];
+const _firstRunRoutes = ['landing', 'onboarding'];
 
 /// The busiest screens also get a 320pt / 200% text pass.
 const _largeTextRoutes = [

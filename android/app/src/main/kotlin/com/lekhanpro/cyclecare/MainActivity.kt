@@ -10,7 +10,7 @@ import com.lekhanpro.cyclecare.widget.CountdownWidgetProvider
 import com.lekhanpro.cyclecare.widget.HomeWidgetRenderer
 import com.lekhanpro.cyclecare.widget.HomeWidgetStore
 import com.lekhanpro.cyclecare.widget.OverviewWidgetProvider
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -28,7 +28,8 @@ import io.flutter.plugin.common.MethodChannel
  * deep-link handling is switched off in the manifest so the raw URI never
  * reaches the router.
  */
-class MainActivity : FlutterActivity() {
+// local_auth shows its prompt through a FragmentActivity.
+class MainActivity : FlutterFragmentActivity() {
     private var launchChannel: MethodChannel? = null
 
     /** The launch intent's route is handed over at most once. */

@@ -30,7 +30,6 @@ const Set<String> _transientLocations = {
   '',
   AppRoutes.splash,
   AppRoutes.landing,
-  AppRoutes.signIn,
   AppRoutes.onboarding,
   AppRoutes.modeIntroduction,
   AppRoutes.tour,

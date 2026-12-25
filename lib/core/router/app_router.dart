@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/app/main_shell.dart';
 import '../../features/auth/landing_screen.dart';
-import '../../features/auth/sign_in_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/tracking/presentation/home_screen.dart';
 import '../../features/tracking/presentation/period_start_prompt.dart';
@@ -44,7 +43,6 @@ import '../theme/app_icons.dart';
 class AppRoutes {
   static const splash = '/';
   static const landing = '/landing';
-  static const signIn = '/sign-in';
   static const onboarding = '/onboarding';
   static const home = '/home';
   static const calendar = '/calendar';
@@ -115,7 +113,6 @@ class _RouterNotifier extends ChangeNotifier {
       // an un-onboarded user sitting on splash must be moved to landing —
       // returning null would leave them on the spinner indefinitely.
       if (loc == AppRoutes.landing ||
-          loc == AppRoutes.signIn ||
           loc == AppRoutes.onboarding) {
         return null;
       }
@@ -150,14 +147,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, __) => const SplashScreen(),
       ),
       // Root-level screens fade rather than slide: there is no spatial
-      // "back" relationship between landing, sign-in and onboarding.
+      // "back" relationship between landing and onboarding.
       GoRoute(
         path: AppRoutes.landing,
         pageBuilder: (_, __) => fadePage(child: const LandingScreen()),
-      ),
-      GoRoute(
-        path: AppRoutes.signIn,
-        pageBuilder: (_, __) => pushPage(child: const SignInScreen()),
       ),
       GoRoute(
         path: AppRoutes.onboarding,

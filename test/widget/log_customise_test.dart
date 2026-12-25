@@ -7,7 +7,6 @@ import 'package:cyclecare/features/tracking/presentation/log_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A tracker whose selected day already records an ovulation test.
@@ -42,7 +41,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  GoogleFonts.config.allowRuntimeFetching = false;
 
   void size(WidgetTester tester) {
     tester.view.physicalSize = const Size(430, 4000);

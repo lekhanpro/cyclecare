@@ -2,6 +2,9 @@ import '../../../core/utils/date_helpers.dart';
 import 'cycle_models.dart';
 import 'cycle_samples.dart';
 
+export '../../../core/utils/calendar_day.dart'
+    show addCalendarDays, calendarDaysBetween;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Cycle deviations
 //
@@ -318,18 +321,6 @@ CycleDeviationReport detectCycleDeviations({
   );
 }
 
-/// [day] moved by [days] calendar days. Built from the date parts rather
-/// than a [Duration], so a daylight-saving change never shifts the result
-/// onto a different day.
-DateTime addCalendarDays(DateTime day, int days) =>
-    DateTime(day.year, day.month, day.day + days);
-
-/// Whole calendar days from [from] to [to] (negative when [to] is earlier).
-/// Counted in UTC so a 23- or 25-hour local day still counts as one day.
-int calendarDaysBetween(DateTime from, DateTime to) =>
-    DateTime.utc(to.year, to.month, to.day)
-        .difference(DateTime.utc(from.year, from.month, from.day))
-        .inDays;
 
 /// The date [months] calendar months before [day], clamped to month end.
 DateTime monthsBefore(DateTime day, int months) {

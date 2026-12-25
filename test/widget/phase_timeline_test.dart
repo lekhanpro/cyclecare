@@ -6,11 +6,9 @@ import 'package:cyclecare/features/tracking/domain/cycle_windows.dart';
 import 'package:cyclecare/widgets/phase_timeline.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 void main() {
   // The theme asks google_fonts for Google Sans Flex; tests have no network.
-  GoogleFonts.config.allowRuntimeFetching = false;
 
   final lastStart = DateTime(2026, 10, 1);
   final today = DateTime(2026, 10, 3);

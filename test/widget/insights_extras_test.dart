@@ -9,7 +9,6 @@ import 'package:cyclecare/features/tracking/presentation/insights_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Five cycles of history with daily logs, enough for every new card to have
@@ -90,7 +89,6 @@ Future<void> _openAnalysisGroups(WidgetTester tester) async {
 }
 
 void main() {
-  GoogleFonts.config.allowRuntimeFetching = false;
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
   void size(WidgetTester tester, Size s) {

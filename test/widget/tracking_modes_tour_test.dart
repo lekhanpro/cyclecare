@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<ProviderContainer> _container(TrackingGoal goal) async {
@@ -44,7 +43,6 @@ Widget _app(ProviderContainer container, Widget screen, {double scale = 1}) =>
     );
 
 void main() {
-  GoogleFonts.config.allowRuntimeFetching = false;
 
   for (final goal in TrackingGoal.values) {
     testWidgets(
