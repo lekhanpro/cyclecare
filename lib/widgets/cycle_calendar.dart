@@ -29,6 +29,7 @@ String cycleDateSemanticLabel({
 
   details.add(switch (status) {
     DayStatus.period => 'logged period day',
+    DayStatus.spotting => 'spotting logged',
     DayStatus.predictedPeriod => 'predicted period day',
     DayStatus.fertile => 'fertile window',
     DayStatus.ovulation => 'estimated ovulation day',
@@ -237,8 +238,8 @@ class CycleCalendar extends StatelessWidget {
   static List<DateTime> visibleDays(DateTime month, WeekStart weekStart) {
     final first = DateTime(month.year, month.month);
     final offset = (first.weekday - weekStart.weekday + 7) % 7;
-    final start = first.subtract(Duration(days: offset));
-    return List.generate(42, (index) => start.add(Duration(days: index)));
+    final start = addCalendarDays(first, -offset);
+    return List.generate(42, (index) => addCalendarDays(start, index));
   }
 }
 
@@ -461,7 +462,7 @@ class _DayCell extends StatelessWidget {
 
     final swatch = switch (status) {
       DayStatus.period => phases.period,
-      DayStatus.predictedPeriod => phases.predicted,
+      DayStatus.spotting || DayStatus.predictedPeriod => phases.predicted,
       DayStatus.fertile => phases.fertile,
       DayStatus.ovulation => phases.ovulation,
       DayStatus.pms => phases.luteal(),

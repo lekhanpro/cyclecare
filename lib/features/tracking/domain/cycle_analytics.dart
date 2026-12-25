@@ -172,7 +172,7 @@ class CycleAnalytics {
         CycleRecord(
           index: records.length + 1,
           start: start,
-          end: next.subtract(const Duration(days: 1)),
+          end: addCalendarDays(next, -1),
           length: length,
           periodLength: _periodLengthFor(start),
           excludedFromPredictions: sample.event.excludeFromPredictions,
@@ -247,7 +247,11 @@ class CycleAnalytics {
 
       byPhase.forEach((phase, count) {
         final phaseDays = daysPerPhase[phase] ?? 0;
+        // The ovulation phase is a single day per cycle, so one or two logs
+        // there would look like a strong pattern. Four cannot be a coincidence
+        // of one or two cycles.
         if (phaseDays == 0) return;
+        if (phase == CyclePhase.ovulation && count < 4) return;
         final expectedShare = phaseDays / totalDays;
         final actualShare = count / total;
         final lift = actualShare / expectedShare;
@@ -323,7 +327,7 @@ class CycleAnalytics {
         TemperaturePoint(
           date: date,
           celsius: temperature,
-          cycleDay: date.difference(cycleStart).inDays + 1,
+          cycleDay: calendarDaysBetween(cycleStart, date) + 1,
           context: log.temperatureContext,
         ),
       );
@@ -370,7 +374,7 @@ class CycleAnalytics {
 
       final risen = points
           .sublist(i, i + sustained)
-          .every((point) => point.celsius >= coverline);
+          .every((point) => point.celsius >= coverline - 1e-9);
 
       if (risen) {
         return (coverline: coverline, day: points[i].cycleDay);
@@ -438,13 +442,13 @@ class CycleAnalytics {
 
     // Today not being logged yet shouldn't zero a real streak before bedtime.
     if (!logged.contains(cursor)) {
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = addCalendarDays(cursor, -1);
     }
 
     var streak = 0;
     while (logged.contains(cursor)) {
       streak++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = addCalendarDays(cursor, -1);
     }
     return streak;
   }
@@ -453,7 +457,7 @@ class CycleAnalytics {
   double loggingConsistency({int days = 30, DateTime? reference}) {
     if (days <= 0) return 0;
     final today = dateOnly(reference ?? DateTime.now());
-    final start = today.subtract(Duration(days: days - 1));
+    final start = addCalendarDays(today, 1 - days);
     final logged = logs
         .map((log) => dateOnly(log.date))
         .where((date) => !date.isBefore(start) && !date.isAfter(today))
@@ -475,7 +479,7 @@ class CycleAnalytics {
       if (dateOnly(period.startDate) != start) continue;
       final end = period.endDate;
       if (end == null) return null;
-      final length = dateOnly(end).difference(start).inDays + 1;
+      final length = calendarDaysBetween(start, end) + 1;
       if (length < 1 || length > 14) return null;
       return length;
     }
@@ -527,7 +531,7 @@ class CycleAnalytics {
       ))
         continue;
       final nextStart = starts[i];
-      final length = nextStart.difference(start).inDays;
+      final length = calendarDaysBetween(start, nextStart);
       if (length < 15 || length > 90) continue;
 
       final periodLength =
@@ -535,18 +539,16 @@ class CycleAnalytics {
           preferences.averagePeriodLength.clamp(2, 10);
       final datedOvulation = dated[start];
       final ovulationDay = datedOvulation != null
-          ? datedOvulation.difference(start).inDays + 1
-          : length - luteal;
+          ? calendarDaysBetween(start, datedOvulation) + 1
+          : length - luteal + 1;
 
       for (var day = 1; day <= length; day++) {
-        final date = start.add(Duration(days: day - 1));
-        result[date] = switch (day) {
-          _ when day <= periodLength => CyclePhase.menstrual,
-          _ when day >= ovulationDay - 1 && day <= ovulationDay + 1 =>
-            CyclePhase.ovulation,
-          _ when day < ovulationDay - 1 => CyclePhase.follicular,
-          _ => CyclePhase.luteal,
-        };
+        final date = addCalendarDays(start, day - 1);
+        result[date] = cyclePhaseOnDay(
+          cycleDay: day,
+          periodLength: periodLength,
+          ovulationDay: ovulationDay,
+        );
       }
     }
 

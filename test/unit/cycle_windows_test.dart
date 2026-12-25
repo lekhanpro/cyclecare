@@ -1,3 +1,4 @@
+import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_windows.dart';
@@ -9,8 +10,8 @@ List<CycleEvent> _history(DateTime lastStart, {int cycles = 4, int length = 28})
     for (var i = 0; i < cycles; i++)
       CycleEvent(
         id: 'p$i',
-        startDate: lastStart.subtract(Duration(days: length * i)),
-        endDate: lastStart.subtract(Duration(days: length * i - 4)),
+        startDate: addCalendarDays(lastStart, -(length * i)),
+        endDate: addCalendarDays(lastStart, -(length * i - 4)),
       ),
   ];
 }
@@ -89,7 +90,7 @@ void main() {
         _predict(lastStart, DateTime(2026, 11, 10)),
       );
       final next = w.of(CycleWindowKind.nextPeriod)!.start;
-      expect(w.cycleStart, next.subtract(const Duration(days: 28)));
+      expect(w.cycleStart, addCalendarDays(next, -28));
       expect(w.of(CycleWindowKind.period)!.start, w.cycleStart);
     });
 

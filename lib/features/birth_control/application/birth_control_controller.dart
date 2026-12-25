@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/birth_control_method.dart';
+import '../../../core/utils/calendar_day.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Birth control state
@@ -103,7 +104,7 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
     if (current.takenToday) return;
 
     final now = DateTime.now();
-    final yesterday = now.subtract(const Duration(days: 1));
+    final yesterday = addCalendarDays(now, -1);
     final newStreak =
         current.lastTaken != null && _isSameDay(current.lastTaken!, yesterday)
             ? current.streak + 1
@@ -131,8 +132,7 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
     if (!current.takenToday) return;
 
     final rewound = (current.streak - 1).clamp(0, 1 << 30);
-    final previousDay = bcDateOnly(DateTime.now())
-        .subtract(const Duration(days: 1))
+    final previousDay = addCalendarDays(DateTime.now(), -1)
         .add(const Duration(hours: 12));
 
     await prefs.setInt(_streakKey, rewound);
@@ -272,8 +272,7 @@ class BirthControlCheckInsNotifier extends Notifier<Map<String, bool>> {
   }
 
   Map<String, bool> _prune(Map<String, bool> value) {
-    final cutoff = bcDateOnly(DateTime.now())
-        .subtract(const Duration(days: _retainedDays));
+    final cutoff = addCalendarDays(DateTime.now(), -_retainedDays);
     final out = <String, bool>{};
     for (final entry in value.entries) {
       final parsed = DateTime.tryParse(entry.key);
@@ -332,7 +331,7 @@ class AdherenceStats {
     var taken = 0;
     var missed = 0;
     for (var i = 0; i < windowDays; i++) {
-      final day = anchor.subtract(Duration(days: i));
+      final day = addCalendarDays(anchor, -i);
       final record = checkIns[bcDateKey(day)];
       if (record == null) continue;
       if (record) {
@@ -349,12 +348,12 @@ class AdherenceStats {
     // midnight would punish someone for opening the app before breakfast.
     var cursor = anchor;
     if (checkIns[bcDateKey(anchor)] == null) {
-      cursor = anchor.subtract(const Duration(days: 1));
+      cursor = addCalendarDays(anchor, -1);
     }
     var current = 0;
     while (checkIns[bcDateKey(cursor)] == true) {
       current++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = addCalendarDays(cursor, -1);
     }
 
     // ── Longest streak ──
@@ -370,7 +369,7 @@ class AdherenceStats {
     var run = 0;
     DateTime? previous;
     for (final day in takenDays) {
-      if (previous != null && day.difference(previous).inDays == 1) {
+      if (previous != null && calendarDaysBetween(previous, day) == 1) {
         run++;
       } else {
         run = 1;
@@ -445,17 +444,17 @@ class PillPackSettings {
   DateTime? packStartFor(DateTime day) {
     final origin = packStart;
     if (origin == null) return null;
-    final elapsed = bcDateOnly(day).difference(origin).inDays;
+    final elapsed = calendarDaysBetween(origin, day);
     if (elapsed < 0) return origin;
     final packsDone = elapsed ~/ layout.totalDays;
-    return origin.add(Duration(days: packsDone * layout.totalDays));
+    return addCalendarDays(origin, packsDone * layout.totalDays);
   }
 
   /// 1-based position of [day] inside its pack, or null when unconfigured.
   int? dayOfPack(DateTime day) {
     final origin = packStart;
     if (origin == null) return null;
-    final elapsed = bcDateOnly(day).difference(origin).inDays;
+    final elapsed = calendarDaysBetween(origin, day);
     if (elapsed < 0) return null;
     return elapsed % layout.totalDays + 1;
   }
@@ -464,7 +463,7 @@ class PillPackSettings {
   int? packNumber(DateTime day) {
     final origin = packStart;
     if (origin == null) return null;
-    final elapsed = bcDateOnly(day).difference(origin).inDays;
+    final elapsed = calendarDaysBetween(origin, day);
     if (elapsed < 0) return 1;
     return elapsed ~/ layout.totalDays + 1;
   }

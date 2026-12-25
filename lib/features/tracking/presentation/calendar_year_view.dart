@@ -216,6 +216,8 @@ class _MiniMonthPainter extends CustomPainter {
       switch (s) {
         case DayStatus.period:
           paint.color = phases.period.fill;
+        case DayStatus.spotting:
+          paint.color = phases.predicted.fill;
         case DayStatus.predictedPeriod:
           paint
             ..color = phases.period.fill

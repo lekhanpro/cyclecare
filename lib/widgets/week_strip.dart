@@ -41,7 +41,7 @@ class _WeekStripState extends State<WeekStrip> {
   void initState() {
     super.initState();
     final today = dateOnly(DateTime.now());
-    _origin = today.subtract(Duration(days: widget.weeksEitherSide * 7));
+    _origin = addCalendarDays(today, -widget.weeksEitherSide * 7);
     final desiredOffset =
         widget.weeksEitherSide * 7 * _dayWidth - _dayWidth * 3;
     _controller = ScrollController(
@@ -69,7 +69,7 @@ class _WeekStripState extends State<WeekStrip> {
         itemCount: totalDays,
         itemExtent: _dayWidth,
         itemBuilder: (context, index) {
-          final day = _origin.add(Duration(days: index));
+          final day = addCalendarDays(_origin, index);
           final status = widget.statusFor(day);
           final selected = isSameDate(day, widget.selectedDate);
           final isToday = isSameDate(day, today);
@@ -126,7 +126,7 @@ class _StripDay extends StatelessWidget {
 
     final swatch = switch (status) {
       DayStatus.period => phases.period,
-      DayStatus.predictedPeriod => phases.predicted,
+      DayStatus.spotting || DayStatus.predictedPeriod => phases.predicted,
       DayStatus.fertile => phases.fertile,
       DayStatus.ovulation => phases.ovulation,
       DayStatus.pms => phases.luteal(),

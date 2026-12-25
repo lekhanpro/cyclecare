@@ -10,6 +10,7 @@ import '../pet/pet_models.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import '../tracking/domain/cycle_models.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/utils/calendar_day.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Onboarding
@@ -123,7 +124,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _lastPeriod ?? today,
-      firstDate: today.subtract(const Duration(days: 90)),
+      firstDate: addCalendarDays(today, -90),
       lastDate: today,
       helpText: 'When did your last period start?',
     );
@@ -878,7 +879,7 @@ class _LastPeriodCard extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(date.year, date.month, date.day);
-    final daysAgo = today.difference(day).inDays;
+    final daysAgo = calendarDaysBetween(day, today);
     if (daysAgo <= 0) return 'Today';
     if (daysAgo == 1) return 'Yesterday';
     return '$daysAgo days ago';

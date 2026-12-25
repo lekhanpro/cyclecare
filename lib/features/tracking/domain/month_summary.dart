@@ -59,6 +59,7 @@ class MonthSummary {
         case DayStatus.fertile:
         case DayStatus.ovulation:
           fertile++;
+        case DayStatus.spotting:
         case DayStatus.pms:
         case DayStatus.normal:
           break;

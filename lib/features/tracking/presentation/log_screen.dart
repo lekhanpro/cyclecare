@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/providers/today_provider.dart';
 import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
@@ -18,6 +19,7 @@ import '../domain/logging_catalog.dart';
 import 'log_customise_sheet.dart';
 import 'log_fields.dart';
 import 'log_tiles.dart';
+import 'period_start_prompt.dart';
 import 'record_summary_card.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -75,7 +77,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   final _parseErrors = <String, String>{};
 
   DailyLog? _draft;
+
+  /// The day as it was when editing began. Only what differs from it is saved.
   DailyLog? _stored;
+
+  /// Unsaved drafts of days that were left without saving, with the day they
+  /// were based on. Coming back to the day brings its draft back.
+  final _leftDrafts = <DateTime, (DailyLog draft, DailyLog? stored)>{};
   DateTime? _loadedDate;
 
   /// Bumped on every hydrate so text inputs re-read the draft.
@@ -89,18 +97,27 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
   bool get _busy => _saving || _deleting;
 
-  DateTime get _today => dateOnly(DateTime.now());
+  DateTime get _today => ref.read(todayProvider);
 
   void _hydrate(CycleTrackerState data) {
-    final selected = dateOnly(data.selectedDate);
-    if (_loadedDate == selected && _draft != null) return;
+    // A day that has not happened has nothing to observe.
+    final selected = data.selectedDate.isAfter(data.today)
+        ? data.today
+        : dateOnly(data.selectedDate);
+    if (_loadedDate == selected && _draft != null) {
+      // Untouched, the form follows the store, so water added on Home shows.
+      if (_dirty || _busy || identical(_stored, data.logFor(selected))) return;
+    } else if (_dirty && _loadedDate != null) {
+      _leftDrafts[_loadedDate!] = (_draft!, _stored);
+    }
     _loadedDate = selected;
-    _stored = data.logFor(selected);
-    _draft = _stored ?? DailyLog(date: selected);
+    final left = _leftDrafts.remove(selected);
+    _stored = left == null ? data.logFor(selected) : left.$2;
+    _draft = left?.$1 ?? _stored ?? DailyLog(date: selected);
     _numberText.clear();
     _parseErrors.clear();
     _showAll.clear();
-    _dirty = false;
+    _dirty = left != null;
     _saveFailed = false;
     _generation++;
   }
@@ -266,7 +283,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     // badge rather than a clamped, wrong "Day 1".
     final offset = model == null
         ? null
-        : selected.difference(model.cycleStart).inDays + 1;
+        : calendarDaysBetween(model.cycleStart, selected) + 1;
     final cycleDay =
         offset != null && offset >= 1 && offset <= model!.cycleLength
         ? offset
@@ -564,15 +581,26 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final draft = _draft!.copyWith(date: _loadedDate);
     setState(() => _saving = true);
     try {
-      await ref.read(cycleTrackerControllerProvider.notifier).saveLog(draft);
+      final controller = ref.read(cycleTrackerControllerProvider.notifier);
+      final result = await controller.saveLog(
+        draft,
+        base: _stored ?? DailyLog(date: _loadedDate!),
+      );
       if (!mounted) return true;
       setState(() {
         _saving = false;
         _dirty = false;
         _saveFailed = false;
-        _stored = draft;
+        // Another screen may have changed the day meanwhile: show what is
+        // stored now.
+        _loadedDate = null;
       });
       Haptics.commit();
+      final change = result.periodChange;
+      if (change != null) {
+        showPeriodChangeToast(context, controller, change);
+        return true;
+      }
       final count = draft.observationCount;
       showAppToast(
         context,
@@ -663,7 +691,10 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     );
   }
 
-  void _revert() => setState(() => _loadedDate = null);
+  void _revert() => setState(() {
+    _dirty = false;
+    _loadedDate = null;
+  });
 
   Future<void> _confirmRevert() async {
     final discard = await confirmAction(

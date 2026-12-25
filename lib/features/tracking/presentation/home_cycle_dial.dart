@@ -290,9 +290,10 @@ class _CycleDialState extends State<CycleDial>
                             paper: context.cardColor,
                             cursor: accent.fill,
                             rangeDays: model.hasStartRange
-                                ? model.nextPeriodLatest!
-                                    .difference(model.nextPeriodStart)
-                                    .inDays
+                                ? calendarDaysBetween(
+                                    model.nextPeriodStart,
+                                    model.nextPeriodLatest!,
+                                  )
                                 : 0,
                             rangeColor: colors.period.fill,
                           ),
@@ -583,9 +584,10 @@ class _Centre extends StatelessWidget {
     final String unit;
     final String dateLine;
     if (isToday) {
-      final daysUntil = dateOnly(
+      final daysUntil = calendarDaysBetween(
+        model.today,
         model.nextPeriodStart,
-      ).difference(dateOnly(model.today)).inDays;
+      );
       if (daysUntil > 0) {
         label = 'Period in about';
         numeral = '$daysUntil';

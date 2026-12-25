@@ -10,6 +10,7 @@ import '../tracking/application/cycle_tracker_controller.dart';
 import '../tracking/domain/cycle_models.dart';
 import 'tracking_mode.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/utils/calendar_day.dart';
 
 /// Goal changes affect presentation only. No record or pregnancy state is cleared.
 Future<bool> showModeChange(
@@ -192,9 +193,9 @@ class ModeDashboardScreen extends ConsumerWidget {
               .where(
                 (l) =>
                     !l.date.isBefore(
-                      today.subtract(const Duration(days: 29)),
+                      addCalendarDays(today, -29),
                     ) &&
-                    l.date.isBefore(today.add(const Duration(days: 1))),
+                    l.date.isBefore(addCalendarDays(today, 1)),
               )
               .toList();
           final observations = [...data.logs]

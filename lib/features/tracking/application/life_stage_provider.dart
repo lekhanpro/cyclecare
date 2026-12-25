@@ -53,6 +53,29 @@ class PostpartumNotifier extends AsyncNotifier<PostpartumState?> {
   }
 }
 
+/// What bleeding means right now, apart from the cycle records themselves.
+enum BleedingContext { cycle, pregnant, postpartum }
+
+/// Read by the tracker when bleeding is logged. It must not depend on the
+/// tracker, which is why it is separate from [estimatePolicyProvider].
+final bleedingContextProvider = FutureProvider<BleedingContext>((ref) async {
+  final pregnancy = await ref.watch(pregnancyProvider.future);
+  if (pregnancy.isActive) return BleedingContext.pregnant;
+  final postpartum = await ref.watch(postpartumProvider.future);
+  return postpartum == null
+      ? BleedingContext.cycle
+      : BleedingContext.postpartum;
+});
+
+/// How each day is marked, with the estimates the policy allows. Calendars
+/// and week strips use this rather than [CycleTrackerState.statusFor].
+final dayStatusProvider = Provider<DayStatus Function(DateTime day)>((ref) {
+  final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
+  final policy = ref.watch(estimatePolicyProvider);
+  return (day) =>
+      tracker?.statusFor(day, policy: policy) ?? DayStatus.normal;
+});
+
 /// The one place that decides which estimates may be shown.
 final estimatePolicyProvider = Provider<EstimatePolicy>((ref) {
   final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;

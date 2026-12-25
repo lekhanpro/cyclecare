@@ -24,7 +24,7 @@ class _RecordingController extends CycleTrackerController {
       );
 
   @override
-  Future<void> saveLog(DailyLog log) async {
+  Future<LogSaveResult> saveLog(DailyLog log, {DailyLog? base}) async {
     saved.add(log);
     final current = state.requireValue;
     state = AsyncData(CycleTrackerState(
@@ -34,6 +34,7 @@ class _RecordingController extends CycleTrackerController {
       prediction: current.prediction,
       selectedDate: current.selectedDate,
     ));
+    return LogSaveResult(log: log);
   }
 }
 

@@ -7,6 +7,7 @@ import '../../widgets/widgets.dart';
 import 'application/birth_control_controller.dart';
 import 'domain/birth_control_method.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/utils/calendar_day.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Birth control
@@ -929,7 +930,7 @@ class _PackGrid extends StatelessWidget {
           ),
           itemCount: total,
           itemBuilder: (context, i) {
-            final date = packStart.add(Duration(days: i));
+            final date = addCalendarDays(packStart, i);
             final slot = i + 1;
             return _PackDayCell(
               slot: slot,
@@ -1141,7 +1142,7 @@ class _HistoryCard extends StatelessWidget {
             color: context.lineColor.withOpacity(0.5),
           ),
           itemBuilder: (context, i) {
-            final date = today.subtract(Duration(days: i));
+            final date = addCalendarDays(today, -i);
             final record = checkIns[bcDateKey(date)];
             final status = record == null
                 ? CheckInStatus.unrecorded

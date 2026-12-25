@@ -35,9 +35,7 @@ class CompletedCycleSample {
   const CompletedCycleSample(this.event, this.nextEvent);
   final CycleEvent event;
   final CycleEvent nextEvent;
-  int get length => dateOnly(
-    nextEvent.startDate,
-  ).difference(dateOnly(event.startDate)).inDays;
+  int get length => calendarDaysBetween(event.startDate, nextEvent.startDate);
   bool get isInLearningRange => length >= 15 && length <= 90;
   bool get isIncluded => !event.excludeFromPredictions && isInLearningRange;
 }

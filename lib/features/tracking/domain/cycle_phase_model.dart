@@ -40,8 +40,7 @@ import 'cycle_windows.dart';
 
 /// Adds whole calendar days without drifting across a daylight-saving change,
 /// which `DateTime.add(Duration(days: n))` does.
-DateTime _addDays(DateTime date, int days) =>
-    DateTime(date.year, date.month, date.day + days);
+DateTime _addDays(DateTime date, int days) => addCalendarDays(date, days);
 
 /// A window drawn over the phase sequence rather than inside it.
 enum CycleOverlayKind {
@@ -192,13 +191,14 @@ class CyclePhaseModel {
     required this.showsFertileWindow,
     required this.showsOvulation,
     required this.wasClamped,
+    int? dayToday,
     this.fertile,
     this.pms,
     this.nextPeriodEarliest,
     this.nextPeriodLatest,
     this.confidenceLabel = 'Learning',
     this.ovulationSource = OvulationSource.calendar,
-  });
+  }) : dayToday = dayToday ?? cycleDay;
 
   /// Day 1 of the cycle the model describes, date-only.
   final DateTime cycleStart;
@@ -213,8 +213,12 @@ class CyclePhaseModel {
   /// The day the model was built for, date-only.
   final DateTime today;
 
-  /// 1-based cycle day of [today], clamped into the cycle.
+  /// 1-based cycle day of [today], clamped into the cycle. For positions on
+  /// the bar and the dial; say [dayToday] in words.
   final int cycleDay;
+
+  /// The true cycle day of [today], which can be past [cycleLength].
+  final int dayToday;
 
   final DateTime nextPeriodStart;
 
@@ -278,7 +282,7 @@ class CyclePhaseModel {
   CyclePhaseSegment? segmentFor(DateTime date) {
     final d = dateOnly(date);
     if (d.isBefore(cycleStart) || d.isAfter(cycleEnd)) return null;
-    return segmentOnDay(d.difference(cycleStart).inDays + 1);
+    return segmentOnDay(calendarDaysBetween(cycleStart, d) + 1);
   }
 
   /// The segment holding [cycleDay], clamped into the cycle.
@@ -326,7 +330,7 @@ class CyclePhaseModel {
       parts[0] = parts.first[0].toUpperCase() + parts.first.substring(1);
     }
     final sentences = <String>[
-      'Cycle day $cycleDay of $cycleLength.',
+      'Cycle day $dayToday of $cycleLength.',
       if (parts.isNotEmpty) '${parts.join(', ')}.',
       for (final overlay in overlays)
         '${overlay.kind.label} ${overlay.dayRangeLabel}.',
@@ -399,7 +403,7 @@ class CyclePhaseModel {
     final rawLength = windows.cycleLength;
     final length = math.max(4, rawLength);
 
-    int dayOf(DateTime date) => dateOnly(date).difference(cycleStart).inDays + 1;
+    int dayOf(DateTime date) => calendarDaysBetween(cycleStart, date) + 1;
 
     // The period is logged, so it only gives up days when the cycle cannot
     // hold the other three phases.
@@ -450,7 +454,8 @@ class CyclePhaseModel {
       segments: segments,
       today: reference,
       cycleDay:
-          (reference.difference(cycleStart).inDays + 1).clamp(1, length),
+          (calendarDaysBetween(cycleStart, reference) + 1).clamp(1, length),
+      dayToday: math.max(1, calendarDaysBetween(cycleStart, reference) + 1),
       nextPeriodStart: dateOnly(prediction.nextPeriodStart),
       history: historyFor(prediction),
       isIrregular: prediction.isIrregular,
