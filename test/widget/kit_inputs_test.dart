@@ -3,6 +3,7 @@
 import 'package:cyclecare/core/theme/cyclecare_theme.dart';
 import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -289,6 +290,65 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('a number is never split over two lines', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _host(
+        Row(
+          children: [
+            for (var i = 0; i < 4; i++)
+              Expanded(
+                child: StatTile(label: 'Days', value: '143'),
+              ),
+          ],
+        ),
+        textScale: 2,
+      ),
+    );
+    for (final element in find.text('143').evaluate()) {
+      final text = element.renderObject! as RenderParagraph;
+      expect(
+        text
+            .getBoxesForSelection(
+              const TextSelection(baseOffset: 0, extentOffset: 3),
+            )
+            .map((b) => b.top)
+            .toSet(),
+        hasLength(1),
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a stat grid uses fewer columns for larger text', (tester) async {
+    Future<double> dy(double scale) async {
+      await tester.pumpWidget(
+        _host(
+          const SizedBox(
+            width: 340,
+            child: StatGrid(
+              columns: 3,
+              children: [
+                StatTile(label: 'Average cycle', value: '28', unit: 'days'),
+                StatTile(label: 'Average period', value: '5', unit: 'days'),
+                StatTile(label: 'Variation', value: 'Not enough yet'),
+              ],
+            ),
+          ),
+          textScale: scale,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      return tester.getTopLeft(find.text('Variation')).dy -
+          tester.getTopLeft(find.text('Average cycle')).dy;
+    }
+
+    expect(await dy(1), 0);
+    expect(await dy(2), greaterThan(50));
   });
 
   testWidgets('undo stays for six seconds and then goes', (tester) async {
