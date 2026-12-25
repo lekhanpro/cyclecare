@@ -255,7 +255,6 @@ class _PeriodsPageState extends ConsumerState<PeriodsPage> {
           // No day is "open" here, so nothing is ringed as selected.
           selectedDate: DateTime(1900),
           weekStart: weekStart,
-          showLegend: false,
           statusFor: (day) =>
               widget.answers.periodStarts.contains(calendarDay(day))
               ? DayStatus.period

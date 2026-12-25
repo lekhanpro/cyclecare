@@ -157,7 +157,7 @@ class ModeIntroductionScreen extends ConsumerWidget {
               const SizedBox(height: 24),
               PrimaryButton(
                 label: 'Open my dashboard',
-                onPressed: () => context.go('/mode'),
+                onPressed: () => context.go('/home'),
               ),
             ],
           );
@@ -225,7 +225,7 @@ class ModeDashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               switch (goal) {
-                TrackingGoal.pregnancy => const _PregnancyMode(),
+                TrackingGoal.pregnancy => const PregnancyModeView(),
                 TrackingGoal.tryingToConceive => ConceiveDashboard(data: data),
                 TrackingGoal.perimenopause => PerimenopauseDashboard(
                   data: data,
@@ -279,9 +279,9 @@ class ModeDashboardScreen extends ConsumerWidget {
     _link(
       context,
       'All cycle tools',
-      'Your cycle Home, calendar and check-ins',
+      'Home, calendar and check-ins',
       AppIcons.home,
-      '/home?cycle=1',
+      '/home',
     ),
   ];
 
@@ -295,12 +295,19 @@ class ModeDashboardScreen extends ConsumerWidget {
     title: title,
     subtitle: subtitle,
     icon: icon,
-    onTap: () => context.push(route),
+    // The tabs are places, not pages on top of this one.
+    onTap: () => const {'/home', '/insights', '/pet'}.contains(route)
+        ? context.go(route)
+        : context.push(route),
   );
 }
 
-class _PregnancyMode extends ConsumerWidget {
-  const _PregnancyMode();
+/// The pregnancy page, or the way to set its dates. [afterHero] goes under the
+/// first card, which is where Home puts today's log.
+class PregnancyModeView extends ConsumerWidget {
+  const PregnancyModeView({super.key, this.afterHero});
+
+  final Widget? afterHero;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref
@@ -315,7 +322,7 @@ class _PregnancyMode extends ConsumerWidget {
           onRetry: () => ref.invalidate(pregnancyProvider),
         ),
         data: (pregnancy) => pregnancy.isActive
-            ? PregnancyHome(pregnancy: pregnancy)
+            ? PregnancyHome(pregnancy: pregnancy, afterHero: afterHero)
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -336,6 +343,10 @@ class _PregnancyMode extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   HelpCard(onTap: () => openHelp(context)),
+                  if (afterHero != null) ...[
+                    const SectionGap(),
+                    afterHero!,
+                  ],
                 ],
               ),
       );

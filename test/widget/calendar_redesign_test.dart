@@ -1,105 +1,305 @@
+import 'package:cyclecare/core/providers/today_provider.dart';
 import 'package:cyclecare/core/theme/app_colors.dart';
 import 'package:cyclecare/core/theme/app_theme.dart';
+import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
+import 'package:cyclecare/features/tracking/data/cycle_repository.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
-import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
+import 'package:cyclecare/features/tracking/presentation/calendar_day_sheet.dart';
 import 'package:cyclecare/features/tracking/presentation/calendar_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/calendar_year_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _SeededController extends CycleTrackerController {
-  @override
-  Future<CycleTrackerState> build() async {
-    final now = DateTime.now();
-    final lastStart =
-        DateTime(now.year, now.month, now.day).subtract(const Duration(days: 2));
-    final periods = [
-      for (var i = 0; i < 4; i++)
-        CycleEvent(
-          id: 'p$i',
-          startDate: lastStart.subtract(Duration(days: 28 * i)),
-          endDate: lastStart.subtract(Duration(days: 28 * i - 4)),
-        ),
-    ];
-    const prefs = CyclePreferences(onboardingCompleted: true);
-    return CycleTrackerState(
-      periods: periods,
-      logs: [DailyLog(date: now, mood: 'Calm')],
-      preferences: prefs,
-      prediction: const CyclePredictionService()
-          .buildPrediction(periods: periods, preferences: prefs),
-      selectedDate: now,
-    );
-  }
-}
+import '../support/calendar_finders.dart';
 
-Widget _app() => ProviderScope(
-      overrides: [
-        cycleTrackerControllerProvider.overrideWith(_SeededController.new),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light(AppPalette.pinkRose.seed),
-        home: const CalendarScreen(),
-      ),
-    );
-
-Future<void> _settle(WidgetTester tester) async {
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 600));
-}
+/// A Saturday in the middle of a month, so there are days on every side of it.
+final _today = DateTime(2026, 6, 20);
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+  late CycleRepository repository;
+  late ProviderContainer container;
 
-  void size(WidgetTester tester, Size s) {
-    tester.view.physicalSize = s;
+  Future<void> pump(
+    WidgetTester tester, {
+    List<CycleEvent>? periods,
+    List<DailyLog> logs = const [],
+    Map<String, Object> prefs = const {},
+    Size size = const Size(400, 1300),
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    SharedPreferences.setMockInitialValues(prefs);
+    repository = CycleRepository(await SharedPreferences.getInstance());
+    await repository.savePeriods(
+      periods ??
+          [
+            for (var i = 0; i < 6; i++)
+              CycleEvent(
+                id: 'p$i',
+                startDate: addCalendarDays(DateTime(2026, 6, 1), -28 * i),
+                endDate: addCalendarDays(DateTime(2026, 6, 5), -28 * i),
+              ),
+          ],
+    );
+    await repository.saveLogs(logs);
+    container = ProviderContainer(
+      overrides: [
+        clockProvider.overrideWithValue(() => _today),
+        cycleRepositoryProvider.overrideWith((ref) async => repository),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppTheme.light(AppPalette.pinkRose.seed),
+          home: const CalendarScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the month summary strip', (tester) async {
-    size(tester, const Size(430, 2400));
-    await tester.pumpWidget(_app());
-    await _settle(tester);
+  DateTime june(int day) => DateTime(2026, 6, day);
+  Set<DateTime> recorded() => {
+    for (final p in repository.loadPeriods())
+      ...calendarDayRange(p.startDate, p.lastRecordedDay),
+  };
+  Future<void> edit(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('calendar-edit-periods')));
+    await tester.pumpAndSettle();
+  }
 
-    expect(find.text('Fertile days'), findsOneWidget);
-    expect(find.text('Days logged'), findsOneWidget);
+  Future<void> save(WidgetTester tester) async {
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('painting: drag adds a run, save stores it, undo takes it back', (
+    tester,
+  ) async {
+    await pump(tester, periods: const []);
+    await edit(tester);
+    final from = tester.getCenter(calendarDayCell(june(9)));
+    final to = tester.getCenter(calendarDayCell(june(12)));
+    final finger = await tester.startGesture(from);
+    // In one jump: a fast finger must not leave gaps.
+    await finger.moveTo(to);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(repository.loadPeriods(), isEmpty, reason: 'nothing before Save');
+
+    await save(tester);
+    final period = repository.loadPeriods().single;
+    expect(calendarDay(period.startDate), june(9));
+    expect(period.lastRecordedDay, june(12));
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(repository.loadPeriods(), isEmpty);
   });
 
-  testWidgets('year view opens and a month tap returns to it',
-      (tester) async {
-    size(tester, const Size(430, 2400));
-    await tester.pumpWidget(_app());
-    await _settle(tester);
+  testWidgets('painting: a drag from a period day takes days away', (
+    tester,
+  ) async {
+    await pump(tester);
+    await edit(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(calendarDayCell(june(4))),
+    );
+    await finger.moveTo(tester.getCenter(calendarDayCell(june(5))));
+    await finger.up();
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect(recorded(), isNot(contains(june(4))));
+    expect(recorded(), containsAll([june(1), june(2), june(3)]));
+    // Months that were never on screen are untouched.
+    expect(repository.loadPeriods(), hasLength(6));
+  });
 
-    await tester.tap(find.text('Year'));
-    await _settle(tester);
+  testWidgets('painting: days ahead cannot be recorded', (tester) async {
+    await pump(tester, periods: const []);
+    await edit(tester);
+    await tester.tap(calendarDayCell(june(25)));
+    await tester.pumpAndSettle();
+    final finger = await tester.startGesture(
+      tester.getCenter(calendarDayCell(june(19))),
+    );
+    await finger.moveTo(tester.getCenter(calendarDayCell(june(24))));
+    await finger.up();
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect(recorded(), {june(19), june(20)});
+  });
+
+  testWidgets('painting: years ago works, and cancel changes nothing', (
+    tester,
+  ) async {
+    await pump(tester);
+    container.read(calendarEditRequestProvider.notifier).state = DateTime(
+      2009,
+      3,
+      14,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Edit period days'), findsOneWidget);
+    await tester.tap(calendarDayCell(DateTime(2009, 3, 14)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(repository.loadPeriods(), hasLength(6));
+
+    await edit(tester);
+    await tester.tap(calendarDayCell(DateTime(2009, 3, 14)));
+    await tester.pumpAndSettle();
+    await save(tester);
+    expect(recorded(), contains(DateTime(2009, 3, 14)));
+    expect(repository.loadPeriods(), hasLength(7));
+  });
+
+  testWidgets('a day sheet lists everything logged', (tester) async {
+    await pump(
+      tester,
+      logs: [
+        DailyLog(
+          date: june(15),
+          ovulationTest: 'Negative',
+          discharge: 'Creamy',
+          sleepHours: 7,
+        ),
+      ],
+    );
+    await tester.tap(calendarDayCell(june(15)));
+    await tester.pumpAndSettle();
+    expect(find.text('Monday, Jun 15'), findsOneWidget);
+    expect(find.textContaining('Cycle day 15'), findsOneWidget);
+    expect(find.textContaining('Negative'), findsOneWidget);
+    expect(find.textContaining('Creamy'), findsOneWidget);
+    expect(find.textContaining('7 h'), findsOneWidget);
+    expect(find.text('Edit log'), findsOneWidget);
+  });
+
+  testWidgets('the period switch on a day saves with undo', (tester) async {
+    await pump(tester);
+    await tester.tap(calendarDayCell(june(6)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('day-period-switch')));
+    await tester.pumpAndSettle();
+    expect(recorded(), contains(june(6)));
+    expect(repository.loadPeriods(), hasLength(6), reason: 'joined, not new');
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(recorded(), isNot(contains(june(6))));
+  });
+
+  testWidgets('a day ahead offers nothing to record', (tester) async {
+    await pump(tester);
+    await tester.tap(calendarDayCell(june(29)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Chance of period bleeding'), findsOneWidget);
+    expect(find.byKey(const ValueKey('day-period-switch')), findsNothing);
+    expect(find.byKey(const ValueKey('day-log')), findsNothing);
+  });
+
+  testWidgets('likely days spread past the central estimate', (tester) async {
+    await pump(tester);
+    final marked = container.read(markedStatusProvider);
+    final plain = {
+      for (var d = 21; d <= 30; d++)
+        if (marked(june(d)) == DayStatus.predictedPeriod) d,
+    };
+    expect(plain, contains(29));
+    expect(plain, contains(28), reason: 'an early start is possible');
+    final chance = container.read(periodLikelihoodProvider);
+    expect(chance(june(30))!, greaterThan(chance(june(28))!));
+  });
+
+  testWidgets('predictions off leaves only what was recorded', (tester) async {
+    await pump(tester, prefs: const {'cc.predict_periods': false});
+    final marked = container.read(markedStatusProvider);
+    for (final day in calendarDayRange(june(6), DateTime(2026, 9))) {
+      expect(marked(day), DayStatus.normal);
+    }
+    expect(marked(june(3)), DayStatus.period);
+    expect(find.text('Fertile'), findsNothing);
+    expect(find.text('You turned period predictions off.'), findsOneWidget);
+  });
+
+  testWidgets('a late period stops the fertile days from sliding along', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      periods: [
+        for (var i = 0; i < 6; i++)
+          CycleEvent(
+            id: 'p$i',
+            startDate: addCalendarDays(DateTime(2026, 5, 18), -28 * i),
+            endDate: addCalendarDays(DateTime(2026, 5, 22), -28 * i),
+          ),
+      ],
+    );
+    final prediction = container
+        .read(cycleTrackerControllerProvider)
+        .requireValue
+        .prediction!;
+    expect(prediction.isLate, isTrue);
+    final marked = container.read(markedStatusProvider);
+    for (final day in calendarDayRange(DateTime(2026, 5, 23), june(22))) {
+      expect(marked(day), isNot(DayStatus.fertile), reason: '$day');
+      expect(marked(day), isNot(DayStatus.ovulation), reason: '$day');
+    }
+  });
+
+  testWidgets('swiping pages months, the year opens from the title', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.fling(
+      find.byType(PageView),
+      const Offset(-300, 0),
+      900,
+    );
+    await tester.pumpAndSettle();
+    expect(calendarDayCell(DateTime(2026, 7, 4)), findsOneWidget);
+    await tester.tap(find.byTooltip('Back to today'));
+    await tester.pumpAndSettle();
+    expect(calendarDayCell(_today), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Year view'));
+    await tester.pumpAndSettle();
     expect(find.byType(CalendarYearView), findsOneWidget);
-    expect(find.text('${DateTime.now().year}'), findsOneWidget);
-
-    // Open January of this year from the overview.
     await tester.tap(find.text('Jan'));
-    await _settle(tester);
+    await tester.pumpAndSettle();
     expect(find.byType(CalendarYearView), findsNothing);
-    final january = DateFormat('MMMM yyyy')
-        .format(DateTime(DateTime.now().year, 1));
-    expect(find.textContaining(january.split(' ').first), findsWidgets);
+    expect(calendarDayCell(DateTime(2026, 1, 10)), findsOneWidget);
   });
 
-  testWidgets('no overflow on a small phone at large text', (tester) async {
-    size(tester, const Size(360, 2400));
-    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(_app());
-    await _settle(tester);
+  testWidgets('fits a small phone at 200% text in every view', (tester) async {
+    await pump(tester, size: const Size(320, 900), textScale: 2);
     expect(tester.takeException(), isNull);
-
-    await tester.tap(find.text('Year'));
-    await _settle(tester);
+    await tester.tap(calendarDayCell(june(3)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tapAt(const Offset(160, 10));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('calendar-edit-periods')),
+    );
+    await edit(tester);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Year view'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }

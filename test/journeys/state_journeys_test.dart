@@ -11,7 +11,7 @@ void main() {
     expect(robot.stored.prediction, isNotNull);
     final periodsBefore = robot.stored.periods.length;
 
-    await robot.tap(robot.logMyPeriodButton);
+    await robot.tap(robot.periodStartedButton);
 
     expect(robot.stored.periods, hasLength(periodsBefore + 1));
     expect(dateOnly(robot.stored.periods.first.startDate), robot.today);

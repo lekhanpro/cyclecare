@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
-import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/cycle_models.dart';
 import '../../../core/theme/app_icons.dart';
@@ -24,6 +23,7 @@ class CalendarYearView extends StatelessWidget {
   const CalendarYearView({
     super.key,
     required this.year,
+    required this.today,
     required this.statusFor,
     required this.weekStart,
     required this.onOpenMonth,
@@ -31,6 +31,7 @@ class CalendarYearView extends StatelessWidget {
   });
 
   final int year;
+  final DateTime today;
   final DayStatus Function(DateTime day) statusFor;
   final WeekStart weekStart;
   final ValueChanged<DateTime> onOpenMonth;
@@ -39,8 +40,6 @@ class CalendarYearView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final now = DateTime.now();
-
     return AppCard(
       emphasis: CardEmphasis.floating,
       child: Column(
@@ -59,7 +58,7 @@ class CalendarYearView extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: text.titleLarge?.copyWith(
                     color: context.inkColor,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -88,7 +87,7 @@ class CalendarYearView extends StatelessWidget {
                     month: DateTime(year, m),
                     statusFor: statusFor,
                     weekStart: weekStart,
-                    isCurrent: now.year == year && now.month == m,
+                    today: today,
                     onTap: () => onOpenMonth(DateTime(year, m)),
                   ),
               ],
@@ -105,35 +104,37 @@ class _MiniMonth extends StatelessWidget {
     required this.month,
     required this.statusFor,
     required this.weekStart,
-    required this.isCurrent,
+    required this.today,
     required this.onTap,
   });
 
   final DateTime month;
   final DayStatus Function(DateTime day) statusFor;
   final WeekStart weekStart;
-  final bool isCurrent;
+  final DateTime today;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final isCurrent = today.year == month.year && today.month == month.month;
     final days = DateTime(month.year, month.month + 1, 0).day;
-    var period = 0;
-    var fertile = 0;
     final statuses = <DayStatus>[
       for (var d = 1; d <= days; d++) statusFor(DateTime(month.year, month.month, d)),
     ];
-    for (final s in statuses) {
-      if (s == DayStatus.period || s == DayStatus.predictedPeriod) period++;
-      if (s == DayStatus.fertile || s == DayStatus.ovulation) fertile++;
-    }
+    int count(DayStatus status) => statuses.where((s) => s == status).length;
+    final recorded = count(DayStatus.period);
+    final estimated = count(DayStatus.predictedPeriod);
     final name = DateFormat('MMMM').format(month);
 
     return Pressable(
       onTap: onTap,
-      semanticLabel: '$name ${month.year}',
-      semanticHint: '$period period days, $fertile fertile days. Opens the month.',
+      semanticLabel: [
+        '$name ${month.year}',
+        if (recorded > 0) '$recorded period days recorded',
+        if (estimated > 0) '$estimated period days estimated',
+      ].join(', '),
+      semanticHint: 'Opens the month',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.compact),
       child: Container(
@@ -152,7 +153,7 @@ class _MiniMonth extends StatelessWidget {
               DateFormat('MMM').format(month),
               style: text.labelLarge?.copyWith(
                 color: isCurrent ? context.accentColor : context.inkColor,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -165,7 +166,7 @@ class _MiniMonth extends StatelessWidget {
                   weekStart: weekStart,
                   phases: PhaseColors.of(context),
                   empty: context.lineColor,
-                  today: dateOnly(DateTime.now()),
+                  today: today,
                   todayColor: context.inkColor,
                 ),
               ),
@@ -211,28 +212,31 @@ class _MiniMonthPainter extends CustomPainter {
       );
       if (c.dy > size.height) break;
       final s = statuses[i];
-      // Recorded period is solid; a forecast is a ring, the same rule the
-      // month grid uses, so the two views read the same way.
-      final paint = Paint();
+      // Solid is recorded and a ring is estimated, as in the month grid.
+      void ring(Color color) => canvas.drawCircle(
+        c,
+        r - 0.6,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
       switch (s) {
         case DayStatus.period:
-          paint.color = phases.period.fill;
+          canvas.drawCircle(c, r, Paint()..color = phases.period.fill);
         case DayStatus.spotting:
-          paint.color = phases.predicted.fill;
+          canvas.drawCircle(c, r * 0.6, Paint()..color = phases.period.fill);
         case DayStatus.predictedPeriod:
-          paint
-            ..color = phases.period.fill
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.2;
+          ring(phases.period.fill);
         case DayStatus.fertile:
-          paint.color = phases.fertile.fill;
+          ring(phases.fertile.fill);
         case DayStatus.ovulation:
-          paint.color = phases.ovulation.fill;
+          ring(phases.ovulation.fill);
+          canvas.drawCircle(c, r * 0.35, Paint()..color = phases.ovulation.fill);
         case DayStatus.pms:
         case DayStatus.normal:
-          paint.color = empty;
+          canvas.drawCircle(c, r * 0.45, Paint()..color = empty);
       }
-      canvas.drawCircle(c, r, paint);
       if (DateTime(month.year, month.month, i + 1) == today) {
         canvas.drawCircle(
           c,
@@ -249,6 +253,7 @@ class _MiniMonthPainter extends CustomPainter {
   @override
   bool shouldRepaint(_MiniMonthPainter old) =>
       old.month != month ||
+      old.today != today ||
       old.weekStart != weekStart ||
       old.phases.brightness != phases.brightness ||
       !_sameList(old.statuses, statuses);

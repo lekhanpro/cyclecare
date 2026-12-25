@@ -9,11 +9,12 @@ void main() {
     final robot = await Robot.launch(tester, route: '/home', prefs: ShotSeed.empty());
     expect(robot.stored.periods, isEmpty);
 
-    await robot.tap(robot.logMyPeriodButton);
+    await robot.tap(robot.chooseFirstPeriodButton);
+    await robot.tap(robot.todayChoice);
 
     expect(robot.stored.periods, hasLength(1));
     expect(dateOnly(robot.stored.periods.single.startDate), robot.today);
-    expect(robot.periodLoggedNote, findsOneWidget);
+    expect(robot.periodDayOne, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
