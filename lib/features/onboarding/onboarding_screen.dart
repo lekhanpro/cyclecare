@@ -21,7 +21,16 @@ import 'onboarding_result.dart';
 // it is never filled in with a guess the person did not see.
 // ─────────────────────────────────────────────────────────────────────────────
 
-enum _Step { goal, dueDate, periods, lengths, changes, comfort, companion, result }
+enum _Step {
+  goal,
+  dueDate,
+  periods,
+  lengths,
+  changes,
+  comfort,
+  companion,
+  result,
+}
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -34,8 +43,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _pages = PageController();
   var _answers = const OnboardingAnswers();
   var _reminders = (period: false, pill: false, checkIn: false);
-  PetType? _companion;
-  bool _companionAnswered = false;
+
+  /// Someone is there to begin with; null is "No companion, thanks".
+  PetType? _companion = PetType.bunny;
   int _index = 0;
   bool _saving = false;
 
@@ -130,7 +140,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _reminders = (period: false, pill: false, checkIn: false);
       case _Step.companion:
         _companion = null;
-        _companionAnswered = true;
       case _Step.goal || _Step.result:
         break;
     }
@@ -183,10 +192,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ),
     _Step.companion => CompanionPage(
       selected: _companion,
-      none: _companionAnswered && _companion == null,
+      none: _companion == null,
       onChanged: (type) => setState(() {
         _companion = type;
-        _companionAnswered = true;
       }),
     ),
     _Step.result => ResultPage(answers: _answers),

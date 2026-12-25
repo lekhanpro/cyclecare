@@ -37,6 +37,7 @@ class GardenScene extends StatefulWidget {
     this.petShare = .58,
     this.petFoot = .84,
     this.horizon = .52,
+    this.sun,
     this.rounded = true,
     this.touchable = true,
     this.behindPet,
@@ -69,6 +70,9 @@ class GardenScene extends StatefulWidget {
   /// Where it stands, from the top.
   final double petFoot;
   final double horizon;
+
+  /// Where the sun or moon is. Null for its usual place.
+  final Offset? sun;
   final bool rounded;
   final bool touchable;
 
@@ -150,6 +154,7 @@ class _GardenSceneState extends State<GardenScene> with UsesGardenArt {
                     plants: others,
                     placed: widget.placed,
                     horizon: widget.horizon,
+                    sun: widget.sun ?? SceneryPainter.usualSun,
                     rounded: widget.rounded,
                   ),
                 ),

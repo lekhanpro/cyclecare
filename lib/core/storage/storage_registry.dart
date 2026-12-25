@@ -88,6 +88,11 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.life.postpartum_since', StorageKind.backup,
       label: 'Birth or loss'),
   StorageKey('cc.life.postpartum_birth', StorageKind.backup),
+  StorageKey('cc.life.hormones_from', StorageKind.backup),
+  StorageKey('cc.life.hormones_until', StorageKind.backup),
+  StorageKey('cc.log.favourites.v1', StorageKind.backup,
+      merge: MergeRule.textSet),
+  StorageKey('cc.log.hide_private.v1', StorageKind.backup),
   StorageKey('cc.tracking.quarantine.v1', StorageKind.backup),
   StorageKey('cc.tracking.period_merges.v1', StorageKind.backup),
 
@@ -177,7 +182,6 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.show_fertile', StorageKind.backup),
   StorageKey('cc.show_ovulation', StorageKind.backup),
   StorageKey('cc.reduce_transparency', StorageKind.backup),
-  StorageKey('cc.glass_quality', StorageKind.backup),
   StorageKey('cc.hydration_goal_ml', StorageKind.backup),
   StorageKey('cc.deviation_notices', StorageKind.backup),
   StorageKey('cc.predict_periods', StorageKind.backup),
@@ -189,7 +193,6 @@ const List<StorageKey> storageRegistry = [
   // This phone only
   StorageKey('cc.feature-tour.v1', StorageKind.deviceOnly),
   StorageKey('cc.tips.v1', StorageKind.deviceOnly),
-  StorageKey('cc.glass_measured', StorageKind.deviceOnly),
   StorageKey('cc.companion.corrupt', StorageKind.deviceOnly),
   StorageKey('cc.tracking.estimate.v1', StorageKind.deviceOnly),
   StorageKey('cc.tracking.not_yet.v1', StorageKind.deviceOnly),

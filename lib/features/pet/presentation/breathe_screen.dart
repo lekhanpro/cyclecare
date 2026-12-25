@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/platform/system_appearance_sync.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
@@ -185,9 +186,7 @@ class _BreatheScreenState extends ConsumerState<BreatheScreen> {
     );
     final large = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.4;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: palette.isDark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
+      value: SystemAppearanceSync.styleFor(dark: palette.isDark),
       child: Scaffold(
         backgroundColor: palette.ground,
         body: Stack(
