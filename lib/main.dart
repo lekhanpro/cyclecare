@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tz;
 
 import 'core/platform/app_restart.dart';
 import 'core/platform/launch_route_bridge.dart';
 import 'core/platform/system_appearance_sync.dart';
+import 'core/services/notification_access.dart' show ensureTimeZones;
 import 'core/services/notification_service.dart';
 import 'core/services/security_service.dart';
 import 'core/storage/encrypted_preferences_store.dart';
@@ -25,7 +25,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Timezone data for local notifications
-  tz.initializeTimeZones();
+  ensureTimeZones();
 
   // Portrait only
   await SystemChrome.setPreferredOrientations([

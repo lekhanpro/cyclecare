@@ -14,13 +14,17 @@ import 'notification_actions.dart';
 
 bool _timeZonesInitialized = false;
 
-/// Android can return legacy IANA names such as Asia/Calcutta. The compact
-/// database omits some aliases, so scheduling must use the complete database.
+/// Loads the time-zone database once. Android can return legacy IANA names
+/// such as Asia/Calcutta, which the compact database omits, so the app ships
+/// only the complete one.
+void ensureTimeZones() {
+  if (_timeZonesInitialized) return;
+  tzdata.initializeTimeZones();
+  _timeZonesInitialized = true;
+}
+
 tz.Location notificationTimeZone(String identifier) {
-  if (!_timeZonesInitialized) {
-    tzdata.initializeTimeZones();
-    _timeZonesInitialized = true;
-  }
+  ensureTimeZones();
   return tz.getLocation(identifier);
 }
 
