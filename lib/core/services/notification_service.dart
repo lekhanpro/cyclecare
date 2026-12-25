@@ -590,7 +590,7 @@ class RoutedNotificationGateway extends PluginNotificationGateway {
   bool _routed = false;
 
   static const _settings = InitializationSettings(
-    android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    android: AndroidInitializationSettings('@drawable/ic_stat_cyclecare'),
     iOS: DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,

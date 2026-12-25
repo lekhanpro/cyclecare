@@ -321,7 +321,7 @@ class PluginNotificationGateway implements NotificationGateway {
     // initializer requests at startup when they are true, which spends the
     // one prompt iOS allows before the person has seen a single reminder.
     const settings = InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      android: AndroidInitializationSettings('@drawable/ic_stat_cyclecare'),
       iOS: DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,
