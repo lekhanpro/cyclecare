@@ -174,7 +174,6 @@ void main() {
     await tapText(tester, 'Continue');
     await tapText(tester, 'Open CycleCare');
 
-    final now = DateTime.now();
     final tracker = container.read(cycleTrackerControllerProvider).requireValue;
     expect(
       {for (final p in tracker.periods) calendarDay(p.startDate)},

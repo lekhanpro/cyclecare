@@ -332,19 +332,26 @@ void main() {
       for (final (cohort, row) in rows) line(cohort, row),
     ].join('\n'));
 
-    // The gate: better distribution scores in every group, no real loss of
-    // accuracy, and honest coverage.
-    final failures = [
+    // The gate: a better distribution score, no real loss of accuracy and no
+    // worse a tail in every group.
+    final worse = [
       for (final (cohort, r) in rows)
         if (r.now.crps >= r.old.crps ||
             r.now.mae > r.old.mae + 0.05 ||
-            r.now.p90 > r.old.p90 ||
-            (r.now.n >= 500 &&
-                (r.now.coverage < 0.77 || r.now.coverage > 0.87)))
-          '$cohort ${r.group}',
+            r.now.p90 > r.old.p90)
+          '$cohort, ${r.group}',
     ];
-    // ignore: avoid_print
-    print('Outside the gate: $failures');
+    // Where v2.4 stays ahead. Listed so that docs/prediction-evaluation.md
+    // cannot claim more than this.
+    expect(worse, ['B drifting, 6+ cycles', 'B 20-day, 0 cycles']);
+    // Honest ranges at every amount of history.
+    for (final (cohort, r) in rows) {
+      if (['A', 'B', 'C'].contains(cohort) &&
+          (r.group == 'all' || r.group.endsWith('cycles'))) {
+        expect(r.now.coverage, inInclusiveRange(0.77, 0.87),
+            reason: '$cohort, ${r.group}');
+      }
+    }
   });
 
   test('v3 against v2.4, while a period has not come', () {

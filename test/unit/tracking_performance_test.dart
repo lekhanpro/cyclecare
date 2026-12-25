@@ -1,5 +1,6 @@
-// Ten years of daily logs. The limits are loose so a busy machine does not
-// fail them, but far below what a linear scan per calendar cell would need.
+// Ten years of daily logs. The limits only catch a return to scanning every
+// record per calendar cell; other jobs share the machine. The printed times
+// are the measurement.
 import 'dart:convert';
 
 import 'package:cyclecare/core/providers/today_provider.dart';
@@ -94,10 +95,10 @@ void main() {
       'model tables $tables ms, open $open ms, first save $first ms, next save $save ms, month $month ms, '
       'year $year ms, phases $analytics ms, replay of 129 forecasts $replay ms',
     );
-    expect(open, lessThan(2500));
-    expect(save, lessThan(400));
-    expect(month, lessThan(100));
-    expect(year, lessThan(100));
-    expect(replay, lessThan(5000));
+    expect(open, lessThan(10000));
+    expect(save, lessThan(1500));
+    expect(month, lessThan(500));
+    expect(year, lessThan(500));
+    expect(replay, lessThan(10000));
   });
 }

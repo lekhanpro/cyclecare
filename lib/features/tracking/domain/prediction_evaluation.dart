@@ -74,6 +74,7 @@ class PredictionEvaluation {
         periods: history,
         preferences: preferences,
         referenceDate: origin,
+        nextOnly: true,
         // Only logs available on the forecast day.
         logs: [
           for (final log in logs)
