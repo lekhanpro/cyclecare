@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../../core/theme/app_icons.dart';
+import '../tracking/application/cycle_tracker_controller.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Splash
@@ -21,14 +23,19 @@ import '../../core/theme/app_icons.dart';
 // One message, centred, on a soft phase wash. The mark and the wordmark are the
 // same statement said twice, so assistive technology hears it once: the mark is
 // decorative and the wordmark is the header.
+//
+// If the records cannot be read, the router stays here. The bar then gives way
+// to a plain message and a retry, because an endless bar looks like lost data.
 // ─────────────────────────────────────────────────────────────────────────────
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final tracker = ref.watch(cycleTrackerControllerProvider);
+    final failed = tracker.hasError && !tracker.isLoading;
 
     return Scaffold(
       body: PhaseBackdrop(
@@ -81,7 +88,7 @@ class SplashScreen extends StatelessWidget {
                           Reveal(
                             index: 2,
                             child: Text(
-                              'Your cycle, your way',
+                              'A private cycle tracker',
                               textAlign: TextAlign.center,
                               style: text.bodyMedium?.copyWith(
                                 color: context.mutedColor,
@@ -89,7 +96,20 @@ class SplashScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.huge),
-                          const Reveal(index: 3, child: _QuietProgress()),
+                          if (failed)
+                            ErrorRetryView(
+                              noteTitle: 'Your records did not open',
+                              noteMessage:
+                                  'They are still on this phone. Try again, '
+                                  'or restart your phone first.',
+                              retryLabel: 'Try again',
+                              onRetry: () {
+                                ref.invalidate(cycleRepositoryProvider);
+                                ref.invalidate(cycleTrackerControllerProvider);
+                              },
+                            )
+                          else
+                            const Reveal(index: 3, child: _QuietProgress()),
                         ],
                       ),
                     ),

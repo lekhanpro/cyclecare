@@ -79,8 +79,7 @@ Future<bool> showModeChange(
 }
 
 class ModeIntroductionScreen extends ConsumerWidget {
-  const ModeIntroductionScreen({super.key, this.offerTour = false});
-  final bool offerTour;
+  const ModeIntroductionScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -137,8 +136,8 @@ class ModeIntroductionScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 24),
               PrimaryButton(
-                label: offerTour ? 'Continue' : 'Open my dashboard',
-                onPressed: () => context.go(offerTour ? '/tour' : '/mode'),
+                label: 'Open my dashboard',
+                onPressed: () => context.go('/mode'),
               ),
             ],
           );
