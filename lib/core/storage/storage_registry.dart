@@ -184,6 +184,7 @@ const List<StorageKey> storageRegistry = [
 
   // This phone only
   StorageKey('cc.feature-tour.v1', StorageKind.deviceOnly),
+  StorageKey('cc.tips.v1', StorageKind.deviceOnly),
   StorageKey('cc.tracking.estimate.v1', StorageKind.deviceOnly),
   StorageKey('cc.tracking.not_yet.v1', StorageKind.deviceOnly),
   StorageKey('cc.health.advice_dismissed', StorageKind.deviceOnly),
