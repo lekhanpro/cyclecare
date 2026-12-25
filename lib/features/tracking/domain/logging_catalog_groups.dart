@@ -362,7 +362,7 @@ const Map<String, List<String>> _synonyms = {
   'ovulationTest': ['lh', 'opk'],
   'pregnancyTest': ['hcg'],
   'medicineTaken': ['pill', 'painkiller', 'ibuprofen', 'tablet', 'hrt'],
-  'notes': ['journal', 'diary', 'write'],
+  'notes': ['notes', 'journal', 'diary', 'write'],
   'customTags': ['tag', 'own'],
   'cervicalMucus': ['cm', 'fluid'],
   'symptomsDigestion|Digestive changes': ['poo', 'bowel', 'gas', 'ibs'],
