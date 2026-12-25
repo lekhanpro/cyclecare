@@ -480,32 +480,33 @@ void main() {
     );
   });
 
-  group('appointments', () {
-    final visit = AppointmentReminder(
-      id: 'a1',
-      title: '20-week scan',
-      at: DateTime(2026, 11, 5, 9, 30),
+  group('one-time notices', () {
+    final id = NotificationService.notificationId('visit.1');
+
+    Future<void> book() => service.scheduleOneTimeNotification(
+      id: id,
+      title: 'A date you saved is coming up',
+      body: 'Open CycleCare to see it.',
+      scheduledDate: DateTime(2026, 11, 5, 9, 30),
+      launchKey: 'pregnancy',
     );
 
-    test('are sent a day and two hours before, discreetly', () async {
-      await service.saveAppointments([visit]);
-      await service.reschedule([]);
-      expect([for (final r in gateway.scheduled) r.when], [
-        DateTime(2026, 11, 4, 9, 30),
-        DateTime(2026, 11, 5, 7, 30),
-      ]);
-      expect(gateway.scheduled.first.title, discreetTitle);
-      expect(gateway.scheduled.first.body, isNot(contains('scan')));
+    test('are set at once and again with every reschedule', () async {
+      await book();
+      expect(gateway.scheduled.single.when, DateTime(2026, 11, 5, 9, 30));
+      expect(gateway.scheduled.single.privacy, ReminderPrivacy.discreet);
+      await service.reschedule([daily]);
+      expect(gateway.scheduled.where((r) => r.id == id), hasLength(2));
+      expect(gateway.cancelled, isNot(contains(id)));
     });
 
-    test('are cancelled when removed, and survive reminder edits', () async {
-      await service.saveAppointments([visit]);
-      await service.saveReminders([daily]);
-      expect(gateway.scheduled, hasLength(3));
-      gateway.cancelled.clear();
-      await service.saveAppointments([]);
+    test('stop when cancelled', () async {
+      await book();
+      await service.cancelReminder('visit.1');
+      expect(gateway.cancelled, contains(id));
+      gateway.scheduled.clear();
       await service.reschedule([daily]);
-      expect(gateway.cancelled, hasLength(4), reason: 'two notices, two snoozes');
+      expect(gateway.scheduled.where((r) => r.id == id), isEmpty);
     });
   });
 

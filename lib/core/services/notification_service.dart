@@ -21,39 +21,43 @@ export '../../features/reminders/domain/reminder_planner.dart'
 const String discreetTitle = 'CycleCare';
 const String discreetBody = 'You have a reminder.';
 
-/// An appointment to be reminded about, with its lead times.
+/// A single notice at a chosen moment, such as an appointment.
 @immutable
-class AppointmentReminder {
-  const AppointmentReminder({
+class OneTimeNotice {
+  const OneTimeNotice({
     required this.id,
     required this.title,
-    required this.at,
-    this.notice = const [Duration(days: 1), Duration(hours: 2)],
+    required this.body,
+    required this.when,
+    this.launchKey = 'home',
   });
 
-  final String id;
+  /// From [NotificationService.notificationId].
+  final int id;
   final String title;
-  final DateTime at;
-  final List<Duration> notice;
+  final String body;
+  final DateTime when;
+
+  /// A key of [kLaunchRoutes]: the screen a tap opens.
+  final String launchKey;
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
-    'at': at.toIso8601String(),
-    'notice': [for (final n in notice) n.inMinutes],
+    'body': body,
+    'when': when.toIso8601String(),
+    'launch': launchKey,
   };
 
-  static AppointmentReminder? fromJson(Object? json) {
+  static OneTimeNotice? fromJson(Object? json) {
     try {
       final map = json as Map<String, dynamic>;
-      return AppointmentReminder(
-        id: map['id'] as String,
+      return OneTimeNotice(
+        id: map['id'] as int,
         title: map['title'] as String,
-        at: DateTime.parse(map['at'] as String),
-        notice: [
-          for (final n in map['notice'] as List<dynamic>)
-            Duration(minutes: n as int),
-        ],
+        body: map['body'] as String,
+        when: DateTime.parse(map['when'] as String),
+        launchKey: map['launch'] as String,
       );
     } catch (_) {
       return null;
@@ -84,7 +88,7 @@ class NotificationService {
   static const _askedKey = 'cyclecare.notifications.asked.v1';
   static const _stableIdsKey = 'cyclecare.notifications.stable_ids.v1';
   static const _settingsKey = 'cc.reminders.settings.v1';
-  static const _appointmentsKey = 'cc.reminders.appointments.v1';
+  static const _oneTimeKey = 'cc.reminders.one_time.v1';
 
   /// Notification id to the time it fires, 0 for a repeating one. Lets a
   /// reschedule cancel exactly what is no longer wanted.
@@ -192,21 +196,14 @@ class NotificationService {
   Future<void> saveSettings(ReminderSettings settings) =>
       _write(_settingsKey, jsonEncode(settings.toJson()));
 
-  /// Replaces every appointment reminder. Takes effect at the next reschedule.
-  Future<void> saveAppointments(List<AppointmentReminder> appointments) =>
-      _write(
-        _appointmentsKey,
-        jsonEncode([for (final a in appointments) a.toJson()]),
-      );
-
-  Future<List<AppointmentReminder>> loadAppointments() async {
+  Future<List<OneTimeNotice>> _loadOneTime() async {
     final prefs = await SharedPreferences.getInstance();
     try {
-      final raw = jsonDecode(prefs.getString(_appointmentsKey) ?? '[]');
+      final raw = jsonDecode(prefs.getString(_oneTimeKey) ?? '[]');
       return [
         for (final entry in raw as List<dynamic>)
-          if (AppointmentReminder.fromJson(entry) case final appointment?)
-            appointment,
+          if (OneTimeNotice.fromJson(entry) case final notice?)
+            if (notice.when.isAfter(_clock())) notice,
       ];
     } catch (_) {
       return const [];
@@ -283,8 +280,9 @@ class NotificationService {
       ));
     }
     if (!env.blocked && !env.canRequest) {
-      for (final appointment in await loadAppointments()) {
-        wanted.add((null, _appointmentRequests(appointment, now, settings)));
+      // Set again with everything else, so they follow a time zone change.
+      for (final notice in await _loadOneTime()) {
+        wanted.add((null, [_oneTimeRequest(notice, settings.privacy)]));
       }
     }
 
@@ -318,8 +316,8 @@ class NotificationService {
       } catch (_) {
         failures.add(
           ScheduleFailure(
-            reminderId: reminder?.id ?? 'appointment',
-            reminderTitle: reminder?.name ?? 'Appointment',
+            reminderId: reminder?.id ?? 'one-time',
+            reminderTitle: reminder?.name ?? 'A dated reminder',
             reason: 'Your phone did not accept this reminder. Try again.',
           ),
         );
@@ -442,43 +440,66 @@ class NotificationService {
     );
   }
 
-  static List<ScheduleRequest> _appointmentRequests(
-    AppointmentReminder appointment,
-    DateTime now,
-    ReminderSettings settings,
-  ) {
-    final full = settings.privacy == ReminderPrivacy.full;
-    return [
-      for (final (index, notice) in appointment.notice.indexed)
-        if (appointment.at.subtract(notice) case final time
-            when time.isAfter(now))
-          ScheduleRequest(
-            id: notificationId('appointment.${appointment.id}#$index'),
-            title: full ? appointment.title : discreetTitle,
-            body: full
-                ? 'Appointment ${_lead(notice)}.'
-                : 'You have something booked ${_lead(notice)}.',
-            when: time,
-            channelId: 'cyclecare_appointments',
-            channelName: 'Appointments',
-            channelDescription: 'Appointments you asked to be reminded about',
-            privacy: settings.privacy,
-            payload: NotificationPayload(
-              reminderId: 'appointment.${appointment.id}',
-              launchUri: launchUriFor('pregnancy'),
-            ),
-          ),
-    ];
+  static ScheduleRequest _oneTimeRequest(
+    OneTimeNotice notice,
+    ReminderPrivacy privacy,
+  ) => ScheduleRequest(
+    id: notice.id,
+    title: notice.title,
+    body: notice.body,
+    when: notice.when,
+    channelId: 'cyclecare_appointments',
+    channelName: 'Appointments',
+    channelDescription: 'Dates you asked to be reminded about',
+    privacy: privacy,
+    payload: NotificationPayload(
+      reminderId: 'one-time',
+      launchUri: launchUriFor(notice.launchKey),
+    ),
+  );
+
+  /// Sets one notice at [scheduledDate]. [title] and [body] are shown as they
+  /// are, so the caller keeps them fit for a lock screen. Quiet hours do not
+  /// apply. Setting the same [id] again replaces it.
+  Future<void> scheduleOneTimeNotification({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledDate,
+    String launchKey = 'home',
+  }) async {
+    final notice = OneTimeNotice(
+      id: id,
+      title: title,
+      body: body,
+      when: scheduledDate,
+      launchKey: launchKey,
+    );
+    final env = await environment();
+    final settings = await loadSettings();
+    await _gateway.schedule(
+      _oneTimeRequest(notice, settings.privacy),
+      exact: env.exactAlarms,
+    );
+    await _saveOneTime([
+      for (final other in await _loadOneTime())
+        if (other.id != id) other,
+      notice,
+    ]);
   }
 
-  static String _lead(Duration notice) => switch (notice) {
-    Duration(inDays: 1) => 'tomorrow',
-    Duration(inDays: > 1) => 'in ${notice.inDays} days',
-    Duration(inHours: 1) => 'in an hour',
-    Duration(inHours: > 1) => 'in ${notice.inHours} hours',
-    Duration(inMinutes: > 0) => 'in ${notice.inMinutes} minutes',
-    _ => 'now',
-  };
+  /// Cancels a one-time notice, or the next notice of a reminder.
+  Future<void> cancelReminder(String id) async {
+    final notification = notificationId(id);
+    await _gateway.cancel(notification);
+    await _saveOneTime([
+      for (final other in await _loadOneTime())
+        if (other.id != notification) other,
+    ]);
+  }
+
+  Future<void> _saveOneTime(List<OneTimeNotice> notices) =>
+      _write(_oneTimeKey, jsonEncode([for (final n in notices) n.toJson()]));
 
   /// Clears every alarm and visible notification. Used when erasing the app.
   Future<void> cancelAll() async {
@@ -486,6 +507,7 @@ class NotificationService {
     await _gateway.cancelAll();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_scheduledKey);
+    await prefs.remove(_oneTimeKey);
   }
 
   /// Stable positive 31-bit FNV-1a ID, independent of Dart runtime hash seeds.

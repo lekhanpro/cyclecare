@@ -215,13 +215,6 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
     await _commit(current.where((reminder) => reminder.id != id).toList());
   });
 
-  /// Replaces every appointment reminder and schedules them. Call it whenever
-  /// appointments change; call [ensurePermission] first when one is added.
-  Future<void> syncAppointments(List<AppointmentReminder> appointments) async {
-    await _serialize(() => _service.saveAppointments(appointments));
-    await refreshSchedule();
-  }
-
   Future<TestNotificationReport> sendTestNotification() => _service.sendTest();
 
   // ── Taken, from the notification ───────────────────────────────────────────

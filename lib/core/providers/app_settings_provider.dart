@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/haptics.dart';
 import '../theme/app_colors.dart';
+import '../utils/units.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // App-wide presentation settings: palette, theme mode, privacy, haptics,
@@ -54,6 +55,7 @@ class AppSettings {
     this.hydrationGoalMl,
     this.showDeviationNotices = true,
     this.predictPeriods = true,
+    this.units = const Units(),
   });
 
   /// Smallest and largest daily water goal a person can set, in millilitres.
@@ -92,6 +94,10 @@ class AppSettings {
   /// cycles, where a monthly guess is only noise.
   final bool predictPeriods;
 
+  /// How temperature, weight and water are shown and typed. Records stay in
+  /// Celsius, kilograms and millilitres whatever is chosen here.
+  final Units units;
+
   /// Retained so existing callers keep compiling. Prefer [themeMode] — it
   /// distinguishes "follow the system" from an explicit light choice, which
   /// a plain boolean cannot.
@@ -110,6 +116,7 @@ class AppSettings {
     Object? hydrationGoalMl = _unset,
     bool? showDeviationNotices,
     bool? predictPeriods,
+    Units? units,
   }) =>
       AppSettings(
         palette: palette ?? this.palette,
@@ -128,6 +135,7 @@ class AppSettings {
             : hydrationGoalMl as int?,
         showDeviationNotices: showDeviationNotices ?? this.showDeviationNotices,
         predictPeriods: predictPeriods ?? this.predictPeriods,
+        units: units ?? this.units,
       );
 
   static const Object _unset = Object();
@@ -147,6 +155,9 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
   static const _hydrationGoalKey = 'cc.hydration_goal_ml';
   static const _deviationNoticesKey = 'cc.deviation_notices';
   static const _predictPeriodsKey = 'cc.predict_periods';
+  static const _temperatureUnitKey = 'cc.unit.temperature';
+  static const _weightUnitKey = 'cc.unit.weight';
+  static const _volumeUnitKey = 'cc.unit.volume';
 
   @override
   Future<AppSettings> build() async {
@@ -168,6 +179,14 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
       hydrationGoalMl: _readHydrationGoal(prefs),
       showDeviationNotices: prefs.getBool(_deviationNoticesKey) ?? true,
       predictPeriods: prefs.getBool(_predictPeriodsKey) ?? true,
+      units: Units(
+        temperature: _named(
+          TemperatureUnit.values,
+          prefs.getString(_temperatureUnitKey),
+        ),
+        weight: _named(WeightUnit.values, prefs.getString(_weightUnitKey)),
+        volume: _named(VolumeUnit.values, prefs.getString(_volumeUnitKey)),
+      ),
     );
     Haptics.enabled = settings.hapticsEnabled;
     return settings;
@@ -195,6 +214,10 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
     }
     return stored;
   }
+
+  /// Stored by name; anything unknown reads as the first, metric, value.
+  static T _named<T extends Enum>(List<T> values, String? name) =>
+      values.firstWhere((v) => v.name == name, orElse: () => values.first);
 
   AppSettings get _current => state.valueOrNull ?? const AppSettings();
 
@@ -235,10 +258,6 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
         _current.copyWith(motionPreference: preference),
         (prefs) => prefs.setInt(_motionPreferenceKey, preference.index),
       );
-
-  /// Kept for existing call sites that only expose a light/dark switch.
-  Future<void> setDark(bool value) =>
-      setThemeMode(value ? ThemeMode.dark : ThemeMode.light);
 
   Future<void> setPrivacy(bool value) => _persist(
         _current.copyWith(privacyMode: value),
@@ -299,6 +318,39 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
   Future<void> setPredictPeriods(bool value) => _persist(
         _current.copyWith(predictPeriods: value),
         (prefs) => prefs.setBool(_predictPeriodsKey, value),
+      );
+
+  Future<void> setTemperatureUnit(TemperatureUnit value) => _persist(
+        _current.copyWith(
+          units: Units(
+            temperature: value,
+            weight: _current.units.weight,
+            volume: _current.units.volume,
+          ),
+        ),
+        (prefs) => prefs.setString(_temperatureUnitKey, value.name),
+      );
+
+  Future<void> setWeightUnit(WeightUnit value) => _persist(
+        _current.copyWith(
+          units: Units(
+            temperature: _current.units.temperature,
+            weight: value,
+            volume: _current.units.volume,
+          ),
+        ),
+        (prefs) => prefs.setString(_weightUnitKey, value.name),
+      );
+
+  Future<void> setVolumeUnit(VolumeUnit value) => _persist(
+        _current.copyWith(
+          units: Units(
+            temperature: _current.units.temperature,
+            weight: _current.units.weight,
+            volume: value,
+          ),
+        ),
+        (prefs) => prefs.setString(_volumeUnitKey, value.name),
       );
 
   Future<void> setShowDeviationNotices(bool value) => _persist(
