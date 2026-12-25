@@ -45,9 +45,6 @@ class PetPainter extends CustomPainter {
   static const viewW = 1172.0, viewH = 1242.0, left = 74.0, top = 196.0;
   static const double aspect = viewW / viewH;
 
-  /// Where the ground is, as a share of the view's height.
-  static double groundShare(PetRig rig) => (rig.gy + top) / viewH;
-
   final PetAssets assets;
   final PetDeformer deformer;
   final PetBrain brain;
