@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers/today_provider.dart';
 import '../../core/theme/cyclecare_theme.dart';
+import '../../core/utils/calendar_day.dart';
 import '../../widgets/widgets.dart';
 import '../tracking/application/life_stage_provider.dart';
 import 'application/pregnancy_controller.dart';
@@ -49,6 +51,16 @@ class PregnancyScreen extends ConsumerWidget {
               ? const PostpartumView()
               : const EndedPregnancyView(),
         ),
+        if (!active &&
+            ended != null &&
+            calendarDaysBetween(ended.since, ref.watch(todayProvider)) >= 28)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xl),
+            child: TextButton(
+              onPressed: () => openPregnancyDates(context, ref),
+              child: const Text('Start pregnancy tracking'),
+            ),
+          ),
       ],
     );
   }

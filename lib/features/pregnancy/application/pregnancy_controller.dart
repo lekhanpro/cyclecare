@@ -39,18 +39,17 @@ class PregnancyNotifier extends AsyncNotifier<PregnancyState> {
   @override
   Future<PregnancyState> build() async {
     final today = ref.watch(todayProvider);
+    ref.listen(cycleTrackerControllerProvider, (previous, next) {
+      _onGoal(previous?.valueOrNull, next.valueOrNull);
+    }, fireImmediately: true);
     final prefs = await SharedPreferences.getInstance();
-    final loaded = PregnancyState(
+    return PregnancyState(
       isActive: prefs.getBool(_activeKey) ?? false,
       dueDate: _date(prefs.getString(_dueDateKey)),
       dating: PregnancyDating.fromName(prefs.getString(_datingKey)),
       datingDate: _date(prefs.getString(_datingDateKey)),
       today: today,
     );
-    ref.listen(cycleTrackerControllerProvider, (previous, next) {
-      _onGoal(previous?.valueOrNull, next.valueOrNull);
-    }, fireImmediately: true);
-    return loaded;
   }
 
   static DateTime? _date(String? raw) {

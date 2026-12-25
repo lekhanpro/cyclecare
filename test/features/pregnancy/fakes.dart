@@ -122,7 +122,8 @@ Future<void> pumpScreen(
 
 /// Scrolls [finder] into view and taps it.
 Future<void> tapOn(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
+  // Centred, so the glass bars at either end never cover the target.
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
@@ -130,6 +131,9 @@ Future<void> tapOn(WidgetTester tester, Finder finder) async {
 
 /// Everything a scrollable page can show, checked for overflow on the way.
 Future<void> scrollThrough(WidgetTester tester) async {
+  expect(find.byType(ErrorWidget), findsNothing);
+  final report = FlutterError.onError;
+  FlutterError.onError = (d) { debugPrint(d.toString()); report?.call(d); };
   for (var i = 0; i < 60; i++) {
     expect(tester.takeException(), isNull);
     final position = tester

@@ -303,7 +303,7 @@ class _PackCard extends ConsumerWidget {
         SectionHeader(
           title: 'Your pack',
           subtitle: start == null ? null : 'Started ${_date(start)}',
-          actionLabel: start == null ? null : 'Change start',
+          actionLabel: start == null ? null : 'Change',
           onAction: start == null
               ? null
               : () => _pickStart(context, notifier, start, today),

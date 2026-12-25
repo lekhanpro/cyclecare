@@ -75,8 +75,9 @@ void main() {
   });
 
   group('one state', () {
-    // The prediction engine reads the real clock, so these follow it.
-    final today = calendarDay(DateTime.now());
+    // The prediction engine reads the real clock, so these follow it, with
+    // room for a period to be logged afterwards.
+    final today = addCalendarDays(DateTime.now(), -100);
     late TestWorld world;
 
     setUp(() => world = TestWorld(today.add(const Duration(hours: 10))));

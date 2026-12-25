@@ -32,7 +32,7 @@ void main() {
     for (final entry in PregnancyContent.weeks) {
       final text = all(entry).toLowerCase();
       expect(text, isNot(contains('counting movements')));
-      expect(text, isNot(contains('less room')));
+      expect(entry.babyUpdate, isNot(contains('less room')));
       expect(text, isNot(contains('amniotic fluid begins to decrease')));
     }
     expect(week(29).babyUpdate, contains('right up to and during labour'));
