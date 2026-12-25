@@ -3,13 +3,16 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/providers/today_provider.dart';
+import '../../modes/application/care_reminders.dart';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Prenatal appointments
 //
 // Pregnancy care is a schedule, not a single event: scans, glucose tests,
-// midwife checks, consultant reviews. People currently keep these in a phone
-// calendar where they sit alongside dentist reminders and lose all context —
-// which scan, which clinic, what the last visit concluded.
+// midwife checks, consultant reviews. Kept in a phone calendar
+// they lose their context: which scan, which clinic, what the last visit
+// concluded, what to ask next time.
 //
 // Stored as a JSON string rather than a string list so the shape can gain
 // fields later without a migration that drops everything already saved. A row
@@ -26,6 +29,8 @@ class Appointment {
     this.doctor,
     this.location,
     this.notes = '',
+    this.questions = const [],
+    this.reminderMinutes,
   });
 
   /// Stable identity, so editing an appointment does not depend on its index.
@@ -33,15 +38,25 @@ class Appointment {
 
   final String title;
 
-  /// Midwife, obstetrician, or clinic contact. Optional — plenty of
+  /// Midwife, obstetrician, or clinic contact. Optional: plenty of
   /// appointments are booked before anyone knows who they will see.
   final String? doctor;
 
   final DateTime dateTime;
   final String? location;
 
-  /// Free text. Questions to ask beforehand, results noted afterwards.
+  /// Free text, often what was said at the visit.
   final String notes;
+
+  /// Questions to ask at this visit.
+  final List<String> questions;
+
+  /// Minutes before the visit to be reminded. Null = no reminder.
+  final int? reminderMinutes;
+
+  DateTime? get remindAt => reminderMinutes == null
+      ? null
+      : dateTime.subtract(Duration(minutes: reminderMinutes!));
 
   bool isPastAt(DateTime now) => dateTime.isBefore(now);
 
@@ -52,6 +67,8 @@ class Appointment {
     DateTime? dateTime,
     Object? location = _unset,
     String? notes,
+    List<String>? questions,
+    Object? reminderMinutes = _unset,
   }) {
     return Appointment(
       id: id ?? this.id,
@@ -62,6 +79,10 @@ class Appointment {
       dateTime: dateTime ?? this.dateTime,
       location: location == _unset ? this.location : location as String?,
       notes: notes ?? this.notes,
+      questions: questions ?? this.questions,
+      reminderMinutes: reminderMinutes == _unset
+          ? this.reminderMinutes
+          : reminderMinutes as int?,
     );
   }
 
@@ -72,6 +93,8 @@ class Appointment {
         'dateTime': dateTime.toIso8601String(),
         if (location != null) 'location': location,
         if (notes.isNotEmpty) 'notes': notes,
+        if (questions.isNotEmpty) 'questions': questions,
+        if (reminderMinutes != null) 'reminderMinutes': reminderMinutes,
       };
 
   /// Returns null for a row that cannot be read, so a corrupt entry is dropped
@@ -97,6 +120,12 @@ class Appointment {
       dateTime: parsedDate,
       location: optional(json['location']),
       notes: json['notes'] is String ? json['notes'] as String : '',
+      questions: json['questions'] is List
+          ? (json['questions'] as List).whereType<String>().toList()
+          : const [],
+      reminderMinutes: json['reminderMinutes'] is int
+          ? json['reminderMinutes'] as int
+          : null,
     );
   }
 
@@ -106,61 +135,113 @@ class Appointment {
 class AppointmentsNotifier extends Notifier<List<Appointment>> {
   static const _key = 'cyclecare.pregnancy_appointments.v1';
 
-  /// Generous, but bounded — an unbounded list written to preferences on every
+  /// Generous, but bounded: an unbounded list written to preferences on every
   /// edit eventually becomes a visible hitch.
-  static const _maxAppointments = 200;
+  static const maxAppointments = 200;
 
-  SharedPreferences? _prefs;
+  Future<void>? _loading;
 
   @override
   List<Appointment> build() {
-    // Loaded eagerly but asynchronously, matching the custom-tags controller:
-    // returning an empty list first keeps the screen buildable on the first
-    // frame, and the list fills in a moment later without a spinner flashing.
-    _load();
+    // Loaded eagerly but asynchronously: the screen can build on the first
+    // frame and the list fills in a moment later.
+    _loading = _load();
     return const [];
   }
 
   Future<void> _load() async {
-    _prefs = await SharedPreferences.getInstance();
-    final raw = _prefs?.getString(_key);
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_key);
     if (raw == null || raw.isEmpty) return;
     state = _decode(raw);
   }
 
-  Future<void> add(Appointment appointment) async {
-    if (state.length >= _maxAppointments) return;
+  /// Throws [StateError] when the list is full or could not be saved.
+  /// Returns false when a reminder was asked for but could not be set.
+  Future<bool> add(Appointment appointment) async {
+    await _loading;
+    if (state.length >= maxAppointments) {
+      throw StateError('Delete an old appointment first. The list is full.');
+    }
     final entry = appointment.id.isEmpty
         ? appointment.copyWith(id: newId())
         : appointment;
     await _write([...state, entry]);
+    return _remind(entry);
   }
 
-  /// Replaces the entry sharing [appointment]'s id. A no-op if it is gone —
+  /// Replaces the entry sharing [appointment]'s id. A no-op if it is gone:
   /// the sheet may have been open while the row was deleted elsewhere.
-  Future<void> update(Appointment appointment) async {
-    if (!state.any((existing) => existing.id == appointment.id)) return;
+  Future<bool> update(Appointment appointment) async {
+    await _loading;
+    if (!state.any((existing) => existing.id == appointment.id)) return true;
     await _write([
       for (final existing in state)
         if (existing.id == appointment.id) appointment else existing,
     ]);
+    return _remind(appointment);
   }
 
   Future<void> remove(String id) async {
+    await _loading;
     final next = state.where((existing) => existing.id != id).toList();
     if (next.length == state.length) return;
     await _write(next);
+    await _cancel(id);
+  }
+
+  /// Cancels reminders for every visit still ahead. The visits stay stored.
+  Future<void> silenceUpcoming() async {
+    await _loading;
+    final now = ref.read(clockProvider)();
+    final silenced = [
+      for (final a in state)
+        a.isPastAt(now) ? a : a.copyWith(reminderMinutes: null),
+    ];
+    for (final a in state) {
+      if (a.reminderMinutes != null) await _cancel(a.id);
+    }
+    if (state.isNotEmpty) await _write(silenced);
+  }
+
+  Future<bool> _remind(Appointment appointment) async {
+    await _cancel(appointment.id);
+    final when = appointment.remindAt;
+    if (when == null) return true;
+    try {
+      // Neutral wording: a lock screen is not a private place.
+      return await ref.read(careRemindersProvider).schedule(
+        appointment.id,
+        when: when,
+        title: 'Appointment coming up',
+        body: 'Open CycleCare for the time and your questions.',
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _cancel(String id) async {
+    try {
+      await ref.read(careRemindersProvider).cancel(id);
+    } catch (_) {
+      // Nothing was scheduled, or the platform has no scheduler.
+    }
   }
 
   Future<void> _write(List<Appointment> next) async {
+    final previous = state;
     final sorted = sortAppointments(next);
     state = sorted;
-    final prefs = _prefs ?? await SharedPreferences.getInstance();
-    _prefs = prefs;
-    await prefs.setString(
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setString(
       _key,
       jsonEncode([for (final entry in sorted) entry.toJson()]),
     );
+    if (!saved) {
+      state = previous;
+      throw StateError('CycleCare could not save this appointment.');
+    }
   }
 
   static List<Appointment> _decode(String raw) {
@@ -183,8 +264,7 @@ class AppointmentsNotifier extends Notifier<List<Appointment>> {
   }
 
   /// Upcoming first, soonest at the top; past appointments follow with the most
-  /// recent first. That ordering matches what the user is looking for — the
-  /// next thing they have to attend, then the last thing they were told.
+  /// recent first.
   static List<Appointment> sortAppointments(List<Appointment> items) {
     final now = DateTime.now();
     final upcoming = <Appointment>[];
@@ -214,7 +294,7 @@ final appointmentsProvider =
 /// slipped from upcoming to past while the app was open would otherwise land at
 /// the wrong end of its group until the next write.
 final upcomingAppointmentsProvider = Provider<List<Appointment>>((ref) {
-  final now = DateTime.now();
+  final now = ref.watch(clockProvider)();
   return ref
       .watch(appointmentsProvider)
       .where((appointment) => !appointment.isPastAt(now))
@@ -224,7 +304,7 @@ final upcomingAppointmentsProvider = Provider<List<Appointment>>((ref) {
 
 /// Appointments already attended, most recent first.
 final pastAppointmentsProvider = Provider<List<Appointment>>((ref) {
-  final now = DateTime.now();
+  final now = ref.watch(clockProvider)();
   return ref
       .watch(appointmentsProvider)
       .where((appointment) => appointment.isPastAt(now))

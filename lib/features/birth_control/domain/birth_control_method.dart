@@ -5,7 +5,7 @@
 // entry says what a method is and the rhythm it is normally used on, and stops
 // there. No dosages, no effectiveness figures, no "take this then that".
 // Anything that could change how someone uses their own contraception belongs
-// to the leaflet in the box and to their clinician — a tracker is the wrong
+// to the leaflet in the box and to their clinician: a tracker is the wrong
 // place for it, and being confidently wrong here has real consequences.
 //
 // Enum *names* are persisted under the existing method preferences key, so the
@@ -70,7 +70,7 @@ enum BirthControlMethod {
         BirthControlMethod.none => 'Not tracking',
       };
 
-  /// Shorter label for tight spaces — chips, the app bar subtitle, the hero.
+  /// Shorter label for tight spaces: chips, the app bar subtitle, the hero.
   String get shortLabel => switch (this) {
         BirthControlMethod.pill => 'Combination pill',
         BirthControlMethod.progestinPill => 'Mini-pill',
@@ -83,8 +83,8 @@ enum BirthControlMethod {
   /// The method's glyph.
   ///
   /// Replaces the emoji this getter used to return. Two of the twelve emoji
-  /// were actively misleading — a moon for the progestin-only pill and a
-  /// magnet for the copper IUD depict nothing about either method — and the
+  /// were actively misleading (a moon for the progestin-only pill and a
+  /// magnet for the copper IUD depict nothing about either method), and the
   /// rest changed picture per platform. The registry note in `app_icons.dart`
   /// covers the general case.
   ///
@@ -156,8 +156,8 @@ enum BirthControlMethod {
               'and they are also used as a barrier against sexually '
               'transmitted infections.',
         BirthControlMethod.naturalFam =>
-          'Fertility awareness methods read body signs — basal temperature, '
-              'cervical mucus, cycle length — to identify fertile days. '
+          'Fertility awareness methods read body signs (basal temperature, '
+              'cervical mucus, cycle length) to identify fertile days. '
               'Several distinct systems exist.',
         BirthControlMethod.other =>
           'Covers sterilisation, diaphragms and caps, spermicides, emergency '
@@ -167,12 +167,12 @@ enum BirthControlMethod {
               'is available where you live.',
       };
 
-  /// The rhythm the method runs on — how it is taken, changed or replaced.
+  /// The rhythm the method runs on: how it is taken, changed or replaced.
   /// Phrased as what typically happens, not as an instruction.
   String get routine => switch (this) {
         BirthControlMethod.pill =>
           'One pill a day. Packs are commonly laid out as 21 active days with '
-              '7 placebo or break days, or 24 active with 4 — the pack itself '
+              '7 placebo or break days, or 24 active with 4. The pack itself '
               'says which.',
         BirthControlMethod.progestinPill =>
           'One pill a day. Most packs are active every day, with no break '
@@ -197,7 +197,7 @@ enum BirthControlMethod {
           'Repeated at the interval set out in the product information, '
               'commonly measured in months rather than weeks.',
         BirthControlMethod.condom =>
-          'Single use — a new one each time. Nothing to track between times.',
+          'Single use, a new one each time. Nothing to track between times.',
         BirthControlMethod.naturalFam =>
           'Daily observations, recorded and read against the rules of '
               'whichever method is being followed.',
@@ -207,7 +207,7 @@ enum BirthControlMethod {
         BirthControlMethod.none => 'Nothing to track yet.',
       };
 
-  /// Hormonal, non-hormonal, or neither — shown as a caption in the picker.
+  /// Hormonal, non-hormonal, or neither, shown as a caption in the picker.
   String get hormoneTag => switch (this) {
         BirthControlMethod.pill ||
         BirthControlMethod.progestinPill ||
@@ -239,7 +239,7 @@ enum BirthControlMethod {
         BirthControlMethod.condom => 'Each time',
         BirthControlMethod.naturalFam => 'Every day',
         BirthControlMethod.other => 'Varies',
-        BirthControlMethod.none => '—',
+        BirthControlMethod.none => 'Nothing to do',
       };
 
   /// True for the two methods where a daily check-in and a pack visualiser

@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/providers/today_provider.dart';
+import '../../../core/utils/calendar_day.dart';
 import '../domain/birth_control_method.dart';
+import 'method_schedule_controller.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Birth control state
@@ -70,6 +73,8 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
 
   @override
   Future<BirthControlState> build() async {
+    // Watched, so "taken today" clears itself at midnight and on resume.
+    final today = ref.watch(todayProvider);
     final prefs = await SharedPreferences.getInstance();
     final methodName = prefs.getString(_methodKey) ?? 'none';
     final streak = prefs.getInt(_streakKey) ?? 0;
@@ -77,7 +82,7 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
     final lastTaken =
         lastTakenStr != null ? DateTime.tryParse(lastTakenStr) : null;
     final takenToday =
-        lastTaken != null && _isSameDay(lastTaken, DateTime.now());
+        lastTaken != null && calendarDaysBetween(lastTaken, today) == 0;
 
     return BirthControlState(
       method: BirthControlMethod.fromName(methodName),
@@ -87,14 +92,27 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
     );
   }
 
-  bool _isSameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-
   Future<void> setMethod(BirthControlMethod method) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_methodKey, method.name);
     final current = state.valueOrNull ?? const BirthControlState();
     state = AsyncData(current.copyWith(method: method));
+    await ref.read(methodSchedulesProvider.notifier).silenceExcept(method);
+  }
+
+  /// Records [status] for [day] in both stores, so "today" and the history can
+  /// never disagree.
+  Future<void> recordDay(DateTime day, CheckInStatus status) async {
+    await future;
+    await ref
+        .read(birthControlCheckInsProvider.notifier)
+        .setStatus(day, status);
+    if (calendarDaysBetween(day, ref.read(todayProvider)) != 0) return;
+    if (status == CheckInStatus.taken) {
+      await checkIn();
+    } else {
+      await undoTodayCheckIn();
+    }
   }
 
   Future<void> checkIn() async {
@@ -102,12 +120,12 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
     final current = state.valueOrNull ?? const BirthControlState();
     if (current.takenToday) return;
 
-    final now = DateTime.now();
-    final yesterday = now.subtract(const Duration(days: 1));
+    final now = ref.read(clockProvider)();
     final newStreak =
-        current.lastTaken != null && _isSameDay(current.lastTaken!, yesterday)
-            ? current.streak + 1
-            : 1;
+        current.lastTaken != null &&
+            calendarDaysBetween(current.lastTaken!, now) == 1
+        ? current.streak + 1
+        : 1;
 
     await prefs.setInt(_streakKey, newStreak);
     await prefs.setString(_lastTakenKey, now.toIso8601String());
@@ -131,9 +149,8 @@ class BirthControlNotifier extends AsyncNotifier<BirthControlState> {
     if (!current.takenToday) return;
 
     final rewound = (current.streak - 1).clamp(0, 1 << 30);
-    final previousDay = bcDateOnly(DateTime.now())
-        .subtract(const Duration(days: 1))
-        .add(const Duration(hours: 12));
+    final day = addCalendarDays(ref.read(todayProvider), -1);
+    final previousDay = DateTime(day.year, day.month, day.day, 12);
 
     await prefs.setInt(_streakKey, rewound);
     if (rewound == 0) {
@@ -247,33 +264,13 @@ class BirthControlCheckInsNotifier extends Notifier<Map<String, bool>> {
     await _persist(pruned);
   }
 
-  /// Taken → missed → cleared → taken. One tap target per day rather than a
-  /// menu: the day cells are small, and three states cycle faster than they
-  /// pick from a list.
-  Future<CheckInStatus> cycleStatus(DateTime date) async {
-    final next = switch (statusFor(date)) {
-      CheckInStatus.unrecorded => CheckInStatus.taken,
-      CheckInStatus.taken => CheckInStatus.missed,
-      CheckInStatus.missed => CheckInStatus.unrecorded,
-    };
-    await setStatus(date, next);
-    return next;
-  }
-
-  Future<void> markTaken(DateTime date) =>
-      setStatus(date, CheckInStatus.taken);
-
-  Future<void> markMissed(DateTime date) =>
-      setStatus(date, CheckInStatus.missed);
-
   Future<void> clearAll() async {
     state = const {};
     await _persist(const {});
   }
 
   Map<String, bool> _prune(Map<String, bool> value) {
-    final cutoff = bcDateOnly(DateTime.now())
-        .subtract(const Duration(days: _retainedDays));
+    final cutoff = addCalendarDays(ref.read(todayProvider), -_retainedDays);
     final out = <String, bool>{};
     for (final entry in value.entries) {
       final parsed = DateTime.tryParse(entry.key);
@@ -309,7 +306,7 @@ class AdherenceStats {
   final int missedInWindow;
 
   /// Days inside the window that carry a record either way. Adherence is a
-  /// ratio of recorded days, not of calendar days — a person who started
+  /// ratio of recorded days, not of calendar days: a person who started
   /// tracking on Tuesday has not missed the preceding three weeks.
   final int trackedInWindow;
 
@@ -325,6 +322,7 @@ class AdherenceStats {
     Map<String, bool> checkIns, {
     required DateTime today,
     int windowDays = 30,
+    bool Function(DateTime day)? isBreakDay,
   }) {
     final anchor = bcDateOnly(today);
 
@@ -332,9 +330,10 @@ class AdherenceStats {
     var taken = 0;
     var missed = 0;
     for (var i = 0; i < windowDays; i++) {
-      final day = anchor.subtract(Duration(days: i));
+      final day = addCalendarDays(anchor, -i);
       final record = checkIns[bcDateKey(day)];
-      if (record == null) continue;
+      // A break day has no active pill, so it can be neither kept nor missed.
+      if (record == null || (isBreakDay?.call(day) ?? false)) continue;
       if (record) {
         taken++;
       } else {
@@ -349,12 +348,12 @@ class AdherenceStats {
     // midnight would punish someone for opening the app before breakfast.
     var cursor = anchor;
     if (checkIns[bcDateKey(anchor)] == null) {
-      cursor = anchor.subtract(const Duration(days: 1));
+      cursor = addCalendarDays(anchor, -1);
     }
     var current = 0;
     while (checkIns[bcDateKey(cursor)] == true) {
       current++;
-      cursor = cursor.subtract(const Duration(days: 1));
+      cursor = addCalendarDays(cursor, -1);
     }
 
     // ── Longest streak ──
@@ -370,7 +369,7 @@ class AdherenceStats {
     var run = 0;
     DateTime? previous;
     for (final day in takenDays) {
-      if (previous != null && day.difference(previous).inDays == 1) {
+      if (previous != null && calendarDaysBetween(previous, day) == 1) {
         run++;
       } else {
         run = 1;
@@ -391,15 +390,22 @@ class AdherenceStats {
 }
 
 final birthControlAdherenceProvider = Provider<AdherenceStats>((ref) {
-  final checkIns = ref.watch(birthControlCheckInsProvider);
-  return AdherenceStats.from(checkIns, today: DateTime.now());
+  final pack = ref.watch(pillPackProvider);
+  return AdherenceStats.from(
+    ref.watch(birthControlCheckInsProvider),
+    today: ref.watch(todayProvider),
+    isBreakDay: (day) {
+      final position = pack.dayOfPack(day);
+      return position != null && pack.isBreakDay(position);
+    },
+  );
 });
 
 // ─── Pack layout ─────────────────────────────────────────────────────────────
 
 /// The two common combined-pill pack shapes, plus continuous packs.
 ///
-/// Presented as a layout choice rather than a recommendation — the pack in the
+/// Presented as a layout choice rather than a recommendation: the pack in the
 /// user's hand is the authority on which one it is.
 enum PillPackLayout {
   active21('21 / 7', 21, 7),
@@ -445,17 +451,17 @@ class PillPackSettings {
   DateTime? packStartFor(DateTime day) {
     final origin = packStart;
     if (origin == null) return null;
-    final elapsed = bcDateOnly(day).difference(origin).inDays;
+    final elapsed = calendarDaysBetween(origin, day);
     if (elapsed < 0) return origin;
     final packsDone = elapsed ~/ layout.totalDays;
-    return origin.add(Duration(days: packsDone * layout.totalDays));
+    return addCalendarDays(origin, packsDone * layout.totalDays);
   }
 
   /// 1-based position of [day] inside its pack, or null when unconfigured.
   int? dayOfPack(DateTime day) {
     final origin = packStart;
     if (origin == null) return null;
-    final elapsed = bcDateOnly(day).difference(origin).inDays;
+    final elapsed = calendarDaysBetween(origin, day);
     if (elapsed < 0) return null;
     return elapsed % layout.totalDays + 1;
   }
@@ -464,9 +470,15 @@ class PillPackSettings {
   int? packNumber(DateTime day) {
     final origin = packStart;
     if (origin == null) return null;
-    final elapsed = bcDateOnly(day).difference(origin).inDays;
+    final elapsed = calendarDaysBetween(origin, day);
     if (elapsed < 0) return 1;
     return elapsed ~/ layout.totalDays + 1;
+  }
+
+  /// 1-based week of the pack, the fact a pharmacist asks for first.
+  int? weekOfPack(DateTime day) {
+    final position = dayOfPack(day);
+    return position == null ? null : (position - 1) ~/ 7 + 1;
   }
 
   /// True when the 1-based pack position falls in the break stretch.
@@ -490,7 +502,7 @@ class PillPackNotifier extends Notifier<PillPackSettings> {
   SharedPreferences? _prefs;
 
   /// Set by the first mutation. Guards against the load finishing *after* the
-  /// user has already made a choice and overwriting it with a stale value —
+  /// user has already made a choice and overwriting it with a stale value:
   /// unlikely, but the failure mode is a silently wrong pack day.
   bool _touched = false;
 

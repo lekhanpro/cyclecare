@@ -3,15 +3,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/providers/today_provider.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
-import '../pregnancy/pregnancy_screen.dart';
+import '../../core/utils/calendar_day.dart';
+import '../pregnancy/application/postpartum_records_controller.dart';
+import '../pregnancy/application/pregnancy_controller.dart';
+import '../pregnancy/presentation/care_widgets.dart';
+import '../pregnancy/presentation/dating_sheet.dart';
+import '../pregnancy/presentation/end_pregnancy_sheet.dart';
+import '../pregnancy/presentation/postpartum_view.dart';
+import '../pregnancy/presentation/pregnancy_home.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
+import '../tracking/application/life_stage_provider.dart';
 import '../tracking/domain/cycle_models.dart';
+import 'presentation/conceive_dashboard.dart';
+import 'presentation/perimenopause_dashboard.dart';
 import 'tracking_mode.dart';
-import '../../core/theme/app_icons.dart';
 
-/// Goal changes affect presentation only. No record or pregnancy state is cleared.
+/// Changes the tracking goal. Records stay.
+///
+/// While a pregnancy is being tracked, another goal would leave two answers to
+/// "am I pregnant?", so the person is asked how the pregnancy ended first.
 Future<bool> showModeChange(
   BuildContext context,
   WidgetRef ref,
@@ -19,6 +32,17 @@ Future<bool> showModeChange(
 ) async {
   final before = ref.read(cycleTrackerControllerProvider).valueOrNull;
   if (before == null || before.preferences.goal == target) return false;
+  final pregnancy = await ref.read(pregnancyProvider.future);
+  if (!context.mounted) return false;
+  if (pregnancy.isActive) {
+    final ending = await openEndPregnancy(context);
+    if (ending == null || !context.mounted) return false;
+    if (ending != PregnancyEnding.mistake) {
+      // Support and after-birth care come before any other goal.
+      context.push('/pregnancy');
+      return true;
+    }
+  }
   final mode = describeTrackingMode(target);
   final confirmed = await showGlassDialog<bool>(
     context: context,
@@ -29,17 +53,15 @@ Future<bool> showModeChange(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${before.preferences.goal.label} → ${target.label}'),
-            const SizedBox(height: 12),
             Text(mode.intro),
             const SizedBox(height: 12),
             for (final focus in mode.focus)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text('• $focus'),
+                child: Text(focus),
               ),
             const Text(
-              'Your records, reminders and saved pregnancy details stay. All features remain available.',
+              'Your records and reminders stay.',
             ),
             const SizedBox(height: 12),
             Text(modeBoundary(target)),
@@ -185,223 +207,86 @@ class ModeDashboardScreen extends ConsumerWidget {
         ),
         data: (data) {
           final goal = data.preferences.goal;
-          final mode = describeTrackingMode(goal);
-          final now = DateTime.now();
-          final today = DateTime(now.year, now.month, now.day);
-          final recent = data.logs
-              .where(
-                (l) =>
-                    !l.date.isBefore(
-                      today.subtract(const Duration(days: 29)),
-                    ) &&
-                    l.date.isBefore(today.add(const Duration(days: 1))),
-              )
-              .toList();
-          final observations = [...data.logs]
-            ..sort((a, b) => b.date.compareTo(a.date));
-          final tests = observations
-              .where((l) => l.ovulationTest != null)
-              .toList();
-          final temperatures = observations
-              .where((l) => l.temperatureCelsius != null)
-              .toList();
+          if (ref.watch(postpartumModeProvider)) {
+            return _ModePage(
+              children: [const PostpartumView(), ..._tools(context)],
+            );
+          }
           return _ModePage(
             children: [
-              Text(mode.title, style: AppTextStyles.heading(fontSize: 32)),
-              const SizedBox(height: 8),
-              Text(
-                DateFormat.yMMMMd().format(DateTime.now()),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: 24),
-              if (goal == TrackingGoal.pregnancy)
-                const _PregnancySummary()
-              else if (goal == TrackingGoal.tryingToConceive)
-                _SummaryCard(
-                  title: 'Your recorded signs',
-                  lines: [
-                    tests.isEmpty
-                        ? 'LH test: not logged'
-                        : 'Latest LH: ${tests.first.ovulationTest} · ${DateFormat.MMMd().format(tests.first.date)}',
-                    temperatures.isEmpty
-                        ? 'Temperature: not logged'
-                        : 'Latest BBT: ${temperatures.first.temperatureCelsius!.toStringAsFixed(2)} °C · ${DateFormat.MMMd().format(temperatures.first.date)}',
-                  ],
-                )
-              else if (goal == TrackingGoal.trackPeriods)
-                _SummaryCard(
-                  title: 'Next period estimate',
-                  lines: [
-                    data.prediction == null
-                        ? 'Log a period to see an estimate'
-                        : DateFormat.yMMMd().format(
-                            data.prediction!.nextPeriodStart,
-                          ),
-                    '${data.periods.length} recorded period starts',
-                  ],
-                )
-              else if (goal == TrackingGoal.perimenopause)
-                _SummaryCard(
-                  title: 'Your recent observations',
-                  lines: [
-                    '${recent.length} days logged in the last 30 days',
-                    '${recent.where((l) => l.sleepHours != null).length} days with sleep observations',
-                    '${data.periods.length} recorded period starts',
-                  ],
-                )
-              else
-                _SummaryCard(
-                  title: 'Your last 30 days',
-                  lines: [
-                    '${recent.length} days logged',
-                    '${recent.where((l) => l.mood != null).length} days with mood observations',
-                    '${recent.where((l) => l.symptoms.isNotEmpty).length} days with symptoms recorded',
-                  ],
+              Semantics(
+                header: true,
+                child: Text(
+                  describeTrackingMode(goal).title,
+                  style: AppTextStyles.heading(fontSize: 28),
                 ),
-              const SizedBox(height: 16),
-              PrimaryButton(
-                label: goal == TrackingGoal.pregnancy
-                    ? 'Open pregnancy tracking'
-                    : 'Log today',
-                icon: goal == TrackingGoal.pregnancy
-                    ? AppIcons.pregnancy
-                    : AppIcons.notes,
-                onPressed: () async {
-                  if (goal == TrackingGoal.pregnancy) {
-                    context.push('/pregnancy');
-                    return;
-                  }
-                  try {
-                    await ref
-                        .read(cycleTrackerControllerProvider.notifier)
-                        .selectDate(DateTime.now());
-                    if (context.mounted) context.push('/log');
-                  } catch (_) {
-                    if (context.mounted)
-                      showAppToast(
-                        context,
-                        message: 'Could not open today’s log. Try again.',
-                        kind: ToastKind.error,
-                      );
-                  }
-                },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                DateFormat.yMMMMd().format(ref.watch(todayProvider)),
+                style: careBody(context, size: 13),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              switch (goal) {
+                TrackingGoal.pregnancy => const _PregnancyMode(),
+                TrackingGoal.tryingToConceive => ConceiveDashboard(data: data),
+                TrackingGoal.perimenopause => PerimenopauseDashboard(
+                  data: data,
+                ),
+                _ => _SummaryMode(data: data),
+              },
+              const SizedBox(height: AppSpacing.lg),
               Text(
                 modeBoundary(goal),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-              const SizedBox(height: 24),
-              if (goal == TrackingGoal.tryingToConceive) ...[
-                _link(
-                  context,
-                  'Fertility calendar',
-                  'Estimates alongside recorded dates',
-                  AppIcons.calendar,
-                  '/calendar',
-                ),
-                _link(
-                  context,
-                  'Temperature & symptom trends',
-                  'Review your observations and coverage',
-                  AppIcons.insights,
-                  '/insights',
-                ),
-              ] else if (goal == TrackingGoal.perimenopause) ...[
-                _link(
-                  context,
-                  'Cycle changes & patterns',
-                  'Variation and recorded symptom history',
-                  AppIcons.insights,
-                  '/insights',
-                ),
-                _link(
-                  context,
-                  'Health & pain diary',
-                  'Keep a record for your care team',
-                  AppIcons.shield,
-                  '/health',
-                ),
-              ] else if (goal == TrackingGoal.symptomWellness) ...[
-                _link(
-                  context,
-                  'Symptoms & wellbeing patterns',
-                  'Based on observed days, with missing-data coverage',
-                  AppIcons.insights,
-                  '/insights',
-                ),
-                _link(
-                  context,
-                  'Pain diary',
-                  'Levels, locations and activity impact',
-                  AppIcons.shield,
-                  '/health',
-                ),
-              ] else if (goal == TrackingGoal.pregnancy) ...[
-                _link(
-                  context,
-                  'Daily observations',
-                  'Mood, symptoms and other optional details',
-                  AppIcons.notes,
-                  '/log',
-                ),
-                _link(
-                  context,
-                  'Pregnancy reading',
-                  'Browse the offline learning library',
-                  AppIcons.book,
-                  '/education',
-                ),
-              ] else ...[
-                _link(
-                  context,
-                  'Cycle calendar',
-                  'Recorded dates and estimates',
-                  AppIcons.calendar,
-                  '/calendar',
-                ),
-                _link(
-                  context,
-                  'Cycle history & patterns',
-                  'Lengths, variation and symptom observations',
-                  AppIcons.insights,
-                  '/insights',
-                ),
-              ],
-              _link(
-                context,
-                'Cycle-health report',
-                'Choose records and preview before sharing',
-                AppIcons.notes,
-                '/health-report',
-              ),
-              _link(
-                context,
-                'Reminders',
-                'Your local schedules and permission status',
-                AppIcons.reminders,
-                '/reminders',
-              ),
-              _link(
-                context,
-                'Companion',
-                'A quiet moment with your pet',
-                AppIcons.petBunny,
-                '/pet',
-              ),
-              _link(
-                context,
-                'All cycle tools',
-                'Home, phase bar, windows and check-ins',
-                AppIcons.home,
-                '/home?cycle=1',
-              ),
+              ..._tools(context),
             ],
           );
         },
       ),
     );
   }
+
+  /// The same short set of ways onward from every mode.
+  List<Widget> _tools(BuildContext context) => [
+    const SectionGap(large: true),
+    _link(
+      context,
+      'Patterns',
+      'What your records show over time',
+      AppIcons.insights,
+      '/insights',
+    ),
+    _link(
+      context,
+      'Cycle-health report',
+      'Choose records and preview before sharing',
+      AppIcons.notes,
+      '/health-report',
+    ),
+    _link(
+      context,
+      'Reminders',
+      'Your schedules and permission',
+      AppIcons.reminders,
+      '/reminders',
+    ),
+    _link(
+      context,
+      'Companion',
+      'A quiet moment with your pet',
+      AppIcons.petBunny,
+      '/pet',
+    ),
+    _link(
+      context,
+      'All cycle tools',
+      'Your cycle Home, calendar and check-ins',
+      AppIcons.home,
+      '/home?cycle=1',
+    ),
+  ];
 
   Widget _link(
     BuildContext context,
@@ -417,48 +302,98 @@ class ModeDashboardScreen extends ConsumerWidget {
   );
 }
 
-class _PregnancySummary extends ConsumerWidget {
-  const _PregnancySummary();
+class _PregnancyMode extends ConsumerWidget {
+  const _PregnancyMode();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref
       .watch(pregnancyProvider)
       .when(
-        loading: () => const LinearProgressIndicator(),
-        error: (_, __) => const _SummaryCard(
-          title: 'Pregnancy details unavailable',
-          lines: ['Open pregnancy tracking to retry.'],
+        skipLoadingOnReload: true,
+        loading: () => const SkeletonListRows(),
+        error: (_, __) => ErrorRetryView(
+          noteTitle: 'Could not open your pregnancy details',
+          noteMessage: 'Your records are unchanged. Try again.',
+          retryLabel: 'Try again',
+          onRetry: () => ref.invalidate(pregnancyProvider),
         ),
-        data: (preg) => _SummaryCard(
-          title: preg.isActive
-              ? 'Week ${preg.weeksPregnant} + ${preg.dayOfWeek} days'
-              : 'Start with your due date',
-          lines: [
-            if (preg.isActive && preg.dueDate != null)
-              'Due ${DateFormat.yMMMd().format(preg.dueDate!)}'
-            else
-              'No pregnancy dates have been set.',
-            if (preg.isActive)
-              '${preg.kickCount} movements in the saved session',
-          ],
-        ),
+        data: (pregnancy) => pregnancy.isActive
+            ? PregnancyHome(pregnancy: pregnancy)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  CareCard(
+                    title: 'Add your dates',
+                    lines: const [
+                      'No pregnancy dates have been set.',
+                      'Use your last period, a scan, a conception date or an '
+                          'IVF transfer.',
+                    ],
+                    children: [
+                      const SizedBox(height: AppSpacing.lg),
+                      PrimaryButton(
+                        label: 'Set your dates',
+                        onPressed: () => openPregnancyDates(context, ref),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  HelpCard(onTap: () => openHelp(context)),
+                ],
+              ),
       );
 }
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.title, required this.lines});
-  final String title;
-  final List<String> lines;
+/// Period tracking and wellbeing: a short summary and one action.
+class _SummaryMode extends ConsumerWidget {
+  const _SummaryMode({required this.data});
+
+  final CycleTrackerState data;
+
   @override
-  Widget build(BuildContext context) => AppCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(todayProvider);
+    final policy = ref.watch(estimatePolicyProvider);
+    final prediction = data.prediction;
+    final recent = [
+      for (final log in data.logs)
+        if (calendarDaysBetween(log.date, today) case >= 0 && < 30) log,
+    ];
+    final wellbeing = data.preferences.goal == TrackingGoal.symptomWellness;
+    return CareCard(
+      title: wellbeing ? 'Your last 30 days' : 'Next period estimate',
+      lines: wellbeing
+          ? [
+              '${recent.length} days logged',
+              '${recent.where((l) => l.mood != null).length} days with mood',
+              '${recent.where((l) => l.symptoms.isNotEmpty).length} days with '
+                  'symptoms',
+            ]
+          : [
+              if (!policy.period)
+                policy.explanation!
+              else if (prediction == null)
+                'Log a period to see an estimate.'
+              else if (prediction.hasRange)
+                'Estimated between '
+                    '${DateFormat.MMMd().format(prediction.periodRangeStart)} '
+                    'and '
+                    '${DateFormat.MMMd().format(prediction.periodRangeEnd)}.'
+              else
+                'Estimated around '
+                    '${DateFormat.MMMd().format(prediction.nextPeriodStart)}.',
+              '${data.periods.length} period starts recorded.',
+            ],
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleLarge),
-        for (final line in lines)
-          Padding(padding: const EdgeInsets.only(top: 10), child: Text(line)),
+        const SizedBox(height: AppSpacing.lg),
+        PrimaryButton(
+          label: 'Log today',
+          icon: AppIcons.notes,
+          onPressed: () => openTodayLog(context, ref),
+        ),
       ],
-    ),
-  );
+    );
+  }
 }
 
 class _ModePage extends StatelessWidget {
@@ -466,7 +401,7 @@ class _ModePage extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(AppSpacing.xl),
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640),

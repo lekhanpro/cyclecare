@@ -122,9 +122,16 @@ class ContractionStats {
   }
 }
 
-/// "1 min 05 s" / "45 s" for a duration.
+/// A gap longer than this starts a new session: nobody is still timing the
+/// same run of contractions after two hours.
+const Duration contractionSessionGap = Duration(hours: 2);
+
+/// "1 h 20 min" / "1 min 05 s" / "45 s" for a duration.
 String formatContractionDuration(Duration value) {
   final totalSeconds = value.inSeconds < 0 ? 0 : value.inSeconds;
+  if (totalSeconds >= 3600) {
+    return '${totalSeconds ~/ 3600} h ${totalSeconds % 3600 ~/ 60} min';
+  }
   final minutes = totalSeconds ~/ 60;
   final seconds = totalSeconds % 60;
   if (minutes == 0) return '$seconds s';
@@ -145,4 +152,22 @@ abstract final class ContractionCopy {
   static const String disclaimer =
       'These timings are a record, not medical advice, and cannot tell you '
       'whether labour has started.';
+
+  /// Reasons to call without waiting for a pattern: NHS, signs that labour
+  /// has begun.
+  static const List<String> callNow = [
+    'Your waters break',
+    'You have any bleeding',
+    'Your baby is moving less than usual',
+    'You are less than 37 weeks pregnant',
+    'A contraction lasts longer than 2 minutes',
+    'You have 6 or more contractions in 10 minutes',
+  ];
+
+  static const String callForAdvice =
+      'The NHS also says to call when contractions are regular and coming '
+      'every 5 minutes or more often, or if you are unsure.';
+
+  static const String sourceUrl =
+      'https://www.nhs.uk/pregnancy/labour-and-birth/signs-of-labour/signs-that-labour-has-begun/';
 }

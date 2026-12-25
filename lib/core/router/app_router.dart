@@ -24,7 +24,9 @@ import '../../features/tour/feature_tour.dart';
 import '../../features/tracking/domain/cycle_models.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/birth_control/birth_control_screen.dart';
+import '../../features/pregnancy/application/postpartum_records_controller.dart';
 import '../../features/pregnancy/pregnancy_screen.dart';
+import '../../features/pregnancy/presentation/help_screen.dart';
 import '../../features/partner/partner_hub_screen.dart';
 import '../../features/partner/partner_receiver_screen.dart';
 import '../../features/partner/partner_live_owner_screen.dart';
@@ -53,6 +55,7 @@ class AppRoutes {
   static const settings = '/settings';
   static const birthControl = '/birth-control';
   static const pregnancy = '/pregnancy';
+  static const pregnancyHelp = '/pregnancy-help';
   static const partner = '/partner';
   static const health = '/health';
   static const education = '/education';
@@ -166,7 +169,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   action: route.uri.queryParameters['action'],
                   child: Consumer(builder: (context, ref, child) {
                     final goal = ref.watch(cycleTrackerControllerProvider).valueOrNull?.preferences.goal;
-                    return goal != null && goal != TrackingGoal.trackPeriods && route.uri.queryParameters['cycle'] != '1'
+                    final afterBirth = ref.watch(postpartumModeProvider);
+                    return goal != null && (goal != TrackingGoal.trackPeriods || afterBirth) && route.uri.queryParameters['cycle'] != '1'
                       ? const ModeDashboardScreen() : const HomeScreen();
                   }),
                 )),
@@ -219,6 +223,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.pregnancy,
         pageBuilder: (_, __) => pushPage(child: const PregnancyScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.pregnancyHelp,
+        pageBuilder: (_, __) => pushPage(child: const PregnancyHelpScreen()),
       ),
       GoRoute(
         path: AppRoutes.partner,

@@ -26,19 +26,19 @@ TrackingModeDescription describeTrackingMode(TrackingGoal goal) =>
         'Your fertility journal',
         'Bring calendar estimates and recorded fertility signs into one view.',
         [
-          'LH tests, temperatures and cervical observations',
-          'Calendar estimates kept separate from observations',
-          'History and a report for your care team',
+          'Your estimated fertile days, and why',
+          'Temperature, LH, mucus and sex on one chart',
+          'When a test is worth taking, and when to ask for help',
         ],
         AppIcons.goalConceive,
       ),
       TrackingGoal.pregnancy => const TrackingModeDescription(
         'Your pregnancy space',
-        'Follow your pregnancy after entering a due date or last-period date.',
+        'Follow your pregnancy from a scan, last period, conception or IVF date.',
         [
-          'Your saved pregnancy week and due date',
-          'Weekly guides and movement counts',
-          'Appointments and daily observations',
+          'Your week, and when to get help',
+          'Appointments with questions to ask',
+          'Lists, birth preferences and a contraction timer',
         ],
         AppIcons.goalPregnancy,
       ),
@@ -46,9 +46,9 @@ TrackingModeDescription describeTrackingMode(TrackingGoal goal) =>
         'Your changing patterns',
         'Keep a clear record of cycle changes and how you feel.',
         [
-          'Bleeding, sleep and mood observations',
-          'Cycle variation and symptom patterns',
-          'Pain diary, learning and selected reports',
+          'One-tap hot flush log',
+          'Sleep, and months since your last period',
+          'What your cycles show, in plain words',
         ],
         AppIcons.goalPerimenopause,
       ),
@@ -68,7 +68,7 @@ String modeBoundary(TrackingGoal goal) => switch (goal) {
   TrackingGoal.tryingToConceive =>
     'Calendar estimates and LH results do not confirm ovulation or contraceptive safe days.',
   TrackingGoal.pregnancy =>
-    'Choosing this mode does not establish pregnancy or set a due date. Follow your care team’s guidance.',
+    'Period and fertility estimates pause during pregnancy. Follow your care team’s guidance.',
   TrackingGoal.perimenopause =>
     'Logged changes do not diagnose perimenopause. Estimates can be less useful when cycles vary.',
   _ =>
