@@ -64,12 +64,11 @@ LaunchNavigation decideLaunchNavigation({
 
 /// Opens routes from widgets, launcher shortcuts and notifications.
 ///
-/// Must sit **inside** the app lock gate (as a descendant of `AppLockScreen`'s
-/// child). The gate unmounts its child while locked, so this widget only exists
-/// — and only navigates — once the person has unlocked. Routes that arrive
-/// while locked wait in [LaunchRouteBridge] and are opened on unlock.
+/// It may navigate while the app lock is up. The lock covers every route, so
+/// the screen a widget or notification asked for is ready underneath and seen
+/// only after unlocking.
 ///
-/// It also waits for the tracker to load and for first-run screens to finish,
+/// It waits for the tracker to load and for first-run screens to finish,
 /// and discards routes when onboarding is incomplete, so a shortcut can never
 /// skip onboarding. Every route has already passed the allow-list in
 /// `launch_routes.dart`. Renders [child] unchanged.

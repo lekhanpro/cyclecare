@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,42 +7,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/services/security_service.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
-import '../../core/theme/app_icons.dart';
+import '../settings/application/app_lock_controller.dart';
+import 'erase_confirm.dart';
+import 'pin_entry.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // App lock gate
 //
-// This widget sits between the router and everything the user came for, so it
-// is held to two rules that outrank its looks:
+// Sits between the router and everything the person came for.
 //
-//  • It never claims a capability it does not have. The old screen offered
-//    "Use biometric" unconditionally — on a device with nothing enrolled, or
-//    on a PIN-only lock, that button could not succeed, and a dead affordance
-//    on a lock screen reads as a broken app rather than a wrong button. The
-//    biometric action now appears only when the lock is actually a biometric
-//    lock *and* the platform reports a usable sensor. Everywhere else the PIN
-//    is presented plainly, as the only way in.
-//  • It re-locks when the app leaves the foreground. Previously the lifecycle
-//    hook was an empty comment, so the lock only ever ran once at startup:
-//    unlock in the morning, and the app stayed open to anyone holding the
-//    phone for the rest of the day. Backgrounding now returns the gate to its
-//    locked state and re-reads the lock on resume.
-//
-// Everything visual is deliberately quiet. There is no imitation fingerprint
-// artwork here: biometrics are the platform's prompt, shown by the platform,
-// because a drawn sensor that is not the real one teaches the wrong gesture.
+//  * After a cold start nothing beneath the lock is even built until it opens.
+//  * Once opened, locking again covers the app instead of removing it: it is
+//    not painted, cannot be touched or focused, its animations stop and screen
+//    readers cannot reach it, but a half-written log is still there after the
+//    PIN.
+//  * It locks when the app leaves the foreground, or after the time chosen in
+//    Settings. `inactive` alone never locks: a notification shade is not
+//    leaving the app.
+//  * It never offers something that cannot work. Biometrics appear only when
+//    they are set up here and on the phone.
+//  * Every failure keeps it closed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-final _securityServiceProvider =
-    Provider<SecurityService>((_) => SecurityService());
-
-/// Where the gate is: still asking the platform, holding the user out, or done.
 enum _Gate { checking, locked, open }
 
+enum _Page { pin, forgot, newPin, erase }
+
 class AppLockScreen extends ConsumerStatefulWidget {
-  const AppLockScreen({super.key, required this.child});
+  const AppLockScreen({
+    super.key,
+    required this.child,
+    this.clock = DateTime.now,
+  });
 
   final Widget child;
+  final DateTime Function() clock;
 
   @override
   ConsumerState<AppLockScreen> createState() => _AppLockScreenState();
@@ -48,421 +49,422 @@ class AppLockScreen extends ConsumerStatefulWidget {
 
 class _AppLockScreenState extends ConsumerState<AppLockScreen>
     with WidgetsBindingObserver {
-  /// A touch target plus a ring of breathing room around it.
-  static const double _badgeSize = AppLayout.minTouchTarget + AppSpacing.xxl;
-
-  final TextEditingController _pinController = TextEditingController();
-
   _Gate _gate = _Gate.checking;
-  bool _lockEnabled = false;
-  LockType _lockType = LockType.none;
+  _Page _page = _Page.pin;
+
+  /// Set at the first unlock. From then on the app stays mounted.
+  bool _revealed = false;
+
+  // What the lock was set to when last read. Kept here because locking has to
+  // happen in the same frame the app goes away, without waiting for storage.
+  bool _enabled = false;
+  LockType _type = LockType.none;
+  Duration _grace = Duration.zero;
+
   bool _biometricUsable = false;
-
-  /// True while the platform biometric sheet owns the window. Android reports
-  /// that as a lifecycle change, and treating it as "the app was backgrounded"
-  /// would re-lock the gate underneath its own prompt.
-  bool _promptInFlight = false;
-
-  bool _verifying = false;
-
-  /// Set when the gate locked itself because the app went away, so resume can
-  /// tell a fresh background return from a user who simply never unlocked.
-  bool _relockPending = false;
-
-  /// Inline error for the PIN field only.
-  String? _pinError;
-
-  /// Everything else worth saying — a refused fingerprint, a sensor that
-  /// stopped working. Kept apart from [_pinError] so a biometric failure is
-  /// never printed under the PIN box as if the PIN were wrong.
+  bool _deviceReset = false;
   String? _notice;
 
-  bool get _biometricPath =>
-      _lockType == LockType.biometric && _biometricUsable;
+  /// True while the phone's own prompt is up. Some phones report that as the
+  /// app going to the background.
+  bool _promptInFlight = false;
+
+  /// When the app went away with a grace period running.
+  DateTime? _leftAt;
+
+  /// The next resume should offer biometrics by itself, once.
+  bool _promptOnResume = false;
+
+  SecurityService get _security => ref.read(securityServiceProvider);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _checkLock();
+    // Changes made in Settings while the app is open.
+    ref.listenManual(lockStatusProvider, (_, next) {
+      final status = next.valueOrNull;
+      if (status == null) return;
+      _enabled = status.enabled;
+      _type = status.type;
+      _grace = status.gracePeriod;
+    });
+    _start();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _pinController.dispose();
     super.dispose();
   }
 
-  // ── Lifecycle ─────────────────────────────────────────────────────────────
+  Future<void> _start() async {
+    try {
+      _enabled = await _security.isLockEnabled;
+      if (_enabled) {
+        _type = await _security.lockType;
+        _grace = await _security.gracePeriod;
+      }
+    } catch (_) {
+      _enabled = true;
+      _type = LockType.pin;
+    }
+    if (!mounted) return;
+    if (!_enabled) {
+      _open();
+      return;
+    }
+    setState(() => _gate = _Gate.locked);
+    await _prepareUnlock(prompt: true);
+  }
+
+  // ── Leaving and coming back ───────────────────────────────────────────────
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The biometric sheet is a foreground event wearing a background costume.
     if (_promptInFlight) return;
-
     switch (state) {
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
-        _lockForBackground();
-      case AppLifecycleState.resumed:
-        _handleResume();
+        if (_gate != _Gate.open || !_enabled) return;
+        if (_grace == Duration.zero) {
+          _lock();
+        } else {
+          _leftAt ??= widget.clock();
+        }
       case AppLifecycleState.inactive:
+        // Also the first step on the way back, before anything is drawn.
+        _lockIfAwayTooLong();
+      case AppLifecycleState.resumed:
+        _lockIfAwayTooLong();
+        _leftAt = null;
+        if (_promptOnResume) {
+          _promptOnResume = false;
+          unawaited(_prepareUnlock(prompt: true));
+        }
       case AppLifecycleState.detached:
-        // `inactive` also fires for a pulled-down notification shade and for
-        // permission dialogs. Locking there would punish the user for events
-        // that never left the app.
         break;
     }
   }
 
-  /// Returns the gate to its locked state as the app leaves the foreground.
-  ///
-  /// The cached [_lockEnabled] is the fast path, and it matters: it is read
-  /// synchronously, so a lock that is already on is applied in the same frame
-  /// the app is told it is going away. The await below only runs when the flag
-  /// says the lock was off, which happens when it was switched on from
-  /// Settings after the last gate check.
-  Future<void> _lockForBackground() async {
-    if (_gate != _Gate.open) return;
+  void _lockIfAwayTooLong() {
+    final leftAt = _leftAt;
+    if (leftAt == null || _gate != _Gate.open || !_enabled) return;
+    final away = widget.clock().difference(leftAt);
+    // Negative means the clock was changed while away.
+    if (away >= _grace || away.isNegative) _lock();
+  }
 
-    if (!_lockEnabled) {
-      final enabled = await ref.read(_securityServiceProvider).isLockEnabled;
-      if (!mounted) return;
-      _lockEnabled = enabled;
-      if (!enabled) return;
-    }
-
-    if (_gate != _Gate.open) return;
-
-    _relockPending = true;
-    _pinController.clear();
+  void _lock() {
+    _leftAt = null;
+    _promptOnResume = true;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _gate = _Gate.locked;
-      _pinError = null;
+      _page = _Page.pin;
       _notice = null;
     });
   }
 
-  void _handleResume() {
-    if (!_relockPending) return;
-    _relockPending = false;
-    // Re-read rather than trust the cache: the lock type or the sensor's
-    // availability can both have changed while the app was away.
-    _checkLock();
-  }
-
-  // ── Gate ──────────────────────────────────────────────────────────────────
-
-  Future<void> _checkLock() async {
-    final security = ref.read(_securityServiceProvider);
-
-    final enabled = await security.isLockEnabled;
-    final type = enabled ? await security.lockType : LockType.none;
-
-    // Only asked when it could matter, and never allowed to throw: a device
-    // with no sensor reports the absence as an exception on some platforms,
-    // and that must not become an unopenable app.
-    var usable = false;
-    if (type == LockType.biometric) {
-      try {
-        usable = await security.canUseBiometric;
-      } catch (_) {
-        usable = false;
-      }
-    }
-
-    if (!mounted) return;
-
-    _lockEnabled = enabled;
-    _lockType = type;
-    _biometricUsable = usable;
-
-    if (!enabled) {
-      setState(() => _gate = _Gate.open);
-      return;
-    }
-
-    setState(() {
-      _gate = _Gate.locked;
-      _notice = type == LockType.biometric && !usable
-          ? 'Biometric unlock is not available on this device right now. '
-              'Enter your PIN instead.'
-          : null;
-    });
-
-    if (type == LockType.biometric && usable) {
-      await _authenticate(announceFailure: false);
-    }
-  }
-
-  /// Hands off to the platform prompt. There is no in-app imitation of it.
-  Future<void> _authenticate({bool announceFailure = true}) async {
-    if (_promptInFlight || !_biometricPath) return;
-
-    setState(() {
-      _promptInFlight = true;
-      _pinError = null;
-      _notice = null;
-    });
-
-    var authenticated = false;
-    try {
-      authenticated =
-          await ref.read(_securityServiceProvider).authenticateWithBiometric();
-    } catch (_) {
-      authenticated = false;
-    }
-
-    if (!mounted) return;
-
-    if (authenticated) {
-      _pinController.clear();
-      setState(() {
-        _promptInFlight = false;
+  void _open() => setState(() {
         _gate = _Gate.open;
-        _pinError = null;
+        _page = _Page.pin;
+        _revealed = true;
         _notice = null;
       });
-      return;
+
+  /// Back must never reach the screens under the lock.
+  @override
+  Future<bool> didPopRoute() async {
+    if (_gate == _Gate.open) return false;
+    if (_gate == _Gate.locked && _page != _Page.pin) {
+      setState(() => _page = _page == _Page.forgot ? _Page.pin : _Page.forgot);
+    } else {
+      await SystemNavigator.pop();
+    }
+    return true;
+  }
+
+  // ── Unlocking ─────────────────────────────────────────────────────────────
+
+  Future<void> _prepareUnlock({required bool prompt}) async {
+    final security = _security;
+    Future<bool> ask(Future<bool> question) async {
+      try {
+        return await question;
+      } catch (_) {
+        return false;
+      }
     }
 
+    final usable =
+        _type == LockType.biometric && await ask(security.canUseBiometric);
+    final reset = await ask(security.allowsDeviceReset) &&
+        await ask(security.canUseDeviceCredential);
+    if (!mounted || _gate != _Gate.locked) return;
+    setState(() {
+      _biometricUsable = usable;
+      _deviceReset = reset;
+      _notice = _type == LockType.biometric && !usable
+          ? 'Biometric unlock is not available right now. Use your PIN.'
+          : null;
+    });
+    if (prompt && usable) await _authenticate(announceFailure: false);
+  }
+
+  Future<void> _authenticate({bool announceFailure = true}) async {
+    if (_promptInFlight || !_biometricUsable) return;
+    setState(() {
+      _promptInFlight = true;
+      _notice = null;
+    });
+    final confirmed = await _security.authenticateWithBiometric();
+    if (!mounted) return;
+    _promptInFlight = false;
+    if (confirmed) {
+      _open();
+    } else {
+      setState(
+        () => _notice = announceFailure
+            ? 'That was not recognised. Try again, or use your PIN.'
+            : null,
+      );
+    }
+  }
+
+  Future<void> _confirmOwner() async {
+    setState(() {
+      _promptInFlight = true;
+      _notice = null;
+    });
+    final confirmed = await _security.confirmDeviceOwner();
+    if (!mounted) return;
     setState(() {
       _promptInFlight = false;
-      // A cancelled prompt is not a failure worth shouting about on first
-      // launch — the PIN field is right there either way.
-      _notice = announceFailure
-          ? 'That was not recognised. Try again, or enter your PIN.'
-          : null;
+      if (confirmed) {
+        _page = _Page.newPin;
+      } else {
+        _notice = 'Your phone did not confirm it was you.';
+      }
     });
   }
 
-  Future<void> _verifyPin() async {
-    if (_verifying) return;
-
-    final pin = _pinController.text.trim();
-    if (pin.isEmpty) {
-      setState(() => _pinError = 'Enter your PIN to continue');
-      return;
-    }
-
-    setState(() {
-      _verifying = true;
-      _pinError = null;
-      _notice = null;
-    });
-
-    var unlocked = false;
-    try {
-      unlocked = await ref.read(_securityServiceProvider).verifyPin(pin);
-    } catch (_) {
-      // Fail closed. An unreadable keystore is not a reason to open the app.
-      unlocked = false;
-    }
-
-    if (!mounted) return;
-
-    _pinController.clear();
-    setState(() {
-      _verifying = false;
-      if (unlocked) {
-        _gate = _Gate.open;
-        _pinError = null;
-      } else {
-        _pinError = 'That PIN is not right. Try again.';
-      }
-    });
+  Future<String?> _resetPin(String pin) async {
+    await _security.resetPin(pin);
+    if (mounted) _open();
+    return null;
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
-    return switch (_gate) {
-      _Gate.open => widget.child,
-      _Gate.checking => const _CheckingSurface(),
-      _Gate.locked => _lockSurface(context),
-    };
+    final covered = _gate != _Gate.open;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_revealed)
+          Offstage(
+            key: const ValueKey('app-behind-lock'),
+            offstage: covered,
+            child: TickerMode(
+              enabled: !covered,
+              child: ExcludeFocus(
+                excluding: covered,
+                child: ExcludeSemantics(
+                  excluding: covered,
+                  child: widget.child,
+                ),
+              ),
+            ),
+          ),
+        if (_gate == _Gate.checking) const _CheckingSurface(),
+        if (_gate == _Gate.locked)
+          // Text selection needs an overlay, and the app's own is covered.
+          Overlay.wrap(
+            key: const ValueKey('app-lock'),
+            child: _LockSurface(
+              icon: _biometricUsable ? AppIcons.fingerprint : AppIcons.locked,
+              notice: _notice,
+              children: _pageContent(context),
+            ),
+          ),
+      ],
+    );
   }
 
-  Widget _lockSurface(BuildContext context) {
+  List<Widget> _pageContent(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    Widget heading(String value) => Semantics(
+          header: true,
+          child: Text(
+            value,
+            textAlign: TextAlign.center,
+            style: text.headlineSmall?.copyWith(color: context.inkColor),
+          ),
+        );
+    Widget copy(String value) => Text(
+          value,
+          textAlign: TextAlign.center,
+          style: text.bodyMedium?.copyWith(color: context.mutedColor),
+        );
+    const gap = SizedBox(height: AppSpacing.lg);
+    const smallGap = SizedBox(height: AppSpacing.md);
 
-    // Deliberately *not* given the saturated hero treatment the rest of the
-    // app now uses. This surface is a door, not a dashboard: it should read as
-    // the app withholding itself, and a lock screen that looks as inviting as
-    // the home screen undercuts the one thing it exists to communicate. The
-    // craft here goes into the badge, the type and the field instead.
+    return switch (_page) {
+      _Page.pin => [
+          CurrentPinEntry(
+            key: const ValueKey('unlock-pin'),
+            title: 'Enter your PIN',
+            submitLabel: 'Unlock',
+            security: _security,
+            check: _security.checkPin,
+            onAccepted: _open,
+          ),
+          gap,
+          if (_biometricUsable) ...[
+            PrimaryButton(
+              label: 'Use face or fingerprint',
+              icon: AppIcons.fingerprint,
+              outlined: true,
+              loading: _promptInFlight,
+              onPressed: _authenticate,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          _TextAction(
+            label: 'Forgot PIN?',
+            onTap: () => setState(() => _page = _Page.forgot),
+          ),
+        ],
+      _Page.forgot => [
+          heading('Forgot your PIN?'),
+          smallGap,
+          copy(
+            _deviceReset
+                ? 'Your PIN cannot be looked up. Unlock with this phone\'s '
+                    'own screen lock to choose a new one. Your records stay.'
+                : 'Your PIN cannot be looked up. The only other way in is to '
+                    'erase CycleCare on this phone and start over.',
+          ),
+          gap,
+          if (_deviceReset) ...[
+            PrimaryButton(
+              label: 'Use phone screen lock',
+              icon: AppIcons.unlock,
+              loading: _promptInFlight,
+              onPressed: _confirmOwner,
+            ),
+            smallGap,
+          ],
+          PrimaryButton(
+            label: 'Erase and start over',
+            outlined: true,
+            destructive: true,
+            onPressed: () => setState(() {
+              _notice = null;
+              _page = _Page.erase;
+            }),
+          ),
+          smallGap,
+          _TextAction(
+            label: 'Back to PIN',
+            onTap: () => setState(() {
+              _notice = null;
+              _page = _Page.pin;
+            }),
+          ),
+        ],
+      _Page.newPin => [NewPinEntry(onChosen: _resetPin)],
+      _Page.erase => [
+          heading('Erase CycleCare?'),
+          smallGap,
+          copy(
+            'Every period, log, note and setting on this phone is deleted. '
+            'You can bring them back only from a backup file you saved.',
+          ),
+          gap,
+          const EraseConfirm(),
+          smallGap,
+          _TextAction(
+            label: 'Cancel',
+            onTap: () => setState(() => _page = _Page.forgot),
+          ),
+        ],
+    };
+  }
+}
+
+/// Quiet on purpose: this is the app keeping itself closed, not a page.
+class _LockSurface extends StatelessWidget {
+  const _LockSurface({
+    required this.icon,
+    required this.notice,
+    required this.children,
+  });
+
+  static const double _badge = AppLayout.minTouchTarget + AppSpacing.lg;
+
+  final IconData icon;
+  final String? notice;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final gutter = AppLayout.pageGutterFor(constraints.maxWidth);
-            // Fills the viewport so the panel sits centred, without forcing a
-            // scroll that has nothing below it.
-            final room = constraints.maxHeight - AppSpacing.xxl * 2;
-
+            const padding = AppSpacing.xl;
             return SingleChildScrollView(
               padding: EdgeInsets.symmetric(
                 horizontal: gutter,
-                vertical: AppSpacing.xxl,
+                vertical: padding,
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: room.isFinite && room > 0 ? room : 0,
+                  minHeight: (constraints.maxHeight - padding * 2)
+                      .clamp(0.0, double.infinity),
                 ),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: AppLayout.maxContentWidth,
-                    ),
+                    constraints: const BoxConstraints(maxWidth: 400),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Reveal(
-                          offsetY: AppSpacing.md,
-                          child: Column(
-                            children: [
-                              // The badge is the one piece of depth on the
-                              // screen: a tinted disc lifted off the page, so
-                              // the eye lands on the lock before the field.
-                              Container(
-                                width: _badgeSize,
-                                height: _badgeSize,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: context.accentColor.withOpacity(
-                                    context.isDark ? 0.22 : 0.12,
-                                  ),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: context.accentColor.withOpacity(
-                                      context.isDark ? 0.30 : 0.18,
-                                    ),
-                                    width: AppStrokes.hairline,
-                                  ),
-                                  boxShadow: AppElevation.low(context.isDark),
+                        Center(
+                          child: ExcludeSemantics(
+                            child: Container(
+                              width: _badge,
+                              height: _badge,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: context.accentColor.withValues(
+                                  alpha: context.isDark ? 0.22 : 0.12,
                                 ),
-                                child: Icon(
-                                  _biometricPath
-                                      ? AppIcons.fingerprint
-                                      : AppIcons.privacy,
-                                  size: AppSpacing.xxxl,
-                                  color: context.accentColor,
-                                ),
+                                shape: BoxShape.circle,
                               ),
-                              const SizedBox(height: AppSpacing.xl),
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  'Unlock CycleCare',
-                                  textAlign: TextAlign.center,
-                                  style: text.headlineSmall?.copyWith(
-                                    color: context.inkColor,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              Text(
-                                _biometricPath
-                                    ? 'Confirm it is you to open your logs.'
-                                    : 'Enter your PIN to open your logs.',
-                                textAlign: TextAlign.center,
-                                style: text.bodyMedium?.copyWith(
-                                  color: context.mutedColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (_notice != null) ...[
-                          const SizedBox(height: AppSpacing.xl),
-                          Reveal(
-                            index: 1,
-                            offsetY: AppSpacing.md,
-                            child: Semantics(
-                              container: true,
-                              liveRegion: true,
-                              child: InfoBanner(
-                                icon: AppIcons.info,
-                                tone: AppColors.warning,
-                                message: _notice!,
+                              child: Icon(
+                                icon,
+                                size: AppSpacing.xxxl,
+                                color: context.accentColor,
                               ),
                             ),
-                          ),
-                        ],
-                        const SizedBox(height: AppSpacing.xxl),
-                        Reveal(
-                          index: 2,
-                          offsetY: AppSpacing.md,
-                          child: TextField(
-                            controller: _pinController,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.done,
-                            obscureText: true,
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            maxLength: 6,
-                            autofocus: !_biometricPath,
-                            // Read-only rather than disabled while the PIN is
-                            // being checked: disabling drops focus and the
-                            // keyboard slides away and back for a keystore
-                            // read that takes milliseconds.
-                            readOnly: _verifying,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            decoration: InputDecoration(
-                              labelText: 'PIN',
-                              hintText: '4–6 digits',
-                              helperText: 'The PIN you set in CycleCare',
-                              errorText: _pinError,
-                              counterText: '',
-                              prefixIcon: const Icon(AppIcons.pin),
-                            ),
-                            onSubmitted: (_) => _verifyPin(),
                           ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
-                        Reveal(
-                          index: 3,
-                          offsetY: AppSpacing.md,
-                          child: PrimaryButton(
-                            label: 'Unlock',
-                            icon: AppIcons.unlock,
-                            loading: _verifying,
-                            onPressed: _verifyPin,
+                        if (notice case final notice?) ...[
+                          Semantics(
+                            container: true,
+                            liveRegion: true,
+                            child: InfoBanner(message: notice),
                           ),
-                        ),
-                        // Shown only when the lock really is a biometric lock
-                        // and the platform reports a usable sensor. Otherwise
-                        // there is nothing here to tempt a tap that cannot
-                        // work.
-                        if (_biometricPath) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          Reveal(
-                            index: 4,
-                            offsetY: AppSpacing.md,
-                            child: PrimaryButton(
-                              label: 'Use biometric unlock',
-                              icon: AppIcons.fingerprint,
-                              outlined: true,
-                              loading: _promptInFlight,
-                              onPressed: _verifying ? null : _authenticate,
-                            ),
-                          ),
+                          const SizedBox(height: AppSpacing.lg),
                         ],
-                        const SizedBox(height: AppSpacing.xxl),
-                        Text(
-                          'Forgotten your PIN? It is hashed on this device and '
-                          'cannot be recovered or reset from here.',
-                          textAlign: TextAlign.center,
-                          style: text.bodySmall?.copyWith(
-                            color: context.subtleColor,
-                          ),
-                        ),
+                        ...children,
                       ],
                     ),
                   ),
@@ -476,45 +478,51 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
   }
 }
 
-/// The moment before the gate knows whether it is needed.
-///
-/// Named rather than a bare spinner: this surface can be the first thing shown
-/// on a cold start, and an unlabelled indicator on an empty screen is
-/// indistinguishable from a hang.
+class _TextAction extends StatelessWidget {
+  const _TextAction({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Pressable(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadii.control),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(color: context.accent.text),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Shown for the moment before the lock setting has been read. Named, because
+/// a bare spinner on an empty screen looks like a hang.
 class _CheckingSurface extends StatelessWidget {
   const _CheckingSurface();
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox.square(
-                  dimension: AppSpacing.xxl,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    semanticsLabel: 'Checking your app lock',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Checking your app lock',
-                  textAlign: TextAlign.center,
-                  style: text.labelLarge?.copyWith(color: context.mutedColor),
-                ),
-              ],
+  Widget build(BuildContext context) => const Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(
+          child: SizedBox.square(
+            dimension: AppSpacing.xxl,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.4,
+              semanticsLabel: 'Opening CycleCare',
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
