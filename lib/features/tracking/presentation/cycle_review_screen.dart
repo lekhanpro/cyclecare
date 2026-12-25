@@ -223,11 +223,14 @@ class _ChecksSection extends StatelessWidget {
     CycleDeviationKind.infrequentPeriods => AppIcons.calendarRange,
     CycleDeviationKind.prolongedPeriods => AppIcons.flow,
     CycleDeviationKind.persistentSpotting => AppIcons.spotting,
+    CycleDeviationKind.frequentCycles => AppIcons.calendarRange,
+    CycleDeviationKind.longGap => AppIcons.calendar,
   };
 
   static String _status(DeviationStatus status) => switch (status) {
     DeviationStatus.detected => 'Pattern found',
-    DeviationStatus.notDetected => 'Nothing found',
+    DeviationStatus.worthNoting => 'Worth noting',
+    DeviationStatus.notDetected => 'Usual range',
     DeviationStatus.insufficientData => 'Not enough records yet',
     DeviationStatus.suppressed => 'Paused',
   };

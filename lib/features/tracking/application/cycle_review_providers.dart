@@ -6,6 +6,7 @@ import '../domain/cycle_deviations.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_story.dart';
 import 'cycle_tracker_controller.dart';
+import 'life_stage_provider.dart';
 
 /// Why deviation checks are paused right now, if they are.
 ///
@@ -22,6 +23,13 @@ final deviationSuppressionProvider = Provider<DeviationSuppression>((ref) {
   if (goal == TrackingGoal.pregnancy || (pregnancy?.isActive ?? false)) {
     return DeviationSuppression.pregnancy;
   }
+  final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
+  final postpartum = ref.watch(postpartumProvider).valueOrNull;
+  if (postpartum != null &&
+      !(tracker?.periods.any((p) => p.startDate.isAfter(postpartum.since)) ??
+          false)) {
+    return DeviationSuppression.postpartum;
+  }
   final method = ref.watch(birthControlProvider).valueOrNull?.method;
   if (method != null && method.hormoneTag == 'Hormonal') {
     return DeviationSuppression.hormonalContraception;
@@ -29,14 +37,18 @@ final deviationSuppressionProvider = Provider<DeviationSuppression>((ref) {
   return DeviationSuppression.none;
 });
 
-/// The four record checks over everything recorded up to today.
+/// Every record check over everything recorded up to today.
 final cycleDeviationReportProvider = Provider<CycleDeviationReport?>((ref) {
   final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
   if (tracker == null) return null;
   return detectCycleDeviations(
     periods: tracker.periods,
     logs: tracker.logs,
+    referenceDate: tracker.today,
     suppression: ref.watch(deviationSuppressionProvider),
+    age: tracker.preferences.profileBirthYear == null
+        ? null
+        : tracker.today.year - tracker.preferences.profileBirthYear!,
   );
 });
 

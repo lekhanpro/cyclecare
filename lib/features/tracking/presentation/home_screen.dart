@@ -15,7 +15,9 @@ import '../../pet/pet_provider.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/amenorrhea_result.dart';
+import '../domain/cycle_deviations.dart';
 import '../domain/cycle_models.dart';
+import '../domain/cycle_samples.dart';
 import '../domain/cycle_phase_model.dart';
 import '../domain/phase_guidance.dart';
 import 'home_cycle_dial.dart';
@@ -221,12 +223,13 @@ class _HomeBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsSyncProvider);
     final prediction = data.prediction;
-    final today = dateOnly(DateTime.now());
+    final policy = ref.watch(estimatePolicyProvider);
+    final today = data.today;
     final model = CyclePhaseModel.maybeFromPrediction(
       prediction,
       today: today,
-      showFertileWindow: settings.showFertileWindow,
-      showOvulation: settings.showOvulation,
+      showFertileWindow: settings.showFertileWindow && policy.fertility,
+      showOvulation: settings.showOvulation && policy.fertility,
     );
 
     var index = 0;
@@ -236,7 +239,7 @@ class _HomeBody extends ConsumerWidget {
           child: child,
         );
 
-    final gap = _longGap(data.periods, today);
+    final gap = policy.late ? _longGap(data.periods, today) : null;
     final phase = model?.currentPhase ?? CyclePhase.follicular;
 
     return _PageShell(
@@ -252,7 +255,7 @@ class _HomeBody extends ConsumerWidget {
           if (gap != null) ...[
             reveal(_GapAlert(result: gap, today: today)),
             const SizedBox(height: AppSpacing.lg),
-          ] else if (prediction != null && prediction.isLate) ...[
+          ] else if (prediction != null && policy.late && prediction.isLate) ...[
             reveal(_LateAlert(prediction: prediction, today: today)),
             const SizedBox(height: AppSpacing.lg),
           ] else if (prediction != null &&

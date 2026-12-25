@@ -7,7 +7,8 @@ export 'calendar_day.dart';
 DateTime dateOnly(DateTime value) =>
     DateTime(value.year, value.month, value.day);
 
-bool isSameDate(DateTime a, DateTime b) => dateOnly(a) == dateOnly(b);
+bool isSameDate(DateTime a, DateTime b) =>
+    a.day == b.day && a.month == b.month && a.year == b.year;
 
 /// Every calendar day from [start] to [end], both included.
 Iterable<DateTime> daysInclusive(DateTime start, DateTime end) =>

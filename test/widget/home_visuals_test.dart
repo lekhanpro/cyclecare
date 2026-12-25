@@ -231,8 +231,8 @@ void main() {
       final before =
           tester.widget<Text>(find.byKey(const ValueKey('cycle-dial-forecast'))).data;
       // Six identical 28-day cycles: the next period most likely starts
-      // Nov 5, within a ±2-day range.
-      expect(before, 'November 3–7');
+      // Nov 5, and is more likely to come late than early.
+      expect(before, 'November 4–7');
       expect(find.text('Most likely Nov 5'), findsOneWidget);
       expect(find.text('High confidence'), findsOneWidget);
 

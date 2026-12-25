@@ -163,6 +163,7 @@ class HomeWidgetSnapshotBuilder {
     // that have no policy, such as older tests.
     EstimatePolicy? policy,
     int days = kHomeWidgetDays,
+    PredictionContext context = const PredictionContext(),
   }) {
     final start = dateOnly(today);
     final dates = [
@@ -207,6 +208,7 @@ class HomeWidgetSnapshotBuilder {
         preferences: preferences,
         referenceDate: date,
         logs: logs,
+        context: context,
       );
       final model = CyclePhaseModel.maybeFromPrediction(
         prediction,
