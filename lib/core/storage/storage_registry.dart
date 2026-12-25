@@ -196,6 +196,8 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.health.advice_dismissed', StorageKind.deviceOnly),
   StorageKey('cc.reminders.scheduled.v1', StorageKind.deviceOnly),
   StorageKey('cyclecare.notifications.asked.v1', StorageKind.deviceOnly),
+  StorageKey('cc.glass_quality', StorageKind.deviceOnly),
+  StorageKey('cc.glass_measured', StorageKind.deviceOnly),
   StorageKey('cyclecare.notifications.stable_ids.v1', StorageKind.deviceOnly),
   StorageKey('cyclecare.lock_enabled', StorageKind.deviceOnly),
   StorageKey('cyclecare.lock_type', StorageKind.deviceOnly),

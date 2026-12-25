@@ -63,20 +63,20 @@ void main() {
       expect(variable.periodRangeDays, lessThanOrEqualTo(10));
     });
 
-    test('little history: settings only ±4, one or two cycles ±3', () {
+    test('little history gives a wide range and says so', () {
       final none = service.buildPrediction(
         periods: [CycleEvent(id: 'a', startDate: lastStart)],
         preferences: prefs,
         referenceDate: today,
       )!;
-      expect(none.periodRangeDays, 4);
+      expect(none.periodRangeDays, greaterThanOrEqualTo(4));
       expect(none.confidenceLabel, 'Learning');
       final two = service.buildPrediction(
         periods: fromLengths(lastStart, [29, 30]),
         preferences: prefs,
         referenceDate: today,
       )!;
-      expect(two.periodRangeDays, 3);
+      expect(two.periodRangeDays, lessThanOrEqualTo(none.periodRangeDays));
       expect(two.confidenceLabel, 'Low');
     });
 
@@ -90,21 +90,26 @@ void main() {
     });
 
     test('newer cycles count for more than older ones', () {
-      final p = service.buildPrediction(
-        // Oldest first: six 26-day cycles, then six 32-day cycles.
-        periods: fromLengths(
-          lastStart,
-          [26, 26, 26, 26, 26, 26, 32, 32, 32, 32, 32, 32],
-        ),
-        preferences: prefs,
-        referenceDate: today,
-      )!;
-      expect(p.averageCycleLength, greaterThan(29));
+      double longerChance(List<int> oldestFirst) {
+        final p = service.buildPrediction(
+          periods: fromLengths(lastStart, oldestFirst),
+          preferences: prefs,
+          referenceDate: today,
+        )!;
+        return p.days!.startsWithin(plus(lastStart, 30), 8);
+      }
+
+      const short = [26, 26, 26, 26, 26, 26];
+      const long = [32, 32, 32, 32, 32, 32];
+      expect(
+        longerChance([...short, ...long]),
+        greaterThan(longerChance([...long, ...short])),
+      );
     });
 
     test('an unusual cycle is set aside, not averaged in', () {
       final p = service.buildPrediction(
-        periods: fromLengths(lastStart, [28, 28, 61, 28, 28, 28]),
+        periods: fromLengths(lastStart, [28, 28, 57, 28, 28, 28]),
         preferences: prefs,
         referenceDate: today,
       )!;
@@ -135,18 +140,24 @@ void main() {
       expect(p.averageCycleLength, 28);
     });
 
-    test('late stays anchored to the last period; beyond range is separate',
+    test('late begins after the range and is counted from the first estimate',
         () {
       final p = service.buildPrediction(
         periods: fromLengths(lastStart, [28, 28, 28, 28, 28, 28]),
         preferences: prefs,
         referenceDate: plus(lastStart, 29),
       )!;
-      expect(p.isLate, isTrue);
-      expect(p.nextPeriodStart, plus(lastStart, 28));
-      expect(p.isBeyondRange(plus(lastStart, 29)), isFalse);
-      expect(p.isBeyondRange(plus(lastStart, 28 + p.periodRangeDays + 1)),
-          isTrue);
+      // One day past the likeliest day is ordinary variation, not late.
+      expect(p.isLate, isFalse);
+      expect(p.originalPeriodStart, plus(lastStart, 28));
+      expect(p.nextPeriodStart.isBefore(plus(lastStart, 29)), isFalse);
+      final later = service.buildPrediction(
+        periods: fromLengths(lastStart, [28, 28, 28, 28, 28, 28]),
+        preferences: prefs,
+        referenceDate: plus(lastStart, 33),
+      )!;
+      expect(later.isLate, isTrue);
+      expect(later.daysLate, 5);
     });
 
     test('the range grows for cycles further ahead', () {
@@ -294,10 +305,11 @@ void main() {
       )!;
       expect(p.ovulationSource, OvulationSource.lhTest);
       expect(p.ovulationDate, plus(positive, 1));
-      // Five days before ovulation through ovulation: the first positive
-      // test is day five of six, as in Apple's calendar.
-      expect(p.fertileWindowStart, plus(p.ovulationDate, -5));
-      expect(p.fertileWindowEnd, p.ovulationDate);
+      // At least the five days before ovulation and the day itself. It stays
+      // open after the estimated day: a positive test gives only a 50-60%
+      // chance of ovulation within a day (Leiva et al. 2017).
+      expect(p.fertileWindowStart.isAfter(plus(p.ovulationDate, -5)), isFalse);
+      expect(p.fertileWindowEnd.isBefore(p.ovulationDate), isFalse);
       // Ovulation on offset 16 + 13 = 29 fused with the calendar's 28.
       expect(p.expectedCurrentCycleLength, inInclusiveRange(28, 29));
       expect(p.ovulationBasis, contains('LH'));

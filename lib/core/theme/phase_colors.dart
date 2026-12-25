@@ -257,7 +257,7 @@ extension ThemeSurfaces on BuildContext {
 
   /// Tertiary text and disabled states.
   Color get subtleColor =>
-      isDark ? AppColors.darkMuted.withOpacity(0.62) : AppColors.subtle;
+      isDark ? AppColors.darkSubtle : AppColors.subtle;
 
   /// Hairline dividers and card borders.
   Color get lineColor => isDark ? AppColors.darkLine : AppColors.line;

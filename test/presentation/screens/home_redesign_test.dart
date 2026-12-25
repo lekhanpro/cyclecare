@@ -1,140 +1,313 @@
+import 'package:cyclecare/core/router/app_router.dart';
+import 'package:cyclecare/core/utils/calendar_day.dart';
+import 'package:cyclecare/features/app/cyclecare_app.dart';
+import 'package:cyclecare/features/birth_control/application/birth_control_controller.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
-import 'package:cyclecare/features/tracking/presentation/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../shots/shot_harness.dart';
+import '../../support/home_seeds.dart';
 
-/// Behaviour of the redesigned Home, on the harness seeds. The view is tall so
-/// the whole page is built without scrolling.
+/// What Home does, in the real app. The view is tall enough that nothing has to
+/// be scrolled to.
 void main() {
-  const tall = 5200.0;
+  Finder key(String value) => find.byKey(ValueKey(value));
 
-  Finder row(String name) => find.byKey(ValueKey('home-window-$name'));
+  Future<void> pump(
+    WidgetTester tester,
+    Map<String, Object> prefs, {
+    double height = 2600,
+    double width = 390,
+    double textScale = 1,
+    bool reducedMotion = true,
+  }) async {
+    await tester.runAsync(loadShotFonts);
+    await pumpShotApp(
+      tester,
+      route: AppRoutes.home,
+      prefs: prefs,
+      height: height,
+      width: width,
+      textScale: textScale,
+      reducedMotion: reducedMotion,
+    );
+  }
 
-  Future<void> pumpHome(
-    WidgetTester tester, {
-    Map<String, Object>? prefs,
-  }) =>
-      pumpShotScreen(tester, const HomeScreen(), prefs: prefs, height: tall);
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    await tester.tap(target);
+    await settleShot(tester);
+  }
 
-  testWidgets('all seven windows render for the typical cycle', (tester) async {
-    await pumpHome(tester);
+  ProviderContainer container(WidgetTester tester) =>
+      ProviderScope.containerOf(tester.element(find.byType(CycleCareApp)));
+  CycleTrackerState stored(WidgetTester tester) =>
+      container(tester).read(cycleTrackerControllerProvider).requireValue;
 
-    for (final name in const [
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 7));
+  }
+
+  testWidgets('the first screen holds the answer, the action and the log', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 23), height: 844);
+    double top(Finder f) => tester.getTopLeft(f.first).dy;
+    final order = [
+      key('home-date'),
+      key('cycle-dial-centre'),
+      key('home-period-started'),
+      key('home-quick-log'),
+    ].map(top).toList();
+    for (var i = 1; i < order.length; i++) {
+      expect(order[i], greaterThan(order[i - 1]));
+    }
+    // The bleeding row clears the tab bar without scrolling.
+    final flow = tester.getBottomLeft(key('quick-flow-medium')).dy;
+    expect(flow, lessThan(844 - 90));
+    await close(tester);
+  });
+
+  testWidgets('a period starts, counts and ends in one tap each, with undo', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 30));
+    final before = stored(tester).periods.length;
+    await tap(tester, key('home-period-started'));
+    expect(stored(tester).periods, hasLength(before + 1));
+    expect(find.text('Day 1'), findsOneWidget);
+
+    await tap(tester, find.text('Undo'));
+    expect(stored(tester).periods, hasLength(before));
+    expect(find.text('Day 1'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('day three asks, and never starts a second period', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 3));
+    final before = stored(tester).periods.length;
+    expect(key('home-period-started'), findsNothing);
+    await tap(tester, key('home-period-continues'));
+    expect(stored(tester).periods, hasLength(before));
+    expect(stored(tester).activePeriod!.recordedToday, isTrue);
+
+    await tap(tester, key('home-period-ended'));
+    final latest = stored(tester).periods.first;
+    expect(calendarDay(latest.endDate!), ShotSeed.today);
+    await close(tester);
+  });
+
+  testWidgets('an earlier start is two taps away', (tester) async {
+    await pump(tester, ShotSeed.empty());
+    await tap(tester, key('home-first-period'));
+    await tap(tester, find.text('Yesterday'));
+    expect(
+      calendarDay(stored(tester).periods.single.startDate),
+      addCalendarDays(ShotSeed.today, -1),
+    );
+    await close(tester);
+  });
+
+  testWidgets('quick chips save at once and undo only their own change', (
+    tester,
+  ) async {
+    await pump(tester, ShotSeed.typical());
+    final today = ShotSeed.today;
+    DailyLog? log() => stored(tester).logFor(today);
+    expect(log()!.symptoms, ['Bloating']);
+
+    await tap(tester, key('quick-Headache'));
+    expect(log()!.symptoms, ['Bloating', 'Headache']);
+    await tap(tester, key('quick-flow-spotting'));
+    expect(log()!.flow, FlowIntensity.spotting);
+
+    await tap(tester, find.text('Undo'));
+    expect(log()!.flow, FlowIntensity.none, reason: 'back to what it was');
+    expect(log()!.symptoms, ['Bloating', 'Headache']);
+    await close(tester);
+  });
+
+  testWidgets('bleeding on a day a period is due starts the period', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 29));
+    final before = stored(tester).periods.length;
+    await tap(tester, key('quick-flow-heavy'));
+    expect(stored(tester).periods, hasLength(before + 1));
+    await tap(tester, find.text('Undo'));
+    expect(stored(tester).periods, hasLength(before));
+    expect(stored(tester).logFor(ShotSeed.today)?.flow, isNull);
+    await close(tester);
+  });
+
+  testWidgets('late: one plain sentence, and "Not yet" is remembered', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 32));
+    expect(find.text('later than expected'), findsOneWidget);
+    // Ovulation cannot be placed any more, so no phases are listed.
+    expect(key('home-this-cycle'), findsNothing);
+    await tap(tester, key('home-not-yet'));
+    expect(key('home-not-yet'), findsNothing);
+    expect(key('home-period-started'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('every phase and window is one tap away', (tester) async {
+    await pump(tester, homeSeed(cycleDay: 23), height: 3200);
+    expect(key('phase-bar-track'), findsOneWidget);
+    expect(key('home-window-Luteal'), findsNothing);
+    await tap(tester, find.text('Phases and dates'));
+    for (final name in [
       'Menstrual',
       'Follicular',
       'Fertile window',
       'Ovulation',
       'Luteal',
       'PMS window',
-      'Next period',
     ]) {
-      expect(row(name), findsOneWidget, reason: name);
+      expect(key('home-window-$name'), findsOneWidget, reason: name);
     }
-    expect(find.text('Every phase. Every window.'), findsOneWidget);
-  });
-
-  testWidgets('the recorded period, passed estimates and "You’re here"',
-      (tester) async {
-    await pumpHome(tester);
-
     expect(
-      find.descendant(of: row('Menstrual'), matching: find.text('Recorded')),
+      find.descendant(
+        of: key('home-window-Menstrual'),
+        matching: find.text('Recorded'),
+      ),
       findsOneWidget,
     );
     expect(
       find.descendant(
-        of: row('Follicular'),
-        matching: find.text('Estimated · passed'),
+        of: key('home-window-Luteal'),
+        matching: find.text('Now'),
       ),
       findsOneWidget,
     );
-    // Cycle day 23 of 28 is luteal: the badge lands there and nowhere else.
-    expect(
-      find.descendant(of: row('Luteal'), matching: find.text('You’re here')),
-      findsOneWidget,
-    );
-    expect(find.text('You’re here'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: row('Next period'),
-        matching: find.textContaining('Estimated · in about'),
-      ),
-      findsOneWidget,
-    );
+    await close(tester);
   });
 
-  testWidgets('visibility off removes the fertile and ovulation rows',
-      (tester) async {
-    await pumpHome(tester, prefs: {
-      ...ShotSeed.typical(),
+  testWidgets('hiding fertile days hides them everywhere on Home', (
+    tester,
+  ) async {
+    await pump(tester, {
+      ...homeSeed(cycleDay: 13),
       'cc.show_fertile': false,
       'cc.show_ovulation': false,
+    }, height: 3200);
+    await tap(tester, find.text('Phases and dates'));
+    expect(key('home-window-Fertile window'), findsNothing);
+    expect(key('home-window-Ovulation'), findsNothing);
+    expect(key('home-window-Luteal'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('fertile')), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('water adds, undoes, and leaves the rest of the day alone', (
+    tester,
+  ) async {
+    await pump(tester, ShotSeed.typical());
+    await tap(tester, find.text('+250 ml'));
+    final log = stored(tester).logFor(ShotSeed.today)!;
+    expect(log.waterMl, 250);
+    expect(log.symptoms, ['Bloating']);
+    await tap(tester, find.text('Undo'));
+    expect(stored(tester).logFor(ShotSeed.today)!.waterMl, isNull);
+    await close(tester);
+  });
+
+  testWidgets('the pill row marks today and takes it back', (tester) async {
+    await pump(
+      tester,
+      homeSeed(cycleDay: 10, extra: const {'cc.bc.method': 'pill'}),
+    );
+    // A pack is not a cycle: no fertile words on the page.
+    expect(find.textContaining('ertile'), findsNothing);
+    bool? marked() =>
+        container(tester).read(birthControlCheckInsProvider)[bcDateKey(
+          ShotSeed.today,
+        )];
+    await tap(tester, find.text('Mark taken'));
+    expect(marked(), isTrue);
+    await tap(tester, find.text('Undo'));
+    expect(marked(), isNull);
+    await close(tester);
+  });
+
+  group('one Home for every goal', () {
+    Map<String, Object> state(String name) =>
+        homeStates().firstWhere((s) => s.$1 == name).$2;
+
+    testWidgets('pregnancy leads with the week and offers no period', (
+      tester,
+    ) async {
+      await pump(tester, state('pregnant'), height: 5200);
+      expect(find.text('24 weeks + 3 days'), findsOneWidget);
+      expect(find.text('When to get help'), findsWidgets);
+      expect(key('home-period-started'), findsNothing);
+      expect(key('quick-flow-medium'), findsNothing);
+      expect(key('quick-Cramps'), findsOneWidget);
+      await close(tester);
     });
 
-    expect(row('Fertile window'), findsNothing);
-    expect(row('Ovulation'), findsNothing);
-    expect(row('Menstrual'), findsOneWidget);
-    expect(row('Luteal'), findsOneWidget);
-    expect(row('PMS window'), findsOneWidget);
-    expect(row('Next period'), findsOneWidget);
+    testWidgets('after a birth', (tester) async {
+      await pump(tester, state('postpartum'), height: 5200);
+      expect(find.text('2 weeks since the birth'), findsOneWidget);
+      expect(find.textContaining('later than expected'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('after a loss nothing is counted and no baby is mentioned', (
+      tester,
+    ) async {
+      await pump(tester, state('after-loss'));
+      expect(find.text('No estimates for now'), findsOneWidget);
+      expect(find.textContaining('birth'), findsNothing);
+      expect(find.textContaining('Cycle day'), findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('trying to conceive says the fertile days once', (
+      tester,
+    ) async {
+      await pump(tester, state('conceive'), height: 5200);
+      expect(find.text('Fertile days'), findsOneWidget);
+      expect(find.text('Estimated fertile days'), findsNothing);
+      expect(find.text('When to test'), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('perimenopause keeps its flush log under the same ring', (
+      tester,
+    ) async {
+      await pump(tester, state('perimenopause'), height: 5200);
+      expect(key('cycle-dial-centre'), findsOneWidget);
+      expect(find.text('Hot flush?'), findsOneWidget);
+      expect(find.textContaining('later than expected'), findsNothing);
+      await close(tester);
+    });
   });
 
-  testWidgets('a late period shows the gentle check-in alert', (tester) async {
-    await pumpHome(tester, prefs: ShotSeed.late());
-
-    expect(find.byKey(const ValueKey('home-late-alert')), findsOneWidget);
-    expect(find.text('Your period hasn’t been logged yet.'), findsOneWidget);
-    expect(find.text('Log my period'), findsOneWidget);
-    // Past the estimate no phase is claimed as current.
-    expect(find.text('You’re here'), findsNothing);
+  testWidgets('every state fits 320 points at 200% text', (tester) async {
+    for (final (name, prefs) in homeStates()) {
+      await pump(tester, prefs, width: 320, height: 9000, textScale: 2);
+      expect(tester.takeException(), isNull, reason: name);
+      await close(tester);
+    }
   });
 
-  testWidgets('empty history shows the insufficient state, no dates',
-      (tester) async {
-    await pumpHome(tester, prefs: ShotSeed.empty());
-
-    expect(find.text('Let’s find your rhythm.'), findsOneWidget);
-    expect(find.text('Every phase. Every window.'), findsNothing);
-    expect(find.text('Next period estimates'), findsNothing);
-    expect(find.byKey(const ValueKey('home-late-alert')), findsNothing);
-  });
-
-  testWidgets('the check-in card flips once today is logged', (tester) async {
-    await pumpHome(tester, prefs: ShotSeed.empty());
-    expect(find.byKey(const ValueKey('home-checkin-open')), findsOneWidget);
-    expect(find.text('A moment for you, today.'), findsOneWidget);
-
-    // Save today's log through the real controller; the card must flip in
-    // place without a reload. (Re-pumping with another seed keeps the same
-    // ProviderScope, so it cannot test this.)
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(HomeScreen)));
-    await tester.runAsync(() => container
-        .read(cycleTrackerControllerProvider.notifier)
-        .saveLog(DailyLog(date: ShotSeed.today, mood: 'Calm')));
-    await settleShot(tester);
-    expect(find.byKey(const ValueKey('home-checkin-open')), findsNothing);
-    expect(find.byKey(const ValueKey('home-checkin-done')), findsOneWidget);
-    expect(find.text('Checked in for today.'), findsOneWidget);
-  });
-
-  testWidgets('companion motion starts paused under reduced motion',
-      (tester) async {
-    await pumpHome(tester);
-
-    expect(find.text('Play motion'), findsOneWidget);
-    expect(find.text('Pause motion'), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('home-companion-motion')));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Pause motion'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('home-companion-motion')));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Play motion'), findsOneWidget);
+  testWidgets('a week cell opens that day, and a future day cannot be logged', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 12), height: 1200);
+    final tomorrow = addCalendarDays(ShotSeed.today, 1);
+    await tap(tester, find.text('${tomorrow.day}').first);
+    expect(find.text('You can log this day once it comes.'), findsOneWidget);
+    expect(key('day-period-switch'), findsNothing);
+    expect(key('day-log'), findsNothing);
+    await close(tester);
   });
 }

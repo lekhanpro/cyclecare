@@ -1,5 +1,6 @@
 import 'ovulation_signals.dart';
-import '../../../core/utils/calendar_day.dart';
+import '../../../core/utils/date_helpers.dart';
+import 'day_probabilities.dart';
 
 /// Identifies the JSON envelope written by CycleCare backups.
 ///
@@ -1026,7 +1027,10 @@ class CycleForecast {
     required this.pmsWindowStart,
     required this.pmsWindowEnd,
     this.rangeDays = 0,
-  });
+    DateTime? earliest,
+    DateTime? latest,
+  }) : _earliest = earliest,
+       _latest = latest;
 
   /// 1 = the next period, 2 = the one after, and so on.
   final int cycleNumber;
@@ -1039,14 +1043,35 @@ class CycleForecast {
   final DateTime pmsWindowStart;
   final DateTime pmsWindowEnd;
 
-  /// ± days around [periodStart] for an 80% range; grows with each cycle
-  /// ahead. Zero for forecasts that carry no range.
+  /// The larger distance from [periodStart] to an end of its 80% range. Grows
+  /// with each cycle ahead. Zero for forecasts that carry no range.
   final int rangeDays;
 
+  final DateTime? _earliest;
+  final DateTime? _latest;
+
   DateTime get periodStartEarliest =>
-      DateTime(periodStart.year, periodStart.month, periodStart.day - rangeDays);
+      _earliest ?? addCalendarDays(periodStart, -rangeDays);
   DateTime get periodStartLatest =>
-      DateTime(periodStart.year, periodStart.month, periodStart.day + rangeDays);
+      _latest ?? addCalendarDays(periodStart, rangeDays);
+}
+
+/// A recorded interval so long that a period in it probably went unlogged.
+/// Ask about it: add the missing period, or confirm it really was that long
+/// (`CycleTrackerController.confirmCycleLength`). Never edited silently.
+class MissedPeriodGap {
+  const MissedPeriodGap({
+    required this.eventId,
+    required this.from,
+    required this.to,
+  });
+
+  /// The period that opens the interval.
+  final String eventId;
+  final DateTime from;
+  final DateTime to;
+
+  int get days => calendarDaysBetween(from, to);
 }
 
 class CyclePrediction {
@@ -1083,7 +1108,53 @@ class CyclePrediction {
     this.currentCycleLength,
     this.cyclesUsed = 0,
     this.outlierCycles = 0,
+    this.originalPeriodStart,
+    this.originalPeriodLatest,
+    this.likelyFertileStart,
+    this.likelyFertileEnd,
+    this.ovulationEvidenceDate,
+    this.missedPeriodGaps = const [],
+    this.missedLogProbability = 0,
+    this.isTimingUnknown = false,
+    this.days,
   });
+
+  /// The day first expected for this cycle, before any day passed without a
+  /// period. [nextPeriodStart] moves on as days are ruled out; this stays.
+  final DateTime? originalPeriodStart;
+
+  /// The end of the range first expected. The period is late after it.
+  final DateTime? originalPeriodLatest;
+
+  /// The six days most likely to be fertile, inside the wider window.
+  final DateTime? likelyFertileStart;
+  final DateTime? likelyFertileEnd;
+
+  /// The logged day behind a dated ovulation: the positive test, or the first
+  /// high temperature.
+  final DateTime? ovulationEvidenceDate;
+
+  /// Past gaps that probably hide a period nobody logged.
+  final List<MissedPeriodGap> missedPeriodGaps;
+
+  /// Chance that the period now expected already came and was not logged. Use
+  /// it to ask, never to assert, and never share it.
+  final double missedLogProbability;
+
+  /// The records no longer support a date: a period was probably missed, or
+  /// cycles vary too much. Show [timingUnknownReason], not a countdown.
+  final bool isTimingUnknown;
+
+  /// The chance of each coming day. Null when nothing can be said.
+  final DayProbabilities? days;
+
+  /// One sentence for the place a date would have been.
+  String? get timingUnknownReason => !isTimingUnknown
+      ? null
+      : missedLogProbability >= 0.5 || days == null
+      ? 'It has been a while since your last recorded period. If one came, '
+            'add it to restart your estimates.'
+      : 'Your recent cycles vary too much to estimate a date right now.';
 
   /// First and last day of the range the next period most likely starts in
   /// (a nominal 80% interval from the person's own cycle variability; wider
@@ -1182,23 +1253,35 @@ class CyclePrediction {
   final int excludedCycles;
 
   String get estimateBasis => cyclesTracked == 0
-      ? 'Based on your cycle-length setting; no completed cycles used.'
+      ? 'Based on the cycle length in your settings. No completed cycles yet.'
       : 'Based on $cyclesTracked completed '
-          '${cyclesTracked == 1 ? 'cycle' : 'cycles'} from your recorded history.';
+          '${cyclesTracked == 1 ? 'cycle' : 'cycles'} you recorded.';
 
   String get variationSummary => cyclesTracked < 2
-      ? 'Variation needs at least two included completed cycles.'
-      : 'Observed variation: ${cycleLengthVariation.toStringAsFixed(1)} days '
-          '(standard deviation); recorded range $shortestCycle–$longestCycle days.';
+      ? 'Two completed cycles are needed to see how much yours vary.'
+      : 'Your cycles ranged from $shortestCycle to $longestCycle days.';
 
-  String get estimateExplanation => '$estimateBasis $variationSummary '
-      '${excludedCycles == 0 ? '' : '$excludedCycles excluded cycles were not used. '}'
-      '${outlierCycles == 0 ? '' : '$outlierCycles unusual ${outlierCycles == 1 ? 'cycle was' : 'cycles were'} set aside for this estimate but stay in your records. '}'
-      '${hasRange ? 'The next period most likely starts within $periodRangeDays ${periodRangeDays == 1 ? 'day' : 'days'} either side of the date shown: a range set by how much your own cycles vary, wider while there is little history. Roughly four in five periods should start inside it. ' : ''}'
-      '${ovulationSource == OvulationSource.calendar ? '' : 'This cycle\'s ${ovulationSource.label} also informs the date. '}'
-      'Dates are estimates, not a clinically validated probability, and never '
-      'a contraceptive guide. A late estimate stays anchored to your last '
-      'recorded period until another period is logged.';
+  String get estimateExplanation => [
+        estimateBasis,
+        variationSummary,
+        if (excludedCycles > 0)
+          '$excludedCycles excluded '
+              '${excludedCycles == 1 ? 'cycle was' : 'cycles were'} not used.',
+        if (outlierCycles > 0)
+          '$outlierCycles unusually long '
+              '${outlierCycles == 1 ? 'gap was' : 'gaps were'} set aside, '
+              'because a period may not have been logged.',
+        if (isTimingUnknown)
+          timingUnknownReason!
+        else if (hasRange)
+          'About four in five periods should start between '
+              '${shortDate(periodRangeStart)} and '
+              '${shortDate(periodRangeEnd)}.',
+        if (ovulationSource != OvulationSource.calendar)
+          'This cycle\'s ${ovulationSource.label} also informs the date.',
+        'These are estimates, not a clinically validated probability, and '
+            'never a contraceptive guide.',
+      ].join(' ');
 
   final int? shortestCycle;
   final int? longestCycle;
@@ -1232,11 +1315,13 @@ class CyclePrediction {
     if (hasRange) {
       // Estimates settle at about three to four logged cycles (Soumpasis
       // 2020), so fewer stays low whatever the spread looks like.
-      if (cyclesTracked < 4 && ovulationSource == OvulationSource.calendar) {
+      if (isTimingUnknown ||
+          (cyclesTracked < 4 && ovulationSource == OvulationSource.calendar)) {
         return 'Low';
       }
-      if (periodRangeDays <= 2) return 'High';
-      if (periodRangeDays <= 4) return 'Moderate';
+      final width = calendarDaysBetween(periodRangeStart, periodRangeEnd) + 1;
+      if (width <= 5) return 'High';
+      if (width <= 9) return 'Moderate';
       return 'Low';
     }
     if (confidence >= 0.8) return 'High';

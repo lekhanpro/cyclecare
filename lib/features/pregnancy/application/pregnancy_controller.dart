@@ -87,7 +87,7 @@ class PregnancyNotifier extends AsyncNotifier<PregnancyState> {
     DateTime? datingDate,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    final starting = !(state.valueOrNull?.isActive ?? false);
+    final starting = !((await future).isActive);
     final due = calendarDay(dueDate);
     final basis = calendarDay(datingDate ?? dueDate);
     if (!await prefs.setString(_dueDateKey, due.toIso8601String()) ||

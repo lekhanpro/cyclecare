@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../pregnancy/application/pregnancy_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../domain/urgent_advice.dart';
 import 'get_help_sheet.dart';
@@ -22,9 +23,11 @@ class DismissedAdviceNotifier extends Notifier<Set<String>> {
   static String id(DateTime day, UrgentReason reason) =>
       '${DateFormat('yyyy-MM-dd').format(day)}:${reason.name}';
 
+  Future<void> _loading = Future.value();
+
   @override
   Set<String> build() {
-    _load();
+    _loading = _load();
     return const {};
   }
 
@@ -35,6 +38,7 @@ class DismissedAdviceNotifier extends Notifier<Set<String>> {
 
   Future<void> dismiss(DateTime day, UrgentReason reason) async {
     state = {...state, id(day, reason)};
+    await _loading; // Merges what was stored into state first.
     // The list only has to outlive the days people edit, not grow forever.
     final kept = state.toList()..sort();
     await (await SharedPreferences.getInstance()).setStringList(
@@ -55,6 +59,10 @@ class UrgentAdviceSlot extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final log = this.log;
+    // Read here, not left to callers: the sheets that show this slot did not
+    // pass it, so bleeding in pregnancy went without advice.
+    final pregnant = this.pregnant ||
+        (ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false);
     final advice = log == null
         ? null
         : urgentAdviceFor(log, pregnant: pregnant);

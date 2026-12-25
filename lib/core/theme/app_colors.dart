@@ -182,7 +182,11 @@ class AppColors {
   /// canvas where it was 4.77) and over the floor on every surface in the set.
   /// `test/unit/design_tokens_test.dart` holds that.
   static const Color muted = Color(0xFF6F6569);
-  static const Color subtle = Color(0xFFA79DA1);
+
+  /// The quietest text: captions under a number, a disabled label. Dozens of
+  /// captions use it, so it holds 4.5:1 on cards like any other text; the
+  /// design's own `#a79da1` measured 2.6:1.
+  static const Color subtle = Color(0xFF766B70);
   static const Color line = Color(0xFFE9E1DF);
   static const Color cream = canvas;
   static const Color white = Color(0xFFFFFFFF);
@@ -198,6 +202,7 @@ class AppColors {
   static const Color darkCardElevated = Color(0xFF383140);
   static const Color darkLine = Color(0xFF433842);
   static const Color darkMuted = Color(0xFFB6A7B0);
+  static const Color darkSubtle = Color(0xFFA5969F);
   static const Color darkText = Color(0xFFF3E9EC);
 
   // ── Legacy aliases (keep old names working) ──────────────────────────────

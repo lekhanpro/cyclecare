@@ -11,7 +11,7 @@ import '../application/cycle_review_providers.dart';
 import '../domain/cycle_deviations.dart';
 import '../domain/cycle_story.dart';
 
-/// Cycle review: a year of records in plain numbers, and four record checks
+/// Cycle review: twelve months of records in plain numbers, and the record checks
 /// modelled on Apple Health's cycle-deviation notices.
 ///
 /// Nothing here is a diagnosis. "Not enough records" is a separate state from
@@ -28,12 +28,7 @@ class CycleReviewScreen extends ConsumerWidget {
       title: 'Cycle review',
       children: [
         Text(
-          'Your year, in records.',
-          style: AppTextStyles.heading(fontSize: 30),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Built only from what you logged. Estimates and guesses are left out.',
+          'Only what you recorded. No estimates.',
           style: AppTextStyles.body(
             fontSize: 15,
             height: 1.45,
@@ -49,7 +44,7 @@ class CycleReviewScreen extends ConsumerWidget {
           header: true,
           child: const SectionHeader(
             title: 'Cycle pattern checks',
-            subtitle: 'Four checks on your recorded periods',
+            subtitle: 'From your recorded periods',
           ),
         ),
         if (!showChecks)
@@ -57,7 +52,7 @@ class CycleReviewScreen extends ConsumerWidget {
             icon: AppIcons.eyeOff,
             message:
                 'Pattern checks are hidden. You can show them again in '
-                'Settings › Calendar & predictions.',
+                'Settings, under predictions.',
             actionLabel: 'Show checks',
             onAction: () => ref
                 .read(appSettingsProvider.notifier)
@@ -76,8 +71,7 @@ class _StorySection extends StatelessWidget {
   const _StorySection({required this.story});
   final CycleStory story;
 
-  String _days(double? value) =>
-      value == null ? '—' : value.toStringAsFixed(value % 1 == 0 ? 0 : 1);
+  String _days(double value) => value.toStringAsFixed(value % 1 == 0 ? 0 : 1);
 
   @override
   Widget build(BuildContext context) {
@@ -94,8 +88,11 @@ class _StorySection extends StatelessWidget {
       );
     }
     final range =
-        '${DateFormat.yMMM().format(story.from)} – ${DateFormat.yMMM().format(story.to)}';
-    final enough = story.cyclesRecorded >= CycleStory.minSamples;
+        '${DateFormat.yMMM().format(story.from)} to ${DateFormat.yMMM().format(story.to)}';
+    final cycle = story.cyclesRecorded >= CycleStory.minSamples
+        ? story.averageCycleLength
+        : null;
+    final period = story.averagePeriodLength;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -125,48 +122,50 @@ class _StorySection extends StatelessWidget {
                   value: '${story.loggedDays}',
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: StatTile(
-                  label: 'Longest streak',
-                  value: '${story.longestStreak}',
-                  unit: story.longestStreak == 1 ? 'day' : 'days',
-                ),
-              ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: StatTile(
-                  label: 'Average cycle',
-                  value: enough ? _days(story.averageCycleLength) : '—',
-                  unit: enough && story.averageCycleLength != null
-                      ? 'days'
-                      : null,
-                  caption: enough
-                      ? 'From ${story.cyclesRecorded} cycles'
-                      : 'Needs ${CycleStory.minSamples} recorded cycles',
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: StatTile(
-                  label: 'Average period',
-                  value: _days(story.averagePeriodLength),
-                  unit: story.averagePeriodLength == null ? null : 'days',
-                  caption: story.periodLengthSamples == 0
-                      ? 'Needs recorded end days'
-                      : 'From ${story.periodLengthSamples} with an end day',
-                ),
-              ),
-            ],
+        if (cycle != null || period != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (cycle != null)
+                  Expanded(
+                    child: StatTile(
+                      label: 'Average cycle',
+                      value: _days(cycle),
+                      unit: 'days',
+                      caption: 'From ${story.cyclesRecorded} cycles',
+                    ),
+                  ),
+                if (cycle != null && period != null)
+                  const SizedBox(width: AppSpacing.sm),
+                if (period != null)
+                  Expanded(
+                    child: StatTile(
+                      label: 'Average period',
+                      value: _days(period),
+                      unit: 'days',
+                      caption:
+                          'From ${story.periodLengthSamples} with an end day',
+                    ),
+                  ),
+              ],
+            ),
           ),
-        ),
+        ],
+        if (cycle == null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Your average cycle appears after ${CycleStory.minSamples} '
+            'recorded cycles.',
+            style: AppTextStyles.body(
+              fontSize: 13,
+            ).copyWith(color: context.mutedColor),
+          ),
+        ],
         if (story.cyclesExcluded > 0) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -223,11 +222,14 @@ class _ChecksSection extends StatelessWidget {
     CycleDeviationKind.infrequentPeriods => AppIcons.calendarRange,
     CycleDeviationKind.prolongedPeriods => AppIcons.flow,
     CycleDeviationKind.persistentSpotting => AppIcons.spotting,
+    CycleDeviationKind.frequentCycles => AppIcons.calendarRange,
+    CycleDeviationKind.longGap => AppIcons.calendar,
   };
 
   static String _status(DeviationStatus status) => switch (status) {
     DeviationStatus.detected => 'Pattern found',
-    DeviationStatus.notDetected => 'Nothing found',
+    DeviationStatus.worthNoting => 'Worth noting',
+    DeviationStatus.notDetected => 'Usual range',
     DeviationStatus.insufficientData => 'Not enough records yet',
     DeviationStatus.suppressed => 'Paused',
   };

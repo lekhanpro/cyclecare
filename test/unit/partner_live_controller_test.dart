@@ -373,6 +373,32 @@ void main() {
       expect(owner.container.read(partnerHeldProvider), isTrue);
     });
 
+    test('review: cycles returning after a pregnancy do not resume sharing '
+        'by themselves', () async {
+      await pair();
+      await become(_pregnant);
+      await become(_afterPregnancy);
+      final sent = server.count('publish');
+      // A period is recorded, or estimates are started again in Settings.
+      await become(_cycling);
+      expect(owner.container.read(partnerHeldProvider), isTrue);
+      expect(server.count('publish'), sent);
+      expect(stored()['ciphertext'], isNull);
+      expect(partner.link.snapshot, isNull);
+
+      // A restart does not forget it either.
+      final again = _Phone(server, storage: owner.storage);
+      addTearDown(again.container.dispose);
+      await again.start();
+      await again.live.sync();
+      expect(server.count('publish'), sent);
+
+      await owner.settings.confirmStage(_cycling);
+      await owner.live.sync();
+      await partner.live.sync();
+      expect(partner.link.snapshot, isNotNull);
+    });
+
     test('while records are loading nothing is sent or withdrawn', () async {
       await pair();
       final calls = server.count('publish') + server.count('pause');

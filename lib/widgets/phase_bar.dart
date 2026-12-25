@@ -198,6 +198,7 @@ class PhaseBar extends StatelessWidget {
                 Flexible(child: Text(shortDateLabel(model.cycleStart), style: scaleStyle)),
                 if (model.showsOvulation)
                   Flexible(
+                    flex: 3,
                     child: Text(
                       'Ovulation est. ${shortDateLabel(model.segmentOf(CyclePhase.ovulation).start)}',
                       key: const ValueKey('phase-bar-ovulation-callout'),

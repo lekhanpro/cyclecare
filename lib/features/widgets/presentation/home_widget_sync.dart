@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/platform/home_widget_bridge.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import '../../settings/application/app_lock_controller.dart';
+import '../../birth_control/application/birth_control_controller.dart';
+import '../../pregnancy/application/pregnancy_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
+import '../../tracking/application/life_stage_provider.dart';
 import '../application/home_widget_preferences.dart';
 import '../domain/home_widget_snapshot.dart';
 
@@ -55,6 +58,10 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync> {
     ref.listenManual(appSettingsProvider, changed);
     ref.listenManual(lockStatusProvider, changed);
     ref.listenManual(homeWidgetDiscreetProvider, changed);
+    ref.listenManual(estimatePolicyProvider, changed);
+    ref.listenManual(pregnancyProvider, changed);
+    ref.listenManual(postpartumProvider, changed);
+    ref.listenManual(birthControlProvider, changed);
     _schedule();
   }
 
@@ -94,15 +101,24 @@ class _HomeWidgetSyncState extends ConsumerState<HomeWidgetSync> {
         lockAsync.valueOrNull?.enabled ?? (lockAsync.hasError ? true : null);
     if (discreetChoice == null || locked == null) return null;
 
+    // estimatePolicyProvider answers "cycling" while these are still loading;
+    // a countdown pushed in that moment would stay on the home screen.
+    final stageKnown = ref.read(pregnancyProvider).hasValue &&
+        ref.read(postpartumProvider).hasValue &&
+        ref.read(birthControlProvider).hasValue;
+    if (!stageKnown) return null;
+
     return _builder
         .build(
           periods: tracker.periods,
           preferences: tracker.preferences,
           logs: tracker.logs,
+          context: tracker.context,
           today: widget.clock(),
           showFertileWindow: settings.showFertileWindow,
           showOvulation: settings.showOvulation,
           discreet: discreetChoice || locked,
+          policy: ref.read(estimatePolicyProvider),
         )
         .encode();
   }

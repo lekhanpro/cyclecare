@@ -9,11 +9,12 @@ void main() {
     final robot = await Robot.launch(tester, route: '/home', prefs: ShotSeed.empty());
     expect(robot.stored.periods, isEmpty);
 
-    await robot.tap(robot.logMyPeriodButton);
+    await robot.tap(robot.chooseFirstPeriodButton);
+    await robot.tap(robot.todayChoice);
 
     expect(robot.stored.periods, hasLength(1));
     expect(dateOnly(robot.stored.periods.single.startDate), robot.today);
-    expect(robot.periodLoggedNote, findsOneWidget);
+    expect(robot.periodDayOne, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -22,7 +23,7 @@ void main() {
     expect(robot.stored.logFor(robot.today), isNull);
 
     await robot.chooseLogOption('symptoms', 'symptomsBody', 'Cramps');
-    await robot.saveCheckIn();
+    await robot.waitForAutosave();
 
     final saved = robot.stored.logFor(robot.today);
     expect(saved, isNotNull);
@@ -39,7 +40,7 @@ void main() {
 
     await robot.openLogFor(past);
     await robot.chooseLogOption('symptoms', 'symptomsBody', 'Headache');
-    await robot.saveCheckIn();
+    await robot.waitForAutosave();
 
     final after = robot.stored.logFor(past)!;
     expect(after.symptoms, contains('Headache'));
@@ -47,5 +48,14 @@ void main() {
     expect(after.mood, before.mood);
     expect(robot.stored.logFor(robot.today)?.symptoms, ['Bloating'], reason: 'today untouched');
     expect(tester.takeException(), isNull);
+  });
+
+  journey('the Log tab opens on today whatever day was looked at', (tester) async {
+    final robot = await Robot.launch(tester, route: '/home', prefs: ShotSeed.typical());
+    await robot.openLogFor(robot.today.subtract(const Duration(days: 2)));
+    expect(robot.stored.selectedDate, isNot(robot.today));
+    await robot.tap(robot.calendarTab);
+    await robot.tap(robot.logTab);
+    expect(robot.stored.selectedDate, robot.today);
   });
 }

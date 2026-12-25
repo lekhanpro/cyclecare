@@ -165,7 +165,7 @@ void main() {
       await container.read(featureTourProvider.future);
       await controller.start();
       final router = GoRouter(
-        initialLocation: '/home?cycle=1',
+        initialLocation: '/home',
         routes: [
           for (final path in ['/home', '/calendar', '/mode'])
             GoRoute(

@@ -18,9 +18,12 @@ import 'conceive_chart.dart';
 
 /// Trying to conceive: today, then the chart, then tests and preparation.
 class ConceiveDashboard extends ConsumerWidget {
-  const ConceiveDashboard({super.key, required this.data});
+  const ConceiveDashboard({super.key, required this.data, this.onHome = false});
 
   final CycleTrackerState data;
+
+  /// Home's ring already gives the fertile days, so they are not said twice.
+  final bool onHome;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -112,7 +115,7 @@ class ConceiveDashboard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
         ],
-        AppCard(
+        if (!onHome) AppCard(
           emphasis: CardEmphasis.floating,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -164,10 +167,10 @@ class ConceiveDashboard extends ConsumerWidget {
           ),
         ),
         if (chart != null && !chart.isEmpty) ...[
-          const SectionGap(),
+          if (!onHome) const SectionGap(),
           ConceiveChartCard(chart: chart),
         ],
-        const SectionGap(),
+        if (!onHome || (chart != null && !chart.isEmpty)) const SectionGap(),
         CareCard(
           title: 'When to test',
           lines: [

@@ -48,7 +48,7 @@ void main() {
         ?.logFor(today)
         ?.waterMl;
     final before = water();
-    final add = find.bySemanticsLabel('Add 250 ml of water');
+    final add = find.text('+250 ml');
     await tester.ensureVisible(add);
     await tester.tap(add);
     await _pump(tester);

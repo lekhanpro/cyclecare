@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/utils/calendar_day.dart';
 import 'features/app/cyclecare_app.dart';
 import 'features/tracking/data/cycle_repository.dart';
 import 'features/tracking/domain/cycle_models.dart';
@@ -80,7 +81,7 @@ Future<void> main() async {
   // Current period started _cycleDay - 1 days ago, so today *is* cycle day
   // _cycleDay. Walking backwards through _recentCycleLengths then lays the
   // history out behind it at realistic, slightly uneven intervals.
-  var start = today.subtract(const Duration(days: _cycleDay - 1));
+  var start = addCalendarDays(today, 1 - _cycleDay);
   final periods = <CycleEvent>[];
 
   for (var index = 0; index <= _recentCycleLengths.length; index++) {
@@ -92,14 +93,14 @@ Future<void> main() async {
         startDate: start,
         endDate: index == 0
             ? null
-            : start.add(const Duration(days: _periodLength - 1)),
+            : addCalendarDays(start, _periodLength - 1),
         flow: FlowIntensity.medium,
         symptoms: index.isEven ? const ['Cramps'] : const [],
       ),
     );
 
     if (index == _recentCycleLengths.length) break;
-    start = start.subtract(Duration(days: _recentCycleLengths[index]));
+    start = addCalendarDays(start, -_recentCycleLengths[index]);
   }
 
   // Daily logs for the last 30 days, dense enough to drive the logging streak,
@@ -109,7 +110,7 @@ Future<void> main() async {
   for (var ago = 0; ago < 30; ago++) {
     if (ago == 11 || ago == 19) continue;
 
-    final date = today.subtract(Duration(days: ago));
+    final date = addCalendarDays(today, -ago);
     final inPeriod = ago < _cycleDay;
 
     logs.add(
