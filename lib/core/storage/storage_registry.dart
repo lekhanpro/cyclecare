@@ -90,6 +90,10 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.life.postpartum_birth', StorageKind.backup),
   StorageKey('cc.tracking.quarantine.v1', StorageKind.backup),
   StorageKey('cc.tracking.period_merges.v1', StorageKind.backup),
+  StorageKey('cc.life.hormones_from', StorageKind.backup),
+  StorageKey('cc.life.hormones_until', StorageKind.backup),
+  StorageKey('cc.log.favourites.v1', StorageKind.backup),
+  StorageKey('cc.log.hide_private.v1', StorageKind.backup),
 
   // Health
   StorageKey('cyclecare.pain_entries.v1', StorageKind.backup,
@@ -196,8 +200,6 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.health.advice_dismissed', StorageKind.deviceOnly),
   StorageKey('cc.reminders.scheduled.v1', StorageKind.deviceOnly),
   StorageKey('cyclecare.notifications.asked.v1', StorageKind.deviceOnly),
-  StorageKey('cc.glass_quality', StorageKind.deviceOnly),
-  StorageKey('cc.glass_measured', StorageKind.deviceOnly),
   StorageKey('cyclecare.notifications.stable_ids.v1', StorageKind.deviceOnly),
   StorageKey('cyclecare.lock_enabled', StorageKind.deviceOnly),
   StorageKey('cyclecare.lock_type', StorageKind.deviceOnly),
