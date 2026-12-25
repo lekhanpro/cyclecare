@@ -179,7 +179,9 @@ void main() {
       reason: ReportReason.wrong,
       source: 'offline library',
     );
-    expect(without.host, 'github.com');
+    expect(without.scheme, 'mailto');
+    expect(without.path, supportEmail);
+    expect(without.toString(), isNot(contains('+')));
     expect(without.queryParameters['body'], isNot(contains('Answer:')));
     final body = buildAnswerReport(
       reason: ReportReason.unsafe,

@@ -531,8 +531,8 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
       ),
       const SizedBox(height: AppSpacing.md),
       Text(
-        'Opens a public page on GitHub in your browser, where you can read it '
-        'and send it. Your question and records are never included.',
+        'Opens an email you can read before you send it. Your question and '
+        'records are never included.',
         style: healthNote(context),
       ),
       if (_failed) ...[
@@ -540,12 +540,14 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
         const InfoBanner(
           icon: AppIcons.error,
           tone: AppColors.error,
-          message: 'Could not open the page. You can still hide the answer.',
+          message:
+              'No email app answered. You can write to $supportEmail, or hide '
+              'the answer here.',
         ),
       ],
       const SizedBox(height: AppSpacing.lg),
       PrimaryButton(
-        label: 'Continue on GitHub',
+        label: 'Write the email',
         icon: AppIcons.external,
         onPressed: _reason == null ? null : _send,
       ),
