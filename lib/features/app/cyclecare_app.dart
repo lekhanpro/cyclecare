@@ -5,6 +5,7 @@ import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/glass.dart';
+import '../../widgets/glass_licenses.dart';
 import '../../widgets/liquid_backdrop.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'app_lock_screen.dart';
@@ -20,14 +21,13 @@ class CycleCareApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // The refractive glass rim. Loads once; until (or unless) it is ready,
-    // glass is frosted only. Never throws.
-    LiquidGlassProgram.ensureLoaded();
+    registerGlassLicenses();
     ref.watch(remindersControllerProvider);
     final router = ref.watch(appRouterProvider);
     final settingsState = ref.watch(appSettingsProvider);
     final settings = settingsState.settings;
     final trackerState = ref.watch(cycleTrackerControllerProvider);
+    final glassTier = ref.watch(glassQualityProvider.select((q) => q.tier));
     final startupReady =
         settingsState.valueOrNull != null && trackerState.valueOrNull != null;
 
@@ -52,10 +52,11 @@ class CycleCareApp extends ConsumerWidget {
         Widget app = MotionScope(
           reduced: reduced,
           // Settings > Reduce transparency (or the platform's high-contrast
-          // setting) swaps every glass fill for an opaque surface and removes
-          // every backdrop blur.
+          // setting) makes every surface opaque, whatever tier this phone
+          // draws glass at.
           child: GlassPreferences(
             reduceTransparency: settings.reduceTransparency,
+            tier: glassTier,
             // The unscoped root backdrop sits behind the navigator, so the
             // lock screen and anything drawn outside a route still stand on
             // the ambient wallpaper. Each route paints (and scopes) its own.

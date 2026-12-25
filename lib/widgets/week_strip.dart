@@ -152,8 +152,8 @@ class _StripDay extends StatelessWidget {
             Text(
               DateFormat.E().format(day).substring(0, 1),
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
                 color: context.mutedColor,
               ),
             ),
@@ -167,29 +167,29 @@ class _StripDay extends StatelessWidget {
                   color: selected
                       ? scheme.primary
                       : swatch == null
-                          ? Colors.transparent
-                          : isForecast
-                              ? swatch.surface
-                              : swatch.fill,
+                      ? Colors.transparent
+                      : isForecast
+                      ? swatch.surface
+                      : swatch.fill,
                   borderRadius: radius,
                   border: selected
                       ? null
                       : today
-                          ? Border.all(
-                              color: scheme.primary,
-                              width: AppStrokes.selected,
-                            )
-                          : isForecast && swatch != null
-                              ? Border.all(
-                                  color: swatch.border,
-                                  width: AppStrokes.hairline,
-                                )
-                              : swatch == null
-                                  ? Border.all(
-                                      color: context.lineColor,
-                                      width: AppStrokes.hairline,
-                                    )
-                                  : null,
+                      ? Border.all(
+                          color: scheme.primary,
+                          width: AppStrokes.selected,
+                        )
+                      : isForecast && swatch != null
+                      ? Border.all(
+                          color: swatch.border,
+                          width: AppStrokes.hairline,
+                        )
+                      : swatch == null
+                      ? Border.all(
+                          color: context.lineColor,
+                          width: AppStrokes.hairline,
+                        )
+                      : null,
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -203,8 +203,8 @@ class _StripDay extends StatelessWidget {
                         color: selected
                             ? scheme.onPrimary
                             : swatch != null && !isForecast
-                                ? swatch.onFill
-                                : context.inkColor,
+                            ? swatch.onFill
+                            : context.inkColor,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -215,10 +215,10 @@ class _StripDay extends StatelessWidget {
                         color: !hasLog
                             ? Colors.transparent
                             : selected
-                                ? scheme.onPrimary
-                                : swatch != null && !isForecast
-                                    ? swatch.onFill
-                                    : scheme.primary,
+                            ? scheme.onPrimary
+                            : swatch != null && !isForecast
+                            ? swatch.onFill
+                            : scheme.primary,
                         shape: BoxShape.circle,
                       ),
                     ),

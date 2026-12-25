@@ -130,7 +130,7 @@ class _InsightsBody extends StatelessWidget {
             gutter,
             AppSpacing.sm,
             gutter,
-            AppSpacing.xxxl,
+            AppSpacing.xxxl + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             Center(

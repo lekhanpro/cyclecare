@@ -186,7 +186,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   static const double _shadowRoom = AppSpacing.xxl;
 
   Widget _content(CycleTrackerState data, WeekStart weekStart) {
+    // Content runs on under the floating tab bar; the list's own bottom padding
+    // clears it.
+    final dock = MediaQuery.paddingOf(context).bottom;
     return SafeArea(
+      bottom: false,
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Everything is measured from the width the content actually gets,
@@ -203,9 +207,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           );
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.only(
+            padding: EdgeInsets.only(
               top: AppSpacing.sm,
-              bottom: AppSpacing.xxl + AppSpacing.huge * 2,
+              bottom: AppSpacing.xxxl + dock,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

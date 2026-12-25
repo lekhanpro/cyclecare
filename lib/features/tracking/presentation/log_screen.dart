@@ -232,8 +232,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     builder: (context, constraints) {
       final side = _sidePadding(constraints.maxWidth);
       return ListView(
-        // Room for the floating save bar the form scrolls under.
-        padding: EdgeInsets.fromLTRB(side, AppSpacing.md, side, 176),
+        // Clears whatever floats at the bottom: the save bar and the tab bar.
+        padding: EdgeInsets.fromLTRB(
+          side,
+          AppSpacing.md,
+          side,
+          AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+        ),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: children,
       );

@@ -1,7 +1,13 @@
 import 'package:cyclecare/core/theme/app_theme.dart';
 import 'package:cyclecare/features/app/main_shell.dart';
 import 'package:cyclecare/features/pet/pet_companion.dart';
+import 'package:cyclecare/features/pet/pet_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/calendar_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
+import 'package:cyclecare/features/tracking/presentation/home_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/insights_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/log_screen.dart';
+import 'package:cyclecare/widgets/app_feedback.dart';
 import 'package:cyclecare/widgets/cycle_calendar.dart';
 import 'package:cyclecare/widgets/primary_button.dart';
 import 'package:cyclecare/widgets/page_header.dart';
@@ -10,6 +16,14 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shots/shot_harness.dart';
+
+const pageTypes = <String, Type>{
+  'home': HomeScreen,
+  'calendar': CalendarScreen,
+  'insights': InsightsScreen,
+  'log': LogScreen,
+  'pet': PetScreen,
+};
 
 void main() {
   const configurations = <(double, double, double)>[
@@ -64,7 +78,12 @@ void main() {
         final body = tester.getRect(
           find.byKey(const ValueKey('main-safe-content')),
         );
-        expect(body.bottom, lessThanOrEqualTo(dock.top));
+        // Pages run on under the bar, and are told how tall it is.
+        expect(body.bottom, config.$2);
+        final told = MediaQuery.paddingOf(
+          tester.element(find.byType(pageTypes[route]!)),
+        ).bottom;
+        expect(config.$2 - told, lessThanOrEqualTo(dock.top));
         for (var i = 0; i < 5; i++) {
           final item = find.byKey(ValueKey('main-nav-$i'));
           final bounds = tester.getRect(item);
@@ -122,6 +141,92 @@ void main() {
       });
     }
   }
+
+  for (final route in pageTypes.keys) {
+    testWidgets('the end of $route scrolls clear of the tab bar', (
+      tester,
+    ) async {
+      await tester.runAsync(loadShotFonts);
+      await pumpShotApp(tester, route: '/$route', width: 360, height: 740);
+      final page = find.byType(pageTypes[route]!);
+      final vertical = find.descendant(
+        of: page,
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      );
+      final position = tester.state<ScrollableState>(vertical.first).position;
+      // Lazy lists only learn their full length on the way down.
+      for (var i = 0; i < 12; i++) {
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      final dock = tester.getRect(
+        find.byKey(const ValueKey('floating-navigation-surface')),
+      );
+      final lastText = tester
+          .widgetList<Text>(
+            find.descendant(of: vertical.first, matching: find.byType(Text)),
+          )
+          .map((w) => tester.getRect(find.byWidget(w).first).bottom)
+          .reduce((a, b) => a > b ? a : b);
+      expect(lastText, lessThanOrEqualTo(dock.top));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
+
+  testWidgets('a sheet moves the tab bar out of the way and gives it back', (
+    tester,
+  ) async {
+    await tester.runAsync(loadShotFonts);
+    await pumpShotApp(
+      tester,
+      route: '/home',
+      width: 390,
+      height: 844,
+      reducedMotion: false,
+    );
+    final dock = find.byKey(const ValueKey('floating-navigation-surface'));
+    double top() {
+      final box = tester.renderObject<RenderBox>(dock);
+      return box.localToGlobal(Offset.zero).dy;
+    }
+
+    final rest = top();
+    showAppSheet<void>(
+      context: tester.element(find.byType(HomeScreen)),
+      title: 'A sheet',
+      child: const SizedBox(height: 200),
+    );
+    await settleShot(tester);
+    expect(top(), greaterThanOrEqualTo(844));
+    Navigator.of(tester.element(find.text('A sheet'))).pop();
+    await settleShot(tester);
+    expect(top(), closeTo(rest, 0.5));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('sliding along the tab bar opens the tab it ends on', (
+    tester,
+  ) async {
+    await tester.runAsync(loadShotFonts);
+    await pumpShotApp(tester, route: '/home', width: 390, height: 844);
+    final from = tester.getCenter(find.byKey(const ValueKey('main-nav-0')));
+    final to = tester.getCenter(find.byKey(const ValueKey('main-nav-3')));
+    final gesture = await tester.startGesture(from);
+    await gesture.moveBy(const Offset(24, 0));
+    await tester.pump(const Duration(milliseconds: 30));
+    await gesture.moveTo(to);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(InsightsScreen), findsNothing);
+    await gesture.up();
+    await settleShot(tester);
+    expect(find.byType(InsightsScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  });
 
   testWidgets('pushed pages share the same safe viewport', (tester) async {
     await tester.runAsync(loadShotFonts);

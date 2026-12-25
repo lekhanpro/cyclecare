@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/cyclecare_theme.dart';
 import 'app_feedback.dart';
+import 'glass_button.dart';
+import 'indicators.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -21,13 +23,12 @@ import 'motion.dart';
 
 /// A placeholder block for content being read from the phone.
 ///
-/// The design's `.sp-skeleton-*` elements are flat accent-soft shapes — no
-/// shimmer sweep. A slow opacity pulse stands in for "working", and it stops
-/// entirely under reduced motion.
+/// Inside a [SkeletonShimmer] every block shares one sweep of light; on its own
+/// it makes one. Either way it is still under reduced motion.
 ///
 /// In a widget test, prefer `pump()` over `pumpAndSettle()` while a skeleton
-/// is on screen, or pass `animate: false`: a repeating pulse never settles.
-class LoadingSkeleton extends StatefulWidget {
+/// is on screen, or pass `animate: false`: a repeating sweep never settles.
+class LoadingSkeleton extends StatelessWidget {
   const LoadingSkeleton({
     super.key,
     this.width,
@@ -38,11 +39,8 @@ class LoadingSkeleton extends StatefulWidget {
   });
 
   /// `.sp-skeleton-line` — a full-width 14pt bar with a 7pt radius.
-  const LoadingSkeleton.line({
-    Key? key,
-    double? width,
-    bool animate = true,
-  }) : this(key: key, width: width, height: 14, radius: 7, animate: animate);
+  const LoadingSkeleton.line({Key? key, double? width, bool animate = true})
+    : this(key: key, width: width, height: 14, radius: 7, animate: animate);
 
   /// A larger filled block: a card, a chart, an image.
   const LoadingSkeleton.block({
@@ -52,12 +50,12 @@ class LoadingSkeleton extends StatefulWidget {
     double radius = AppRadii.calendarDay,
     bool animate = true,
   }) : this(
-          key: key,
-          width: width,
-          height: height,
-          radius: radius,
-          animate: animate,
-        );
+         key: key,
+         width: width,
+         height: height,
+         radius: radius,
+         animate: animate,
+       );
 
   /// A round placeholder: an avatar, a pet portrait, the cycle ring's hub.
   const LoadingSkeleton.circle({
@@ -65,12 +63,12 @@ class LoadingSkeleton extends StatefulWidget {
     double size = 40,
     bool animate = true,
   }) : this(
-          key: key,
-          width: size,
-          height: size,
-          shape: BoxShape.circle,
-          animate: animate,
-        );
+         key: key,
+         width: size,
+         height: size,
+         shape: BoxShape.circle,
+         animate: animate,
+       );
 
   final double? width;
   final double height;
@@ -79,74 +77,15 @@ class LoadingSkeleton extends StatefulWidget {
   final bool animate;
 
   @override
-  State<LoadingSkeleton> createState() => _LoadingSkeletonState();
-}
-
-class _LoadingSkeletonState extends State<LoadingSkeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    duration: const Duration(milliseconds: 900),
-    vsync: this,
+  Widget build(BuildContext context) => SkeletonShimmer(
+    animate: animate,
+    child: ShimmerBlock(
+      width: width,
+      height: height,
+      radius: radius,
+      circle: shape == BoxShape.circle,
+    ),
   );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(LoadingSkeleton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _sync();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  bool get _shouldAnimate => widget.animate && !Motion.of(context).reduced;
-
-  /// Starting a repeating ticker belongs here rather than in `build`: the
-  /// reduced-motion flag is an inherited dependency, so this runs exactly when
-  /// that flag changes.
-  void _sync() {
-    if (_shouldAnimate) {
-      if (!_controller.isAnimating) _controller.repeat(reverse: true);
-    } else if (_controller.isAnimating) {
-      _controller.stop();
-      _controller.value = 0;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.accent;
-    final shouldAnimate = _shouldAnimate;
-
-    final block = Container(
-      width: widget.width,
-      height: widget.height,
-      decoration: BoxDecoration(
-        color: accent.surface,
-        shape: widget.shape,
-        borderRadius: widget.shape == BoxShape.rectangle
-            ? BorderRadius.circular(widget.radius)
-            : null,
-      ),
-    );
-
-    if (!shouldAnimate) return block;
-
-    return FadeTransition(
-      opacity: Tween<double>(begin: 1, end: 0.55).animate(
-        CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-      ),
-      child: block,
-    );
-  }
 }
 
 /// The design's `.sp-skeleton-list`: placeholder rows matching [ListRow]'s
@@ -170,37 +109,40 @@ class SkeletonListRows extends StatelessWidget {
       liveRegion: true,
       label: semanticLabel,
       excludeSemantics: true,
-      child: Column(
-        children: [
-          for (var i = 0; i < count; i++)
-            Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: context.lineColor,
-                    width: AppStrokes.hairline,
-                  ),
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(vertical: 21),
-              child: Row(
-                children: [
-                  LoadingSkeleton.circle(size: 40, animate: animate),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        LoadingSkeleton.line(width: 187, animate: animate),
-                        const SizedBox(height: AppSpacing.sm),
-                        LoadingSkeleton.line(width: 120, animate: animate),
-                      ],
+      child: SkeletonShimmer(
+        animate: animate,
+        child: Column(
+          children: [
+            for (var i = 0; i < count; i++)
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: context.lineColor,
+                      width: AppStrokes.hairline,
                     ),
                   ),
-                ],
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 21),
+                child: Row(
+                  children: [
+                    const ShimmerBlock(width: 40, height: 40, circle: true),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const ShimmerBlock(width: 187),
+                          const SizedBox(height: AppSpacing.sm),
+                          const ShimmerBlock(width: 120),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -220,7 +162,7 @@ class EmptyStateView extends StatelessWidget {
     this.icon,
     this.artwork,
     this.orbColor,
-    this.orbSize = 185,
+    this.orbSize = 132,
     this.actionLabel,
     this.actionIcon,
     this.onAction,
@@ -268,7 +210,8 @@ class EmptyStateView extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Center(
-                child: artwork ??
+                child:
+                    artwork ??
                     (icon == null
                         ? null
                         : Icon(
@@ -300,8 +243,10 @@ class EmptyStateView extends StatelessWidget {
             child: Text(
               message!,
               textAlign: TextAlign.center,
-              style: AppTextStyles.body(fontSize: 12, height: 1.5)
-                  .copyWith(color: context.mutedColor),
+              style: AppTextStyles.body(
+                fontSize: 15,
+                height: 1.45,
+              ).copyWith(color: context.mutedColor),
             ),
           ),
         ],
@@ -309,18 +254,11 @@ class EmptyStateView extends StatelessWidget {
           const SizedBox(height: 28),
           Reveal(
             index: 3,
-            child: FilledButton(
+            child: GlassButton(
+              label: actionLabel!,
+              icon: actionIcon,
+              expand: true,
               onPressed: onAction,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (actionIcon != null) ...[
-                    Icon(actionIcon, size: 20),
-                    const SizedBox(width: AppSpacing.sm),
-                  ],
-                  Text(actionLabel!),
-                ],
-              ),
             ),
           ),
         ],
@@ -408,7 +346,10 @@ class ErrorRetryView extends StatelessWidget {
                 Container(
                   width: 115,
                   height: 115,
-                  decoration: BoxDecoration(color: peach, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: peach,
+                    shape: BoxShape.circle,
+                  ),
                   child: Center(child: Icon(icon, size: 48, color: onPeach)),
                 ),
                 Positioned(
@@ -448,8 +389,8 @@ class ErrorRetryView extends StatelessWidget {
               Text(
                 noteTitle,
                 style: AppTextStyles.body(
-                  fontSize: 12,
-                  height: 1.6,
+                  fontSize: 15,
+                  height: 1.35,
                   fontWeight: FontWeight.w700,
                 ).copyWith(color: context.inkColor),
               ),
@@ -458,8 +399,10 @@ class ErrorRetryView extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     noteMessage!,
-                    style: AppTextStyles.body(fontSize: 11, height: 1.6)
-                        .copyWith(color: context.mutedColor),
+                    style: AppTextStyles.body(
+                      fontSize: 14,
+                      height: 1.45,
+                    ).copyWith(color: context.mutedColor),
                   ),
                 ),
             ],
@@ -471,18 +414,11 @@ class ErrorRetryView extends StatelessWidget {
         ],
         if (retryLabel != null && onRetry != null) ...[
           const SizedBox(height: AppSpacing.xxl),
-          FilledButton(
+          GlassButton(
+            label: retryLabel!,
+            icon: retryIcon,
+            expand: true,
             onPressed: onRetry,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (retryIcon != null) ...[
-                  Icon(retryIcon, size: 19),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                Text(retryLabel!),
-              ],
-            ),
           ),
         ],
         if (caption != null) ...[
@@ -490,8 +426,10 @@ class ErrorRetryView extends StatelessWidget {
           Text(
             caption!,
             textAlign: TextAlign.center,
-            style: AppTextStyles.body(fontSize: 11, height: 1.4)
-                .copyWith(color: context.mutedColor),
+            style: AppTextStyles.body(
+              fontSize: 13,
+              height: 1.4,
+            ).copyWith(color: context.mutedColor),
           ),
         ],
         if (secondaryLabel != null && onSecondary != null) ...[
@@ -618,25 +556,24 @@ class _UnsavedChangesDialog extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTextStyles.body(fontSize: 12, height: 1.7)
-                  .copyWith(color: context.mutedColor),
+              style: AppTextStyles.body(
+                fontSize: 15,
+                height: 1.45,
+              ).copyWith(color: context.mutedColor),
             ),
             const SizedBox(height: 23),
-            FilledButton(
+            GlassButton(
+              label: saveLabel,
+              icon: AppIcons.check,
+              expand: true,
               onPressed: () =>
                   Navigator.of(context).pop(UnsavedChangesChoice.save),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(AppIcons.check, size: 19),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(saveLabel),
-                ],
-              ),
             ),
             const SizedBox(height: 10),
-            _SecondaryButton(
+            GlassButton(
               label: keepEditingLabel,
+              kind: GlassButtonKind.tonal,
+              expand: true,
               onPressed: () =>
                   Navigator.of(context).pop(UnsavedChangesChoice.keepEditing),
             ),
@@ -651,28 +588,6 @@ class _UnsavedChangesDialog extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// The design's `.secondary`: the accent's soft wash carrying accent text, at
-/// the same metrics as `.primary`.
-class _SecondaryButton extends StatelessWidget {
-  const _SecondaryButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.accent;
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: accent.surface,
-        foregroundColor: accent.onSurface,
-      ),
-      child: Text(label),
     );
   }
 }
