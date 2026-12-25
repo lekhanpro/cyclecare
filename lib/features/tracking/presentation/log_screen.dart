@@ -1,44 +1,51 @@
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/providers/today_provider.dart';
-import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
+import '../../../core/utils/units.dart';
 import '../../../widgets/widgets.dart';
+import '../../health/application/health_controller.dart';
+import '../../health/domain/urgent_advice.dart';
+import '../../health/presentation/bleeding_detail_sheet.dart';
+import '../../health/presentation/get_help_sheet.dart';
+import '../../health/presentation/premenstrual_screen.dart';
+import '../../health/presentation/urgent_advice_card.dart';
 import '../application/custom_tags_controller.dart';
 import '../application/cycle_tracker_controller.dart';
+import '../application/life_stage_provider.dart';
+import '../application/log_autosave_controller.dart';
 import '../application/log_layout_controller.dart';
+import '../application/log_preferences_controller.dart';
 import '../domain/cycle_models.dart';
-import '../domain/cycle_phase_model.dart';
-import '../domain/daily_log_validator.dart';
+import '../domain/life_stage.dart';
+import '../domain/log_edit.dart';
 import '../domain/logging_catalog.dart';
+import '../domain/logging_catalog_groups.dart';
+import '../domain/period_editing.dart';
 import 'log_customise_sheet.dart';
 import 'log_fields.dart';
+import 'log_header.dart';
+import 'log_picker.dart';
+import 'log_search_sheet.dart';
 import 'log_tiles.dart';
 import 'period_start_prompt.dart';
-import 'record_summary_card.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Daily log ("A moment for you.")
+// Daily log
 //
-// The whole form is rendered from LoggingCatalog: twelve accordion groups,
-// each field drawn by its LogFieldKind and read and written only through its
-// binding. The screen keeps one draft DailyLog; saving hands that draft to
-// the controller, which validates it. Nothing is clamped: an out-of-range
-// number stays as typed, the validator's message shows under it, and saving
-// waits until it fits.
+// One day at a time, saved as it is tapped. The screen draws
+// `LogAutosaveState.view`, which is the stored day plus the edits still on
+// their way, and sends every change as a [LogEdit]. It never holds a copy of
+// the day, so nothing recorded elsewhere can be overwritten from here.
 //
-// Unlogged is never zero. An untouched field stays null in the draft, shows
-// "Not logged", and is not counted in "N things recorded".
+// Not logged is never zero. An untouched field shows nothing and is not
+// counted anywhere.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/// Calendar-safe day arithmetic across daylight-saving boundaries.
-DateTime _shiftDays(DateTime date, int days) =>
-    DateTime(date.year, date.month, date.day + days);
 
 class LogScreen extends ConsumerStatefulWidget {
   const LogScreen({super.key});
@@ -48,211 +55,128 @@ class LogScreen extends ConsumerStatefulWidget {
 }
 
 class _LogScreenState extends ConsumerState<LogScreen> {
-  /// The groups open on first visit, matching the design. The set is state,
-  /// so it survives rebuilds, saves and day changes.
-  final _open = <String>{'flow', 'mood'};
+  final _scroll = ScrollController();
+  final _sections = <String, GlobalKey>{};
 
-  /// Fields whose "See all N choices" is expanded.
-  final _showAll = <String>{};
+  /// Sections the person opened or closed. The others follow [_isOpen].
+  final _open = <String, bool>{};
 
-  BuildContext? findGroupContext(String id) {
-    BuildContext? found;
-    void visit(Element element) {
-      if (element.widget.key == ValueKey('log-group-$id')) {
-        found = element;
-      } else if (found == null) {
-        element.visitChildren(visit);
-      }
+  /// The family being browsed in Mood and in Symptoms.
+  int? _moodFamily;
+  int? _symptomFamily;
+
+  /// Questions about bleeding, by day, until they are answered.
+  final _offers = <DateTime, PeriodOffer>{};
+  final _keptOpen = <DateTime>{};
+
+  /// Why the last change to a field was refused, by field id.
+  final _errors = <String, String>{};
+
+  DateTime? _shownDay;
+  bool _visible = false;
+
+  LogAutosaveController get _autosave => ref.read(logAutosaveProvider.notifier);
+  CycleTrackerController get _tracker =>
+      ref.read(cycleTrackerControllerProvider.notifier);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The tab stays alive in the background. Leaving it saves at once, and
+    // coming back starts at the top.
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible == _visible) return;
+    _visible = visible;
+    if (!visible) {
+      final autosave = _autosave;
+      // Not during a build.
+      Future.microtask(autosave.flush);
+    } else if (_scroll.hasClients) {
+      _scroll.jumpTo(0);
     }
-
-    (context as Element).visitChildren(visit);
-    return found;
   }
 
-  /// Number fields keep the text as typed, so "36." or an out-of-range value
-  /// is never rewritten under the cursor.
-  final _numberText = <String, String>{};
-
-  /// Number text that is not a usable value yet. Blocks saving.
-  final _parseErrors = <String, String>{};
-
-  DailyLog? _draft;
-
-  /// The day as it was when editing began. Only what differs from it is saved.
-  DailyLog? _stored;
-
-  /// Unsaved drafts of days that were left without saving, with the day they
-  /// were based on. Coming back to the day brings its draft back.
-  final _leftDrafts = <DateTime, (DailyLog draft, DailyLog? stored)>{};
-  DateTime? _loadedDate;
-
-  /// Bumped on every hydrate so text inputs re-read the draft.
-  int _generation = 0;
-
-  bool _dirty = false;
-  bool _saving = false;
-  bool _deleting = false;
-  bool _saveFailed = false;
-  bool _confirmingExit = false;
-
-  bool get _busy => _saving || _deleting;
-
-  DateTime get _today => ref.read(todayProvider);
-
-  void _hydrate(CycleTrackerState data) {
-    // A day that has not happened has nothing to observe.
-    final selected = data.selectedDate.isAfter(data.today)
-        ? data.today
-        : dateOnly(data.selectedDate);
-    if (_loadedDate == selected && _draft != null) {
-      // Untouched, the form follows the store, so water added on Home shows.
-      if (_dirty || _busy || identical(_stored, data.logFor(selected))) return;
-    } else if (_dirty && _loadedDate != null) {
-      _leftDrafts[_loadedDate!] = (_draft!, _stored);
-    }
-    _loadedDate = selected;
-    final left = _leftDrafts.remove(selected);
-    _stored = left == null ? data.logFor(selected) : left.$2;
-    _draft = left?.$1 ?? _stored ?? DailyLog(date: selected);
-    _numberText.clear();
-    _parseErrors.clear();
-    _showAll.clear();
-    _dirty = left != null;
-    _saveFailed = false;
-    _generation++;
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
-  void _update(DailyLog next) {
+  void _edit(DateTime day, List<LogEdit> edits) {
+    final issue = _autosave.edit(day, edits);
     setState(() {
-      _draft = next;
-      _dirty = true;
-    });
-  }
-
-  void _onNumberChanged(LogField field, String text) {
-    final binding = field.binding;
-    final draft = _draft!;
-    _numberText[field.id] = text;
-    final trimmed = text.trim().replaceAll(',', '.');
-    if (trimmed.isEmpty) {
-      _parseErrors.remove(field.id);
-      _update(binding.clear(draft));
-      return;
-    }
-    final value = num.tryParse(trimmed);
-    if (value == null) {
-      _parseErrors[field.id] = 'Enter a number, like ${_example(field)}.';
-      _update(binding.clear(draft));
-      return;
-    }
-    try {
-      final next = binding.write(draft, value);
-      _parseErrors.remove(field.id);
-      _update(next);
-    } on ArgumentError {
-      _parseErrors[field.id] = 'Enter a whole number.';
-      _update(binding.clear(draft));
-    }
-  }
-
-  String _example(LogField field) => switch (field.id) {
-    'temperatureCelsius' => '36.5',
-    'weightKg' => '62.5',
-    'heightCm' => '165',
-    'sleepHours' => '7.5',
-    _ => '${field.min ?? 0}',
-  };
-
-  Map<String, String> _errors() {
-    final draft = _draft;
-    final errors = <String, String>{};
-    if (draft != null) {
-      for (final issue in DailyLogValidator.validate(draft)) {
-        errors.putIfAbsent(issue.field, () => _sentence(issue.message));
+      for (final edit in edits) {
+        _errors.remove(edit.field.id);
+        if (edit.field.id == 'flow') {
+          _offers.remove(day);
+          _keptOpen.remove(day);
+        }
       }
-    }
-    errors.addAll(_parseErrors);
-    return errors;
+      if (issue != null &&
+          (edits.first.field.kind == LogFieldKind.text ||
+              edits.first.field.kind == LogFieldKind.textarea)) {
+        _errors[edits.first.field.id] = logIssueText(issue);
+      }
+    });
+    if (issue != null && _errors.isEmpty) showLogIssue(context, issue);
   }
 
-  static String _sentence(String message) =>
-      '${message[0].toUpperCase()}${message.substring(1)}.';
-
-  LogGroup? _groupOf(String fieldId) {
-    for (final group in LoggingCatalog.groups) {
-      if (group.fields.any((field) => field.id == fieldId)) return group;
-    }
-    return null;
+  void _onBleeding(LogBleedingEvent event) {
+    final change = event.change;
+    if (change != null) showPeriodChangeToast(context, _tracker, change);
+    final offer = event.offer;
+    if (offer != null) setState(() => _offers[event.day] = offer);
   }
 
   // ── Build ──────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(logAutosaveProvider.select((s) => s.event), (_, event) {
+      if (event != null) _onBleeding(event);
+    });
     final state = ref.watch(cycleTrackerControllerProvider);
-    final library = ref.watch(customTagsProvider);
-    final layout = ref.watch(logLayoutProvider);
-    final data = state.valueOrNull;
-    if (data != null) _hydrate(data);
-    final ready = data != null && _draft != null;
-
-    return PopScope(
-      canPop: !_dirty,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        _guardLeave();
-      },
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        // The save bar floats as glass over the form, so the form scrolls
-        // under it instead of stopping at an opaque strip.
-        extendBody: true,
-        body: SafeArea(
-          bottom: false,
-          child: state.when(
-            loading: () => _padded(const [
-              SizedBox(height: AppSpacing.xxl),
-              SkeletonListRows(count: 6, semanticLabel: 'Loading your log'),
-            ]),
-            error: (_, __) => _padded([
-              const SizedBox(height: AppSpacing.xxl),
-              EmptyStateView(
-                icon: AppIcons.warning,
-                title: 'Could not open your log',
-                message: 'Nothing was changed. Try again in a moment.',
-                actionLabel: 'Try again',
-                actionIcon: AppIcons.undo,
-                onAction: () => ref.invalidate(cycleTrackerControllerProvider),
-              ),
-            ]),
-            data: (value) => _saveFailed
-                ? _saveErrorView(context)
-                : _form(context, value, library, layout),
-          ),
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
+        child: state.when(
+          skipError: true,
+          loading: () => _page(const [
+            SizedBox(height: AppSpacing.xxl),
+            SkeletonListRows(count: 6, semanticLabel: 'Loading your log'),
+          ]),
+          error: (_, __) => _page([
+            const SizedBox(height: AppSpacing.xxl),
+            EmptyStateView(
+              icon: AppIcons.warning,
+              title: 'Could not open your log',
+              message: 'Nothing was changed. Try again in a moment.',
+              actionLabel: 'Try again',
+              actionIcon: AppIcons.undo,
+              onAction: () => ref.invalidate(cycleTrackerControllerProvider),
+            ),
+          ]),
+          data: _day,
         ),
-        // Docked: a Column sized to its content, never a Center, so the bar
-        // cannot claim the whole viewport and blank the form.
-        bottomNavigationBar: ready && !_saveFailed
-            ? _SaveBar(
-                count: _draft!.observationCount,
-                dirty: _dirty,
-                saving: _saving,
-                existing: _stored != null,
-                onSave: _busy || !_dirty ? null : _save,
-              )
-            : null,
       ),
     );
   }
 
-  Widget _padded(List<Widget> children) => LayoutBuilder(
+  double _side(double width) => width > AppLayout.maxContentWidth
+      ? (width - AppLayout.maxContentWidth) / 2 + AppSpacing.xxl
+      : width < AppLayout.narrowWidth
+      ? AppSpacing.md
+      : AppSpacing.lg;
+
+  Widget _page(List<Widget> children) => LayoutBuilder(
     builder: (context, constraints) {
-      final side = _sidePadding(constraints.maxWidth);
+      final side = _side(constraints.maxWidth);
       return ListView(
-        // Clears whatever floats at the bottom: the save bar and the tab bar.
+        controller: _scroll,
         padding: EdgeInsets.fromLTRB(
           side,
-          AppSpacing.md,
+          AppSpacing.xs,
           side,
           AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
         ),
@@ -262,417 +186,693 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     },
   );
 
-  Widget _form(
-    BuildContext context,
-    CycleTrackerState data,
-    List<String> library,
-    LogLayout layout,
-  ) {
-    final draft = _draft!;
-    final errors = _errors();
-    // Hidden groups still show on a day that already records something in
-    // them: hiding is presentation only and must never strand a value.
-    final groups = layout.shownFor((group) => logGroupCount(group, draft) > 0);
-    final hiddenCount = layout.hiddenKnown().length;
-    final selected = _loadedDate!;
-    final model = CyclePhaseModel.maybeFromPrediction(
-      data.prediction,
-      today: selected,
+  Widget _day(CycleTrackerState data) {
+    final today = ref.watch(todayProvider);
+    // A day that has not happened has nothing to observe.
+    final day = data.selectedDate.isAfter(today)
+        ? today
+        : dateOnly(data.selectedDate);
+    if (_shownDay != day) {
+      _shownDay = day;
+      _errors.clear();
+    }
+    final autosave = ref.watch(logAutosaveProvider);
+    final log = autosave.view(day, data.logFor(day));
+    final policy = ref.watch(estimatePolicyProvider);
+    final pregnant = policy.stage == LifeStage.pregnant;
+    final suggestions = ref.watch(conditionSuggestionsProvider);
+    final units = ref.watch(appSettingsSyncProvider.select((s) => s.units));
+    final hidePrivate = ref.watch(logPrivacyProvider);
+    final layout = ref.watch(logLayoutProvider);
+    // Hidden sections still show on a day that records something in them:
+    // hiding is presentation only and must never strand a value.
+    final groups = layout.shownFor(
+      (group) => logGroupCount(group, log) > 0,
+      ref.watch(suggestedLogGroupsProvider),
     );
-    // The model is anchored on the current cycle; a day outside it gets no
-    // badge rather than a clamped, wrong "Day 1".
-    final offset = model == null
-        ? null
-        : calendarDaysBetween(model.cycleStart, selected) + 1;
-    final cycleDay =
-        offset != null && offset >= 1 && offset <= model!.cycleLength
-        ? offset
-        : null;
+    final shown = [
+      for (final group in groups)
+        if (!hidePrivate || !privateLogGroups.contains(group.id)) group,
+    ];
+    final hiddenPrivate = groups.length - shown.length;
+    final advice = urgentAdviceFor(log, pregnant: pregnant);
+    // Beside whatever brought it up, so it is seen without scrolling.
+    final adviceAfter = switch (advice?.reason) {
+      null => null,
+      UrgentReason.severePain => 'pain',
+      UrgentReason.toxicShock => 'symptoms',
+      _ => log.flow == null ? 'pain' : 'flow',
+    };
+    final adviceSlot = Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: UrgentAdviceSlot(log: log, pregnant: pregnant),
+    );
+    final adviceInPlace = shown.any((group) => group.id == adviceAfter);
 
-    return _padded([
-      PageHeader(
-        eyebrow: 'A little check-in',
-        title: 'A moment for you.',
-        titleFontSize: 31,
-        bottomSpacing: 17,
-        trailing: HeaderIconButton(
-          icon: AppIcons.undo,
-          semanticLabel: 'Undo unsaved changes',
-          onTap: _dirty && !_busy ? _confirmRevert : null,
+    return Column(
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) => Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: _side(constraints.maxWidth),
+            ),
+            child: LogHeader(
+              day: day,
+              today: today,
+              cycleDay: pregnant ? null : _cycleDay(data, day),
+              status: autosave.failed
+                  ? LogSaveStatus.failed
+                  : autosave.isPending(day)
+                  ? LogSaveStatus.saving
+                  : autosave.saved.contains(day)
+                  ? LogSaveStatus.saved
+                  : LogSaveStatus.idle,
+              onPickDay: () => _pickDay(day),
+              onUndo: autosave.canUndo(day)
+                  ? () {
+                      setState(() {
+                        _errors.clear();
+                        _offers.remove(day);
+                      });
+                      _autosave.undo(day);
+                    }
+                  : null,
+              onSearch: () => _search(day),
+              onMore: () => _more(day, hidePrivate, log.hasObservations),
+            ),
+          ),
         ),
-      ),
-      _DateStepper(
-        date: selected,
-        today: _today,
-        cycleDay: cycleDay,
-        hasEntry: _stored != null,
-        onPrevious: () => _selectDate(_shiftDays(selected, -1)),
-        onNext: selected.isBefore(_today)
-            ? () => _selectDate(_shiftDays(selected, 1))
-            : null,
-        onPick: () => _pickDate(selected),
-      ),
-      const SizedBox(height: 13),
-      Text(
-        'Only what you want to share with yourself.',
-        style: AppTextStyles.body(
-          fontSize: 13,
-          height: 1.5,
-        ).copyWith(color: context.mutedColor),
-      ),
-      const SizedBox(height: 10),
-      const _Reassurance(),
-      const SizedBox(height: AppSpacing.md),
-      _JumpBar(
-        groups: groups,
-        open: _open,
-        counts: {
-          for (final group in groups) group.id: logGroupCount(group, draft),
+        Expanded(
+          child: _page([
+            LogWeekStrip(
+              selected: day,
+              today: today,
+              weekStart: ref.watch(
+                appSettingsSyncProvider.select((s) => s.weekStart),
+              ),
+              statusFor: ref.watch(dayStatusProvider),
+              hasLogFor: data.hasLogFor,
+              onSelected: _selectDay,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (autosave.failed) ...[
+              InfoBanner(
+                icon: AppIcons.warning,
+                title: 'Not saved yet',
+                message: 'Your changes are still here.',
+                actionLabel: 'Try again',
+                onAction: _autosave.flush,
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            if (advice != null && !adviceInPlace) adviceSlot,
+            for (final (index, group) in shown.indexed) ...[
+              if (group.id == 'flow')
+                _Section(
+                  key: _sectionKey('flow'),
+                  title: 'Flow',
+                  child: _flow(
+                    data,
+                    day,
+                    log,
+                    pregnant,
+                    suggestions.bleedingDetail,
+                  ),
+                )
+              else
+                _group(group, data, day, log, units, layout, index),
+              if (advice != null && group.id == adviceAfter) adviceSlot,
+              if (index == 0) _quick(data, day, log, hidePrivate),
+            ],
+            if (hiddenPrivate > 0)
+              _FootRow(
+                key: const ValueKey('log-private-hidden'),
+                icon: AppIcons.eyeOff,
+                label: hiddenPrivate == 1
+                    ? '1 private section hidden'
+                    : '$hiddenPrivate private sections hidden',
+                action: 'Show',
+                onTap: () => ref.read(logPrivacyProvider.notifier).set(false),
+              ),
+            _FootRow(
+              key: const ValueKey('log-customise'),
+              icon: AppIcons.sliders,
+              label: switch (layout.hiddenKnown().length) {
+                0 => 'Choose which sections show',
+                1 => '1 section switched off',
+                final count => '$count sections switched off',
+              },
+              action: 'Customise',
+              onTap: () => showLogCustomiseSheet(context),
+            ),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  GlobalKey _sectionKey(String id) =>
+      _sections[id] ??= GlobalKey(debugLabel: 'log-section-$id');
+
+  /// The day of the cycle [day] falls in, counted from the last start.
+  static int? _cycleDay(CycleTrackerState data, DateTime day) {
+    DateTime? start;
+    for (final period in data.periods) {
+      final first = dateOnly(period.startDate);
+      if (!first.isAfter(day) && (start == null || first.isAfter(start))) {
+        start = first;
+      }
+    }
+    if (start == null) return null;
+    final count = calendarDaysBetween(start, day) + 1;
+    // Past three months this is a gap in the record, not a cycle day.
+    return count > 90 ? null : count;
+  }
+
+  // ── Flow and periods ───────────────────────────────────────────────────────
+
+  Widget _flow(
+    CycleTrackerState data,
+    DateTime day,
+    DailyLog log,
+    bool pregnant,
+    bool wantsDetail,
+  ) {
+    final period = data.periodFor(day);
+    final bleeding =
+        (log.flow?.intensity ?? 0) > FlowIntensity.spotting.intensity;
+    final question = _periodQuestion(data, day, log, pregnant);
+    final canEnd =
+        period != null &&
+        period.endDate == null &&
+        !pregnant &&
+        question == null &&
+        day.isAfter(dateOnly(period.startDate));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LogFlowPicker(log: log, onEdit: (edits) => _edit(day, edits)),
+        if (question != null)
+          question
+        else if (period != null || bleeding || wantsDetail)
+          Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.sm),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (period != null)
+                  Text(
+                    'Period day '
+                    '${calendarDaysBetween(period.startDate, day) + 1}',
+                    style: AppTextStyles.body(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(color: PhaseColors.of(context).period.text),
+                  ),
+                Wrap(
+                  spacing: AppSpacing.md,
+                  children: [
+                    if (canEnd)
+                      LogLink(
+                        key: const ValueKey('log-period-end'),
+                        label: 'This was the last day',
+                        onTap: () =>
+                            _changePeriod(() => _tracker.endPeriod(day)),
+                      ),
+                    LogLink(
+                      key: const ValueKey('log-bleeding-detail'),
+                      label: 'Add bleeding detail',
+                      onTap: () async {
+                        await _autosave.flush();
+                        if (mounted) {
+                          await showBleedingDetailSheet(context, day: day);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// What logging bleeding, or none, leaves unclear about the period. Only
+  /// one thing is asked at a time, and "no" is remembered for the day.
+  Widget? _periodQuestion(
+    CycleTrackerState data,
+    DateTime day,
+    DailyLog log,
+    bool pregnant,
+  ) {
+    if (pregnant) return null;
+    final offer = _offers[day];
+    if (offer != null) {
+      final starts = offer.kind == PeriodOfferKind.start;
+      return _Question(
+        text: starts
+            ? day == ref.read(todayProvider)
+                  ? 'Did your period start today?'
+                  : 'Did a period start this day?'
+            : 'Take this day out of your period?',
+        yes: starts ? 'Yes, it started' : 'Take it out',
+        no: starts ? 'No' : 'Keep it',
+        onYes: () async {
+          setState(() => _offers.remove(day));
+          if (starts) {
+            await recordPeriodStart(context, ref, day);
+          } else {
+            await _changePeriod(() => _tracker.setPeriodDay(day, false));
+          }
         },
-        onJump: _jumpTo,
-        onCustomise: () => showLogCustomiseSheet(context),
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      for (final group in groups) ...[
-        _GroupCard(
-          key: ValueKey('log-group-${group.id}'),
-          group: group,
-          hiddenWithValues: layout.isHidden(group.id),
-          count: logGroupCount(group, draft),
-          summary: logGroupSummary(group, draft),
-          hasError: group.fields.any((field) => errors.containsKey(field.id)),
-          open: _open.contains(group.id),
-          onToggle: () => setState(() {
-            if (!_open.remove(group.id)) _open.add(group.id);
-          }),
-          panel: () => _panel(group, draft, errors, library),
-        ),
-        const SizedBox(height: 11),
+        onNo: () => setState(() => _offers.remove(day)),
+      );
+    }
+    if (log.flow != FlowIntensity.none || _keptOpen.contains(day)) return null;
+    for (final period in data.periods) {
+      if (period.endDate != null) continue;
+      final last = period.lastRecordedDay;
+      final gap = calendarDaysBetween(last, day);
+      if (gap < 1 || gap > 3) continue;
+      return _Question(
+        text: 'Has your period ended?',
+        yes: 'Yes, on ${shortDate(last)}',
+        no: 'Not yet',
+        onYes: () => _changePeriod(() => _tracker.endPeriod(last)),
+        onNo: () => setState(() => _keptOpen.add(day)),
+      );
+    }
+    return null;
+  }
+
+  Future<void> _changePeriod(Future<PeriodChange> Function() change) async {
+    try {
+      final result = await change();
+      if (mounted) showPeriodChangeToast(context, _tracker, result);
+    } catch (_) {
+      if (!mounted) return;
+      showAppToast(
+        context,
+        message: 'Could not save. Your records are unchanged.',
+        kind: ToastKind.error,
+      );
+    }
+  }
+
+  // ── Quick picks ────────────────────────────────────────────────────────────
+
+  /// "Same as yesterday", what the person starred, and what they record often
+  /// that has no tiles of its own further down.
+  Widget _quick(
+    CycleTrackerState data,
+    DateTime day,
+    DailyLog log,
+    bool hidePrivate,
+  ) {
+    final yesterday = data.logFor(addCalendarDays(day, -1));
+    final same = sameAsYesterday(yesterday, log, includePrivate: !hidePrivate);
+    final starred = ref.watch(logFavouritesProvider);
+    bool visible(LogPick pick) =>
+        !hidePrivate ||
+        !privateLogGroups.contains(logGroupOf(pick.field.id)?.id);
+    final picks = {
+      for (final pick in starred)
+        if (visible(pick)) pick,
+    };
+    for (final pick in usualPicks(
+      data.logs,
+      day: day,
+      atLeast: 4,
+      fields: [
+        for (final id in const [
+          'energy',
+          'sleepQuality',
+          'exerciseType',
+          'careActions',
+          'medicineTaken',
+        ])
+          LoggingCatalog.field(id)!,
       ],
-      if (hiddenCount > 0) ...[
-        Center(
-          child: TextButton.icon(
-            key: const ValueKey('log-hidden-note'),
-            onPressed: () => showLogCustomiseSheet(context),
-            icon: const Icon(AppIcons.eyeOff, size: 16),
-            label: Text(
-              hiddenCount == 1
-                  ? '1 category hidden · Customise'
-                  : '$hiddenCount categories hidden · Customise',
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-      ],
-      const SizedBox(height: 9),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    )) {
+      if (picks.length >= starred.length + 3) break;
+      // Of answers that exclude each other, only the likeliest.
+      if (pick.field.kind != LogFieldKind.multi &&
+          picks.any((other) => other.field == pick.field)) {
+        continue;
+      }
+      picks.add(pick);
+    }
+    if (same.isEmpty && picks.isEmpty) return const SizedBox.shrink();
+    final words = [
+      for (final MapEntry(key: field) in same.entries)
+        logFieldSummary(field, yesterday!)!,
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.sm,
         children: [
-          Icon(AppIcons.wellbeing, size: 15, color: context.accent.text),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              'A little detail is enough. You don’t need to fill everything.',
-              style: AppTextStyles.body(
-                fontSize: 12,
-                height: 1.5,
-              ).copyWith(color: context.mutedColor),
-            ),
-          ),
-        ],
-      ),
-      if (_stored != null) ...[
-        const SizedBox(height: AppSpacing.lg),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: _busy ? null : _delete,
-            style: TextButton.styleFrom(
-              foregroundColor: AccentRoles.dangerText(
-                Theme.of(context).brightness,
+          if (same.isNotEmpty)
+            Pressable(
+              key: const ValueKey('log-same-as-yesterday'),
+              onTap: () => _edit(day, [
+                for (final MapEntry(key: field, :value) in same.entries)
+                  if (value is List)
+                    for (final item in value)
+                      LogEdit.toggle(field, item as String, on: true)
+                  else
+                    LogEdit.set(field, value),
+              ]),
+              semanticLabel:
+                  'Same as ${calendarDaysBetween(day, ref.read(todayProvider)) == 0 ? 'yesterday' : 'the day before'}: ${words.join(', ')}',
+              excludeChildSemantics: true,
+              borderRadius: BorderRadius.circular(AppRadii.control),
+              child: GlassPanel(
+                material: GlassMaterial.thin,
+                borderRadius: BorderRadius.circular(AppRadii.control),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
+                ),
+                child: Row(
+                  children: [
+                    Icon(AppIcons.repeat, size: 18, color: context.accent.text),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            calendarDaysBetween(day, ref.read(todayProvider)) ==
+                                    0
+                                ? 'Same as yesterday'
+                                : 'Same as the day before',
+                            style: AppTextStyles.body(
+                              fontSize: 15,
+                              height: 1.3,
+                              fontWeight: FontWeight.w600,
+                            ).copyWith(color: context.inkColor),
+                          ),
+                          Text(
+                            words.join(', '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: logNoteStyle(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(AppIcons.plus, size: 18, color: context.accent.text),
+                  ],
+                ),
               ),
             ),
-            icon: const Icon(AppIcons.trash, size: 16),
-            label: const Text('Delete this day’s entry'),
-          ),
-        ),
-      ],
-    ]);
+          for (final pick in picks)
+            SelectableChip(
+              key: ValueKey('log-quick-${pick.id}'),
+              icon: AppIcons.named(pick.option.icon),
+              label: logPickName(pick),
+              selected: logOptionSelected(pick.field, pick.option, log),
+              onSelected: (_) =>
+                  _edit(day, [logOptionEdit(pick.field, pick.option, log)]),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ── Sections ───────────────────────────────────────────────────────────────
+
+  bool _isOpen(LogGroup group, int index) =>
+      _open[group.id] ??
+      (index < 2 || group.id == 'mood' || group.id == 'symptoms');
+
+  Widget _group(
+    LogGroup group,
+    CycleTrackerState data,
+    DateTime day,
+    DailyLog log,
+    Units units,
+    LogLayout layout,
+    int index,
+  ) {
+    final open = _isOpen(group, index);
+    final count = logGroupCount(group, log);
+    return KeyedSubtree(
+      key: _sectionKey(group.id),
+      child: _Section(
+        key: ValueKey('log-group-${group.id}'),
+        title: logGroupTitle(group),
+        icon: AppIcons.named(group.icon),
+        tone: group.tone,
+        summary: count == 0 ? null : logGroupSummary(group, log, units: units),
+        note: layout.isHidden(group.id) ? 'Switched off, has an entry' : null,
+        open: open,
+        onToggle: () => setState(() => _open[group.id] = !open),
+        child: open ? _panel(group, data, day, log, units) : null,
+      ),
+    );
   }
 
   Widget _panel(
     LogGroup group,
-    DailyLog draft,
-    Map<String, String> errors,
-    List<String> library,
+    CycleTrackerState data,
+    DateTime day,
+    DailyLog log,
+    Units units,
   ) {
-    final multiField = group.fields.length > 1;
-    final children = <Widget>[
-      if (group.id == 'pain')
-        const Padding(
-          padding: EdgeInsets.only(bottom: AppSpacing.md),
-          child: RecordCareGuidance(),
-        ),
-      if (group.description != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Text(
-            group.description!,
-            style: AppTextStyles.body(
-              fontSize: 12,
-              height: 1.5,
-            ).copyWith(color: context.mutedColor),
+    void edit(List<LogEdit> edits) => _edit(day, edits);
+    final suggestions = ref.watch(conditionSuggestionsProvider);
+    if (group.id == 'mood') {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LogPicker(
+            usual: firstMoods(data.logs, day),
+            families: moodFamilies,
+            log: log,
+            onEdit: edit,
+            family: _moodFamily,
+            onFamily: (family) => setState(() => _moodFamily = family),
+            moreLabel: 'More moods',
           ),
-        ),
-    ];
-
-    for (final field in group.fields) {
-      final key = ValueKey('log-field-${field.id}-$_generation');
-      final error = errors[field.id];
-      final Widget control = switch (field.kind) {
-        LogFieldKind.single ||
-        LogFieldKind.multi ||
-        LogFieldKind.scale => LogChoiceField(
-          key: key,
-          field: field,
-          log: draft,
-          showHeading: multiField || field.kind == LogFieldKind.scale,
-          showAll: _showAll.contains(field.id),
-          onToggleShowAll: () => setState(() {
-            if (!_showAll.remove(field.id)) _showAll.add(field.id);
-          }),
-          onChanged: _update,
-          error: error,
-        ),
-        LogFieldKind.number => LogNumberField(
-          key: key,
-          field: field,
-          initial: _numberText[field.id] ?? _numberInitial(field, draft),
-          onChanged: (text) => _onNumberChanged(field, text),
-          error: error,
-        ),
-        LogFieldKind.text || LogFieldKind.textarea => LogTextField(
-          key: key,
-          field: field,
-          initial: (field.binding.read(draft) as String?) ?? '',
-          onChanged: (text) => _update(field.binding.write(_draft!, text)),
-          error: error,
-        ),
-        LogFieldKind.custom => LogCustomTagsField(
-          key: key,
-          field: field,
-          library: library,
-          log: draft,
-          onChanged: _update,
-          onAddToLibrary: (tag) =>
-              ref.read(customTagsProvider.notifier).add(tag),
-          onRemoveFromLibrary: _removeTag,
-        ),
-        LogFieldKind.date => const SizedBox.shrink(),
-      };
-      children.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: control,
-        ),
+          if (suggestions.premenstrualCheckIn)
+            _aligned(
+              label: 'Premenstrual check-in',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PremenstrualScreen(),
+                ),
+              ),
+            ),
+        ],
       );
     }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(13, 0, 13, 9),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
+    if (group.id == 'symptoms') {
+      return LogPicker(
+        usual: firstSymptoms(data.logs, day, suggested: suggestions.symptoms),
+        families: symptomFamilies,
+        log: log,
+        onEdit: edit,
+        family: _symptomFamily,
+        onFamily: (family) => setState(() => _symptomFamily = family),
+        moreLabel: 'More symptoms',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final field in group.fields)
+          // Context is about a reading, so it waits for one.
+          if (field.id != 'temperatureContext' ||
+              log.temperatureCelsius != null ||
+              field.binding.isLogged(log))
+            Padding(
+              key: ValueKey('log-field-${field.id}-${day.toIso8601String()}'),
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: switch (field.kind) {
+                LogFieldKind.scale => LogScaleField(
+                  field: field,
+                  log: log,
+                  onEdit: edit,
+                ),
+                LogFieldKind.single || LogFieldKind.multi => LogChoiceField(
+                  field: field,
+                  log: log,
+                  onEdit: edit,
+                ),
+                LogFieldKind.number => LogNumberField(
+                  field: field,
+                  log: log,
+                  units: units,
+                  previous: _lastValue(field, data.logs, day),
+                  onEdit: edit,
+                ),
+                LogFieldKind.text || LogFieldKind.textarea => LogTextField(
+                  field: field,
+                  log: log,
+                  onEdit: edit,
+                  error: _errors[field.id],
+                ),
+                LogFieldKind.custom => LogCustomTagsField(
+                  field: field,
+                  library: ref.watch(customTagsProvider),
+                  log: log,
+                  onEdit: edit,
+                  onAddToLibrary: (tag) =>
+                      ref.read(customTagsProvider.notifier).add(tag),
+                  onRemoveFromLibrary: _removeTag,
+                ),
+                LogFieldKind.date => const SizedBox.shrink(),
+              },
+            ),
+        if (group.id == 'pain')
+          _aligned(
+            label: 'When to get help with pain',
+            onTap: () =>
+                showGetHelpSheet(context, reason: UrgentReason.severePain),
+          ),
+      ],
     );
   }
 
-  /// Opens [groupId] and brings it into view. An open group stays open.
-  void _jumpTo(String groupId) {
-    setState(() => _open.add(groupId));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final target = findGroupContext(groupId);
-      if (target == null) return;
-      Scrollable.ensureVisible(
-        target,
-        alignment: 0.04,
-        duration: Motion.of(context).reduced
-            ? Duration.zero
-            : AppDurations.normal,
-        curve: AppCurves.out,
+  Widget _aligned({required String label, required VoidCallback onTap}) =>
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: LogLink(label: label, onTap: onTap),
       );
-    });
-  }
 
-  String _numberInitial(LogField field, DailyLog draft) {
-    final value = field.binding.read(draft);
-    return value is num ? formatLogNumber(value) : '';
-  }
-
-  Widget _saveErrorView(BuildContext context) {
-    final draft = _draft!;
-    final recorded = [
-      for (final group in LoggingCatalog.groups)
-        if (logGroupCount(group, draft) > 0)
-          (group, logGroupSummary(group, draft)),
-    ];
-    return _padded([
-      PageHeader(
-        sectionLabel: 'A little interruption',
-        onBack: () => setState(() => _saveFailed = false),
-        title: 'Your check-in is still here.',
-        subtitle: 'We couldn’t save it just yet.',
-      ),
-      ErrorRetryView(
-        noteTitle: 'Your changes haven’t been saved.',
-        noteMessage:
-            'Keep this page open and try again. Your choices are '
-            'still here, so you don’t need to enter them again.',
-        retryLabel: 'Try saving again',
-        onRetry: _busy ? null : _save,
-        caption: 'We’ll confirm when your record is saved.',
-        secondaryLabel: 'Return to my check-in',
-        onSecondary: () => setState(() => _saveFailed = false),
-        dangerLabel: 'Leave without saving',
-        onDanger: _confirmRevert,
-        details: recorded.isEmpty
-            ? null
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (group, summary) in recorded)
-                    ListRow(
-                      icon: AppIcons.named(group.icon),
-                      iconColor: logToneFor(context, group.tone).foreground,
-                      iconBackground: logToneFor(
-                        context,
-                        group.tone,
-                      ).background,
-                      title: group.title,
-                      subtitle: summary,
-                    ),
-                ],
-              ),
-      ),
-    ]);
+  /// The last value before [day]. Logs are newest first.
+  static num? _lastValue(LogField field, List<DailyLog> logs, DateTime day) {
+    for (final log in logs) {
+      if (!log.date.isBefore(day)) continue;
+      if (field.binding.read(log) case final num value) return value;
+    }
+    return null;
   }
 
   // ── Actions ────────────────────────────────────────────────────────────────
 
-  Future<bool> _save() async {
-    if (_busy || _draft == null) return false;
-    final errors = _errors();
-    if (errors.isNotEmpty) {
-      setState(() {
-        for (final id in errors.keys) {
-          final group = _groupOf(id);
-          if (group != null) _open.add(group.id);
-        }
-      });
-      showAppToast(
-        context,
-        message: 'One value needs a look before saving. Nothing was lost.',
-        kind: ToastKind.warning,
-      );
-      return false;
-    }
-
-    final draft = _draft!.copyWith(date: _loadedDate);
-    setState(() => _saving = true);
-    try {
-      final controller = ref.read(cycleTrackerControllerProvider.notifier);
-      final result = await controller.saveLog(
-        draft,
-        base: _stored ?? DailyLog(date: _loadedDate!),
-      );
-      if (!mounted) return true;
-      setState(() {
-        _saving = false;
-        _dirty = false;
-        _saveFailed = false;
-        // Another screen may have changed the day meanwhile: show what is
-        // stored now.
-        _loadedDate = null;
-      });
-      Haptics.commit();
-      final change = result.periodChange;
-      if (change != null) {
-        showPeriodChangeToast(context, controller, change);
-        return true;
-      }
-      final count = draft.observationCount;
-      showAppToast(
-        context,
-        message: count == 0
-            ? 'Saved. Nothing recorded for this day.'
-            : 'Saved · ${_things(count)} recorded',
-      );
-      return true;
-    } on InvalidDailyLogException catch (error) {
-      if (!mounted) return false;
-      setState(() {
-        _saving = false;
-        for (final issue in error.issues) {
-          final group = _groupOf(issue.field);
-          if (group != null) _open.add(group.id);
-        }
-      });
-      showAppToast(
-        context,
-        message: 'One value needs a look before saving. Nothing was lost.',
-        kind: ToastKind.warning,
-      );
-      return false;
-    } catch (_) {
-      if (!mounted) return false;
-      // The draft is kept untouched; the saveError view offers a retry.
-      setState(() {
-        _saving = false;
-        _saveFailed = true;
-      });
-      return false;
-    }
+  void _selectDay(DateTime day) {
+    unawaited(_autosave.flush());
+    unawaited(_tracker.selectDate(day));
   }
 
-  Future<void> _delete() async {
-    final stored = _stored;
-    final date = _loadedDate;
-    if (_busy || stored == null || date == null) return;
-    final confirmed = await confirmAction(
-      context,
-      title: 'Delete this entry?',
-      message:
-          'Everything recorded for ${DateFormat.MMMMd().format(date)} '
-          'will be removed from this phone.',
+  Future<void> _pickDay(DateTime day) async {
+    final today = ref.read(todayProvider);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: day,
+      firstDate: DateTime(today.year - 60),
+      lastDate: today,
+      helpText: 'Which day?',
     );
-    if (!confirmed || !mounted) return;
+    if (picked != null && mounted) _selectDay(picked);
+  }
 
-    setState(() => _deleting = true);
-    final controller = ref.read(cycleTrackerControllerProvider.notifier);
-    try {
-      await controller.deleteLog(date);
-      if (!mounted) return;
-      setState(() {
-        _deleting = false;
-        _loadedDate = null;
+  Future<void> _search(DateTime day) async {
+    final group = await showLogSearchSheet(context, day);
+    if (group != null && mounted) _jumpTo(group);
+  }
+
+  /// Opens [groupId] and brings it into view.
+  void _jumpTo(String groupId) {
+    setState(() => _open[groupId] = true);
+    // The list builds only what is near the screen, so walk to it if needed.
+    void look(int tries) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scroll.hasClients) return;
+        final target = _sections[groupId]?.currentContext;
+        if (target != null) {
+          Scrollable.ensureVisible(
+            target,
+            alignment: 0.02,
+            duration: Motion.of(context)(AppDurations.normal),
+            curve: AppCurves.out,
+          );
+        } else if (tries > 0) {
+          final position = _scroll.position;
+          _scroll.jumpTo(
+            (position.pixels + position.viewportDimension).clamp(
+              0,
+              position.maxScrollExtent,
+            ),
+          );
+          look(tries - 1);
+        }
       });
-      showAppToast(
+    }
+
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    look(20);
+  }
+
+  Future<void> _more(DateTime day, bool hidePrivate, bool hasEntry) async {
+    final choice = await showAppSheet<VoidCallback>(
+      context: context,
+      title: 'Log options',
+      child: Builder(
+        builder: (sheet) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListRow(
+              key: const ValueKey('log-menu-private'),
+              icon: hidePrivate ? AppIcons.eye : AppIcons.eyeOff,
+              title: hidePrivate
+                  ? 'Show private sections'
+                  : 'Hide private sections',
+              subtitle: 'Fertility signs, intimacy, tests and notes',
+              onTap: () => Navigator.of(sheet).pop(
+                () => ref.read(logPrivacyProvider.notifier).set(!hidePrivate),
+              ),
+            ),
+            ListRow(
+              key: const ValueKey('log-menu-customise'),
+              icon: AppIcons.sliders,
+              title: 'Customise the log',
+              subtitle: 'Order sections or switch them off',
+              showDivider: hasEntry,
+              onTap: () =>
+                  Navigator.of(sheet).pop(() => showLogCustomiseSheet(context)),
+            ),
+            if (hasEntry)
+              ListRow(
+                key: const ValueKey('log-menu-delete'),
+                icon: AppIcons.trash,
+                title: 'Delete this day’s entry',
+                danger: true,
+                showDivider: false,
+                onTap: () => Navigator.of(sheet).pop(() => _delete(day)),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) choice?.call();
+  }
+
+  Future<void> _delete(DateTime day) async {
+    try {
+      await _autosave.flush();
+      final stored = ref
+          .read(cycleTrackerControllerProvider)
+          .valueOrNull
+          ?.logFor(day);
+      if (stored == null) return;
+      await _tracker.deleteLog(day);
+      _autosave.clearUndo(day);
+      if (!mounted) return;
+      setState(() => _offers.remove(day));
+      showUndoToast(
         context,
         message: 'Entry deleted',
-        kind: ToastKind.info,
-        duration: const Duration(seconds: 6),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () async {
-            await controller.saveLog(stored);
-            if (mounted) setState(() => _loadedDate = null);
-          },
-        ),
+        onUndo: () => _tracker.saveLog(stored),
       );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _deleting = false);
       showAppToast(
         context,
         message: 'Could not delete this entry. It is still here.',
@@ -684,649 +884,144 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   Future<void> _removeTag(String tag) async {
     await ref.read(customTagsProvider.notifier).remove(tag);
     if (!mounted) return;
-    showAppToast(
+    showUndoToast(
       context,
-      message: '“$tag” removed from your list. Days already logged keep it.',
-      kind: ToastKind.info,
+      message: '“$tag” removed. Days already logged keep it.',
+      onUndo: () => ref.read(customTagsProvider.notifier).add(tag),
     );
-  }
-
-  void _revert() => setState(() {
-    _dirty = false;
-    _loadedDate = null;
-  });
-
-  Future<void> _confirmRevert() async {
-    final discard = await confirmAction(
-      context,
-      title: 'Undo your changes?',
-      message: 'This day goes back to how it was last saved.',
-      confirmLabel: 'Undo changes',
-      cancelLabel: 'Keep editing',
-    );
-    if (discard && mounted) _revert();
-  }
-
-  /// Save, discard or stay. Returns true when it is safe to move on.
-  Future<bool> _resolveUnsaved() async {
-    if (!_dirty) return true;
-    if (_saving) {
-      showAppToast(
-        context,
-        message: 'Still saving, one moment.',
-        kind: ToastKind.info,
-      );
-      return false;
-    }
-    final choice = await showUnsavedChangesDialog(context);
-    if (!mounted) return false;
-    switch (choice) {
-      case UnsavedChangesChoice.save:
-        return _save();
-      case UnsavedChangesChoice.discard:
-        _revert();
-        return true;
-      case UnsavedChangesChoice.keepEditing:
-        return false;
-    }
-  }
-
-  Future<void> _guardLeave() async {
-    if (_confirmingExit) return;
-    _confirmingExit = true;
-    final leave = await _resolveUnsaved();
-    _confirmingExit = false;
-    if (!leave || !mounted) return;
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) navigator.pop();
-  }
-
-  Future<void> _pickDate(DateTime selected) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: selected.isAfter(_today) ? _today : selected,
-      firstDate: DateTime(_today.year - 5, _today.month, _today.day),
-      lastDate: _today,
-      helpText: 'Pick a day to check in',
-    );
-    if (picked == null || !mounted) return;
-    await _selectDate(picked);
-  }
-
-  Future<void> _selectDate(DateTime date) async {
-    final target = dateOnly(date);
-    if (target == _loadedDate || target.isAfter(_today)) return;
-    if (!await _resolveUnsaved() || !mounted) return;
-    await ref.read(cycleTrackerControllerProvider.notifier).selectDate(target);
   }
 }
 
-String _things(int count) => count == 1 ? '1 thing' : '$count things';
+// ─── Pieces ──────────────────────────────────────────────────────────────────
 
-double _sidePadding(double width) => math.max(
-  AppLayout.pageGutterFor(width),
-  (width - AppLayout.maxContentWidth) / 2,
-);
-
-// ─── Frame ───────────────────────────────────────────────────────────────────
-
-class _DateStepper extends StatelessWidget {
-  const _DateStepper({
-    required this.date,
-    required this.today,
-    required this.cycleDay,
-    required this.hasEntry,
-    required this.onPrevious,
-    required this.onNext,
-    required this.onPick,
+/// One section. Flow has no header button because it is always open; the
+/// others fold, and say what they hold while folded.
+class _Section extends StatelessWidget {
+  const _Section({
+    super.key,
+    required this.title,
+    this.icon,
+    this.tone,
+    this.summary,
+    this.note,
+    this.open = true,
+    this.onToggle,
+    this.child,
   });
 
-  final DateTime date;
-  final DateTime today;
-  final int? cycleDay;
-  final bool hasEntry;
-  final VoidCallback onPrevious;
-  final VoidCallback? onNext;
-  final VoidCallback onPick;
+  final String title;
+  final IconData? icon;
+  final String? tone;
 
-  String get _label {
-    final day = DateFormat.MMMMd().format(date);
-    if (date == today) return 'Today · $day';
-    if (date == DateTime(today.year, today.month, today.day - 1)) {
-      return 'Yesterday · $day';
-    }
-    return DateFormat('EEEE · MMMM d').format(date);
-  }
+  /// What is recorded. Null when nothing is.
+  final String? summary;
+  final String? note;
+  final bool open;
+  final VoidCallback? onToggle;
+  final Widget? child;
 
   @override
   Widget build(BuildContext context) {
-    final period = PhaseColors.of(context).period;
-    final muted = context.mutedColor;
-    // At large text the badge would squeeze the date into a sliver; it moves
-    // under the stepper instead.
-    final large = MediaQuery.textScalerOf(context).scale(13) > 20;
-    final stepper = GlassPanel(
-      padding: const EdgeInsets.all(3),
-      borderRadius: BorderRadius.circular(AppRadii.pill),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Previous day',
-            onPressed: onPrevious,
-            icon: Icon(AppIcons.back, size: 17, color: muted),
-          ),
-          Expanded(
-            child: Semantics(
-              button: true,
-              label:
-                  '$_label${hasEntry ? ', has an entry' : ''}'
-                  '${cycleDay == null ? '' : ', cycle day $cycleDay'}',
-              hint: 'Pick another day',
-              excludeSemantics: true,
-              child: InkWell(
-                onTap: onPick,
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: AppLayout.minTouchTarget,
-                  ),
+    final icon = this.icon;
+    final summary = this.summary;
+    final tint = logToneFor(context, tone);
+    final heading = Text(
+      title,
+      style: AppTextStyles.body(
+        fontSize: 16,
+        height: 1.3,
+        letterSpacing: -0.2,
+        fontWeight: FontWeight.w700,
+      ).copyWith(color: context.inkColor),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: GlassPanel(
+        padding: EdgeInsets.zero,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (onToggle == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+                child: Semantics(header: true, child: heading),
+              )
+            else
+              Semantics(
+                expanded: open,
+                header: true,
+                child: Pressable(
+                  onTap: onToggle,
+                  scale: 0.99,
+                  semanticLabel: title,
+                  semanticValue: [
+                    summary ?? 'Nothing recorded',
+                    ?note,
+                  ].join(', '),
+                  excludeChildSemantics: true,
+                  borderRadius: BorderRadius.circular(AppRadii.card),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     child: Row(
                       children: [
-                        Icon(AppIcons.calendar, size: 17, color: muted),
-                        const SizedBox(width: 7),
+                        if (icon != null) ...[
+                          Icon(icon, size: 20, color: tint.foreground),
+                          const SizedBox(width: AppSpacing.md),
+                        ],
                         Expanded(
-                          child: Text(
-                            _label,
-                            maxLines: large ? 3 : 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.body(
-                              fontSize: 13,
-                              height: 1.3,
-                              fontWeight: FontWeight.w500,
-                            ).copyWith(color: context.inkColor),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              heading,
+                              if (summary != null && !open)
+                                Text(
+                                  summary,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.body(
+                                    fontSize: 13,
+                                    height: 1.35,
+                                    fontWeight: FontWeight.w600,
+                                  ).copyWith(color: context.accent.text),
+                                ),
+                              if (note != null)
+                                Text(note!, style: logNoteStyle(context)),
+                            ],
                           ),
                         ),
-                        if (cycleDay != null && !large) ...[
-                          const SizedBox(width: AppSpacing.sm),
-                          ListRowBadge(
-                            label: 'Day $cycleDay',
-                            color: period.text,
-                            background: period.surface,
+                        const SizedBox(width: AppSpacing.sm),
+                        AnimatedRotation(
+                          turns: open ? 0.5 : 0,
+                          duration: Motion.of(context)(AppDurations.normal),
+                          curve: AppCurves.out,
+                          child: Icon(
+                            AppIcons.down,
+                            size: 15,
+                            color: context.mutedColor,
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-          IconButton(
-            tooltip: onNext == null ? 'No future days' : 'Next day',
-            onPressed: onNext,
-            icon: Icon(
-              AppIcons.forward,
-              size: 17,
-              color: onNext == null ? context.subtleColor : muted,
-            ),
-          ),
-        ],
-      ),
-    );
-    if (!large || cycleDay == null) return stepper;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        stepper,
-        const SizedBox(height: AppSpacing.sm),
-        ListRowBadge(
-          label: 'Cycle day $cycleDay',
-          color: period.text,
-          background: period.surface,
-        ),
-      ],
-    );
-  }
-}
-
-class _Reassurance extends StatelessWidget {
-  const _Reassurance();
-
-  @override
-  Widget build(BuildContext context) {
-    final style = AppTextStyles.body(
-      fontSize: 11,
-      height: 1.35,
-    ).copyWith(color: context.mutedColor);
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.xs,
-      children: [
-        // Flexible label: at 360 px with large text the icon and this line
-        // together are wider than the row, which overflowed by 5.3 px.
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 260),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                AppIcons.shield,
-                size: 13,
-                color: PhaseColors.of(context).follicular.text,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Flexible(child: Text('Private on your phone', style: style)),
-            ],
-          ),
-        ),
-        Text('Every field is optional', style: style),
-      ],
-    );
-  }
-}
-
-// ─── Accordion group ─────────────────────────────────────────────────────────
-
-/// One catalogue group: tone-tinted icon tile, title, a summary of what is
-/// recorded, a count badge and a chevron. The panel is built only while open
-/// and grows from under the anchored header.
-class _GroupCard extends StatelessWidget {
-  const _GroupCard({
-    super.key,
-    required this.group,
-    required this.count,
-    required this.summary,
-    required this.hasError,
-    required this.open,
-    required this.onToggle,
-    required this.panel,
-    this.hiddenWithValues = false,
-  });
-
-  final LogGroup group;
-
-  /// Hidden in Customise logging but shown because this day has values in it.
-  final bool hiddenWithValues;
-  final int count;
-  final String summary;
-  final bool hasError;
-  final bool open;
-  final VoidCallback onToggle;
-  final Widget Function() panel;
-
-  @override
-  Widget build(BuildContext context) {
-    final motion = Motion.of(context);
-    final tone = logToneFor(context, group.tone);
-    final accent = context.accent;
-    final danger = AccentRoles.dangerText(Theme.of(context).brightness);
-    // At large text a 48pt tile leaves too little room and titles break
-    // mid-word; a smaller tile keeps whole words on a line.
-    final compactTile = MediaQuery.textScalerOf(context).scale(15) > 24;
-
-    return GlassPanel(
-      padding: EdgeInsets.zero,
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      borderColor: hasError ? danger : null,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            expanded: open,
-            child: Pressable(
-              onTap: onToggle,
-              scale: 0.99,
-              semanticLabel: group.title,
-              semanticValue: [
-                count == 0
-                    ? 'Nothing recorded'
-                    : '${_things(count)} recorded: $summary',
-                if (hiddenWithValues) 'hidden category, shown for this day',
-              ].join(', '),
-              semanticHint: open ? 'Tap to collapse' : 'Tap to expand',
-              excludeChildSemantics: true,
-              child: Padding(
-                padding: const EdgeInsets.all(13),
-                child: Row(
-                  children: [
-                    Container(
-                      width: compactTile ? 34 : 48,
-                      height: compactTile ? 34 : 48,
-                      decoration: BoxDecoration(
-                        color: tone.background,
-                        borderRadius: BorderRadius.circular(AppRadii.compact),
-                      ),
-                      child: Icon(
-                        AppIcons.named(group.icon),
-                        size: 22,
-                        color: tone.foreground,
-                      ),
+            AnimatedSize(
+              duration: Motion.of(context)(AppDurations.normal),
+              curve: AppCurves.out,
+              alignment: Alignment.topCenter,
+              child: child == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: onToggle == null
+                          ? const EdgeInsets.fromLTRB(6, 0, 6, 6)
+                          : const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                      child: child,
                     ),
-                    const SizedBox(width: 11),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            group.title,
-                            style: AppTextStyles.body(
-                              fontSize: 15,
-                              height: 1.3,
-                              fontWeight: FontWeight.w600,
-                            ).copyWith(color: context.inkColor),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            hasError ? 'A value needs a look' : summary,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.body(fontSize: 12, height: 1.3)
-                                .copyWith(
-                                  color: hasError ? danger : context.mutedColor,
-                                ),
-                          ),
-                          if (hiddenWithValues) ...[
-                            const SizedBox(height: AppSpacing.xxs),
-                            Row(
-                              children: [
-                                Icon(
-                                  AppIcons.eyeOff,
-                                  size: 12,
-                                  color: context.subtleColor,
-                                ),
-                                const SizedBox(width: AppSpacing.xs),
-                                Flexible(
-                                  child: Text(
-                                    'Hidden category · shown for this day',
-                                    style: AppTextStyles.body(
-                                      fontSize: 11,
-                                      height: 1.3,
-                                    ).copyWith(color: context.subtleColor),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    if (count > 0)
-                      Container(
-                        key: ValueKey('log-count-${group.id}'),
-                        constraints: const BoxConstraints(
-                          minWidth: 22,
-                          minHeight: 22,
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: accent.surface,
-                          borderRadius: BorderRadius.circular(AppRadii.pill),
-                        ),
-                        child: Text(
-                          '$count',
-                          style: AppTextStyles.body(
-                            fontSize: 11,
-                            height: 1.2,
-                            fontWeight: FontWeight.w500,
-                          ).copyWith(color: accent.text),
-                        ),
-                      ),
-                    const SizedBox(width: AppSpacing.sm),
-                    AnimatedRotation(
-                      turns: open ? 0.5 : 0,
-                      duration: motion(AppDurations.normal),
-                      curve: AppCurves.out,
-                      child: Icon(
-                        AppIcons.down,
-                        size: 15,
-                        color: context.mutedColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
-          ),
-          AnimatedSize(
-            duration: motion(AppDurations.normal),
-            curve: AppCurves.out,
-            alignment: Alignment.topCenter,
-            child: open ? panel() : const SizedBox(width: double.infinity),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── Save bar ────────────────────────────────────────────────────────────────
-
-class _SaveBar extends StatelessWidget {
-  const _SaveBar({
-    required this.count,
-    required this.dirty,
-    required this.saving,
-    required this.existing,
-    required this.onSave,
-  });
-
-  final int count;
-  final bool dirty;
-  final bool saving;
-  final bool existing;
-  final Future<bool> Function()? onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = AppTextStyles.body(
-      fontSize: 11,
-      height: 1.3,
-    ).copyWith(color: context.mutedColor);
-    final status = saving
-        ? 'Saving…'
-        : dirty
-        ? 'Unsaved changes'
-        : existing
-        ? 'Saved on this phone'
-        : 'Your daily space';
-    // A floating Liquid Glass shelf: the form scrolls under it and stays
-    // legible through the blur.
-    return SafeArea(
-      top: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final side = _sidePadding(constraints.maxWidth);
-          return Padding(
-            padding: EdgeInsets.fromLTRB(side, 0, side, AppSpacing.sm),
-            child: GlassSurface(
-              tone: GlassTone.chrome,
-              borderRadius: BorderRadius.circular(AppRadii.card),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                AppSpacing.sm + 2,
-                AppSpacing.md,
-                AppSpacing.md,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    liveRegion: true,
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: AppSpacing.md,
-                      children: [
-                        Text(
-                          count == 0
-                              ? 'Nothing recorded yet'
-                              : '${_things(count)} recorded',
-                          key: const ValueKey('log-save-count'),
-                          style: style,
-                        ),
-                        Text(status, style: style),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  PrimaryButton(
-                    label: !dirty && existing ? 'Saved' : 'Save my check-in',
-                    icon: AppIcons.check,
-                    loading: saving,
-                    onPressed: onSave == null ? null : () => onSave!(),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ─── Jump bar ────────────────────────────────────────────────────────────────
-
-/// A glass capsule strip of every shown category. A category that is open on
-/// the form reads as selected; tapping one opens it and scrolls it into view.
-/// A small count shows how much is recorded in it today.
-class _JumpBar extends StatelessWidget {
-  const _JumpBar({
-    required this.groups,
-    required this.open,
-    required this.counts,
-    required this.onJump,
-    required this.onCustomise,
-  });
-
-  final VoidCallback onCustomise;
-  final List<LogGroup> groups;
-  final Set<String> open;
-  final Map<String, int> counts;
-  final ValueChanged<String> onJump;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      label: 'Jump to a category',
-      child: SizedBox(
-        height: math.max(44, MediaQuery.textScalerOf(context).scale(14) + 28),
-        // Twelve chips at most: built eagerly so every category is reachable
-        // by a screen reader, not only the ones scrolled into view.
-        child: SingleChildScrollView(
-          key: const ValueKey('log-jump-bar'),
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          child: Row(
-            children: [
-              // Customise sits first, where it is always in view.
-              GlassIconButton(
-                key: const ValueKey('log-customise'),
-                icon: AppIcons.sliders,
-                semanticLabel: 'Customise logging',
-                onTap: onCustomise,
-                size: 40,
-                iconSize: 18,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              for (var i = 0; i < groups.length; i++) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.sm),
-                _JumpChip(
-                  key: ValueKey('log-jump-${groups[i].id}'),
-                  group: groups[i],
-                  selected: open.contains(groups[i].id),
-                  count: counts[groups[i].id] ?? 0,
-                  onTap: () => onJump(groups[i].id),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _JumpChip extends StatelessWidget {
-  const _JumpChip({
-    super.key,
-    required this.group,
-    required this.selected,
-    required this.count,
-    required this.onTap,
-  });
-
-  final LogGroup group;
-  final bool selected;
-  final int count;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.accent;
-    final tone = logToneFor(context, group.tone);
-    final ink = selected ? accent.text : context.inkColor;
-    return Pressable(
-      onTap: onTap,
-      selected: selected,
-      semanticLabel: group.title,
-      semanticValue: count == 0 ? null : '${_things(count)} recorded',
-      semanticHint: selected
-          ? 'Scrolls to this open category'
-          : 'Opens this category',
-      excludeChildSemantics: true,
-      borderRadius: BorderRadius.circular(AppRadii.pill),
-      minimumSize: const Size(AppLayout.minTouchTarget, 40),
-      // Selected reads like the kit's selected chip (accent wash, accent
-      // rim, accent ink); unselected is a thin glass capsule.
-      child: _ChipShell(
-        selected: selected,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              AppIcons.named(group.icon),
-              size: 16,
-              color: selected ? accent.text : tone.foreground,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              _shortTitle(group),
-              style: AppTextStyles.body(
-                fontSize: 13,
-                height: 1.2,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              ).copyWith(color: ink),
-            ),
-            if (count > 0) ...[
-              const SizedBox(width: 6),
-              Container(
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected ? accent.fill : accent.surface,
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                ),
-                child: Text(
-                  '$count',
-                  style: AppTextStyles.body(
-                    fontSize: 10,
-                    height: 1.2,
-                    fontWeight: FontWeight.w600,
-                  ).copyWith(color: selected ? accent.onFill : accent.text),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -1334,52 +1029,106 @@ class _JumpChip extends StatelessWidget {
   }
 }
 
-/// The catalogue's titles are sentences ("How are you feeling?"); the jump
-/// bar needs a word or two.
-String _shortTitle(LogGroup group) => switch (group.id) {
-  'flow' => 'Bleeding',
-  'mood' => 'Mood',
-  'symptoms' => 'Symptoms',
-  'pain' => 'Pain',
-  'fertility' => 'Fertility signs',
-  'body' => 'Body',
-  'rest' => 'Sleep & water',
-  'movement' => 'Movement',
-  'intimacy' => 'Intimacy',
-  'tests' => 'Tests',
-  'medication' => 'Medication',
-  'personal' => 'Notes & tags',
-  _ => group.title,
-};
+/// A question answered in place, with two plain buttons.
+class _Question extends StatelessWidget {
+  const _Question({
+    required this.text,
+    required this.yes,
+    required this.no,
+    required this.onYes,
+    required this.onNo,
+  });
 
-class _ChipShell extends StatelessWidget {
-  const _ChipShell({required this.selected, required this.child});
-  final bool selected;
-  final Widget child;
-
-  static const _padding = EdgeInsets.fromLTRB(10, 8, 14, 8);
+  final String text;
+  final String yes;
+  final String no;
+  final VoidCallback onYes;
+  final VoidCallback onNo;
 
   @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadii.pill);
-    if (!selected) {
-      return GlassPanel(
-        material: GlassMaterial.thin,
-        borderRadius: radius,
-        padding: _padding,
-        child: child,
-      );
-    }
-    final accent = context.accent;
-    return AnimatedContainer(
-      duration: Motion.of(context)(AppDurations.fast),
-      padding: _padding,
-      decoration: BoxDecoration(
-        color: accent.surface,
-        borderRadius: radius,
-        border: Border.all(color: accent.border, width: AppStrokes.selected),
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    explicitChildNodes: true,
+    child: Padding(
+      key: const ValueKey('log-period-question'),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.xs,
       ),
-      child: child,
-    );
-  }
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text,
+            style: AppTextStyles.body(
+              fontSize: 15,
+              height: 1.35,
+              fontWeight: FontWeight.w600,
+            ).copyWith(color: context.inkColor),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              GlassButton(
+                label: yes,
+                kind: GlassButtonKind.tonal,
+                onPressed: onYes,
+              ),
+              TextButton(onPressed: onNo, child: Text(no)),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A quiet line under the sections: what is not shown, and how to get it back.
+class _FootRow extends StatelessWidget {
+  const _FootRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.action,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: onTap,
+    semanticLabel: '$label. $action',
+    excludeChildSemantics: true,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: context.mutedColor),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text(label, style: logNoteStyle(context))),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              action,
+              style: AppTextStyles.body(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ).copyWith(color: context.accent.text),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

@@ -11,6 +11,7 @@ import 'package:cyclecare/core/utils/date_helpers.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/app/cyclecare_app.dart';
 import 'package:cyclecare/features/pregnancy/pregnancy_screen.dart';
+import 'package:cyclecare/widgets/widgets.dart' show Pressable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,7 +132,6 @@ class Robot {
   Finder get logMyPeriodButton => find.text('Log my period');
   Finder get logPeriodButton => find.text('Log period');
   Finder get periodLoggedNote => find.text('Period logged');
-  Finder get saveCheckInButton => find.text('Save my check-in');
   Finder logOption(String field, String label) =>
       find.byKey(ValueKey('log-option-$field-$label'));
   Finder text(String value) => find.text(value);
@@ -249,21 +249,26 @@ class Robot {
     await tap(existing ? editLogButton : addLogButton);
   }
 
-  Finder logJump(String group) => find.byKey(ValueKey('log-jump-$group'));
+  Finder logSection(String group) => find.byKey(ValueKey('log-group-$group'));
 
-  /// Opens a collapsed Log group through its jump chip, then picks [label].
+  /// Picks [label], opening its Log section or browsing further when it is not
+  /// already on screen.
   Future<void> chooseLogOption(String group, String field, String label) async {
-    await tap(logJump(group));
     final option = logOption(field, label);
-    await scrollTo(option);
-    await tester.tap(option);
-    await settle();
+    await scrollTo(logSection(group));
+    if (option.evaluate().isEmpty) {
+      await tester.tap(
+        find.descendant(of: logSection(group), matching: find.byType(Pressable)).first,
+      );
+      await settle();
+    }
+    await tap(option);
   }
 
-  Future<void> saveCheckIn() async {
-    await scrollTo(saveCheckInButton);
-    await tester.tap(saveCheckInButton);
-    await settle();
+  /// There is no save button: the Log saves a moment after the last tap.
+  Future<void> waitForAutosave() async {
+    await settle(frames: 12);
+    expect(find.text('Saved'), findsOneWidget);
   }
 
   /// The date key of a whole-day value, for assertions.

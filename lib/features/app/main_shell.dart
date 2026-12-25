@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/providers/today_provider.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/fluid_selection.dart';
@@ -10,6 +12,7 @@ import '../../widgets/glass.dart';
 import '../../widgets/glass_button.dart';
 import '../../widgets/glass_sheet.dart';
 import '../../widgets/motion.dart';
+import '../tracking/application/cycle_tracker_controller.dart';
 
 const _destinations = <_Destination>[
   _Destination(icon: AppIcons.home, label: 'Today'),
@@ -31,12 +34,12 @@ class _Destination {
   final bool isLog;
 }
 
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       // Clear: the shell's route paints the backdrop behind both the branch
@@ -61,6 +64,13 @@ class MainShell extends StatelessWidget {
                 selectedIndex: shell.currentIndex,
                 onDestinationSelected: (index) {
                   if (shell.currentIndex != index) Haptics.scrub();
+                  // The tab is for today. Other days are opened from the
+                  // calendar, which chooses the day itself.
+                  if (_destinations[index].isLog) {
+                    ref
+                        .read(cycleTrackerControllerProvider.notifier)
+                        .selectDate(ref.read(todayProvider));
+                  }
                   shell.goBranch(
                     index,
                     initialLocation: index == shell.currentIndex,
