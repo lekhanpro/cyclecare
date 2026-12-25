@@ -1030,15 +1030,16 @@ class _PrivacyLine extends StatelessWidget {
 
 // ─── Alerts ──────────────────────────────────────────────────────────────────
 
-/// Flags an unusually long gap since the last recorded period. Nothing before
-/// 46 days, and it never names a condition.
+/// Flags a gap that is long for this person, or 90 days for anyone (see
+/// [checkLongGap]). It never names a condition.
 AmenorrheaResult? _longGap(List<CycleEvent> periods, DateTime today) {
   if (periods.isEmpty) return null;
   final latest = periods
       .map((p) => dateOnly(p.startDate))
       .reduce((a, b) => a.isAfter(b) ? a : b);
   final daysSince = calendarDaysBetween(latest, today);
-  if (daysSince <= 45) return null;
+  final check = checkLongGap(CycleSamples(periods, through: today), today);
+  if (!check.isDetected && !check.isWorthNoting) return null;
   final severity = daysSince >= 180
       ? AmenorrheaSeverity.severe
       : daysSince >= 90

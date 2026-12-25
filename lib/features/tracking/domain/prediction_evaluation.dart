@@ -43,7 +43,7 @@ class PredictionEvaluation {
     required CyclePreferences preferences,
     DateTime? through,
     List<DailyLog> logs = const [],
-    PredictionMethod method = PredictionMethod.robustRange,
+    PredictionMethod method = PredictionMethod.skipAware,
   }) {
     final ordered = CycleSamples(
       periods,
