@@ -50,6 +50,31 @@ final testPolicyProvider = StateProvider<EstimatePolicy?>(
   (_) => const EstimatePolicy(stage: LifeStage.cycling),
 );
 
+/// Points the partner feature at [server], with its own [storage]. Without a
+/// server it is a build that was made without one.
+List<Override> partnerOverrides({
+  FakePartnerServer? server,
+  MemoryPartnerStorage? storage,
+}) {
+  final config = server == null
+      ? const PartnerServerConfig('', '')
+      : fakePartnerConfig;
+  final kept = storage ?? MemoryPartnerStorage();
+  return [
+    partnerConfigProvider.overrideWithValue(config),
+    partnerStorageProvider.overrideWithValue(kept),
+    partnerRepositoryProvider.overrideWith(
+      (_) => PartnerRepository(
+        config: config,
+        storage: kept,
+        client: (server ?? FakePartnerServer()).client(),
+      ),
+    ),
+    partnerPolicyProvider.overrideWith((ref) => ref.watch(testPolicyProvider)),
+    cycleTrackerControllerProvider.overrideWith(SeededTracker.new),
+  ];
+}
+
 /// One phone showing [home]. Without a [server] it is a build that has none.
 class PartnerTestApp extends StatelessWidget {
   const PartnerTestApp({
@@ -68,24 +93,8 @@ class PartnerTestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final config = server == null
-        ? const PartnerServerConfig('', '')
-        : fakePartnerConfig;
-    final storage = this.storage ?? MemoryPartnerStorage();
     return ProviderScope(
-      overrides: [
-        partnerConfigProvider.overrideWithValue(config),
-        partnerStorageProvider.overrideWithValue(storage),
-        partnerRepositoryProvider.overrideWith(
-          (_) => PartnerRepository(
-            config: config,
-            storage: storage,
-            client: (server ?? FakePartnerServer()).client(),
-          ),
-        ),
-        partnerPolicyProvider.overrideWith((ref) => ref.watch(testPolicyProvider)),
-        cycleTrackerControllerProvider.overrideWith(SeededTracker.new),
-      ],
+      overrides: partnerOverrides(server: server, storage: storage),
       child: MaterialApp(
         theme: AppTheme.light(AppPalette.pinkRose.seed),
         darkTheme: AppTheme.dark(AppPalette.pinkRose.seed),
