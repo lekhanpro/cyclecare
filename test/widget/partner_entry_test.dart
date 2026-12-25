@@ -29,9 +29,9 @@ void main() {
     final router=container.read(appRouterProvider);
     await tester.pumpWidget(UncontrolledProviderScope(container:container,child:MaterialApp.router(routerConfig:router)));
     await tester.pumpAndSettle();
-    expect(find.text('I’m here as a partner'),findsOneWidget);
-    await tester.ensureVisible(find.text('I’m here as a partner'));
-    await tester.tap(find.text('I’m here as a partner'));
+    expect(find.text('I have a partner code'),findsOneWidget);
+    await tester.ensureVisible(find.text('I have a partner code'));
+    await tester.tap(find.text('I have a partner code'));
     await tester.pumpAndSettle();
     expect(find.text('Partner dashboard'),findsOneWidget);
     expect(find.text('Today'),findsWidgets);
@@ -44,6 +44,6 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(container:container,child:MaterialApp.router(routerConfig:router)));
     await tester.pumpAndSettle();
     expect(find.text('Partner dashboard'),findsOneWidget);
-    expect(find.text('I’m here as a partner'),findsNothing);
+    expect(find.text('I have a partner code'),findsNothing);
   });
 }
