@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/platform/app_restart.dart';
 import 'core/platform/launch_route_bridge.dart';
 import 'core/platform/system_appearance_sync.dart';
+import 'core/services/notification_access.dart' show ensureTimeZones;
 import 'core/services/notification_service.dart';
 import 'core/services/security_service.dart';
 import 'core/storage/encrypted_preferences_store.dart';
