@@ -299,12 +299,38 @@ class LogLink extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    style: TextButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      alignment: AlignmentDirectional.centerStart,
-    ),
-    onPressed: onTap,
-    child: Text(label),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // Not a TextButton: at 200% text on a narrow phone its label wrapped
+    // inside a box that clipped the first letters.
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.compact),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppLayout.minTouchTarget,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 6,
+              vertical: AppSpacing.xs,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(
+                label,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
