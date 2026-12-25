@@ -596,6 +596,11 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         showPeriodChangeToast(context, controller, change);
         return true;
       }
+      final offer = result.offer;
+      if (offer != null) {
+        showPeriodOfferToast(context, controller, offer);
+        return true;
+      }
       final count = draft.observationCount;
       showAppToast(
         context,

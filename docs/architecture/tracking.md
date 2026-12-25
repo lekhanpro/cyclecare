@@ -38,6 +38,7 @@ Two outcomes need the screen:
 `LogSaveResult.periodChange` is set when logged bleeding started or extended a
 period (say so, with undo). `LogSaveResult.offer` is set when there is
 something to ask: `PeriodOfferKind.start` or `.removeDay`.
+`showPeriodChangeToast` and `showPeriodOfferToast` in the same file show both.
 
 `CycleTrackerState`:
 

@@ -68,6 +68,26 @@ void main() {
     expect(stored(today)!.flow, FlowIntensity.light);
   });
 
+  testWidgets('bleeding soon after a period asks before starting another', (
+    tester,
+  ) async {
+    await open(tester);
+    await tracker().startPeriod(addCalendarDays(today, -14));
+    await tracker().endPeriod(addCalendarDays(today, -10));
+    await tester.tap(find.text('Medium').first);
+    await tester.pump();
+    await save(tester);
+    int periods() => container
+        .read(cycleTrackerControllerProvider)
+        .requireValue
+        .periods
+        .length;
+    expect(periods(), 1);
+    await tester.tap(find.text('Start period'));
+    await tester.pumpAndSettle();
+    expect(periods(), 2);
+  });
+
   testWidgets('a future day opens today instead', (tester) async {
     await open(tester);
     await tracker().selectDate(addCalendarDays(today, 4));
