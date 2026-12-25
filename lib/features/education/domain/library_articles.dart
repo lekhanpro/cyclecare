@@ -295,7 +295,7 @@ Aspirin should not be taken by anyone under 16.''',
 Irregular cycles are expected in the first year after your first period. Long gaps and early periods are both common.
 
 ## Years one to three
-Cycles anywhere from **21 to 45 days** are typical. That is a much wider range than for adults.
+Cycles anywhere from **21 to 45 days** are in the expected range. That is a much wider range than for adults.
 
 ## After three years
 The adult range starts to apply: about **21 to 35 days**, with at least eight periods a year.

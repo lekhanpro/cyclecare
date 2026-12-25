@@ -780,7 +780,6 @@ const kArticleSources = <String, List<ArticleSource>>{
   ],
   'first-three-years': [
     _paperIrregularByAge,
-    _paperPcosGuideline,
     _nhsStartingPeriods,
     _nhsMissed,
   ],

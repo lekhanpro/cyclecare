@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
+import '../../tracking/presentation/period_import_screen.dart';
 import '../application/csv_export.dart';
 
 /// Exports daily logs and periods as a spreadsheet file.
@@ -29,7 +31,7 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
   bool _busy = false;
 
   DateTime? get _start {
-    final now = DateTime.now();
+    final now = ref.read(todayProvider);
     return switch (_range) {
       _Range.all => null,
       _Range.year => DateTime(now.year - 1, now.month, now.day),
@@ -167,8 +169,8 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
               icon: AppIcons.privacy,
               title: 'Private observations',
               subtitle:
-                  'Intimacy, protection, sex drive, pregnancy and '
-                  'ovulation tests',
+                  'Intimacy, protection, sex drive, what pain came with, '
+                  'pregnancy and ovulation tests',
               showDivider: false,
               trailing: AppToggle(
                 value: _private,
@@ -186,6 +188,15 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
             fontSize: 13,
             height: 1.45,
           ).copyWith(color: context.mutedColor),
+        ),
+        const SectionGap(),
+        ActionTile(
+          icon: AppIcons.upload,
+          title: 'Import period dates',
+          subtitle: 'From a CSV file made by CycleCare or another app',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PeriodImportScreen()),
+          ),
         ),
       ],
     );

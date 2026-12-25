@@ -6,22 +6,19 @@ import 'cycle_models.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // Phase guidance
 //
-// Short, practical notes surfaced on the home screen for the user's current
-// phase. Rotated by day so the dashboard isn't identical every morning.
+// Short notes for the current estimated phase, rotated by day.
 //
-// Editorial rules, applied to every line below:
-//  • Suggest, never prescribe. No dosages, no diagnoses, no "you should".
-//  • Describe tendencies, not certainties — bodies vary, and a tracker that
-//    tells someone how they feel is worse than one that says nothing.
-//  • No shame framing around rest, appetite, or mood.
+// Rules for every line:
+//  • Suggest, never prescribe. No doses, no diagnoses, no "you should".
+//  • Say nothing about focus, mood or energy "peaking". A 2025 meta-analysis
+//    of 102 articles found no reliable change in thinking across the cycle
+//    (PMC11913300), and a 2020 review of 78 studies found a trivial change in
+//    exercise performance (PMC7497427).
+//  • An estimated phase is an estimate, and never contraception.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class PhaseTip {
-  const PhaseTip({
-    required this.title,
-    required this.body,
-    required this.icon,
-  });
+  const PhaseTip({required this.title, required this.body, required this.icon});
 
   final String title;
   final String body;
@@ -33,125 +30,107 @@ class PhaseGuidance {
 
   static const _menstrual = <PhaseTip>[
     PhaseTip(
-      icon: AppIcons.sleep,
-      title: 'Rest is doing something',
+      icon: AppIcons.wellbeing,
+      title: 'Go at your own pace',
       body:
-          'Energy is often lowest in the first couple of days. Lighter movement '
-          'like walking or stretching tends to feel better than pushing hard.',
+          'Some people feel tired or crampy, others feel as usual. Heat or '
+          'gentle movement may help with cramps.',
     ),
     PhaseTip(
       icon: AppIcons.nutrition,
-      title: 'Iron and warmth',
+      title: 'Iron in food',
       body:
-          'Bleeding uses iron. Leafy greens, beans, and red meat are common '
-          'sources, and warm food or a heat pack can ease cramping.',
+          'Beans, lentils, red meat, nuts and fortified cereals contain iron. '
+          'If periods are heavy and you feel worn out, ask about a blood test.',
     ),
     PhaseTip(
-      icon: AppIcons.water,
-      title: 'Hydration helps bloating',
+      icon: AppIcons.waves,
+      title: 'Know what heavy means',
       body:
-          'It sounds backwards, but drinking more water usually reduces the '
-          'puffy, heavy feeling rather than adding to it.',
+          'Changing a pad or tampon every 1 to 2 hours, or large clots, is '
+          'worth mentioning to a doctor.',
     ),
     PhaseTip(
       icon: AppIcons.notes,
-      title: 'Log your flow',
-      body:
-          'Recording heaviness and cramping now is what makes next cycle\'s '
-          'prediction and symptom patterns accurate.',
+      title: 'Log the first day',
+      body: 'The start date does the most for your next estimate.',
     ),
   ];
 
   static const _follicular = <PhaseTip>[
     PhaseTip(
-      icon: AppIcons.fertile,
-      title: 'Energy on the way up',
+      icon: AppIcons.insights,
+      title: 'Your own pattern',
       body:
-          'Oestrogen climbs after your period ends. Many people find this the '
-          'easiest stretch for harder workouts and new projects.',
+          'Some people notice more energy after their period, others notice no '
+          'change. Your logs will show what is true for you.',
     ),
     PhaseTip(
-      icon: AppIcons.headache,
-      title: 'Good window for hard things',
+      icon: AppIcons.cycle,
+      title: 'The part that varies',
       body:
-          'Focus and mood often improve here. If you have been putting off '
-          'something demanding, this is a reasonable time to start it.',
+          'The time before ovulation changes most from cycle to cycle. That is '
+          'why estimates are ranges.',
     ),
     PhaseTip(
-      icon: AppIcons.nutrition,
-      title: 'Build on protein',
+      icon: AppIcons.exercise,
+      title: 'Move how you like',
       body:
-          'Appetite is usually steadier now. Protein and fibre help keep it '
-          'that way through the second half of your cycle.',
-    ),
-    PhaseTip(
-      icon: AppIcons.sleep,
-      title: 'Bank the sleep',
-      body:
-          'Sleep tends to be less disrupted in this phase. Getting ahead now '
-          'makes the luteal stretch easier.',
+          'Large reviews have not found that most people need to change '
+          'workouts by cycle phase.',
     ),
   ];
 
   static const _ovulation = <PhaseTip>[
     PhaseTip(
-      icon: AppIcons.basics,
-      title: 'Peak fertility',
+      icon: AppIcons.fertile,
+      title: 'Estimated fertile days',
       body:
-          'These are your most fertile days. Worth knowing whether you are '
-          'trying to conceive or specifically trying not to.',
+          'Based on past cycles. Ovulation can fall outside them. Not '
+          'contraception.',
     ),
     PhaseTip(
-      icon: AppIcons.symptoms,
-      title: 'Signs to notice',
+      icon: AppIcons.discharge,
+      title: 'Signs some people notice',
       body:
-          'Clear, stretchy discharge, a slight temperature rise afterwards, and '
-          'mild one-sided twinges are all common around ovulation.',
-    ),
-    PhaseTip(
-      icon: AppIcons.energy,
-      title: 'Often the best you feel',
-      body:
-          'Energy, mood, and confidence commonly peak here. A good moment for '
-          'anything social or demanding.',
+          'Discharge may become clear and stretchy. Some people feel a short '
+          'twinge low on one side.',
     ),
     PhaseTip(
       icon: AppIcons.temperature,
-      title: 'Temperature confirms it',
+      title: 'After, not before',
       body:
-          'A sustained rise of about 0.3°C after ovulation is the clearest sign '
-          'it has already happened. Logging daily makes the shift visible.',
+          'Resting temperature rises slightly after ovulation. It can suggest '
+          'that ovulation has passed, not that it is coming.',
     ),
   ];
 
   static const _luteal = <PhaseTip>[
     PhaseTip(
       icon: AppIcons.luteal,
-      title: 'Winding down',
+      title: 'Before a period',
       body:
-          'Progesterone rises and then falls before your period. Lower energy '
-          'and a shorter fuse in the last few days are both very common.',
+          'Some people notice mood changes, tender breasts or poorer sleep. '
+          'Others notice nothing.',
     ),
     PhaseTip(
-      icon: AppIcons.wellbeing,
-      title: 'PMS is usually late luteal',
+      icon: AppIcons.pms,
+      title: 'If it disrupts your life',
       body:
-          'Symptoms tend to cluster in the five days before bleeding starts. '
-          'Knowing that is coming makes it easier to plan around.',
+          'Rating how you feel each day for two cycles can help a clinician '
+          'see the pattern.',
     ),
     PhaseTip(
       icon: AppIcons.nutrition,
-      title: 'Cravings have a reason',
-      body:
-          'Appetite genuinely increases in this phase. Complex carbohydrates '
-          'and magnesium-rich foods often steady it better than resisting.',
+      title: 'Hungrier than usual?',
+      body: 'Appetite can rise before a period. Eating a little more is fine.',
     ),
     PhaseTip(
-      icon: AppIcons.sleep,
-      title: 'Protect your sleep',
+      icon: AppIcons.bloating,
+      title: 'Bloating',
       body:
-          'Sleep is more easily disrupted now. Cutting caffeine earlier in the '
-          'day is the change most people notice fastest.',
+          'Drinking to thirst, regular movement and smaller meals help some '
+          'people.',
     ),
   ];
 
@@ -169,9 +148,9 @@ class PhaseGuidance {
 
   /// All tips for a phase, for the education and phase-detail views.
   static List<PhaseTip> allFor(CyclePhase phase) => switch (phase) {
-        CyclePhase.menstrual => _menstrual,
-        CyclePhase.follicular => _follicular,
-        CyclePhase.ovulation => _ovulation,
-        CyclePhase.luteal => _luteal,
-      };
+    CyclePhase.menstrual => _menstrual,
+    CyclePhase.follicular => _follicular,
+    CyclePhase.ovulation => _ovulation,
+    CyclePhase.luteal => _luteal,
+  };
 }

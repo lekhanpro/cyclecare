@@ -3,6 +3,12 @@ import 'package:cyclecare/features/education/domain/article_block.dart';
 import 'package:cyclecare/features/education/domain/core_articles.dart';
 import 'package:cyclecare/features/education/domain/library_articles.dart';
 import 'package:cyclecare/features/education/education_screen.dart';
+import 'package:cyclecare/features/health/domain/condition_packs.dart';
+import 'package:cyclecare/features/health/domain/self_checks.dart';
+import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
+import 'package:cyclecare/features/tracking/domain/logging_catalog.dart';
+import 'package:cyclecare/features/tracking/domain/phase_guidance.dart';
+import 'package:cyclecare/features/tracking/domain/tracking_options.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -40,8 +46,11 @@ void main() {
         isTrue,
         reason: '${article.id} has no https source',
       );
-      expect(article.reviewed.year, greaterThanOrEqualTo(2026),
-          reason: article.id);
+      expect(
+        article.reviewed.year,
+        greaterThanOrEqualTo(2026),
+        reason: article.id,
+      );
       expect(article.reviewedLabel, startsWith('Reviewed '));
       expect(article.blocks, isNotEmpty, reason: article.id);
       expect(
@@ -83,8 +92,7 @@ void main() {
     }
   });
 
-  test('research and news carry a year; guidance pages do not invent one',
-      () {
+  test('research and news carry a year; guidance pages do not invent one', () {
     for (final s in kAllArticleSources) {
       if (s.type == ArticleSourceType.guidance) {
         expect(s.year, isNull, reason: s.title);
@@ -110,5 +118,75 @@ void main() {
     for (final article in kArticles) {
       expect(banned.hasMatch(article.body), isFalse, reason: article.id);
     }
+  });
+
+  test(
+    'articles give no numbers or services from one country as if for all',
+    () {
+      for (final article in kArticles) {
+        expect(
+          article.body,
+          isNot(matches(RegExp(r'\b(999|911|NHS 111|GPs?)\b|A&E|—'))),
+          reason: article.id,
+        );
+      }
+    },
+  );
+
+  test(
+    'health copy outside the library makes no phase or fertility promises',
+    () {
+      final copy = [
+        for (final phase in CyclePhase.values) ...[
+          phase.summary,
+          for (final tip in PhaseGuidance.allFor(phase))
+            '${tip.title} ${tip.body}',
+        ],
+        for (final pack in conditionPacks) ...[
+          pack.summary,
+          pack.tracking,
+          pack.seeSomeone,
+        ],
+        for (final check in selfChecks) check.overlap,
+      ].join(' ').toLowerCase();
+      for (final banned in [
+        'peak',
+        'most fertile days',
+        'confidence',
+        'focus',
+        'getting ahead',
+        'exactly the evidence',
+        'described from memory',
+        'safe day',
+        '—',
+      ]) {
+        expect(copy, isNot(contains(banned)), reason: banned);
+      }
+    },
+  );
+
+  test('every condition pack points at real articles and log fields', () {
+    for (final pack in conditionPacks) {
+      for (final id in pack.articleIds) {
+        expect(kArticles.map((a) => a.id), contains(id), reason: pack.id);
+      }
+      for (final id in pack.logFields) {
+        expect(LoggingCatalog.field(id), isNotNull, reason: '${pack.id} $id');
+      }
+      for (final symptom in pack.symptoms) {
+        expect(catalogueSymptomOptions, contains(symptom), reason: pack.id);
+      }
+    }
+    // Stored ids from earlier versions still resolve.
+    expect(
+      conditionPacks.map((p) => p.id),
+      containsAll([
+        'pcos',
+        'endometriosis',
+        'pmdd',
+        'perimenopause',
+        'amenorrhea',
+      ]),
+    );
   });
 }
