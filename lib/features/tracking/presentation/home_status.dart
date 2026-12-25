@@ -97,7 +97,7 @@ class HomeStatus {
         spoken: active.endRecorded
             ? 'Period ended today'
             : 'Period day ${active.day}',
-        detail: range == null ? null : 'Next one estimated $range',
+        detail: range == null ? null : 'Next estimated $range',
         cycleDay: cycleDay,
         canExplain: known,
       );
@@ -140,7 +140,7 @@ class HomeStatus {
         moment: HomeMoment.late,
         big: _days(days),
         after: 'later than expected',
-        detail: 'It was estimated around ${shortDate(
+        detail: 'First estimated ${shortDate(
           forecast.originalPeriodStart ?? forecast.nextPeriodStart,
         )}',
         cycleDay: cycleDay,

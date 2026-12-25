@@ -128,7 +128,7 @@ void main() {
   testWidgets('painting: days ahead cannot be recorded', (tester) async {
     await pump(tester, periods: const []);
     await edit(tester);
-    await tester.tap(calendarDayCell(june(25)));
+    await tapCalendarDay(tester, june(25));
     await tester.pumpAndSettle();
     final finger = await tester.startGesture(
       tester.getCenter(calendarDayCell(june(19))),
@@ -151,14 +151,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Edit period days'), findsOneWidget);
-    await tester.tap(calendarDayCell(DateTime(2009, 3, 14)));
+    await tapCalendarDay(tester, DateTime(2009, 3, 14));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(repository.loadPeriods(), hasLength(6));
 
     await edit(tester);
-    await tester.tap(calendarDayCell(DateTime(2009, 3, 14)));
+    await tapCalendarDay(tester, DateTime(2009, 3, 14));
     await tester.pumpAndSettle();
     await save(tester);
     expect(recorded(), contains(DateTime(2009, 3, 14)));
@@ -177,7 +177,7 @@ void main() {
         ),
       ],
     );
-    await tester.tap(calendarDayCell(june(15)));
+    await tapCalendarDay(tester, june(15));
     await tester.pumpAndSettle();
     expect(find.text('Monday, Jun 15'), findsOneWidget);
     expect(find.textContaining('Cycle day 15'), findsOneWidget);
@@ -189,7 +189,7 @@ void main() {
 
   testWidgets('the period switch on a day saves with undo', (tester) async {
     await pump(tester);
-    await tester.tap(calendarDayCell(june(6)));
+    await tapCalendarDay(tester, june(6));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('day-period-switch')));
     await tester.pumpAndSettle();
@@ -202,7 +202,7 @@ void main() {
 
   testWidgets('a day ahead offers nothing to record', (tester) async {
     await pump(tester);
-    await tester.tap(calendarDayCell(june(29)));
+    await tapCalendarDay(tester, june(29));
     await tester.pumpAndSettle();
     expect(find.textContaining('Chance of period bleeding'), findsOneWidget);
     expect(find.byKey(const ValueKey('day-period-switch')), findsNothing);
@@ -286,7 +286,7 @@ void main() {
   testWidgets('fits a small phone at 200% text in every view', (tester) async {
     await pump(tester, size: const Size(320, 900), textScale: 2);
     expect(tester.takeException(), isNull);
-    await tester.tap(calendarDayCell(june(3)));
+    await tapCalendarDay(tester, june(3));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.tapAt(const Offset(160, 10));

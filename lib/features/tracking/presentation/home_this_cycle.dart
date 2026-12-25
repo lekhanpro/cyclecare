@@ -344,7 +344,7 @@ class HomeLaterPeriods extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              'After that',
+              'Later periods',
               style: AppTextStyles.headline.copyWith(color: context.inkColor),
             ),
           ),

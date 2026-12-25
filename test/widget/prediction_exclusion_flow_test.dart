@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/calendar_finders.dart';
 
 Future<void> _openDetails(WidgetTester tester) async {
-  await tester.tap(calendarDayCell(DateTime.now()));
+  await tapCalendarDay(tester, DateTime.now());
   await tester.pumpAndSettle();
   await tester.tap(find.text('Period details'));
   await tester.pumpAndSettle();
@@ -76,7 +76,7 @@ void main() {
         expect(saved.flow, FlowIntensity.heavy);
         expect(saved.notes, 'Original note');
         expect(saved.symptoms, ['Cramps']);
-        await tester.tap(calendarDayCell(now));
+        await tapCalendarDay(tester, now);
         await tester.pumpAndSettle();
         expect(
           find.text('This cycle is left out of estimates.'),
@@ -122,7 +122,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(calendarDayCell(DateTime.now()));
+    await tapCalendarDay(tester, DateTime.now());
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('day-period-switch')));
     await tester.pumpAndSettle();

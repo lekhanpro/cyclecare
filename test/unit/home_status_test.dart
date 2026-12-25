@@ -86,7 +86,7 @@ void main() {
   test('an active period counts its days', () {
     final status = HomeStatus.of(_state(3), _policy());
     expect(status.sentence, 'Period day 3');
-    expect(status.detail, startsWith('Next one estimated'));
+    expect(status.detail, startsWith('Next estimated'));
   });
 
   test('the next period is a countdown with a range', () {

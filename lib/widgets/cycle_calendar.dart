@@ -464,7 +464,8 @@ class _CycleCalendarState extends State<CycleCalendar>
       if (start) _painted = null;
       if (index == null || index == _painted) return;
       final cell = cells[index]!;
-      if (cell.dim) return;
+      // A stroke may run into the days ahead, but cannot begin there.
+      if (cell.dim && (start || _painted == null)) return;
       final first = start || _painted == null;
       _painted = index;
       if (!first) Haptics.scrub();

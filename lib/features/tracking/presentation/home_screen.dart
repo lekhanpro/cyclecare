@@ -426,13 +426,14 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = data.preferences.profileName.trim();
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Row(
       children: [
         Expanded(
           child: Semantics(
             header: true,
             child: Text(
-              DateFormat('EEEE, MMM d').format(data.today),
+              DateFormat(large ? 'EEE, MMM d' : 'EEEE, MMM d').format(data.today),
               key: const ValueKey('home-date'),
               style: AppTextStyles.heading(
                 fontSize: 23,

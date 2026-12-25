@@ -261,11 +261,14 @@ class _FlowRow extends StatelessWidget {
     child: GlassPanel(
       material: GlassMaterial.regular,
       borderRadius: BorderRadius.circular(AppRadii.card),
-      padding: const EdgeInsets.all(AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 6,
+        vertical: AppSpacing.xs,
+      ),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
-          final columns = (constraints.maxWidth / (62 * scale)).floor().clamp(
+          final columns = (constraints.maxWidth / (60 * scale)).floor().clamp(
             1,
             5,
           );
@@ -342,7 +345,7 @@ class _FlowDrop extends StatelessWidget {
               softWrap: false,
               overflow: TextOverflow.visible,
               style: AppTextStyles.body(
-                fontSize: 13,
+                fontSize: 12.5,
                 height: 1.2,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ).copyWith(color: selected ? rose.text : context.inkColor),

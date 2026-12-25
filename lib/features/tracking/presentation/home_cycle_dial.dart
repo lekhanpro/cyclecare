@@ -219,10 +219,10 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
           large
               ? null
               : SizedBox(
-                  width: _size * 0.70,
+                  width: _size * 0.74,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: SizedBox(width: 210, child: centre),
+                    child: SizedBox(width: 232, child: centre),
                   ),
                 ),
         );
@@ -345,7 +345,7 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
     if (!widget.showPhases) {
       return [
         DialArc(1, period.endDay, colors.period.fill),
-        DialArc(period.endDay + 1, _days, context.lineColor, quiet: true),
+        DialArc(period.endDay + 1, _days, context.mutedColor, quiet: true),
       ];
     }
     final ovulation = model.segmentOf(CyclePhase.ovulation);
@@ -443,7 +443,7 @@ class _Centre extends StatelessWidget {
     }
 
     final empty = status.moment == HomeMoment.empty;
-    final long = status.big.length > 12;
+    final long = status.big.length > 9;
     final showDay =
         status.cycleDay != null &&
         status.moment != HomeMoment.period &&
@@ -710,9 +710,8 @@ class CycleDialPainter extends CustomPainter {
     for (final arc in arcs) {
       final from = _turn(arc.from - 1);
       final to = _turn(arc.to);
-      final alpha = arc.quiet ? 0.45 : 0.36;
+      final alpha = arc.quiet ? 0.16 : 0.36;
       _arc(canvas, from, to, arc.color.withValues(alpha: arc.color.a * alpha));
-      if (arc.quiet && arc.color == base) continue;
       if (now <= from) continue;
       // The part that has passed, in full colour.
       canvas
@@ -732,7 +731,7 @@ class CycleDialPainter extends CustomPainter {
         canvas,
         from,
         to,
-        arc.quiet ? arc.color.withValues(alpha: 0.55) : arc.color,
+        arc.quiet ? arc.color.withValues(alpha: 0.42) : arc.color,
       );
       canvas.restore();
     }
