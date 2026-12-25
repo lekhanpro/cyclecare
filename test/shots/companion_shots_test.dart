@@ -10,7 +10,10 @@ import 'package:cyclecare/features/pet/presentation/breathe_screen.dart';
 import 'package:cyclecare/features/settings/presentation/companion_settings_page.dart';
 import 'package:cyclecare/features/pet/presentation/found_things.dart';
 import 'package:cyclecare/features/pet/presentation/garden_screen.dart';
+import 'package:cyclecare/features/app/cyclecare_app.dart';
+import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'shot_harness.dart';
@@ -139,6 +142,29 @@ void main() {
       dark: true,
       hour: 22,
     );
+  });
+  testShot('care, a record saved', (tester) async {
+    await pumpShotApp(
+      tester,
+      route: '/pet',
+      reducedMotion: false,
+      prefs: _with(ShotSeed.typical(), _pet(PetType.cat)),
+      overrides: [clockProvider.overrideWithValue(() => at(11))],
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(CycleCareApp)),
+    );
+    await tester.runAsync(
+      () => container
+          .read(cycleTrackerControllerProvider.notifier)
+          .patchLog(today, (log) => log.copyWith(energy: 'High')),
+    );
+    for (var i = 1; i <= 70; i++) {
+      await tester.pump(const Duration(milliseconds: 25));
+      if (const [16, 30, 45, 70].contains(i)) {
+        await captureShot(tester, 'care-hop-$i');
+      }
+    }
   });
   testShot('care check-in', (tester) async {
     await care(tester, 'full', height: 1200);

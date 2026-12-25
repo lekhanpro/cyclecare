@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:cyclecare/features/pet/domain/found_things.dart';
+import 'package:cyclecare/features/pet/domain/garden.dart';
 import 'package:cyclecare/features/pet/pet_models.dart';
 import 'package:cyclecare/features/pet/rig/pet_assets.dart';
 import 'package:cyclecare/features/pet/rig/pet_painter.dart';
@@ -70,6 +72,27 @@ void main() {
       expect(median, lessThan(4000));
     });
   }
+
+  test('every plant and found thing has its picture', () {
+    final art =
+        jsonDecode(File('assets/pets/garden/garden.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final items = art['items'] as Map<String, dynamic>;
+    for (final kind in PlantKind.values) {
+      for (var stage = 1; stage <= 3; stage++) {
+        expect(items, contains('${kind.art}_$stage'));
+      }
+    }
+    for (final thing in foundThings) {
+      expect(items, contains(thing.id));
+    }
+    for (final atlas in (art['atlases'] as Map<String, dynamic>).values) {
+      expect(
+        File('assets/pets/garden/${(atlas as Map)['file']}').existsSync(),
+        isTrue,
+      );
+    }
+  });
 
   test('at rest it is the original artwork, vertex for vertex', () {
     for (final type in PetType.values) {

@@ -96,7 +96,16 @@ class _ShelfTile extends StatelessWidget {
         ),
         child: Column(
           children: [
-            GardenPicture.thing(thing.id, size: 72),
+            // Tinted: some of the things are the colour of paper.
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: PhaseColors.of(context).follicular.surface,
+                borderRadius: BorderRadius.circular(AppRadii.control),
+              ),
+              child: Center(child: GardenPicture.thing(thing.id, size: 64)),
+            ),
             const SizedBox(height: AppSpacing.sm),
             // Two lines for every name, so the shelf stays level.
             Stack(

@@ -200,11 +200,23 @@ void main() {
   });
 
   testWidgets('it stops when it is scrolled out of sight', (tester) async {
-    await care(tester, still: false, height: 700);
+    await care(tester, still: false, height: 520);
     final pet = actor(tester).controller;
-    await tester.drag(find.text('Journal'), const Offset(0, -900));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
+    final scroll = tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+    scroll.jumpTo(420);
+    await tester.pump(const Duration(milliseconds: 100));
+    // Still built, just above the edge: the ticker is what has to stop.
+    final away = find.byType(PetActor, skipOffstage: false);
+    expect(tester.getRect(away).bottom, lessThan(0));
     final from = pet.frame.value;
     await tester.pump(const Duration(milliseconds: 100));
     expect(pet.frame.value, from);
@@ -231,7 +243,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await finger.moveBy(const Offset(24, 0));
       await finger.moveBy(const Offset(-24, 0));
-      await tester.pump(const Duration(milliseconds: 200));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
       expect(pet.brain!.region, PetRegion.head);
       expect(pet.brain!.pose.hop, 0);
       await finger.up();

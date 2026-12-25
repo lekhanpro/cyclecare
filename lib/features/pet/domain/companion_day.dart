@@ -51,7 +51,9 @@ class CompanionDay {
         ? null
         : calendarDaysBetween(starts.last, today) + 1;
     final active = paused ? null : tracker.activePeriod;
-    final recorded = active?.recordedToday ?? false;
+    final recorded =
+        active != null &&
+        (active.recordedToday || (records[today]?.bled ?? false));
     // The rest of a period that began is expected, until it should be over or
     // today is recorded as a day without bleeding.
     final expected =
@@ -76,7 +78,7 @@ class CompanionDay {
             )
           : null,
       cycleDay: day != null && day <= longestBed ? day : null,
-      periodDay: recorded || expected ? active!.day : null,
+      periodDay: recorded || expected ? active.day : null,
       periodRecorded: recorded,
       loss: loss,
       privacyMode: privacyMode,

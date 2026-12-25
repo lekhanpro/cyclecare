@@ -168,6 +168,8 @@ class SceneryPainter extends CustomPainter {
       );
     }
 
+    _lamp(canvas, Offset(w * .262, h * (top + .05)), h * .15);
+
     // Back to front: what stands lower on the page stands nearer.
     final things = <(double, VoidCallback)>[
       for (final plant in plants)
@@ -218,6 +220,21 @@ class SceneryPainter extends CustomPainter {
       );
     }
     canvas.restore();
+  }
+
+  void _lamp(Canvas canvas, Offset foot, double height) {
+    if (!art.prop(canvas, 'lantern_post', foot: foot, height: height)) return;
+    if (palette.lamps == 0) return;
+    final light = foot - Offset(0, height * .72);
+    canvas.drawCircle(
+      light,
+      height * .55,
+      Paint()
+        ..shader = ui.Gradient.radial(light, height * .55, [
+          const Color(0xffffd98f).withValues(alpha: .45 * palette.lamps),
+          const Color(0x00ffd98f),
+        ]),
+    );
   }
 
   void _shadow(Canvas canvas, Offset at, double r) => canvas

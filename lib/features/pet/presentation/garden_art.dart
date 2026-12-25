@@ -9,30 +9,30 @@ import 'drawn_plants.dart';
 
 /// One picture in the garden art.
 class _Sprite {
-  const _Sprite(this.src, this.anchor, this.unit);
+  const _Sprite(this.image, this.src, this.anchor, this.unit);
 
+  final ui.Image image;
   final Rect src;
 
   /// Where it stands, in pixels from the corner of [src].
   final Offset anchor;
 
-  /// Pixels to one unit of the scene it was rendered in, so a sprout and a
-  /// bush keep their sizes beside each other.
+  /// Pixels to one unit of the scene it was rendered in. All plants share it, so
+  /// a sprout and a bush keep their sizes beside each other.
   final double unit;
 }
 
 /// The rendered plants and found things, with drawn ones to stand in.
 class GardenArt {
-  const GardenArt._(this._image, this._sprites);
+  const GardenArt._(this._sprites);
 
   /// Nothing loaded: every picture is drawn in code.
-  static const GardenArt drawn = GardenArt._(null, {});
+  static const GardenArt drawn = GardenArt._({});
 
   static const _dir = 'assets/pets/garden';
   static Future<GardenArt>? _loading;
   static GardenArt? _ready;
 
-  final ui.Image? _image;
   final Map<String, _Sprite> _sprites;
 
   static GardenArt get ready => _ready ?? drawn;
@@ -51,23 +51,48 @@ class GardenArt {
     final json =
         jsonDecode(await bundle.loadString('$_dir/garden.json'))
             as Map<String, dynamic>;
-    final bytes = await bundle.load('$_dir/garden.webp');
-    final codec = await ui.instantiateImageCodec(
-      bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
-    );
-    final frame = await codec.getNextFrame();
-    codec.dispose();
-    double n(Object? v) => (v! as num).toDouble();
-    return GardenArt._(frame.image, {
-      for (final e in (json['sprites'] as Map<String, dynamic>).entries)
-        if (e.value case final Map<String, dynamic> s)
-          e.key: _Sprite(
-            Rect.fromLTWH(n(s['x']), n(s['y']), n(s['w']), n(s['h'])),
-            Offset(n(s['ax']), n(s['ay'])),
-            n(s['unit']),
-          ),
+    final images = <String, ui.Image>{};
+    for (final e in (json['atlases'] as Map<String, dynamic>).entries) {
+      final file = (e.value as Map<String, dynamic>)['file'];
+      final bytes = await bundle.load('$_dir/$file');
+      final codec = await ui.instantiateImageCodec(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+      images[e.key] = (await codec.getNextFrame()).image;
+      codec.dispose();
+    }
+    List<double> numbers(Object? list) => [
+      for (final n in list! as List) (n as num).toDouble(),
+    ];
+    _Sprite sprite(Map<String, dynamic> item) {
+      final [x, y, w, h] = numbers(item['rect']);
+      final [ax, ay] = numbers(item['anchor']);
+      return _Sprite(
+        images[item['atlas']]!,
+        Rect.fromLTWH(x, y, w, h),
+        Offset(ax, ay),
+        (item['pxPerUnit'] as num?)?.toDouble() ?? 1,
+      );
+    }
+
+    return GardenArt._({
+      for (final e in (json['items'] as Map<String, dynamic>).entries)
+        e.key: sprite(e.value as Map<String, dynamic>),
     });
   }
+
+  static final Paint _shade = Paint()
+    ..shader = ui.Gradient.radial(Offset.zero, 1, const [
+      Color(0x4d352c3c),
+      Color(0x00352c3c),
+    ]);
+
+  /// The art casts no shadow of its own.
+  static void _ground(Canvas canvas, double r) => canvas
+    ..save()
+    ..scale(r * 1.5, r * .42)
+    ..drawCircle(Offset.zero, 1, _shade)
+    ..restore();
 
   static final Paint _paint = Paint()..filterQuality = FilterQuality.medium;
 
@@ -87,13 +112,13 @@ class GardenArt {
     canvas
       ..save()
       ..translate(foot.dx, foot.dy);
+    _ground(canvas, height * (stage == 3 ? .22 : .15));
     if (lean != 0) canvas.rotate(lean);
     final sprite = _sprites['${kind.art}_$stage'];
-    final image = _image;
-    if (sprite != null && image != null) {
+    if (sprite != null) {
       final s = height / _plantUnits / sprite.unit;
       canvas.drawImageRect(
-        image,
+        sprite.image,
         sprite.src,
         -sprite.anchor * s & sprite.src.size * s,
         _paint,
@@ -110,11 +135,10 @@ class GardenArt {
   /// Draws a found thing, whole, inside [box], resting on its lower edge.
   void thing(Canvas canvas, String id, Rect box) {
     final sprite = _sprites[id];
-    final image = _image;
-    if (sprite != null && image != null) {
+    if (sprite != null) {
       final fit = applyBoxFit(BoxFit.contain, sprite.src.size, box.size);
       canvas.drawImageRect(
-        image,
+        sprite.image,
         sprite.src,
         Alignment.bottomCenter.inscribe(fit.destination, box),
         _paint,
@@ -129,7 +153,7 @@ class GardenArt {
     canvas.restore();
   }
 
-  /// A bench, a lamp or a watering can. False when there is no art for it:
+  /// A piece of scenery, such as a lantern post. False when there is no art for it:
   /// scenery is left out rather than drawn some other way.
   bool prop(
     Canvas canvas,
@@ -138,11 +162,10 @@ class GardenArt {
     required double height,
   }) {
     final sprite = _sprites[id];
-    final image = _image;
-    if (sprite == null || image == null) return false;
+    if (sprite == null) return false;
     final s = height / sprite.src.height;
     canvas.drawImageRect(
-      image,
+      sprite.image,
       sprite.src,
       foot - sprite.anchor * s & sprite.src.size * s,
       _paint,

@@ -177,6 +177,7 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.show_fertile', StorageKind.backup),
   StorageKey('cc.show_ovulation', StorageKind.backup),
   StorageKey('cc.reduce_transparency', StorageKind.backup),
+  StorageKey('cc.glass_quality', StorageKind.backup),
   StorageKey('cc.hydration_goal_ml', StorageKind.backup),
   StorageKey('cc.deviation_notices', StorageKind.backup),
   StorageKey('cc.predict_periods', StorageKind.backup),
@@ -188,6 +189,7 @@ const List<StorageKey> storageRegistry = [
   // This phone only
   StorageKey('cc.feature-tour.v1', StorageKind.deviceOnly),
   StorageKey('cc.tips.v1', StorageKind.deviceOnly),
+  StorageKey('cc.glass_measured', StorageKind.deviceOnly),
   StorageKey('cc.companion.corrupt', StorageKind.deviceOnly),
   StorageKey('cc.tracking.estimate.v1', StorageKind.deviceOnly),
   StorageKey('cc.tracking.not_yet.v1', StorageKind.deviceOnly),

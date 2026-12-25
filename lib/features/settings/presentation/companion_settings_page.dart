@@ -50,6 +50,7 @@ class CompanionSettingsPage extends ConsumerWidget {
     return GlassPageScaffold(
       title: 'Companion',
       children: [
+        const SectionHeader(title: 'Your companion'),
         SegmentedTabs<CompanionVisibility>(
           semanticLabel: 'Companion',
           segments: [

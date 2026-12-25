@@ -75,6 +75,9 @@ class _PetActorState extends State<PetActor>
   ScrollPosition? _scroll;
   Timer? _relax;
 
+  /// While still: a hand that stays goes on being felt, without a ticker.
+  Timer? _held;
+
   @override
   void initState() {
     super.initState();
@@ -185,6 +188,7 @@ class _PetActorState extends State<PetActor>
     WidgetsBinding.instance.removeObserver(this);
     _scroll?.removeListener(_look);
     _relax?.cancel();
+    _held?.cancel();
     _ticker.dispose();
     super.dispose();
   }
@@ -196,6 +200,13 @@ class _PetActorState extends State<PetActor>
 
   void _down(Offset p) {
     _relax?.cancel();
+    _held?.cancel();
+    if (widget.still) {
+      _held = Timer.periodic(
+        const Duration(milliseconds: 100),
+        (_) => widget.controller.settle(.1),
+      );
+    }
     final a = _art(p);
     widget.controller.touchDown(a.dx, a.dy);
   }
@@ -206,6 +217,7 @@ class _PetActorState extends State<PetActor>
   }
 
   void _up() {
+    _held?.cancel();
     widget.controller.touchUp();
     if (widget.still) {
       _relax = Timer(
