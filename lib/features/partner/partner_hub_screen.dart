@@ -1,1121 +1,708 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:async';
 
-import '../../core/theme/app_icons.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../core/providers/today_provider.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import 'application/partner_live_controller.dart';
+import 'application/partner_policy.dart';
 import 'application/partner_share_settings_controller.dart';
-import 'data/partner_sync_repository.dart';
+import 'domain/partner_code.dart';
+import 'domain/partner_link.dart';
 import 'domain/partner_share_settings.dart';
+import 'partner_choose_screen.dart';
 import 'partner_flows.dart';
-import 'partner_live_owner_screen.dart';
-import 'partner_receiver_screen.dart';
+import 'partner_kit.dart';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Partner hub (owner side)
-//
-// One place for everything about sharing: status, what is shared, how far
-// back, sending an update, live sync, pause and stop. Setup is a short guided
-// flow that ends in an explicit consent tick; until then nothing can leave the
-// phone. The supporter side ("I'm supporting someone") is one tap away.
-// ─────────────────────────────────────────────────────────────────────────────
-
-/// Groups shown on the hub, in order.
-const List<(String, List<PartnerCategory>)> _categoryGroups = [
-  (
-    'Your cycle',
-    [
-      PartnerCategory.phase,
-      PartnerCategory.periodEstimate,
-      PartnerCategory.history,
-      PartnerCategory.tips,
-    ],
-  ),
-  (
-    'Fertility estimates',
-    [
-      PartnerCategory.fertileWindow,
-      PartnerCategory.ovulation,
-      PartnerCategory.pms,
-    ],
-  ),
-  (
-    'How you are today',
-    [PartnerCategory.mood, PartnerCategory.symptoms, PartnerCategory.pain],
-  ),
-  ('About you', [PartnerCategory.name, PartnerCategory.note]),
-];
-
-IconData partnerCategoryIcon(PartnerCategory c) => switch (c) {
-  PartnerCategory.phase => AppIcons.cycle,
-  PartnerCategory.periodEstimate => AppIcons.period,
-  PartnerCategory.history => AppIcons.calendarRange,
-  PartnerCategory.tips => AppIcons.cuddle,
-  PartnerCategory.fertileWindow => AppIcons.fertile,
-  PartnerCategory.ovulation => AppIcons.ovulation,
-  PartnerCategory.pms => AppIcons.pms,
-  PartnerCategory.mood => AppIcons.moodHappy,
-  PartnerCategory.symptoms => AppIcons.symptoms,
-  PartnerCategory.pain => AppIcons.pain,
-  PartnerCategory.name => AppIcons.person,
-  PartnerCategory.note => AppIcons.quote,
-};
-
+/// The owner's side of partner sharing: one page that is always about the next
+/// step. Nothing connected, a code to send, somebody asking, or connected.
 class PartnerHubScreen extends ConsumerWidget {
   const PartnerHubScreen({super.key});
 
+  Future<void> _choose(BuildContext context, PartnerChoosePurpose purpose) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PartnerChooseScreen(purpose: purpose),
+        ),
+      );
+
+  Future<void> _sendSnapshot(BuildContext context, WidgetRef ref) async {
+    final settings = ref.read(partnerShareSettingsProvider).valueOrNull;
+    if (settings == null) return;
+    if (!settings.isSharing) {
+      final agreed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => const PartnerChooseScreen(
+            purpose: PartnerChoosePurpose.sendSnapshot,
+          ),
+        ),
+      );
+      if (agreed != true) return;
+    }
+    if (context.mounted) await showPartnerShareSheet(context, ref);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(partnerShareSettingsProvider);
-    return GlassPageScaffold(
-      title: 'Partner',
-      children: [
-        async.when(
-          loading: () => const SkeletonListRows(),
-          error: (_, __) => ErrorRetryView(
-            noteTitle: 'Could not open partner sharing',
-            noteMessage: 'Nothing was shared or changed. Try again.',
-            retryLabel: 'Try again',
-            onRetry: () => ref.invalidate(partnerShareSettingsProvider),
-          ),
-          data: (settings) => settings.isSetUp
-              ? _SharingHub(settings: settings)
-              : const _Welcome(),
-        ),
-        const SectionGap(large: true),
-        GlassGroup(
-          // ListRow has no gutter of its own; the group supplies it.
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          dividerInset: 56,
-          title: 'Supporting someone?',
-          children: [
-            ListRow(
-              key: const ValueKey('partner-open-receiver'),
-              icon: AppIcons.partnerPair,
-              title: 'I’m supporting someone',
-              subtitle: 'See what your partner chooses to share with you',
-              showDivider: false,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const PartnerReceiverScreen(),
-                ),
-              ),
+    final settings = ref.watch(partnerShareSettingsProvider).valueOrNull;
+    final live = ref.watch(partnerLiveProvider).valueOrNull;
+    if (settings == null || live == null) {
+      return const GlassPageScaffold(
+        title: 'Partner',
+        children: [SkeletonListRows()],
+      );
+    }
+    final controller = ref.read(partnerLiveProvider.notifier);
+    final sharing = live.sharing;
+    final connected = sharing.where((l) => l.isActive).toList();
+    final pairing = sharing.where((l) => l.isPairing).toList();
+    final held = ref.watch(partnerHeldProvider);
+
+    return RefreshIndicator(
+      onRefresh: controller.refresh,
+      child: GlassPageScaffold(
+        title: 'Partner',
+        children: [
+          if (live.error != null) ...[
+            InfoBanner(
+              icon: AppIcons.info,
+              tone: AppColors.warning,
+              message: live.error!,
+              onDismiss: controller.clearError,
             ),
+            const SizedBox(height: AppSpacing.lg),
           ],
-        ),
-      ],
+          if (live.stopping) ...[
+            const InfoBanner(
+              icon: AppIcons.clock,
+              message:
+                  'Sharing has stopped on this phone. The server will be told '
+                  'as soon as you are online.',
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          if (held && settings.isSetUp) ...[
+            _HeldCard(connected: connected.isNotEmpty),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          for (final link in pairing) ...[
+            link.state == PartnerLinkState.requested
+                ? _RequestCard(link: link, busy: live.busy)
+                : _CodeCard(link: link, busy: live.busy),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          for (final link in connected) ...[
+            _ConnectedCard(link: link, paused: settings.paused || held),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          if (sharing.isEmpty) ...[
+            _Welcome(
+              live: live.available,
+              setUp: settings.isSetUp,
+              busy: live.busy,
+              onStart: () => live.available
+                  ? _choose(context, PartnerChoosePurpose.createCode)
+                  : _sendSnapshot(context, ref),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          if (connected.isNotEmpty || (settings.isSetUp && sharing.isEmpty)) ...[
+            _Controls(
+              settings: settings,
+              live: connected.isNotEmpty,
+              onChange: () => _choose(context, PartnerChoosePurpose.change),
+            ),
+            const SectionGap(),
+          ],
+          PartnerGroup(
+            title: 'More',
+            children: [
+              ListRow(
+                key: const ValueKey('partner-open-receiver'),
+                icon: AppIcons.heart,
+                title: live.received.isEmpty
+                    ? 'I have a partner code'
+                    : 'Open the dashboard shared with you',
+                subtitle: live.received.isEmpty
+                    ? 'See what your partner shares with you'
+                    : null,
+                showDivider: false,
+                onTap: () => context.push(AppRoutes.partnerDashboard),
+              ),
+              if (live.available) ...[
+                if (connected.isNotEmpty && pairing.isEmpty)
+                  ListRow(
+                    icon: AppIcons.plus,
+                    title: 'Connect someone else',
+                    subtitle: 'They see the same things',
+                    showDivider: false,
+                    onTap: () =>
+                        _choose(context, PartnerChoosePurpose.createCode),
+                  ),
+                ListRow(
+                  key: const ValueKey('partner-send-snapshot'),
+                  icon: AppIcons.share,
+                  title: 'Send a one-off snapshot',
+                  subtitle: 'A long code that needs no connection',
+                  showDivider: false,
+                  onTap: () => _sendSnapshot(context, ref),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const PartnerText.muted(
+            'Sharing is always your choice. Pause and stop are silent: the '
+            'other person is not told why updates end.',
+            size: 13,
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// Before setup: what sharing is, and one clear way in.
 class _Welcome extends StatelessWidget {
-  const _Welcome();
+  const _Welcome({
+    required this.live,
+    required this.setUp,
+    required this.busy,
+    required this.onStart,
+  });
+  final bool live;
+  final bool setUp;
+  final bool busy;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(AppSpacing.xl),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: PartnerTile(icon: AppIcons.partnerPair),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Semantics(
+          header: true,
+          child: Text(
+            'Share with your partner',
+            style: AppTextStyles.heading(
+              fontSize: 26,
+            ).copyWith(color: context.inkColor),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        PartnerText.muted(
+          live
+              ? 'Choose what they see, then send a short code. They get their '
+                    'own dashboard.'
+              : 'Choose what they see, then send it as a code. It shows today '
+                    'as it is now and does not update.',
+          size: 15,
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        PrimaryButton(
+          key: const ValueKey('partner-start'),
+          label: live
+              ? 'Share with my partner'
+              : setUp
+              ? 'Send a snapshot'
+              : 'Choose what to share',
+          loading: busy,
+          onPressed: onStart,
+        ),
+      ],
+    ),
+  );
+}
+
+/// The code, large enough to read across a table, until it is used.
+class _CodeCard extends ConsumerStatefulWidget {
+  const _CodeCard({required this.link, required this.busy});
+  final PartnerLink link;
+  final bool busy;
+
+  @override
+  ConsumerState<_CodeCard> createState() => _CodeCardState();
+}
+
+class _CodeCardState extends ConsumerState<_CodeCard> {
+  Timer? _minute;
+
+  @override
+  void initState() {
+    super.initState();
+    _minute = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _minute?.cancel();
+    super.dispose();
+  }
+
+  static String remaining(Duration left) {
+    if (left <= Duration.zero) return 'This code has run out.';
+    final hours = left.inHours;
+    final minutes = left.inMinutes % 60;
+    return 'Works once. '
+        '${hours > 0 ? '$hours h $minutes min' : '${minutes + 1} min'} left.';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.accent;
-    const points = [
-      (
-        AppIcons.eye,
-        'You choose',
-        'Phase and period dates to start; add more '
-            'only if you want to.',
-      ),
-      (
-        AppIcons.locked,
-        'Private stays private',
-        'Intimacy, tests and notes '
-            'can never be shared.',
-      ),
-      (
-        AppIcons.pauseCircle,
-        'Stop any time',
-        'Pause or stop with one tap. '
-            'Nothing is sent without you.',
-      ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Share your cycle with someone you trust.',
-          style: AppTextStyles.heading(fontSize: 30),
+    final controller = ref.read(partnerLiveProvider.notifier);
+    final link = widget.link;
+    final code = link.code;
+    if (code == null) {
+      return AppCard(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PartnerText('Someone is using your code', strong: true),
+            const SizedBox(height: AppSpacing.xs),
+            const PartnerText.muted('Setting up a private connection.'),
+            const SizedBox(height: AppSpacing.lg),
+            PrimaryButton(
+              label: 'Cancel',
+              outlined: true,
+              onPressed: () => controller.disconnect(link.id),
+            ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'Give a partner a gentle view of how your cycle is going, with tips '
-          'on how to support you. Works offline, no account needed.',
-          style: AppTextStyles.body(
-            fontSize: 15,
-            height: 1.45,
-          ).copyWith(color: context.mutedColor),
-        ),
-        const SectionGap(),
-        AppCard(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
+      );
+    }
+    final left =
+        link.codeExpiresAt?.difference(ref.read(clockProvider)()) ??
+        Duration.zero;
+    final usable = left > Duration.zero;
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: const PartnerText(
+              'Your partner code',
+              strong: true,
+              align: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Semantics(
+            // Read out letter by letter, not as a word.
+            label: '${code.substring(0, 4).split('').join(' ')}, '
+                '${code.substring(4).split('').join(' ')}',
+            excludeSemantics: true,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                formatPairingCode(code),
+                key: const ValueKey('partner-code'),
+                style:
+                    AppTextStyles.body(
+                      fontSize: 40,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 3,
+                    ).copyWith(
+                      color: usable ? context.inkColor : context.mutedColor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          PartnerText.muted(remaining(left), align: TextAlign.center),
+          const SizedBox(height: AppSpacing.xl),
+          if (usable) ...[
+            PrimaryButton(
+              key: const ValueKey('partner-code-send'),
+              label: 'Send',
+              icon: AppIcons.share,
+              onPressed: () => sendPairingCode(context, code),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            PrimaryButton(
+              key: const ValueKey('partner-code-copy'),
+              label: 'Copy',
+              icon: AppIcons.copy,
+              outlined: true,
+              onPressed: () async {
+                await Clipboard.setData(
+                  ClipboardData(text: formatPairingCode(code)),
+                );
+                if (context.mounted) showAppToast(context, message: 'Copied');
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          Wrap(
+            alignment: WrapAlignment.center,
             children: [
-              for (final (icon, title, body) in points)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: accent.surface,
-                          borderRadius: BorderRadius.circular(
-                            AppRadii.compact + 2,
-                          ),
-                        ),
-                        child: Icon(icon, size: 20, color: accent.text),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              style: AppTextStyles.body(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ).copyWith(color: context.inkColor),
-                            ),
-                            const SizedBox(height: AppSpacing.xxs),
-                            Text(
-                              body,
-                              style: AppTextStyles.body(
-                                fontSize: 14,
-                                height: 1.4,
-                              ).copyWith(color: context.mutedColor),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              TextButton(
+                key: const ValueKey('partner-code-new'),
+                onPressed: widget.busy ? null : controller.createCode,
+                child: const Text('New code'),
+              ),
+              TextButton(
+                key: const ValueKey('partner-code-cancel'),
+                onPressed: () => controller.disconnect(link.id),
+                child: const Text('Cancel'),
+              ),
             ],
           ),
-        ),
-        const SectionGap(),
-        PrimaryButton(
-          key: const ValueKey('partner-start-setup'),
-          label: 'Set up sharing',
-          icon: AppIcons.partner,
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(builder: (_) => const PartnerSetupScreen()),
+          const SizedBox(height: AppSpacing.xs),
+          const PartnerText.muted(
+            'You approve them before they see anything.',
+            size: 13,
+            align: TextAlign.center,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-/// After setup: status, actions and every control.
-class _SharingHub extends ConsumerWidget {
-  const _SharingHub({required this.settings});
+class _RequestCard extends ConsumerWidget {
+  const _RequestCard({required this.link, required this.busy});
+  final PartnerLink link;
+  final bool busy;
 
-  final PartnerShareSettings settings;
-
-  Future<void> _set(
-    BuildContext context,
-    Future<void> Function() action,
-  ) async {
-    try {
-      await action();
-    } catch (_) {
-      if (context.mounted) {
-        showAppToast(
-          context,
-          message: 'Could not save. Your sharing is unchanged.',
-          kind: ToastKind.error,
-        );
-      }
-    }
-  }
-
-  Future<void> _stop(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showAppSheet<bool>(
-      context: context,
-      title: 'Stop sharing?',
-      child: Builder(
-        builder: (sheet) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Nothing more leaves this phone, and live connections are '
-              'revoked on the server straight away. A code you already sent '
-              'stays readable to whoever has it until it expires (7 days).',
-              style: AppTextStyles.body(
-                fontSize: 15,
-                height: 1.45,
-              ).copyWith(color: sheet.mutedColor),
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(partnerLiveProvider.notifier);
+    final who = link.name.isEmpty ? 'Someone' : link.name;
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            liveRegion: true,
+            child: Text(
+              '$who wants to connect',
+              style: AppTextStyles.heading(
+                fontSize: 24,
+              ).copyWith(color: context.inkColor),
             ),
-            const SizedBox(height: AppSpacing.xl),
-            PrimaryButton(
-              key: const ValueKey('partner-confirm-stop'),
-              label: 'Stop sharing',
-              destructive: true,
-              icon: AppIcons.blocked,
-              onPressed: () => Navigator.of(sheet).pop(true),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            PrimaryButton(
-              label: 'Keep sharing',
-              outlined: true,
-              onPressed: () => Navigator.of(sheet).pop(false),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          const PartnerText.muted('Did you send them your code?', size: 15),
+          if (link.safetyNumber case final number?) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _SafetyNumber(
+              number: number,
+              text:
+                  'Extra check, if you want it: their phone should show the '
+                  'same number. If it does not, choose Not me.',
             ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.xl),
+          PrimaryButton(
+            key: const ValueKey('partner-approve'),
+            label: 'Approve',
+            loading: busy,
+            onPressed: link.keysReady
+                ? () => controller.answer(link.id, approve: true)
+                : null,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          PrimaryButton(
+            key: const ValueKey('partner-decline'),
+            label: 'Not me',
+            outlined: true,
+            onPressed: busy
+                ? null
+                : () => controller.answer(link.id, approve: false),
+          ),
+        ],
       ),
     );
-    if (confirmed != true || !context.mounted) return;
-    final allRevoked = await ref
-        .read(partnerShareSettingsProvider.notifier)
-        .stopSharing();
-    if (!context.mounted) return;
-    showAppToast(
-      context,
-      message: allRevoked
-          ? 'Sharing stopped'
-          : 'Sharing stopped on this phone. A live connection could not be '
-                'revoked yet; retry from Live updates when online.',
-      kind: allRevoked ? ToastKind.success : ToastKind.warning,
-    );
   }
+}
 
-  Future<void> _editNote(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController(text: settings.note);
-    final saved = await showAppSheet<String>(
-      context: context,
-      title: 'A message from you',
-      child: Builder(
-        builder: (sheet) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Sent word for word with your updates, if “A message from you” '
-              'is switched on.',
-              style: AppTextStyles.body(
-                fontSize: 14,
-                height: 1.45,
-              ).copyWith(color: sheet.mutedColor),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: controller,
-              maxLength: PartnerShareSettings.maxNoteLength,
-              minLines: 2,
-              maxLines: 5,
-              decoration: const InputDecoration(
-                hintText: 'e.g. Low energy this week — takeaway tonight?',
+class _SafetyNumber extends StatelessWidget {
+  const _SafetyNumber({required this.number, required this.text});
+  final String number;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          groupedSafetyNumber(number),
+          semanticsLabel: number.split('').join(' '),
+          style: AppTextStyles.body(
+            fontSize: 22,
+            height: 1.3,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 2,
+          ).copyWith(color: context.inkColor),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        PartnerText.muted(text, size: 13),
+      ],
+    ),
+  );
+}
+
+class _ConnectedCard extends ConsumerWidget {
+  const _ConnectedCard({required this.link, required this.paused});
+  final PartnerLink link;
+  final bool paused;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.read(clockProvider)();
+    final who = link.name.isEmpty ? 'Your partner' : link.name;
+    final reaction = link.reaction;
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const PartnerTile(icon: AppIcons.partnerPair),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      who,
+                      key: const ValueKey('partner-connected-name'),
+                      style: AppTextStyles.heading(
+                        fontSize: 22,
+                      ).copyWith(color: context.inkColor),
+                    ),
+                    PartnerText.muted(
+                      paused
+                          ? 'Paused. They see “No update right now”.'
+                          : link.lastSentAt == null
+                          ? 'Connected. The first update is on its way.'
+                          : 'Last update sent '
+                                '${partnerWhen(link.lastSentAt!, now)}',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (reaction != null && link.reactionAt != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            MergeSemantics(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      AppIcons.heart,
+                      size: 18,
+                      color: context.accent.text,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        PartnerText(reaction.label, strong: true),
+                        PartnerText.muted(
+                          partnerWhen(link.reactionAt!, now),
+                          size: 13,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            PrimaryButton(
-              label: 'Save message',
-              onPressed: () => Navigator.of(sheet).pop(controller.text),
-            ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const ValueKey('partner-stop'),
+              onPressed: () => _stop(context, ref, who),
+              child: Text(
+                'Stop sharing',
+                style: TextStyle(
+                  color: AccentRoles.dangerText(Theme.of(context).brightness),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
-    controller.dispose();
-    if (saved == null || !context.mounted) return;
-    await _set(
-      context,
-      () => ref.read(partnerShareSettingsProvider.notifier).setNote(saved),
-    );
   }
+
+  Future<void> _stop(BuildContext context, WidgetRef ref, String who) async {
+    if (!await confirmAction(
+      context,
+      title: 'Stop sharing?',
+      message:
+          '$who will not see anything from you any more, and is not told why. '
+          'To share again you make a new code.',
+      confirmLabel: 'Stop sharing',
+    )) {
+      return;
+    }
+    final live = ref.read(partnerLiveProvider.notifier);
+    final only =
+        (ref.read(partnerLiveProvider).valueOrNull?.sharing.length ?? 0) <= 1;
+    final told = only
+        ? await live.stopSharing()
+        : await live.disconnect(link.id);
+    if (context.mounted && told) {
+      showAppToast(context, message: 'Sharing stopped');
+    }
+  }
+}
+
+class _Controls extends ConsumerWidget {
+  const _Controls({
+    required this.settings,
+    required this.live,
+    required this.onChange,
+  });
+  final PartnerShareSettings settings;
+  final bool live;
+  final VoidCallback onChange;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(partnerShareSettingsProvider.notifier);
-    final live = ref.watch(partnerLiveProvider).valueOrNull;
-    final liveLinks = live == null
-        ? 0
-        : live.links
-              .where((l) => l.ownerId == live.userId && !l.revoked)
-              .length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _StatusCard(settings: settings, liveLinks: liveLinks),
-        const SizedBox(height: AppSpacing.md),
-        PrimaryButton(
-          key: const ValueKey('partner-send-update'),
-          label: 'Send an update',
-          icon: AppIcons.share,
-          onPressed: settings.isSharing
-              ? () => showPartnerShareSheet(context, ref)
-              : null,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        PrimaryButton(
-          key: const ValueKey('partner-preview'),
-          label: 'Preview what they see',
-          icon: AppIcons.eye,
-          outlined: true,
-          onPressed: () => Navigator.push(
+    Future<void> save(Future<void> Function() change) async {
+      try {
+        await change();
+      } catch (_) {
+        if (context.mounted) {
+          showAppToast(
             context,
+            message: 'That could not be saved. Try again.',
+            kind: ToastKind.error,
+          );
+        }
+      }
+    }
+
+    final shared = settings.categories.length;
+    return PartnerGroup(
+      title: 'What you share',
+      children: [
+        ListRow(
+          key: const ValueKey('partner-preview'),
+          icon: AppIcons.eye,
+          title: 'See what they see',
+          showDivider: false,
+          onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => const PartnerPreviewScreen(),
             ),
           ),
         ),
-        const SectionGap(),
-        for (final (title, categories) in _categoryGroups) ...[
-          GlassGroup(
-            // ListRow has no gutter of its own; the group supplies it.
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            dividerInset: 56,
-            title: title,
-            subtitle: title == 'Fertility estimates'
-                ? 'Estimates only, never contraception'
-                : null,
-            children: [
-              for (final c in categories)
-                ListRow(
-                  key: ValueKey('partner-category-${c.wire}'),
-                  icon: partnerCategoryIcon(c),
-                  title: c.label,
-                  subtitle:
-                      c == PartnerCategory.note && settings.note.isNotEmpty
-                      ? '“${settings.note}”'
-                      : c.description,
-                  showDivider: false,
-                  onTap: c == PartnerCategory.note
-                      ? () => _editNote(context, ref)
-                      : null,
-                  trailing: AppToggle(
-                    value: settings.categories.contains(c),
-                    semanticLabel: 'Share ${c.label}',
-                    onChanged: (on) =>
-                        _set(context, () => notifier.setCategory(c, on)),
-                  ),
-                ),
-            ],
+        ListRow(
+          key: const ValueKey('partner-change'),
+          icon: AppIcons.sliders,
+          title: 'Change what is shared',
+          subtitle: shared == 1 ? '1 thing' : '$shared things',
+          showDivider: false,
+          onTap: onChange,
+        ),
+        if (live) ...[
+          SwitchRow(
+            key: const ValueKey('partner-pause'),
+            title: 'Pause sharing',
+            description: 'Removes your update from the server.',
+            value: settings.paused,
+            showDivider: false,
+            onChanged: (v) => save(() => notifier.setPaused(v)),
           ),
-          const SizedBox(height: AppSpacing.lg),
-        ],
-        Semantics(
-          header: true,
-          child: const SectionHeader(
-            title: 'How far back',
-            subtitle: 'Applies to recorded periods',
+          SwitchRow(
+            key: const ValueKey('partner-reactions'),
+            title: 'Let them send a thought',
+            description: 'A few fixed phrases, such as “Thinking of you”.',
+            value: settings.reactions,
+            showDivider: false,
+            onChanged: (v) => save(() => notifier.setReactions(v)),
           ),
-        ),
-        SegmentedTabs<PartnerHistoryWindow>(
-          semanticLabel: 'How far back recorded periods are shared',
-          segments: [
-            for (final w in PartnerHistoryWindow.values)
-              SegmentOption(value: w, label: w.label),
-          ],
-          value: settings.historyWindow,
-          onChanged: (w) => _set(context, () => notifier.setHistoryWindow(w)),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          settings.historyWindow.description,
-          style: AppTextStyles.body(
-            fontSize: 13,
-          ).copyWith(color: context.mutedColor),
-        ),
-        const SectionGap(),
-        const _NeverShared(),
-        const SectionGap(),
-        GlassGroup(
-          // ListRow has no gutter of its own; the group supplies it.
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          dividerInset: 56,
-          title: 'Live updates',
-          subtitle: 'Optional: keeps your partner’s view current',
-          children: [
-            ListRow(
-              icon: AppIcons.hub,
-              title: live != null && live.signedIn
-                  ? (liveLinks == 0
-                        ? 'No live connections'
-                        : '$liveLinks live ${liveLinks == 1 ? 'connection' : 'connections'}')
-                  : 'Connect a partner server',
-              subtitle: live != null && live.signedIn
-                  ? 'Invite, change access or revoke'
-                  : 'Without it, send updates as codes',
-              showDivider: false,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const PartnerLiveOwnerScreen(),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SectionGap(),
-        GlassGroup(
-          // ListRow has no gutter of its own; the group supplies it.
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          dividerInset: 56,
-          title: 'Control',
-          children: [
-            ListRow(
-              key: const ValueKey('partner-pause'),
-              icon: AppIcons.pauseCircle,
-              title: 'Pause sharing',
-              subtitle: 'Nothing is sent or shown while paused',
-              showDivider: false,
-              trailing: AppToggle(
-                value: settings.paused,
-                semanticLabel: 'Pause sharing',
-                onChanged: (v) => _set(context, () => notifier.setPaused(v)),
-              ),
-            ),
-            ListRow(
-              key: const ValueKey('partner-stop'),
-              icon: AppIcons.blocked,
-              title: 'Stop sharing',
-              subtitle: 'Withdraws consent and revokes live access',
-              danger: true,
-              showDivider: false,
-              onTap: () => _stop(context, ref),
-            ),
-          ],
-        ),
+        ] else if (settings.lastSharedAt case final at?)
+          ListRow(
+            icon: AppIcons.clock,
+            title: 'Last snapshot',
+            subtitle: partnerWhen(at, ref.read(clockProvider)()),
+            showDivider: false,
+          ),
       ],
     );
   }
 }
 
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.settings, required this.liveLinks});
-
-  final PartnerShareSettings settings;
-  final int liveLinks;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.accent;
-    final who = settings.partnerName.isEmpty
-        ? 'your partner'
-        : settings.partnerName;
-    final String headline;
-    final String detail;
-    if (settings.paused) {
-      headline = 'Sharing is paused';
-      detail = 'Nothing is being sent to $who.';
-    } else if (settings.categories.isEmpty) {
-      headline = 'Nothing selected';
-      detail = 'Switch on at least one thing below to share with $who.';
-    } else {
-      headline = 'Sharing with $who';
-      final n = settings.categories.length;
-      detail =
-          '$n ${n == 1 ? 'thing' : 'things'} shared'
-          '${liveLinks > 0 ? ' · live updates on' : ''}';
-    }
-    final last = settings.lastSharedAt;
-    // Plain glass: the accent lives in the icon disc, so the copy keeps
-    // full ink contrast in every palette.
-    return GlassPanel(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: settings.paused ? context.lineColor : accent.fill,
-            ),
-            child: Icon(
-              settings.paused ? AppIcons.pause : AppIcons.partner,
-              color: settings.paused ? context.mutedColor : accent.onFill,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Semantics(
-              liveRegion: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    headline,
-                    style: AppTextStyles.heading(
-                      fontSize: 22,
-                    ).copyWith(color: context.inkColor),
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    detail,
-                    style: AppTextStyles.body(
-                      fontSize: 14,
-                    ).copyWith(color: context.mutedColor),
-                  ),
-                  Text(
-                    last == null
-                        ? 'No update sent yet'
-                        : 'Last sent ${DateFormat('d MMM, HH:mm').format(last)}',
-                    style: AppTextStyles.body(
-                      fontSize: 12,
-                    ).copyWith(color: context.subtleColor),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NeverShared extends StatelessWidget {
-  const _NeverShared();
+/// Life has changed since the owner agreed to share. Says what would happen
+/// next in plain words and lets them decide.
+class _HeldCard extends ConsumerWidget {
+  const _HeldCard({required this.connected});
+  final bool connected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final policy = ref.watch(partnerPolicyProvider);
+    if (policy == null) return const SizedBox.shrink();
     return AppCard(
-      emphasis: CardEmphasis.outlined,
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      emphasis: CardEmphasis.tinted,
+      padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Icon(AppIcons.locked, size: 18, color: context.accent.text),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                'Never shared',
-                style: AppTextStyles.body(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ).copyWith(color: context.inkColor),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          for (final item in PartnerShareSettings.neverShared)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Text(
-                item,
-                style: AppTextStyles.body(
-                  fontSize: 14,
-                  height: 1.4,
-                ).copyWith(color: context.mutedColor),
-              ),
-            ),
+          const PartnerText('Sharing is paused', size: 17, strong: true),
           const SizedBox(height: AppSpacing.xs),
-          Text(
-            'These have no switch, so they cannot be sent by mistake.',
-            style: AppTextStyles.body(
-              fontSize: 12,
-            ).copyWith(color: context.subtleColor),
+          PartnerText(
+            policy.period || policy.phases
+                ? 'Your tracking has changed. If you continue, cycle and '
+                      'period estimates are shared again.'
+                : 'Your tracking has changed. If you continue, no cycle or '
+                      'period dates are shared, only the other things you '
+                      'chose.',
           ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Guided setup ─────────────────────────────────────────────────────────────
-
-/// Who → what → consent. Nothing is saved until the last step's tick.
-class PartnerSetupScreen extends ConsumerStatefulWidget {
-  const PartnerSetupScreen({super.key});
-
-  @override
-  ConsumerState<PartnerSetupScreen> createState() => _PartnerSetupScreenState();
-}
-
-class _PartnerSetupScreenState extends ConsumerState<PartnerSetupScreen> {
-  final _name = TextEditingController();
-  int _step = 0;
-  final Set<PartnerCategory> _chosen = {
-    ...PartnerShareSettings.suggestedCategories,
-  };
-  PartnerHistoryWindow _window = PartnerHistoryWindow.oneCycle;
-  bool _consent = false;
-  bool _saving = false;
-  String? _nameError;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  String get _who =>
-      _name.text.trim().isEmpty ? 'your partner' : _name.text.trim();
-
-  Future<void> _finish() async {
-    setState(() => _saving = true);
-    try {
-      await ref
-          .read(partnerShareSettingsProvider.notifier)
-          .completeSetup(
-            categories: _chosen,
-            partnerName: _name.text,
-            historyWindow: _window,
-          );
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      showAppToast(context, message: 'Sharing is set up');
-    } catch (_) {
-      if (mounted) {
-        showAppToast(
-          context,
-          message: 'Could not save. Nothing is being shared.',
-          kind: ToastKind.error,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  void _next() {
-    if (_step == 0) {
-      final error = PartnerShareSettings.validateName(_name.text);
-      setState(() => _nameError = error);
-      if (error != null) return;
-    }
-    if (_step < 2) setState(() => _step++);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final motion = Motion.of(context);
-    final canContinue = switch (_step) {
-      0 => true,
-      1 => _chosen.isNotEmpty,
-      _ => _consent && !_saving,
-    };
-    return GlassPageScaffold(
-      title: 'Set up sharing',
-      bottomBar: Row(
-        children: [
-          if (_step > 0) ...[
-            Expanded(
-              child: PrimaryButton(
-                label: 'Back',
-                outlined: true,
-                onPressed: _saving ? null : () => setState(() => _step--),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-          ],
-          Expanded(
-            flex: 2,
-            child: PrimaryButton(
-              key: const ValueKey('partner-setup-next'),
-              label: _step == 2 ? 'Start sharing' : 'Continue',
-              icon: _step == 2 ? AppIcons.check : AppIcons.arrowForward,
-              loading: _saving,
-              onPressed: canContinue ? (_step == 2 ? _finish : _next) : null,
-            ),
+          const SizedBox(height: AppSpacing.xs),
+          const PartnerText.muted('They have not been told anything.'),
+          const SizedBox(height: AppSpacing.lg),
+          PrimaryButton(
+            key: const ValueKey('partner-held-continue'),
+            label: 'Continue sharing',
+            onPressed: () => ref
+                .read(partnerShareSettingsProvider.notifier)
+                .confirmStage(policy),
           ),
-        ],
-      ),
-      children: [
-        _StepDots(step: _step),
-        const SizedBox(height: AppSpacing.lg),
-        AnimatedSwitcher(
-          duration: motion(AppDurations.normal),
-          switchInCurve: AppCurves.out,
-          child: KeyedSubtree(
-            key: ValueKey(_step),
-            child: switch (_step) {
-              0 => _whoStep(),
-              1 => _whatStep(),
-              _ => _consentStep(),
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _whoStep() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        'Who are you sharing with?',
-        style: AppTextStyles.heading(fontSize: 28),
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      Text(
-        'Just for you, so you remember who sees your updates. Optional.',
-        style: AppTextStyles.body(
-          fontSize: 15,
-          height: 1.45,
-        ).copyWith(color: context.mutedColor),
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      TextField(
-        key: const ValueKey('partner-setup-name'),
-        controller: _name,
-        textCapitalization: TextCapitalization.words,
-        maxLength: PartnerShareSettings.maxNameLength,
-        decoration: InputDecoration(
-          labelText: 'Their name',
-          errorText: _nameError,
-        ),
-      ),
-    ],
-  );
-
-  Widget _whatStep() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        'What should $_who see?',
-        style: AppTextStyles.heading(fontSize: 28),
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      Text(
-        'We suggest starting small. You can change this any time.',
-        style: AppTextStyles.body(
-          fontSize: 15,
-          height: 1.45,
-        ).copyWith(color: context.mutedColor),
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      for (final (title, categories) in _categoryGroups) ...[
-        GlassGroup(
-          // ListRow has no gutter of its own; the group supplies it.
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          dividerInset: 56,
-          title: title,
-          children: [
-            for (final c in categories)
-              ListRow(
-                key: ValueKey('partner-setup-${c.wire}'),
-                icon: partnerCategoryIcon(c),
-                title: c.label,
-                subtitle: c.description,
-                showDivider: false,
-                trailing: AppToggle(
-                  value: _chosen.contains(c),
-                  semanticLabel: 'Share ${c.label}',
-                  onChanged: (on) =>
-                      setState(() => on ? _chosen.add(c) : _chosen.remove(c)),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-      ],
-      if (_chosen.contains(PartnerCategory.history)) ...[
-        const SizedBox(height: AppSpacing.sm),
-        SegmentedTabs<PartnerHistoryWindow>(
-          semanticLabel: 'How far back recorded periods are shared',
-          segments: [
-            for (final w in PartnerHistoryWindow.values)
-              SegmentOption(value: w, label: w.label),
-          ],
-          value: _window,
-          onChanged: (w) => setState(() => _window = w),
-        ),
-      ],
-      const SizedBox(height: AppSpacing.md),
-      const _NeverShared(),
-    ],
-  );
-
-  Widget _consentStep() {
-    final chosen = [
-      for (final c in PartnerCategory.values)
-        if (_chosen.contains(c)) c,
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Check and confirm', style: AppTextStyles.heading(fontSize: 28)),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          '$_who will be able to see:',
-          style: AppTextStyles.body(
-            fontSize: 15,
-            height: 1.45,
-          ).copyWith(color: context.mutedColor),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        GlassGroup(
-          // ListRow has no gutter of its own; the group supplies it.
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          dividerInset: 56,
-          children: [
-            for (final c in chosen)
-              ListRow(
-                icon: partnerCategoryIcon(c),
-                title: c.label,
-                subtitle: c == PartnerCategory.history
-                    ? _window.description
-                    : null,
-                showDivider: false,
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        AppCard(
-          emphasis: CardEmphasis.outlined,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          onTap: () => setState(() => _consent = !_consent),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Checkbox(
-                key: const ValueKey('partner-setup-consent'),
-                value: _consent,
-                onChanged: (v) => setState(() => _consent = v ?? false),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Text(
-                    'I choose to share these with $_who. I understand I can '
-                    'pause or stop at any time, and that estimates are not '
-                    'medical advice or contraception.',
-                    style: AppTextStyles.body(
-                      fontSize: 14,
-                      height: 1.45,
-                    ).copyWith(color: context.inkColor),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StepDots extends StatelessWidget {
-  const _StepDots({required this.step});
-  final int step;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.accent;
-    final motion = Motion.of(context);
-    return Semantics(
-      label: 'Step ${step + 1} of 3',
-      child: Row(
-        children: [
-          for (var i = 0; i < 3; i++) ...[
-            Expanded(
-              child: AnimatedContainer(
-                duration: motion(AppDurations.normal),
-                height: 4,
-                decoration: BoxDecoration(
-                  color: i <= step ? accent.fill : context.lineColor,
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                ),
-              ),
-            ),
-            if (i < 2) const SizedBox(width: AppSpacing.xs),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// ── Partner server setup (live sync) ─────────────────────────────────────────
-
-class PartnerServerSetupScreen extends ConsumerStatefulWidget {
-  const PartnerServerSetupScreen({super.key});
-  @override
-  ConsumerState<PartnerServerSetupScreen> createState() =>
-      _PartnerServerSetupScreenState();
-}
-
-class _PartnerServerSetupScreenState
-    extends ConsumerState<PartnerServerSetupScreen> {
-  final _url = TextEditingController(
-    text: 'https://wjulenqvpfectkuguwny.supabase.co',
-  );
-  final _key = TextEditingController();
-  bool _agreed = false;
-  bool _seeded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final config = ref.read(partnerSyncRepositoryProvider).configuration;
-    if (config != null) {
-      _url.text = config.url;
-      _key.text = config.publicKey;
-    }
-  }
-
-  @override
-  void dispose() {
-    _url.dispose();
-    _key.dispose();
-    super.dispose();
-  }
-
-  Future<void> _connect() async {
-    final ok = await ref
-        .read(partnerLiveProvider.notifier)
-        .connect(PartnerServerConfig(_url.text.trim(), _key.text.trim()));
-    if (ok && mounted) Navigator.pop(context, true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final state =
-        ref.watch(partnerLiveProvider).valueOrNull ?? const PartnerLiveState();
-    if (!_seeded && state.configured) {
-      final configuration = ref
-          .read(partnerSyncRepositoryProvider)
-          .configuration;
-      if (configuration != null) {
-        _url.text = configuration.url;
-        _key.text = configuration.publicKey;
-        _seeded = true;
-      }
-    }
-    return GlassPageScaffold(
-      title: 'Connect this device',
-      bottomBar: PrimaryButton(
-        label: state.busy ? 'Connecting…' : 'Connect device',
-        icon: AppIcons.link,
-        loading: state.busy,
-        onPressed: state.busy || !_agreed ? null : _connect,
-      ),
-      children: [
-        Text('Live updates', style: AppTextStyles.heading(fontSize: 28)),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'A partner server keeps your partner’s view current without new '
-          'codes. Your tracking stays on this phone; only what you choose to '
-          'share is sent.',
-          style: AppTextStyles.body(
-            fontSize: 15,
-            height: 1.45,
-          ).copyWith(color: context.mutedColor),
-        ),
-        const SectionGap(),
-        TextField(
-          controller: _url,
-          keyboardType: TextInputType.url,
-          autocorrect: false,
-          decoration: const InputDecoration(labelText: 'Partner server URL'),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        TextField(
-          controller: _key,
-          autocorrect: false,
-          enableSuggestions: false,
-          decoration: const InputDecoration(
-            labelText: 'Publishable / anon key',
-            helperText:
-                'Public key only. Never enter a secret or service-role key.',
-            helperMaxLines: 3,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        AppCard(
-          emphasis: CardEmphasis.outlined,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          onTap: () => setState(() => _agreed = !_agreed),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Checkbox(
-                value: _agreed,
-                onChanged: (v) => setState(() => _agreed = v ?? false),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Text(
-                    'Create a device session on this server. It receives your '
-                    'connection and network address. Choosing what to share '
-                    'is a separate step.',
-                    style: AppTextStyles.body(
-                      fontSize: 14,
-                      height: 1.45,
-                    ).copyWith(color: context.inkColor),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (state.error != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          InfoBanner(
-            icon: AppIcons.error,
-            tone: AppColors.error,
-            title: 'Connection not ready',
-            message: state.error!,
-          ),
-        ],
-        if (state.error != null && state.signedIn) ...[
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(
-            label: 'Reauthorize with a new device identity',
+            key: const ValueKey('partner-held-stop'),
+            label: 'Stop sharing',
             outlined: true,
-            onPressed: state.busy || !_agreed
-                ? null
-                : () async {
-                    final confirmed = await confirmAction(
-                      context,
-                      title: 'Create a new device identity?',
-                      message:
-                          'This forgets the current session. Existing connections belong to the old identity and may no longer be manageable from this phone. Their server permissions are not revoked by forgetting the session. Keep this identity if you still need to revoke access, or ask your server administrator to help.',
-                      confirmLabel: 'Forget identity',
-                      destructive: true,
-                    );
-                    if (!confirmed || !mounted) return;
-                    await ref
-                        .read(partnerSyncRepositoryProvider)
-                        .forgetLocalSession();
-                    await _connect();
-                  },
+            onPressed: () =>
+                ref.read(partnerLiveProvider.notifier).stopSharing(),
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
-        const ExpansionTile(
-          title: Text('Connection details'),
-          children: [
-            Text(
-              'The server must have CycleCare’s partner migrations (002 and '
-              '003) and anonymous sign-in enabled. Session tokens stay in '
-              'secure device storage. Uninstalling can lose this anonymous '
-              'identity; keep access to this device if you need to revoke a '
-              'connection. No service-role credential belongs in the app.',
-            ),
-          ],
-        ),
-      ],
+      ),
     );
-  }
-}
-
-Future<void> setPartnerStartRole(bool partner) async {
-  final prefs = await SharedPreferences.getInstance();
-  if (!await prefs.setBool('cc.partner.start_as_partner', partner)) {
-    throw StateError('Could not save start preference');
   }
 }

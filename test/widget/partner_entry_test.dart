@@ -1,4 +1,5 @@
 import 'package:cyclecare/core/router/app_router.dart';
+import 'package:cyclecare/features/onboarding/onboarding_screen.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:flutter/material.dart';
@@ -29,12 +30,25 @@ void main() {
     final router=container.read(appRouterProvider);
     await tester.pumpWidget(UncontrolledProviderScope(container:container,child:MaterialApp.router(routerConfig:router)));
     await tester.pumpAndSettle();
-    expect(find.text('I’m here as a partner'),findsOneWidget);
-    await tester.ensureVisible(find.text('I’m here as a partner'));
-    await tester.tap(find.text('I’m here as a partner'));
+    expect(find.text('I have a partner code'),findsOneWidget);
+    await tester.ensureVisible(find.text('I have a partner code'));
+    await tester.tap(find.text('I have a partner code'));
     await tester.pumpAndSettle();
-    expect(find.text('Partner dashboard'),findsOneWidget);
-    expect(find.text('Today'),findsWidgets);
+    expect(find.text('Enter your partner’s code'),findsOneWidget);
+  });
+  testWidgets('a supporter can start tracking too, and then opens on it', (tester) async {
+    SharedPreferences.setMockInitialValues({'cc.partner.start_as_partner':true});
+    final container=ProviderContainer();addTearDown(container.dispose);
+    await container.read(cycleTrackerControllerProvider.future);
+    final router=container.read(appRouterProvider);
+    await tester.pumpWidget(UncontrolledProviderScope(container:container,child:MaterialApp.router(routerConfig:router)));
+    await tester.pumpAndSettle();
+    router.push('/onboarding');await tester.pumpAndSettle();
+    expect(find.byType(OnboardingScreen),findsOneWidget);
+    await container.read(cycleTrackerControllerProvider.notifier).completeOnboarding(
+      lastPeriodStart:null,cycleLength:28,periodLength:5,goal:TrackingGoal.trackPeriods,profileName:'');
+    await tester.pumpAndSettle();
+    expect((await SharedPreferences.getInstance()).getBool('cc.partner.start_as_partner'),isFalse);
   });
   testWidgets('partner start preference restores the partner dashboard after restart', (tester) async {
     SharedPreferences.setMockInitialValues({'cc.partner.start_as_partner':true});
@@ -43,7 +57,7 @@ void main() {
     final router=container.read(appRouterProvider);
     await tester.pumpWidget(UncontrolledProviderScope(container:container,child:MaterialApp.router(routerConfig:router)));
     await tester.pumpAndSettle();
-    expect(find.text('Partner dashboard'),findsOneWidget);
-    expect(find.text('I’m here as a partner'),findsNothing);
+    expect(find.text('Enter your partner’s code'),findsOneWidget);
+    expect(find.text('I have a partner code'),findsNothing);
   });
 }

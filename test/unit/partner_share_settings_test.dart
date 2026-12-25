@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:cyclecare/features/partner/application/partner_share_settings_controller.dart';
 import 'package:cyclecare/features/partner/application/partner_sharing_controller.dart';
-import 'package:cyclecare/features/partner/data/partner_sync_models.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_settings.dart';
 import 'package:cyclecare/features/partner/domain/partner_snapshot_builder.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
+import 'package:cyclecare/features/tracking/domain/life_stage.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +35,6 @@ void main() {
       expect(s.isSetUp, isFalse);
       expect(s.isSharing, isFalse);
       expect(s.effectiveCategories, isEmpty);
-      expect(s.consentFields, isEmpty);
     });
 
     test('chosen categories are inert until consent is recorded', () {
@@ -81,7 +80,7 @@ void main() {
         periods: periods,
         historyWindow: s.historyWindow,
       );
-      expect(snap.toJson().keys.toSet(), {'c', 'x'});
+      expect(snap.toJson().keys.toSet(), {'c', 'x', 'd'});
     });
   });
 
@@ -133,16 +132,6 @@ void main() {
       expect(wire, isNot(contains('positive')));
       expect(snap.note, 'Hello');
     });
-
-    test('a consent naming an unknown field is reduced to known ones', () {
-      final consent = PartnerConsent.fromJson({
-        'fields': ['phase', 'intimacy', 'notes'],
-        'home': true,
-        'calendar': true,
-        'automatic_updates': true,
-      });
-      expect(consent.fields, ['phase']);
-    });
   });
 
   group('history window', () {
@@ -193,7 +182,7 @@ void main() {
       expect(shared.single.end, isNull);
     });
 
-    test('history travels in a code and through a live consent filter', () {
+    test('history travels in a code', () {
       final snap = PartnerSnapshot(
         createdAt: now,
         expiresAt: now.add(const Duration(days: 7)),
@@ -201,20 +190,6 @@ void main() {
       );
       final decoded = decodeShareCode(encodeShareCode(snap), now: now);
       expect(decoded.periods, snap.periods);
-
-      const calendarOnly = PartnerConsent(
-        fields: ['history', 'mood'],
-        calendar: true,
-        automaticUpdates: true,
-      );
-      final filtered = calendarOnly.filter(PartnerSnapshot(
-        createdAt: now,
-        expiresAt: now.add(const Duration(days: 7)),
-        periods: snap.periods,
-        mood: 'Calm',
-      ));
-      expect(filtered.periods, snap.periods);
-      expect(filtered.mood, isNull, reason: 'mood is a Today-page field');
     });
   });
 
@@ -295,7 +270,6 @@ void main() {
       final s = PartnerShareSettings(
         categories: {PartnerCategory.phase, PartnerCategory.history},
         historyWindow: PartnerHistoryWindow.threeCycles,
-        partnerName: 'Sam',
         note: 'Hi',
         consentedAt: now,
       );
@@ -312,37 +286,34 @@ void main() {
     });
   });
 
-  group('pairing codes', () {
-    final hex = 'ab' * 24;
+  group('a change of life stage', () {
+    EstimatePolicy policy(EstimatePause pause) =>
+        EstimatePolicy(stage: LifeStage.cycling, pause: pause);
 
-    test('an invitation is recognised and normalised', () {
-      final code = parsePairingCode('  cclink-${hex.toUpperCase()}\n');
-      expect(code!.kind, PairingCodeKind.invite);
-      expect(code.value, 'CCLINK-$hex');
+    test('holds sharing until the owner agrees again, in both directions', () {
+      final agreed = PartnerShareSettings(
+        categories: const {PartnerCategory.mood},
+        consentedAt: now,
+        consentedStage: 'cycles',
+      );
+      expect(agreed.heldFor(policy(EstimatePause.none)), isFalse);
+      expect(agreed.heldFor(policy(EstimatePause.pregnancy)), isTrue);
+      expect(agreed.heldFor(policy(EstimatePause.postpartum)), isTrue);
+      final pregnant = agreed.copyWith(consentedStage: 'pregnancy');
+      expect(pregnant.heldFor(policy(EstimatePause.pregnancy)), isFalse);
+      expect(pregnant.heldFor(policy(EstimatePause.postpartum)), isTrue);
+      expect(pregnant.heldFor(policy(EstimatePause.none)), isTrue);
     });
 
-    test('a short or non-hex invitation is rejected', () {
-      expect(parsePairingCode('CCLINK-abc'), isNull);
-      expect(parsePairingCode('CCLINK-${'zz' * 24}'), isNull);
-    });
-
-    test('an update code is recognised, even split across lines', () {
-      final code = encodeShareCode(PartnerSnapshot(
-        createdAt: now,
-        expiresAt: now.add(const Duration(days: 7)),
-        phase: 'Luteal',
-      ));
-      final wrapped =
-          '${code.substring(0, 10)}\n${code.substring(10)}';
-      final parsed = parsePairingCode(wrapped);
-      expect(parsed!.kind, PairingCodeKind.update);
-      expect(parsed.value, code);
-    });
-
-    test('anything else is not a code', () {
-      expect(parsePairingCode(''), isNull);
-      expect(parsePairingCode('hello there'), isNull);
-      expect(parsePairingCode('CC2-abc-def'), isNull);
+    test('turning predictions off or using hormones is not a new stage', () {
+      final agreed = PartnerShareSettings(consentedAt: now);
+      expect(agreed.heldFor(policy(EstimatePause.hormonal)), isFalse);
+      expect(agreed.heldFor(policy(EstimatePause.turnedOff)), isFalse);
+      expect(
+        agreed.heldFor(policy(EstimatePause.pregnancy)),
+        isTrue,
+        reason: 'consent from 2.x was given for a cycle',
+      );
     });
   });
 

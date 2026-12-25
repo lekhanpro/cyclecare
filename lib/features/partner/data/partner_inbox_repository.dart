@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import '../domain/partner_share_code.dart';
+import 'partner_storage.dart';
 
 class LocalPartnerUpdate {
   const LocalPartnerUpdate({
@@ -10,6 +11,8 @@ class LocalPartnerUpdate {
     required this.receivedAt,
   });
   final String id;
+
+  /// Newest first. Versions before 3.0 kept older ones too.
   final List<PartnerSnapshot> snapshots;
   final DateTime receivedAt;
   PartnerSnapshot get latest => snapshots.first;
@@ -32,61 +35,56 @@ class LocalPartnerUpdate {
 }
 
 class PartnerInboxRepository {
-  static const key = 'cc.partner.inbox.v1';
+  static const key = PartnerKeys.inbox;
   Future<List<LocalPartnerUpdate>> load() async {
     final raw = (await SharedPreferences.getInstance()).getString(key);
     if (raw == null) return [];
-    return (jsonDecode(raw) as List)
-        .map(
-          (j) =>
-              LocalPartnerUpdate.fromJson((j as Map).cast<String, dynamic>()),
-        )
-        .toList();
+    final items = <LocalPartnerUpdate>[];
+    for (final j in jsonDecode(raw) as List) {
+      try {
+        items.add(
+          LocalPartnerUpdate.fromJson((j as Map).cast<String, dynamic>()),
+        );
+      } catch (_) {
+        // One unreadable update must not hide the others.
+      }
+    }
+    return items;
   }
 
   Future<void> _save(List<LocalPartnerUpdate> items) async {
     if (!await (await SharedPreferences.getInstance()).setString(
       key,
       jsonEncode(items.map((i) => i.toJson()).toList()),
-    ))
+    )) {
       throw StateError('Could not save received updates');
+    }
   }
 
-  Future<String> receive(
-    String code, {
-    String? replaceId,
-    DateTime? now,
-  }) async {
+  /// Keeps the snapshot in [code] on this phone and returns its dashboard. A
+  /// newer one from the same name takes the place of the older one.
+  Future<String> receive(String code, {DateTime? now}) async {
     final snapshot = decodeShareCode(code, now: now);
     final items = await load();
-    if (replaceId != null) {
-      final index = items.indexWhere((i) => i.id == replaceId);
-      if (index < 0) throw StateError('Dashboard no longer exists');
-      final previous = items[index];
-      if (!snapshot.createdAt.isAfter(previous.latest.createdAt))
-        throw const FormatException(
-          'This update is not newer than the one already saved.',
-        );
-      items[index] = LocalPartnerUpdate(
-        id: replaceId,
-        snapshots: [snapshot, ...previous.snapshots].take(30).toList(),
-        receivedAt: now ?? DateTime.now(),
-      );
-    } else {
-      final id = const Uuid().v4();
-      items.insert(
-        0,
-        LocalPartnerUpdate(
-          id: id,
-          snapshots: [snapshot],
-          receivedAt: now ?? DateTime.now(),
-        ),
-      );
-      await _save(items);
-      return id;
+    final name = snapshot.ownerName;
+    final index = name == null
+        ? -1
+        : items.indexWhere((i) => i.latest.ownerName == name);
+    final update = LocalPartnerUpdate(
+      id: index < 0 ? const Uuid().v4() : items[index].id,
+      snapshots: [snapshot],
+      receivedAt: now ?? DateTime.now(),
+    );
+    if (index >= 0) {
+      final kept = items.removeAt(index);
+      if (kept.latest.createdAt.isAfter(snapshot.createdAt)) {
+        items.insert(0, kept);
+        await _save(items);
+        return kept.id;
+      }
     }
-    await _save(items);
-    return replaceId;
+    await _save([update, ...items]);
+    return update.id;
   }
 
   Future<void> remove(String id) async =>

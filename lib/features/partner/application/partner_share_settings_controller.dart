@@ -1,8 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/providers/today_provider.dart';
+import '../../tracking/domain/life_stage.dart';
+import '../data/partner_storage.dart';
+import '../domain/partner_help.dart';
 import '../domain/partner_share_settings.dart';
-import 'partner_live_controller.dart';
+import 'partner_erase.dart';
 
 /// Owner-side partner sharing settings, persisted locally.
 ///
@@ -11,23 +15,27 @@ import 'partner_live_controller.dart';
 /// v1 keys are left in place, so an older app version still reads them.
 class PartnerShareSettingsController
     extends AsyncNotifier<PartnerShareSettings> {
-  static const storageKey = 'cc.partner.share_settings.v2';
+  static const storageKey = PartnerKeys.shareSettings;
 
   @override
   Future<PartnerShareSettings> build() async {
+    rebuildAfterErase(ref);
+    await partnerEraseSettled();
     final prefs = await SharedPreferences.getInstance();
     final stored = PartnerShareSettings.decode(prefs.getString(storageKey));
     if (stored != null) return stored;
     final migrated = migrateLegacyPartnerSettings(
       readBool: prefs.getBool,
       readString: prefs.getString,
-      now: DateTime.now(),
+      now: _now(),
     );
     if (migrated.isSetUp || migrated.note.isNotEmpty) {
       await prefs.setString(storageKey, migrated.encode());
     }
     return migrated;
   }
+
+  DateTime _now() => ref.read(clockProvider)();
 
   PartnerShareSettings get _current =>
       state.valueOrNull ?? const PartnerShareSettings();
@@ -42,46 +50,55 @@ class PartnerShareSettingsController
     }
   }
 
-  /// Completes setup: the categories the owner kept ticked, and the moment
-  /// they confirmed the consent box. Sharing starts unpaused.
-  Future<void> completeSetup({
-    required Set<PartnerCategory> categories,
-    required String partnerName,
-    required PartnerHistoryWindow historyWindow,
+  /// Saves what the owner chose as their one consent record. [stage] is the
+  /// part of life they agreed in; a change of stage asks again.
+  Future<void> agree(
+    PartnerShareSettings choices, {
+    required EstimatePolicy stage,
   }) {
-    final nameError = PartnerShareSettings.validateName(partnerName);
-    if (nameError != null) throw ArgumentError(nameError);
+    final error = PartnerShareSettings.validateNote(choices.note);
+    if (error != null) throw ArgumentError(error);
     return _save(
-      _current.copyWith(
-        categories: categories,
-        partnerName: partnerName.trim(),
-        historyWindow: historyWindow,
+      choices.copyWith(
+        note: choices.note.trim(),
+        noteAt: choices.note.trim() == _current.note
+            ? _current.noteAt
+            : _now(),
         paused: false,
-        consentedAt: DateTime.now(),
+        consentedAt: _now(),
+        consentedStage: PartnerShareSettings.stageOf(stage),
       ),
     );
   }
 
-  Future<void> setCategory(PartnerCategory category, bool on) {
-    final next = {..._current.categories};
-    on ? next.add(category) : next.remove(category);
-    return _save(_current.copyWith(categories: next));
-  }
-
-  Future<void> setHistoryWindow(PartnerHistoryWindow window) =>
-      _save(_current.copyWith(historyWindow: window));
+  /// Keeps the same choices after a change of life stage.
+  Future<void> confirmStage(EstimatePolicy stage) => _save(
+    _current.copyWith(
+      consentedStage: PartnerShareSettings.stageOf(stage),
+      consentedAt: _now(),
+    ),
+  );
 
   Future<void> setNote(String note) {
     final error = PartnerShareSettings.validateNote(note);
     if (error != null) throw ArgumentError(error);
-    return _save(_current.copyWith(note: note.trim()));
+    return _save(
+      _current.copyWith(
+        note: note.trim(),
+        noteAt: _now(),
+        categories: {
+          ..._current.categories.difference({PartnerCategory.note}),
+          if (note.trim().isNotEmpty) PartnerCategory.note,
+        },
+      ),
+    );
   }
 
-  Future<void> setPartnerName(String name) {
-    final error = PartnerShareSettings.validateName(name);
-    if (error != null) throw ArgumentError(error);
-    return _save(_current.copyWith(partnerName: name.trim()));
-  }
+  Future<void> setHelps(Set<HelpIdea> helps) =>
+      _save(_current.copyWith(helps: helps));
+
+  Future<void> setReactions(bool allowed) =>
+      _save(_current.copyWith(reactions: allowed));
 
   /// Pauses or resumes. Paused: no snapshot, code or upload is produced.
   Future<void> setPaused(bool paused) =>
@@ -90,28 +107,19 @@ class PartnerShareSettingsController
   Future<void> markShared(DateTime when) =>
       _save(_current.copyWith(lastSharedAt: when));
 
-  /// Stops sharing in one step: consent is withdrawn locally first (so
-  /// nothing more can leave this phone), then every live link this owner
-  /// holds is revoked on the server. Returns false when a server revocation
-  /// could not be confirmed; local sharing is stopped either way.
-  Future<bool> stopSharing() async {
-    await _save(
-      PartnerShareSettings(
-        historyWindow: _current.historyWindow,
-        note: _current.note,
-      ),
-    );
-    final live = ref.read(partnerLiveProvider).valueOrNull;
-    if (live == null || !live.configured || !live.signedIn) return true;
-    var allRevoked = true;
-    for (final link in live.links) {
-      if (link.ownerId == live.userId && !link.revoked) {
-        final ok = await ref.read(partnerLiveProvider.notifier).revoke(link.id);
-        allRevoked = allRevoked && ok;
-      }
-    }
-    return allRevoked;
-  }
+  /// Withdraws consent on this phone, so nothing more can leave it. What the
+  /// owner wrote is kept for next time, unless [forgetWords].
+  Future<void> withdraw({bool forgetWords = false}) => _save(
+    forgetWords
+        ? const PartnerShareSettings()
+        : PartnerShareSettings(
+            historyWindow: _current.historyWindow,
+            note: _current.note,
+            noteAt: _current.noteAt,
+            helps: _current.helps,
+            reactions: _current.reactions,
+          ),
+  );
 }
 
 final partnerShareSettingsProvider =
