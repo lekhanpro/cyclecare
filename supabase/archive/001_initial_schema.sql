@@ -1,3 +1,9 @@
+-- ARCHIVED. DO NOT DEPLOY.
+-- CycleCare never used these tables: records stay on the phone. Deploying them
+-- would give every signed-in (including anonymous) user writable health tables
+-- that nothing reads or deletes. Kept only so the history is explained. It lives
+-- outside supabase/migrations so `supabase db push` cannot apply it.
+--
 -- CycleCare Supabase Schema
 -- Run via: supabase db push
 -- All tables have RLS enabled and restrict to auth.uid()
