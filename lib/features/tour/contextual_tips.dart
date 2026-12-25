@@ -114,30 +114,40 @@ class ContextualTipLayer extends ConsumerWidget {
             bottom: MediaQuery.viewPaddingOf(context).bottom + _tabBarSpace,
             left: AppSpacing.lg,
             right: AppSpacing.lg,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: motion.reduced ? 1 : 0, end: 1),
-                  duration: motion(AppDurations.modal),
-                  curve: AppCurves.out,
-                  builder: (context, t, card) => Opacity(
-                    opacity: t.clamp(0, 1),
-                    child: Transform.translate(
-                      offset: Offset(0, (1 - t) * 16),
-                      child: card,
+            // The tip floats above every route, so it steps aside for a sheet
+            // instead of covering part of it.
+            child: ValueListenableBuilder<int>(
+              valueListenable: GlassSheetRoute.openSheets,
+              builder: (context, sheets, tip) => Visibility(
+                visible: sheets == 0,
+                maintainState: true,
+                child: tip!,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: motion.reduced ? 1 : 0, end: 1),
+                    duration: motion(AppDurations.modal),
+                    curve: AppCurves.out,
+                    builder: (context, t, card) => Opacity(
+                      opacity: t.clamp(0, 1),
+                      child: Transform.translate(
+                        offset: Offset(0, (1 - t) * 16),
+                        child: card,
+                      ),
                     ),
-                  ),
-                  child: Dismissible(
-                    key: ValueKey('tip-$path'),
-                    direction: DismissDirection.down,
-                    onDismissed: (_) => dismiss(),
-                    // Its own node, or the close button would claim the
-                    // whole screen for a screen reader.
-                    child: Semantics(
-                      container: true,
-                      explicitChildNodes: true,
-                      child: _TipCard(tip: tip, onDismiss: dismiss),
+                    child: Dismissible(
+                      key: ValueKey('tip-$path'),
+                      direction: DismissDirection.down,
+                      onDismissed: (_) => dismiss(),
+                      // Its own node, or the close button would claim the
+                      // whole screen for a screen reader.
+                      child: Semantics(
+                        container: true,
+                        explicitChildNodes: true,
+                        child: _TipCard(tip: tip, onDismiss: dismiss),
+                      ),
                     ),
                   ),
                 ),

@@ -235,8 +235,12 @@ class GlassTokens {
 
   /// The fill of chrome that reads nothing behind it (the painted tier). With
   /// no blur to calm what is underneath, only a heavier pane keeps ink legible.
-  static Color paintedFill(Color fill) =>
-      fill.withValues(alpha: fill.a < 0.96 ? 0.96 : fill.a);
+  /// Near opaque: sharp text showing through a pane reads as a mistake, and in
+  /// the dark appearance white text shows through very little.
+  static Color paintedFill(Color fill) {
+    final least = fill.computeLuminance() < 0.5 ? 0.985 : 0.97;
+    return fill.withValues(alpha: fill.a < least ? least : fill.a);
+  }
 
   /// The worst surface ink on floating chrome can land on, whatever scrolls
   /// underneath: black content in the light appearance, white in the dark. The
