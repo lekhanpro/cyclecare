@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme/app_icons.dart';
+import '../../core/providers/app_settings_provider.dart' show WeekStart;
 import '../../core/theme/cyclecare_theme.dart';
+import '../../core/utils/calendar_day.dart';
 import '../../widgets/widgets.dart';
 import 'domain/partner_share_code.dart';
+import 'partner_kit.dart';
 
 /// One shared date or range on the partner's calendar.
 class SharedPartnerEvent {
@@ -22,11 +24,9 @@ class SharedPartnerEvent {
   final bool estimated;
   final SharedEventKind kind;
 
-  bool on(DateTime date) {
-    final d = DateTime(date.year, date.month, date.day);
-    return !d.isBefore(DateTime(start.year, start.month, start.day)) &&
-        !d.isAfter(DateTime(end.year, end.month, end.day));
-  }
+  bool on(DateTime date) =>
+      calendarDaysBetween(start, date) >= 0 &&
+      calendarDaysBetween(date, end) >= 0;
 }
 
 enum SharedEventKind { period, fertile, ovulation, pms }
@@ -46,6 +46,8 @@ List<SharedPartnerEvent> partnerEvents(PartnerSnapshot snapshot) => [
       snapshot.nextPeriodEarliest ?? snapshot.nextPeriod!,
       snapshot.nextPeriodLatest ?? snapshot.nextPeriod!,
     ),
+  for (final f in snapshot.forecasts ?? const <SharedPeriod>[])
+    SharedPartnerEvent('Period estimate', f.start, f.end ?? f.start),
   if (snapshot.fertileStart != null && snapshot.fertileEnd != null)
     SharedPartnerEvent(
       'Fertile-window estimate',
@@ -69,20 +71,33 @@ List<SharedPartnerEvent> partnerEvents(PartnerSnapshot snapshot) => [
     ),
 ];
 
-/// A compact month calendar of what was shared. It never fills in unshared
-/// periods or predicts further cycles.
+/// A month calendar of what was shared. It never fills in dates by itself.
 class PartnerCalendar extends StatefulWidget {
-  const PartnerCalendar({super.key, required this.snapshot, this.today});
+  const PartnerCalendar({
+    super.key,
+    required this.snapshot,
+    required this.today,
+    this.weekStart = WeekStart.monday,
+  });
   final PartnerSnapshot snapshot;
-  final DateTime? today;
+  final DateTime today;
+  final WeekStart weekStart;
   @override
   State<PartnerCalendar> createState() => _PartnerCalendarState();
 }
 
 class _PartnerCalendarState extends State<PartnerCalendar> {
-  late final DateTime _today = widget.today ?? DateTime.now();
-  late DateTime _month = DateTime(_today.year, _today.month);
-  late DateTime _selected = DateTime(_today.year, _today.month, _today.day);
+  late DateTime _month = DateTime(widget.today.year, widget.today.month);
+  late DateTime _selected = calendarDay(widget.today);
+
+  @override
+  void didUpdateWidget(PartnerCalendar old) {
+    super.didUpdateWidget(old);
+    // Follow midnight, unless another day is being looked at.
+    if (old.today != widget.today && _selected == calendarDay(old.today)) {
+      _selected = calendarDay(widget.today);
+    }
+  }
 
   PhaseSwatch _swatch(BuildContext context, SharedEventKind kind) {
     final phases = PhaseColors.of(context);
@@ -99,7 +114,7 @@ class _PartnerCalendarState extends State<PartnerCalendar> {
     final events = partnerEvents(widget.snapshot);
     final first = DateTime(_month.year, _month.month, 1);
     final count = DateUtils.getDaysInMonth(_month.year, _month.month);
-    final offset = first.weekday % 7;
+    final offset = (first.weekday - widget.weekStart.weekday) % 7;
     final dayEvents = events.where((e) => e.on(_selected)).toList();
     final large = MediaQuery.textScalerOf(context).scale(14) > 22;
     return Column(
@@ -144,11 +159,11 @@ class _PartnerCalendarState extends State<PartnerCalendar> {
               ),
               Row(
                 children: [
-                  for (final label in ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
+                  for (var i = 0; i < 7; i++)
                     Expanded(
                       child: ExcludeSemantics(
                         child: Text(
-                          label,
+                          'MTWTFSS'[(widget.weekStart.weekday - 1 + i) % 7],
                           textAlign: TextAlign.center,
                           style: AppTextStyles.body(
                             fontSize: 12,
@@ -179,7 +194,7 @@ class _PartnerCalendarState extends State<PartnerCalendar> {
                   );
                   final onDay = events.where((e) => e.on(day)).toList();
                   final selected = DateUtils.isSameDay(day, _selected);
-                  final isToday = DateUtils.isSameDay(day, _today);
+                  final isToday = DateUtils.isSameDay(day, widget.today);
                   final recorded = onDay.where((e) => !e.estimated).firstOrNull;
                   final estimate = onDay.where((e) => e.estimated).firstOrNull;
                   final swatch = recorded != null
@@ -193,6 +208,7 @@ class _PartnerCalendarState extends State<PartnerCalendar> {
                     selected: selected,
                     semanticLabel: [
                       DateFormat('EEEE d MMMM').format(day),
+                      if (isToday) 'today',
                       for (final e in onDay) e.title,
                     ].join(', '),
                     excludeChildSemantics: true,
@@ -250,23 +266,25 @@ class _PartnerCalendarState extends State<PartnerCalendar> {
           spacing: AppSpacing.lg,
           runSpacing: AppSpacing.xs,
           children: [
-            _Legend(
-              filled: true,
-              swatch: PhaseColors.of(context).period,
-              label: 'Recorded period',
-            ),
-            _Legend(
-              filled: false,
-              swatch: PhaseColors.of(context).period,
-              label: 'Estimate',
-            ),
+            // Only what this calendar can show, one entry per colour.
+            for (final (kind, estimated) in {
+              for (final e in events) (e.kind, e.estimated),
+            })
+              _Legend(
+                filled: !estimated,
+                swatch: _swatch(context, kind),
+                label: switch (kind) {
+                  SharedEventKind.period =>
+                    estimated ? 'Estimated start of period' : 'Recorded period',
+                  SharedEventKind.fertile => 'Fertile window, estimated',
+                  SharedEventKind.ovulation => 'Ovulation, estimated',
+                  SharedEventKind.pms => 'Days before the period, estimated',
+                },
+              ),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        GlassGroup(
-          // ListRow has no gutter of its own; the group supplies it.
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          dividerInset: 56,
+        PartnerGroup(
           title: DateFormat('EEEE d MMMM').format(_selected),
           children: [
             if (dayEvents.isEmpty)
@@ -282,20 +300,11 @@ class _PartnerCalendarState extends State<PartnerCalendar> {
                 iconBackground: _swatch(context, event.kind).surface,
                 title: event.title,
                 subtitle: event.estimated
-                    ? 'Shared estimate, not a certainty'
-                    : 'Recorded and shared by them',
+                    ? 'An estimate, not a certainty'
+                    : 'Logged by them',
                 showDivider: false,
               ),
           ],
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Only the dates in the latest update are shown. An estimate is not a '
-          'recorded period or confirmation of ovulation.',
-          style: AppTextStyles.body(
-            fontSize: 13,
-            height: 1.45,
-          ).copyWith(color: context.mutedColor),
         ),
       ],
     );
@@ -326,12 +335,7 @@ class _Legend extends StatelessWidget {
         ),
       ),
       const SizedBox(width: AppSpacing.xs),
-      Text(
-        label,
-        style: AppTextStyles.body(
-          fontSize: 12,
-        ).copyWith(color: context.mutedColor),
-      ),
+      Flexible(child: PartnerText.muted(label, size: 13)),
     ],
   );
 }

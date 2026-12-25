@@ -26,8 +26,9 @@ import '../../features/settings/settings_screen.dart';
 import '../../features/birth_control/birth_control_screen.dart';
 import '../../features/pregnancy/pregnancy_screen.dart';
 import '../../features/partner/partner_hub_screen.dart';
-import '../../features/partner/partner_receiver_screen.dart';
-import '../../features/partner/partner_live_owner_screen.dart';
+import '../../features/partner/partner_shell.dart';
+import '../../features/partner/application/partner_start.dart';
+import '../../features/partner/data/partner_storage.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/education/education_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
@@ -63,8 +64,6 @@ class AppRoutes {
   static const tour = '/tour';
   static const aiConnection = '/ai-connection';
   static const partnerDashboard = '/partner-dashboard';
-  static const partnerServer = '/partner-server';
-  static const partnerLive = '/partner-live';
   static const journal = '/journal';
   static const selfCare = '/self-care';
   static const contractions = '/contractions';
@@ -81,11 +80,24 @@ class _RouterNotifier extends ChangeNotifier {
     _ref.listen(_partnerRoleStoreProvider, (_, __) => notifyListeners());
     _ref.listen<AsyncValue<CycleTrackerState>>(
       cycleTrackerControllerProvider,
-      (_, __) => notifyListeners(),
+      (before, after) {
+        // A supporter who has just set up their own tracking opens on it.
+        if (before?.valueOrNull?.preferences.onboardingCompleted == false &&
+            after.valueOrNull?.preferences.onboardingCompleted == true &&
+            _startsAsPartner) {
+          setPartnerStart(partner: false);
+        }
+        notifyListeners();
+      },
     );
   }
 
   final Ref _ref;
+
+  bool get _startsAsPartner =>
+      _ref.read(_partnerRoleStoreProvider).valueOrNull
+          ?.getBool(PartnerKeys.startAsPartner) ??
+      false;
 
   String? redirect(BuildContext context, GoRouterState state) {
     final tracker = _ref.read(cycleTrackerControllerProvider);
@@ -98,14 +110,17 @@ class _RouterNotifier extends ChangeNotifier {
     if (data == null) {
       return loc == AppRoutes.splash ? null : AppRoutes.splash;
     }
-
-    final onboarded = data.preferences.onboardingCompleted;
-    final partnerOnly = _ref.read(_partnerRoleStoreProvider).valueOrNull
-      ?.getBool('cc.partner.start_as_partner') ?? false;
-    if ([AppRoutes.partner, AppRoutes.partnerDashboard, AppRoutes.partnerServer].contains(loc)) {
+    // Which space to open is not known yet either.
+    if (loc == AppRoutes.splash &&
+        _ref.read(_partnerRoleStoreProvider).isLoading) {
       return null;
     }
-    if (partnerOnly && [AppRoutes.splash, AppRoutes.landing, AppRoutes.onboarding].contains(loc)) {
+
+    final onboarded = data.preferences.onboardingCompleted;
+    if (loc == AppRoutes.partnerDashboard) return null;
+    // Onboarding stays reachable: a supporter may start tracking too.
+    if (_startsAsPartner &&
+        (loc == AppRoutes.splash || loc == AppRoutes.landing)) {
       return AppRoutes.partnerDashboard;
     }
     if (!onboarded) {
@@ -224,11 +239,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/partner-snapshot',
         pageBuilder: (_, __) => pushPage(child: const PartnerHubScreen())),
       GoRoute(path: AppRoutes.partnerDashboard,
-        pageBuilder: (_, __) => pushPage(child: const PartnerReceiverScreen())),
-      GoRoute(path: AppRoutes.partnerServer,
-        pageBuilder: (_, __) => pushPage(child: const PartnerServerSetupScreen())),
-      GoRoute(path: AppRoutes.partnerLive,
-        pageBuilder: (_, __) => pushPage(child: const PartnerLiveOwnerScreen())),
+        pageBuilder: (_, __) => pushPage(child: const PartnerShell())),
       GoRoute(
         path: AppRoutes.health,
         pageBuilder: (_, __) => pushPage(child: const HealthScreen()),

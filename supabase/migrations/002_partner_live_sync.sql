@@ -1,4 +1,5 @@
--- Optional ongoing partner sync. Apply after 001_initial_schema.sql.
+-- Partner sync as first shipped in 2.4. Replaced by 004, which removes every
+-- object created here and in 003. It never needed 001 (see supabase/archive).
 -- Only participant metadata and owner-selected snapshot fields are exposed.
 create extension if not exists pgcrypto with schema extensions;
 

@@ -2,11 +2,17 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../../../core/utils/calendar_day.dart';
+import '../../tracking/domain/cycle_models.dart';
+import 'partner_help.dart';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Partner share code
 //
-// This optional one-off snapshot is a code the owner sends and the partner
-// pastes in. The code *is* the data: compact JSON, base64url, with a checksum.
+// This one-off snapshot is a code the owner sends and the partner pastes in. The
+// code *is* the data: compact JSON, base64url, with a checksum. It is not
+// encrypted, and the sheet that sends it says so. Live links carry the same
+// JSON, encrypted (see data/partner_crypto.dart).
 //
 //   CC1-<payload>-<check>
 //
@@ -50,6 +56,28 @@ class SharedPeriod {
   int get hashCode => Object.hash(start, end);
 }
 
+/// The first day of a phase in the current cycle.
+class PhaseStart {
+  const PhaseStart(this.phase, this.start);
+  final CyclePhase phase;
+  final DateTime start;
+
+  String encode() => '${phase.label}/${_day(start)}';
+
+  static PhaseStart? decode(Object? value) {
+    if (value is! String) return null;
+    final parts = value.split('/');
+    if (parts.length != 2) return null;
+    final start = DateTime.tryParse(parts[1]);
+    for (final phase in CyclePhase.values) {
+      if (phase.label == parts[0] && start != null) {
+        return PhaseStart(phase, start);
+      }
+    }
+    return null;
+  }
+}
+
 String _day(DateTime v) =>
     '${v.year.toString().padLeft(4, '0')}-'
     '${v.month.toString().padLeft(2, '0')}-'
@@ -78,7 +106,14 @@ class PartnerSnapshot {
     this.painLevel,
     this.supportTip,
     this.note,
-  });
+    this.noteDay,
+    DateTime? day,
+    this.cycleStart,
+    this.phaseStarts,
+    this.knownUntil,
+    this.forecasts,
+    this.helps,
+  }) : _dayOverride = day;
 
   final DateTime createdAt;
   final DateTime expiresAt;
@@ -108,71 +143,115 @@ class PartnerSnapshot {
 
   /// 0–10, as logged.
   final int? painLevel;
+  /// Set when the owner shares general ideas. The text is what app versions
+  /// before 3.0 show; newer ones choose ideas from the phase themselves.
   final String? supportTip;
   final String? note;
+
+  /// The day the owner wrote [note].
+  final DateTime? noteDay;
+
+  final DateTime? _dayOverride;
+
+  /// The owner's calendar day when this was made. The other phone may be in
+  /// another time zone, so it cannot be worked out from [createdAt].
+  DateTime get day => _dayOverride ?? calendarDay(createdAt);
+
+  /// Day 1 of the current cycle.
+  final DateTime? cycleStart;
+
+  /// When each phase of this cycle starts, up to [knownUntil].
+  final List<PhaseStart>? phaseStarts;
+
+  /// The last day the partner's phone may still work out a cycle day and phase
+  /// for by itself. After it, only a new update can say.
+  final DateTime? knownUntil;
+
+  /// Start ranges for the periods after the next one.
+  final List<SharedPeriod>? forecasts;
+
+  /// What the owner says helps them.
+  final List<HelpIdea>? helps;
 
   bool isExpiredAt(DateTime now) => !now.isBefore(expiresAt);
 
   Map<String, Object> toJson() {
-    String d(DateTime v) =>
-        '${v.year.toString().padLeft(4, '0')}-'
-        '${v.month.toString().padLeft(2, '0')}-'
-        '${v.day.toString().padLeft(2, '0')}';
     return {
       'c': createdAt.toUtc().millisecondsSinceEpoch,
       'x': expiresAt.toUtc().millisecondsSinceEpoch,
       if (ownerName != null) 'n': ownerName!,
       if (phase != null) 'ph': phase!,
       if (cycleDay != null) 'cd': cycleDay!,
-      if (nextPeriod != null) 'np': d(nextPeriod!),
+      if (nextPeriod != null) 'np': _day(nextPeriod!),
       if (daysLate != null) 'dl': daysLate!,
-      if (nextPeriodEarliest != null) 'ne': d(nextPeriodEarliest!),
-      if (nextPeriodLatest != null) 'nl': d(nextPeriodLatest!),
+      if (nextPeriodEarliest != null) 'ne': _day(nextPeriodEarliest!),
+      if (nextPeriodLatest != null) 'nl': _day(nextPeriodLatest!),
       if (periods != null) 'hp': [for (final p in periods!) p.encode()],
-      if (fertileStart != null) 'fs': d(fertileStart!),
-      if (fertileEnd != null) 'fe': d(fertileEnd!),
-      if (ovulation != null) 'ov': d(ovulation!),
-      if (pmsStart != null) 'ps': d(pmsStart!),
-      if (pmsEnd != null) 'pe': d(pmsEnd!),
+      if (fertileStart != null) 'fs': _day(fertileStart!),
+      if (fertileEnd != null) 'fe': _day(fertileEnd!),
+      if (ovulation != null) 'ov': _day(ovulation!),
+      if (pmsStart != null) 'ps': _day(pmsStart!),
+      if (pmsEnd != null) 'pe': _day(pmsEnd!),
       if (mood != null) 'm': mood!,
       if (symptoms != null) 's': symptoms!,
       if (painLevel != null) 'p': painLevel!,
       if (supportTip != null) 't': supportTip!,
       if (note != null) 'no': note!,
+      if (noteDay != null) 'nd': _day(noteDay!),
+      'd': _day(day),
+      if (cycleStart != null) 'cs': _day(cycleStart!),
+      if (phaseStarts != null) 'pb': [for (final p in phaseStarts!) p.encode()],
+      if (knownUntil != null) 'pv': _day(knownUntil!),
+      if (forecasts != null) 'fc': [for (final f in forecasts!) f.encode()],
+      if (helps != null) 'h': [for (final h in helps!) h.name],
     };
   }
 
+  /// Reads a snapshot. A field this version cannot read is treated as not
+  /// shared, so one odd value never costs the rest of the dashboard.
   static PartnerSnapshot fromJson(Map<String, dynamic> j) {
-    DateTime? d(String k) =>
-        j[k] == null ? null : DateTime.parse(j[k] as String);
-    DateTime ms(String k) =>
-        DateTime.fromMillisecondsSinceEpoch(j[k] as int, isUtc: true).toLocal();
+    T? read<T>(String k) => j[k] is T ? j[k] as T : null;
+    DateTime? d(String k) => DateTime.tryParse(read<String>(k) ?? '');
+    List<T>? list<T>(String k, T? Function(Object?) decode) => j[k] is List
+        ? [for (final v in j[k] as List) ?decode(v)]
+        : null;
+    DateTime ms(String k) {
+      final v = read<num>(k);
+      if (v == null) throw FormatException('Missing time', k);
+      return DateTime.fromMillisecondsSinceEpoch(
+        v.toInt(),
+        isUtc: true,
+      ).toLocal();
+    }
+
     return PartnerSnapshot(
       createdAt: ms('c'),
       expiresAt: ms('x'),
-      ownerName: j['n'] as String?,
-      phase: j['ph'] as String?,
-      cycleDay: j['cd'] as int?,
+      ownerName: read('n'),
+      phase: read('ph'),
+      cycleDay: read<num>('cd')?.toInt(),
       nextPeriod: d('np'),
-      daysLate: j['dl'] as int?,
+      daysLate: read<num>('dl')?.toInt(),
       nextPeriodEarliest: d('ne'),
       nextPeriodLatest: d('nl'),
-      periods: j['hp'] is List
-          ? [
-              for (final v in j['hp'] as List)
-                if (SharedPeriod.decode(v) != null) SharedPeriod.decode(v)!,
-            ]
-          : null,
+      periods: list('hp', SharedPeriod.decode),
       fertileStart: d('fs'),
       fertileEnd: d('fe'),
       ovulation: d('ov'),
       pmsStart: d('ps'),
       pmsEnd: d('pe'),
-      mood: j['m'] as String?,
-      symptoms: (j['s'] as List?)?.cast<String>(),
-      painLevel: j['p'] as int?,
-      supportTip: j['t'] as String?,
-      note: j['no'] as String?,
+      mood: read('m'),
+      symptoms: list('s', (v) => v is String ? v : null),
+      painLevel: read<num>('p')?.toInt(),
+      supportTip: read('t'),
+      note: read('no'),
+      noteDay: d('nd'),
+      day: d('d'),
+      cycleStart: d('cs'),
+      phaseStarts: list('pb', PhaseStart.decode),
+      knownUntil: d('pv'),
+      forecasts: list('fc', SharedPeriod.decode),
+      helps: list('h', HelpIdea.fromId),
     );
   }
 }

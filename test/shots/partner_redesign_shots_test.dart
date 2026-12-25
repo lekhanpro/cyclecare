@@ -1,114 +1,197 @@
-// Partner sharing redesign: owner hub (before and after setup), the live
-// "what your partner sees" preview, and the supporter's Today and Calendar.
-// Screenshots show layout only; behaviour is covered by partner_flows_test
-// and partner_share_settings_test.
-import 'dart:convert';
-
+// Partner sharing: every state of the owner's page and of the partner's own
+// dashboard. Screenshots show layout only; behaviour is covered by
+// partner_flows_test and partner_live_controller_test.
 import 'package:cyclecare/features/partner/application/partner_share_settings_controller.dart';
-import 'package:cyclecare/features/partner/data/partner_inbox_repository.dart';
+import 'package:cyclecare/features/partner/data/partner_repository.dart';
+import 'package:cyclecare/features/partner/domain/partner_help.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_settings.dart';
-import 'package:cyclecare/features/partner/partner_flows.dart';
+import 'package:cyclecare/features/partner/partner_choose_screen.dart';
 import 'package:cyclecare/features/partner/partner_hub_screen.dart';
-import 'package:cyclecare/features/partner/partner_receiver_screen.dart';
+import 'package:cyclecare/features/partner/partner_shell.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fake_partner_server.dart';
+import '../support/memory_partner_storage.dart';
+import '../support/partner_app.dart';
 import 'shot_harness.dart';
 
-Map<String, Object> _sharing() => {
-      ...ShotSeed.typical(),
-      PartnerShareSettingsController.storageKey: PartnerShareSettings(
-        categories: {
-          ...PartnerShareSettings.suggestedCategories,
-          PartnerCategory.history,
-          PartnerCategory.mood,
-          PartnerCategory.name,
-          PartnerCategory.note,
-        },
-        partnerName: 'Sam',
-        note: 'Low energy this week — takeaway tonight?',
-        historyWindow: PartnerHistoryWindow.threeCycles,
-        consentedAt: DateTime(2026, 11, 1),
-        lastSharedAt: DateTime.now().subtract(const Duration(hours: 3)),
-      ).encode(),
-    };
-
-Map<String, Object> _received() {
-  final today = ShotSeed.today;
-  final snapshot = PartnerSnapshot(
-    createdAt: DateTime.now().subtract(const Duration(minutes: 40)),
-    expiresAt: DateTime.now().add(const Duration(days: 7)),
-    ownerName: 'Ava',
+PartnerSnapshot _snapshot() {
+  final now = DateTime.now();
+  DateTime day(int n) => DateTime(now.year, now.month, now.day + n);
+  return PartnerSnapshot(
+    createdAt: now,
+    expiresAt: day(30),
+    ownerName: 'Asha',
     phase: 'Luteal',
     cycleDay: 23,
-    nextPeriod: today.add(const Duration(days: 6)),
-    nextPeriodEarliest: today.add(const Duration(days: 4)),
-    nextPeriodLatest: today.add(const Duration(days: 8)),
+    nextPeriod: day(6),
+    nextPeriodEarliest: day(4),
+    nextPeriodLatest: day(8),
+    forecasts: [SharedPeriod(day(31), day(37)), SharedPeriod(day(58), day(66))],
     periods: [
-      SharedPeriod(
-        today.subtract(const Duration(days: 22)),
-        today.subtract(const Duration(days: 18)),
-      ),
-      SharedPeriod(
-        today.subtract(const Duration(days: 50)),
-        today.subtract(const Duration(days: 46)),
-      ),
+      SharedPeriod(day(-22), day(-18)),
+      SharedPeriod(day(-50), day(-46)),
     ],
+    pmsStart: day(1),
+    pmsEnd: day(5),
     mood: 'Calm, Tired',
-    supportTip: 'The days before a period can bring lower energy.',
-    note: 'Low energy this week — takeaway tonight?',
+    painLevel: 3,
+    helps: const [HelpIdea.heat, HelpIdea.rest, HelpIdea.listen],
+    supportTip: 'x',
+    note: 'Quiet evening tonight?',
+    noteDay: day(0),
   );
-  return {
-    ...ShotSeed.typical(),
-    PartnerInboxRepository.key: jsonEncode([
-      LocalPartnerUpdate(
-        id: 'shot-update',
-        snapshots: [snapshot],
-        receivedAt: DateTime.now(),
-      ).toJson(),
-    ]),
-  };
+}
+
+Map<String, Object> _agreed() => {
+  ...ShotSeed.typical(),
+  PartnerShareSettingsController.storageKey: PartnerShareSettings(
+    categories: const {
+      ...PartnerShareSettings.suggestedCategories,
+      PartnerCategory.mood,
+      PartnerCategory.help,
+      PartnerCategory.note,
+      PartnerCategory.name,
+    },
+    helps: const {HelpIdea.heat, HelpIdea.rest},
+    note: 'Quiet evening tonight?',
+    consentedAt: DateTime(2026, 11),
+  ).encode(),
+};
+
+enum _Stage { invited, requested, active }
+
+/// Two phones taken as far as [stage]; both storages are left as they are.
+Future<(MemoryPartnerStorage, MemoryPartnerStorage)> _pair(
+  FakePartnerServer server,
+  _Stage stage,
+) async {
+  final ownerStorage = MemoryPartnerStorage();
+  final partnerStorage = MemoryPartnerStorage();
+  PartnerRepository phone(MemoryPartnerStorage storage) => PartnerRepository(
+    config: fakePartnerConfig,
+    storage: storage,
+    client: server.client(),
+  );
+  final owner = phone(ownerStorage);
+  final partner = phone(partnerStorage);
+  final invite = await owner.createCode();
+  if (stage != _Stage.invited) {
+    await partner.redeem(invite.code!, 'Sam');
+    await owner.refresh();
+    await partner.refresh();
+  }
+  if (stage == _Stage.active) {
+    await owner.respond(invite.id, approve: true);
+    await owner.publish(invite.id, _snapshot());
+    await partner.refresh();
+    await partner.react(invite.id, PartnerReaction.thinking);
+    await owner.refresh();
+  }
+  return (ownerStorage, partnerStorage);
 }
 
 void main() {
   for (final dark in [false, true]) {
     final mode = dark ? 'dark' : 'light';
 
-    testShot('partner hub welcome $mode', (tester) async {
-      await pumpShotScreen(tester, const PartnerHubScreen(),
-          dark: dark, height: 1500);
+    testShot('partner hub before sharing $mode', (tester) async {
+      await pumpShotScreen(
+        tester,
+        const PartnerHubScreen(),
+        dark: dark,
+        overrides: partnerOverrides(server: FakePartnerServer()),
+      );
       await captureShot(tester, 'partner-hub-welcome-$mode');
-      expect(tester.takeException(), isNull);
     });
 
-    testShot('partner hub sharing $mode', (tester) async {
-      await pumpShotScreen(tester, const PartnerHubScreen(),
-          dark: dark, prefs: _sharing(), height: 3200);
-      await captureShot(tester, 'partner-hub-sharing-$mode');
-      expect(tester.takeException(), isNull);
+    testShot('partner choose $mode', (tester) async {
+      await pumpShotScreen(
+        tester,
+        const PartnerChooseScreen(purpose: PartnerChoosePurpose.createCode),
+        dark: dark,
+        prefs: _agreed(),
+        overrides: partnerOverrides(server: FakePartnerServer()),
+        height: 2300,
+      );
+      await captureShot(tester, 'partner-choose-$mode');
     });
 
-    testShot('partner preview $mode', (tester) async {
-      await pumpShotScreen(tester, const PartnerPreviewScreen(),
-          dark: dark, prefs: _sharing(), height: 2000);
-      await captureShot(tester, 'partner-preview-$mode');
-      expect(tester.takeException(), isNull);
+    for (final stage in _Stage.values) {
+      testShot('partner hub ${stage.name} $mode', (tester) async {
+        final server = FakePartnerServer();
+        final phones = await tester.runAsync(() => _pair(server, stage));
+        await pumpShotScreen(
+          tester,
+          const PartnerHubScreen(),
+          dark: dark,
+          prefs: _agreed(),
+          overrides: partnerOverrides(server: server, storage: phones!.$1),
+          height: 1100,
+        );
+        await captureShot(tester, 'partner-hub-${stage.name}-$mode');
+      });
+    }
+
+    testShot('partner join $mode', (tester) async {
+      await pumpShotScreen(
+        tester,
+        const PartnerShell(),
+        dark: dark,
+        overrides: partnerOverrides(server: FakePartnerServer()),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('partner-code-field')),
+        'K7QM4',
+      );
+      await captureShot(tester, 'partner-join-$mode');
     });
 
-    testShot('partner receiver today and calendar $mode', (tester) async {
-      await pumpShotScreen(tester, const PartnerReceiverScreen(),
-          dark: dark, prefs: _received(), height: 2200);
-      await captureShot(tester, 'partner-receiver-today-$mode');
-      await tester.tap(find.text('Calendar'));
-      await settleShot(tester);
-      await captureShot(tester, 'partner-receiver-calendar-$mode');
-      expect(tester.takeException(), isNull);
+    testShot('partner waiting $mode', (tester) async {
+      final server = FakePartnerServer();
+      final phones = await tester.runAsync(
+        () => _pair(server, _Stage.requested),
+      );
+      await pumpShotScreen(
+        tester,
+        const PartnerShell(),
+        dark: dark,
+        overrides: partnerOverrides(server: server, storage: phones!.$2),
+      );
+      await captureShot(tester, 'partner-waiting-$mode');
     });
 
-    testShot('partner hub large text $mode', (tester) async {
-      await pumpShotScreen(tester, const PartnerHubScreen(),
-          dark: dark, prefs: _sharing(), width: 320, textScale: 2, height: 5200);
-      await captureShot(tester, 'partner-hub-sharing-$mode-320-large');
+    testShot('partner dashboard $mode', (tester) async {
+      final server = FakePartnerServer();
+      final phones = await tester.runAsync(() => _pair(server, _Stage.active));
+      await pumpShotScreen(
+        tester,
+        const PartnerShell(),
+        dark: dark,
+        overrides: partnerOverrides(server: server, storage: phones!.$2),
+        height: 1500,
+      );
+      for (final tab in ['today', 'calendar', 'learn', 'us']) {
+        await tester.tap(find.byKey(ValueKey('partner-tab-$tab')));
+        await settleShot(tester);
+        await captureShot(tester, 'partner-dashboard-$tab-$mode');
+      }
+    });
+
+    testShot('partner dashboard large text $mode', (tester) async {
+      final server = FakePartnerServer();
+      final phones = await tester.runAsync(() => _pair(server, _Stage.active));
+      await pumpShotScreen(
+        tester,
+        const PartnerShell(),
+        dark: dark,
+        overrides: partnerOverrides(server: server, storage: phones!.$2),
+        width: 320,
+        textScale: 2,
+      );
+      await captureShot(tester, 'partner-dashboard-$mode-320-large');
       expect(tester.takeException(), isNull);
     });
   }
