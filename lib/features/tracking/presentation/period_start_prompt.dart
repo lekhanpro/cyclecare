@@ -122,8 +122,9 @@ Future<bool?> askPeriodStart(
       ),
     ),
   );
-  if (yes == true && context.mounted)
+  if (yes == true && context.mounted) {
     await recordPeriodStart(context, ref, day);
+  }
   return yes;
 }
 

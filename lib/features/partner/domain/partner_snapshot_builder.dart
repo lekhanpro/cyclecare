@@ -2,6 +2,7 @@ import '../../../core/utils/calendar_day.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/cycle_phase_model.dart';
 import '../../tracking/domain/life_stage.dart';
+import '../../tracking/domain/logging_catalog.dart';
 import '../application/partner_sharing_controller.dart';
 import 'partner_help.dart';
 import 'partner_share_code.dart';
@@ -106,9 +107,15 @@ PartnerSnapshot buildPartnerSnapshot({
     mood: options.shareMood && log != null && log.moods.isNotEmpty
         ? log.moods.join(', ')
         : null,
-    symptoms: options.shareSymptoms && (log?.symptoms.isNotEmpty ?? false)
-        ? log!.symptoms
-        : null,
+    // The person's own tags are private, like notes: never shared.
+    symptoms: switch ([
+      if (options.shareSymptoms)
+        for (final symptom in log?.symptoms ?? const <String>[])
+          if (!isCustomTag(symptom)) symptom,
+    ]) {
+      final shown when shown.isNotEmpty => shown,
+      _ => null,
+    },
     painLevel: options.sharePain && log != null ? log.painLevel : null,
     supportTip: !options.shareSupportTip
         ? null

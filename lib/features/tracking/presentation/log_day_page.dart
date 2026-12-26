@@ -29,6 +29,7 @@ import '../application/log_autosave_controller.dart';
 import '../application/log_layout_controller.dart';
 import '../application/log_preferences_controller.dart';
 import '../domain/cycle_models.dart';
+import '../domain/daily_log_patch.dart';
 import '../domain/life_stage.dart';
 import '../domain/log_edit.dart';
 import '../domain/logging_catalog.dart';
@@ -247,7 +248,10 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
   void initState() {
     super.initState();
     if (widget.openAt case final section?) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => jumpTo(section));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // The log may have closed, or swiped this page away, by then.
+        if (mounted) jumpTo(section);
+      });
     }
   }
 
@@ -1105,7 +1109,16 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
       showUndoToast(
         context,
         message: 'Entry deleted',
-        onUndo: () => tracker.saveLog(stored),
+        // The deleted day comes back under anything recorded for it since,
+        // which is newer and stays.
+        onUndo: () => tracker.patchLog(
+          day,
+          (latest) => mergeLogEdits(
+            base: DailyLog(date: day),
+            edited: latest,
+            latest: stored,
+          ),
+        ),
       );
     } catch (_) {
       if (!mounted) return;

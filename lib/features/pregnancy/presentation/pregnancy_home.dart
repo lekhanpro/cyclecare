@@ -10,6 +10,8 @@ import '../../../widgets/widgets.dart';
 import '../../journal/domain/record_symbols.dart';
 import '../../journal/presentation/symbol_fact.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
+import '../../tracking/application/log_preferences_controller.dart';
+import '../../tracking/domain/logging_catalog_groups.dart';
 import '../application/movement_controller.dart';
 import '../domain/pregnancy_lists.dart';
 import '../domain/pregnancy_state.dart';
@@ -397,9 +399,12 @@ class _DailyLogCard extends ConsumerWidget {
           l,
     ]..sort((a, b) => b.date.compareTo(a.date));
     final counts = <String, int>{};
+    final hidePrivate = ref.watch(logPrivacyProvider);
     for (final log in logs) {
       if (calendarDaysBetween(log.date, today) >= 7) continue;
-      for (final String symptom in log.symptoms) {
+      // The person's own tags are private: left out while that is hidden.
+      final shown = visibleLog(log, hidePrivate: hidePrivate);
+      for (final String symptom in shown.symptoms) {
         counts[symptom] = (counts[symptom] ?? 0) + 1;
       }
     }

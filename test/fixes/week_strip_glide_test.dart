@@ -2,7 +2,6 @@
 // gliding from a flick is where the strip comes to rest.
 
 import 'package:cyclecare/core/theme/app_theme.dart';
-import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/widgets/week_strip.dart';
 import 'package:flutter/material.dart';

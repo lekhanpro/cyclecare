@@ -6,7 +6,9 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../tracking/application/custom_tags_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
+import '../../tracking/application/log_preferences_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
+import '../../tracking/domain/logging_catalog_groups.dart';
 import '../../tracking/presentation/open_log.dart';
 import '../domain/journal_query.dart';
 import '../domain/record_symbols.dart';
@@ -40,6 +42,13 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
   Widget build(BuildContext context) {
     final tracker = ref.watch(cycleTrackerControllerProvider);
     final tags = ref.watch(customTagsProvider);
+    // Notes and the person's own tags are a private section, as are tests
+    // and intimacy: while private sections are hidden none of them is shown
+    // or searched here.
+    final hidePrivate = ref.watch(logPrivacyProvider);
+    final filter = hidePrivate
+        ? _filter.copyWith(includePrivate: false)
+        : _filter;
     // Nothing to search, so nothing to search with.
     final empty = switch (tracker.valueOrNull) {
       final data? => data.logs.isEmpty && data.periods.isEmpty,
@@ -82,15 +91,16 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                 onTap: () =>
                     _set(_filter.copyWith(withSymptoms: !_filter.withSymptoms)),
               ),
-              ItemPill(
-                label: 'Private details',
-                symbol: 'privacy_lock',
-                tone: AppTone.magenta,
-                selected: _filter.includePrivate,
-                onTap: () => _set(
-                  _filter.copyWith(includePrivate: !_filter.includePrivate),
+              if (!hidePrivate)
+                ItemPill(
+                  label: 'Private details',
+                  symbol: 'privacy_lock',
+                  tone: AppTone.magenta,
+                  selected: _filter.includePrivate,
+                  onTap: () => _set(
+                    _filter.copyWith(includePrivate: !_filter.includePrivate),
+                  ),
                 ),
-              ),
             ],
           ),
         ],
@@ -109,8 +119,15 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
           ],
           data: (data) {
             final index = JournalIndex.build(
-              logs: data.logs,
-              periods: data.periods,
+              logs: hidePrivate
+                  ? [
+                      for (final log in data.logs)
+                        visibleLog(log, hidePrivate: true).copyWith(notes: ''),
+                    ]
+                  : data.logs,
+              periods: hidePrivate
+                  ? [for (final p in data.periods) p.copyWith(notes: '')]
+                  : data.periods,
               customTags: tags,
             );
             if (index.entries.isEmpty) {
@@ -127,7 +144,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                 ),
               ];
             }
-            final months = groupJournalByMonth(index.query(_filter));
+            final months = groupJournalByMonth(index.query(filter));
             if (months.isEmpty) {
               return [
                 EmptyStateView(
