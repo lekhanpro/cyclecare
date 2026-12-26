@@ -42,6 +42,11 @@ class PartnerRepository {
   final _secrets = <String, _Secret>{};
   bool _closed = false;
 
+  /// Told about every shared space half that arrives, before the number of the
+  /// message is saved. The other way round a crash in between would lose it:
+  /// a number that was seen is never opened again.
+  Future<void> Function(String id, Map<String, dynamic> half)? onSpace;
+
   /// Whether this build can connect two phones at all.
   bool get available => api.config.valid;
 
@@ -233,7 +238,10 @@ class PartnerRepository {
   // ── Keeping up ────────────────────────────────────────────────────────────
 
   /// Fetches every link, finishes key exchanges and opens new messages.
-  Future<void> refresh() async {
+  ///
+  /// With [phrases] off, a fixed phrase that comes along with a shared space is
+  /// left out.
+  Future<void> refresh({bool phrases = true}) async {
     if (!api.signedIn) return;
     final List<Map<String, dynamic>> rows;
     try {
@@ -271,7 +279,7 @@ class PartnerRepository {
       }
       try {
         _links[id] = link.isOwner
-            ? await _ownerRow(link, state, row)
+            ? await _ownerRow(link, state, row, phrases: phrases)
             : await _partnerRow(link, state, row);
       } on PartnerCryptoException {
         // A key that changed or does not match what was promised. Never carry
@@ -311,12 +319,13 @@ class PartnerRepository {
   Future<PartnerLink> _ownerRow(
     PartnerLink link,
     PartnerLinkState state,
-    Map<String, dynamic> row,
-  ) async {
+    Map<String, dynamic> row, {
+    required bool phrases,
+  }) async {
     var next = link.copyWith(
       expiresAt: parsePartnerTime(row['expires_at']),
       paused: row['paused'] == true,
-      reactionsAllowed: row['reactions_allowed'] != false,
+      repliesAllowed: row['reactions_allowed'] != false,
       revision: _max(link.revision, row['revision']),
     );
     if (state == PartnerLinkState.invited) return next;
@@ -348,29 +357,59 @@ class PartnerRepository {
     next = next.copyWith(state: PartnerLinkState.active);
     final seq = (row['reaction_seq'] as num? ?? 0).toInt();
     final sealed = row['reaction'];
-    if (sealed is String && seq > next.reactionSeq) {
-      PartnerReaction? reaction;
-      try {
-        final message = await _crypto.open(
-          sealed,
-          key: _secrets[link.id]!.keys!.reaction,
-          kind: PartnerMessageKind.reaction,
-          linkId: link.id,
-          revision: seq,
-        );
-        reaction = PartnerReaction.fromId(message['r']);
-      } on PartnerCryptoException {
-        reaction = null;
-      }
-      next = next.copyWith(
+    if (sealed is! String || !_isNews(next, seq, next.reactionSeq)) return next;
+    final Map<String, dynamic> message;
+    try {
+      message = await _crypto.open(
+        sealed,
+        key: _secrets[link.id]!.keys!.reaction,
+        kind: PartnerMessageKind.reaction,
+        linkId: link.id,
+        revision: seq,
+      );
+    } on PartnerCryptoException {
+      return next.copyWith(
         reactionSeq: seq,
-        reaction: reaction,
-        reactionAt: reaction == null
-            ? null
-            : parsePartnerTime(row['reaction_at']),
+        reaction: null,
+        reactionAt: null,
+        readAs: PartnerLink.reader,
       );
     }
-    return next;
+    final half = _half(message);
+    if (half != null) await onSpace?.call(link.id, half);
+    next = next.copyWith(reactionSeq: seq, readAs: PartnerLink.reader);
+    // Without a phrase in it, or without wanting one, the last one stays.
+    if (half != null && (!phrases || message['r'] == null)) return next;
+    final reaction = PartnerReaction.fromId(message['r']);
+    // A phrase that comes along again says when it was really sent.
+    final said = message['ra'];
+    return next.copyWith(
+      reaction: reaction,
+      reactionAt: reaction == null
+          ? null
+          : said is num
+          ? _past(said.toInt())
+          : parsePartnerTime(row['reaction_at']),
+    );
+  }
+
+  /// A message with a higher number, or one that an older app has read without
+  /// knowing about the shared space.
+  static bool _isNews(PartnerLink link, int number, int seen) =>
+      number > seen || (number == seen && link.readAs < PartnerLink.reader);
+
+  static Map<String, dynamic>? _half(Map<String, dynamic> message) =>
+      message['us'] is Map
+      ? (message['us'] as Map).cast<String, dynamic>()
+      : null;
+
+  /// A time from another phone's clock. One in the future is shown as now.
+  DateTime _past(int milliseconds) {
+    final now = _clock();
+    final latest = now.millisecondsSinceEpoch;
+    return milliseconds < 0 || milliseconds > latest
+        ? now
+        : DateTime.fromMillisecondsSinceEpoch(milliseconds);
   }
 
   Future<PartnerLink> _partnerRow(
@@ -380,7 +419,7 @@ class PartnerRepository {
   ) async {
     var next = link.copyWith(
       expiresAt: parsePartnerTime(row['expires_at']),
-      reactionsAllowed: row['reactions_allowed'] != false,
+      repliesAllowed: row['reactions_allowed'] != false,
     );
     // The reply to the first attempt was lost.
     if (!_secrets[link.id]!.offerSent) await _sendOffer(link.id);
@@ -397,7 +436,9 @@ class PartnerRepository {
     final revision = (row['revision'] as num? ?? 0).toInt();
     // An older message than one already opened is a replay, not news.
     if (revision < link.revision) return next;
-    if (revision == link.revision && link.snapshot != null) return next;
+    if (!_isNews(link, revision, link.revision) && link.updatedAt != null) {
+      return next;
+    }
     try {
       final message = await _crypto.open(
         sealed,
@@ -406,10 +447,15 @@ class PartnerRepository {
         linkId: link.id,
         revision: revision,
       );
+      final snapshot = PartnerSnapshot.fromJson(message);
+      if (_half(message) case final half?) await onSpace?.call(link.id, half);
       return next.copyWith(
-        snapshot: PartnerSnapshot.fromJson(message),
+        // Only the shared space: to the dashboard that is no update.
+        snapshot: snapshot.isBare ? null : snapshot,
+        phrasesOff: message['rx'] == 0,
         updatedAt: parsePartnerTime(row['published_at']),
         revision: revision,
+        readAs: PartnerLink.reader,
       );
     } on PartnerCryptoException {
       return next;
@@ -463,30 +509,53 @@ class PartnerRepository {
 
   /// What [snapshot] says, without when it was made. Equal prints need no
   /// second upload.
-  static String fingerprint(PartnerSnapshot snapshot) => digest.sha256
-      .convert(
-        utf8.encode(
-          jsonEncode(
-            snapshot.toJson()
-              ..remove('c')
-              ..remove('x'),
-          ),
-        ),
-      )
-      .toString();
+  static String fingerprint(PartnerSnapshot snapshot, {bool phrases = true}) =>
+      digest.sha256
+          .convert(
+            utf8.encode(
+              jsonEncode({
+                ...snapshot.toJson()
+                  ..remove('c')
+                  ..remove('x'),
+                if (!phrases) 'rx': 0,
+              }),
+            ),
+          )
+          .toString();
 
-  Future<void> publish(String id, PartnerSnapshot snapshot) async {
+  /// Sends [snapshot], and the owner's half of the shared [space] with it. The
+  /// space is added here and nowhere else, so it cannot reach a one-off code or
+  /// the preview.
+  ///
+  /// True when the space went along. If both together are too large the
+  /// snapshot goes alone: what two people wrote must never hold up an update.
+  Future<bool> publish(
+    String id,
+    PartnerSnapshot snapshot, {
+    Map<String, Object?>? space,
+    bool phrases = true,
+  }) async {
+    final alone = snapshot.toJson();
+    final both = {
+      ...alone,
+      if (space != null) 'us': space,
+      if (!phrases) 'rx': 0,
+    };
+    final carries =
+        space != null &&
+        utf8.encode(jsonEncode(both)).length <= PartnerCrypto.largest;
     // A stale answer means the server's number moved on; the second try uses it.
     for (var attempt = 0; attempt < 2; attempt++) {
       final link = _links[id];
-      if (link == null || !link.isActive || !link.approved) return;
+      if (link == null || !link.isActive || !link.approved) return false;
       final revision = link.revision + 1;
       final reply = _map(
         await api.call('publish', {
           'p_link_id': id,
           'p_revision': revision,
           'p_ciphertext': await _crypto.seal(
-            snapshot.toJson(),
+            carries ? both : alone,
+            pad: carries ? PartnerCrypto.spacePadding : null,
             key: _secrets[id]!.keys!.snapshot,
             kind: PartnerMessageKind.snapshot,
             linkId: id,
@@ -500,11 +569,11 @@ class PartnerRepository {
             link.copyWith(
               revision: revision,
               paused: false,
-              publishedHash: fingerprint(snapshot),
+              publishedHash: fingerprint(snapshot, phrases: phrases),
               lastSentAt: _clock(),
             ),
           );
-          return;
+          return carries;
         case 'stale':
           await _put(
             link.copyWith(revision: _max(revision, reply['revision'])),
@@ -512,13 +581,14 @@ class PartnerRepository {
         case 'ended':
           _end(id);
           await _save();
-          return;
+          return false;
         default:
           throw const PartnerSyncException(
             'Too many updates at once. The next one will go out shortly.',
           );
       }
     }
+    return false;
   }
 
   /// Removes what is stored for [id] and keeps the pairing.
@@ -551,45 +621,114 @@ class PartnerRepository {
     await _save();
   }
 
-  /// False when the owner has switched messages off or the day's limit is used.
-  Future<bool> react(String id, PartnerReaction reaction) async {
+  /// The fixed phrases one person may send in a day. The server allows far
+  /// more messages, because the shared space uses the same way.
+  static const phrasesPerDay = 5;
+
+  /// False when the owner has switched phrases off or the day's limit is used.
+  Future<bool> react(
+    String id,
+    PartnerReaction reaction, {
+    Map<String, Object?>? space,
+  }) async {
     final link = _links[id];
-    if (link == null || !link.isActive) return false;
+    if (link == null || !link.isActive || !link.reactionsAllowed) return false;
     final now = _clock();
-    final seq = now.toUtc().millisecondsSinceEpoch > link.reactionSeq
-        ? now.toUtc().millisecondsSinceEpoch
-        : link.reactionSeq + 1;
-    final reply = _map(
-      await api.call('react', {
-        'p_link_id': id,
-        'p_seq': seq,
-        'p_ciphertext': await _crypto.seal(
-          {'r': reaction.name},
-          key: _secrets[id]!.keys!.reaction,
-          kind: PartnerMessageKind.reaction,
-          linkId: id,
-          revision: seq,
-        ),
-      }),
-    );
-    switch (reply['status']) {
-      case 'ok':
-        await _put(
-          link.copyWith(reaction: reaction, reactionAt: now, reactionSeq: seq),
-        );
-        return true;
-      case 'off':
-        await _put(link.copyWith(reactionsAllowed: false));
-        return false;
-      default:
-        return false;
+    final today =
+        link.phrasesOn != null &&
+        link.phrasesOn!.year == now.year &&
+        link.phrasesOn!.month == now.month &&
+        link.phrasesOn!.day == now.day;
+    final sent = today ? link.phrases : 0;
+    if (sent >= phrasesPerDay) return false;
+    final status = await reply(id, phrase: (reaction, now), space: space);
+    if (status != ReplyStatus.sent && status != ReplyStatus.sentWithoutSpace) {
+      return false;
     }
+    await _put(_links[id]!.copyWith(phrasesOn: now, phrases: sent + 1));
+    return true;
   }
 
+  /// Sends the partner's one message: a [phrase], the partner's half of the
+  /// shared [space], or both.
+  ///
+  /// The last phrase always goes along again with the time it was sent. There
+  /// is one slot, so leaving it out would take it back.
+  Future<ReplyStatus> reply(
+    String id, {
+    (PartnerReaction, DateTime)? phrase,
+    Map<String, Object?>? space,
+  }) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final link = _links[id];
+      if (link == null || !link.isActive) return ReplyStatus.ended;
+      final (reaction, at) =
+          phrase ?? (link.reaction, link.reactionAt ?? _clock());
+      final now = _clock().toUtc().millisecondsSinceEpoch;
+      final seq = now > link.reactionSeq ? now : link.reactionSeq + 1;
+      final Map<String, dynamic> answer;
+      try {
+        answer = _map(
+          await api.call('react', {
+            'p_link_id': id,
+            'p_seq': seq,
+            'p_ciphertext': await _crypto.seal(
+              {
+                if (reaction != null) 'r': reaction.name,
+                if (space != null) ...{
+                  if (reaction != null)
+                    'ra': at.toUtc().millisecondsSinceEpoch,
+                  'us': space,
+                },
+              },
+              pad: space == null ? null : PartnerCrypto.spacePadding,
+              key: _secrets[id]!.keys!.reaction,
+              kind: PartnerMessageKind.reaction,
+              linkId: id,
+              revision: seq,
+            ),
+          }),
+        );
+      } on PartnerSyncException catch (e) {
+        // A server from before migration 005 takes only the fixed phrases.
+        if (space == null || e.message != 'Invalid message.') rethrow;
+        await _put(link.copyWith(spaceRefusedAt: _clock()));
+        if (phrase == null) return ReplyStatus.tooLarge;
+        final alone = await reply(id, phrase: phrase);
+        return alone == ReplyStatus.sent ? ReplyStatus.sentWithoutSpace : alone;
+      }
+      switch (answer['status']) {
+        case 'ok':
+          await _put(
+            link.copyWith(
+              reaction: reaction,
+              reactionAt: reaction == null ? null : at,
+              reactionSeq: seq,
+              repliesAllowed: true,
+              spaceRefusedAt: space == null ? link.spaceRefusedAt : null,
+            ),
+          );
+          return ReplyStatus.sent;
+        case 'stale':
+          // This phone's clock went back. The server's number is ahead.
+          await _put(link.copyWith(reactionSeq: _max(seq, answer['seq'])));
+        case 'off':
+          await _put(link.copyWith(repliesAllowed: false));
+          return ReplyStatus.off;
+        case 'ended':
+          return ReplyStatus.ended;
+        default:
+          return ReplyStatus.limited;
+      }
+    }
+    return ReplyStatus.limited;
+  }
+
+  /// Whether the server may take messages from the partner's side at all.
   Future<void> allowReactions(String id, {required bool allowed}) async {
     await api.call('allow_reactions', {'p_link_id': id, 'p_allowed': allowed});
     final link = _links[id];
-    if (link != null) await _put(link.copyWith(reactionsAllowed: allowed));
+    if (link != null) await _put(link.copyWith(repliesAllowed: allowed));
   }
 
   // ── Identity ──────────────────────────────────────────────────────────────
@@ -640,6 +779,22 @@ class PartnerRepository {
     }
     return true;
   }
+}
+
+/// How sending the partner's message went.
+enum ReplyStatus {
+  sent,
+
+  /// The phrase went out; the server is too old for the shared space.
+  sentWithoutSpace,
+  tooLarge,
+
+  /// The owner takes no messages.
+  off,
+
+  /// Too many this hour. Tried again with the next sync.
+  limited,
+  ended,
 }
 
 /// The private side of one link. Lives in secure storage only.

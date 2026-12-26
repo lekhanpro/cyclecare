@@ -122,10 +122,13 @@ for t in re.findall(r"<li>(.*?)</li>", titles):
 manifest = (REPO / "android/app/src/main/AndroidManifest.xml").read_text()
 if 'android:allowBackup="false"' not in manifest:
     problems.append("the page says Android cloud backup is off, the manifest does not")
-known = {"INTERNET", "USE_BIOMETRIC", "USE_FINGERPRINT", "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED"}
+known = {"INTERNET", "USE_BIOMETRIC", "USE_FINGERPRINT", "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED",
+         "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK"}
 extra = set(re.findall(r'uses-permission[^>]*permission\.(\w+)"(?![^>]*remove)', manifest)) - known
 if extra:
     problems.append(f"permissions missing from the privacy policy: {', '.join(sorted(extra))}")
+if "WAKE_LOCK" in manifest and "keeping the phone awake" not in (DOCS / "privacy/index.html").read_text():
+    problems.append("the app plays sound in the background, the privacy policy does not say so")
 if "permission.health." in manifest and "Health Connect" not in (DOCS / "privacy/index.html").read_text():
     problems.append("the app asks for Health Connect permissions, the privacy policy does not say so")
 packages = (REPO / "pubspec.yaml").read_text() + (REPO / "android/app/build.gradle").read_text()

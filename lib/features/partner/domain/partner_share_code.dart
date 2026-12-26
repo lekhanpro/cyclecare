@@ -249,6 +249,10 @@ class PartnerSnapshot {
 
   bool isExpiredAt(DateTime now) => !now.isBefore(expiresAt);
 
+  /// Says nothing but when it was made. Sent when the shared space is on and
+  /// the owner shares nothing else.
+  bool get isBare => toJson().keys.every(const {'c', 'x', 'd'}.contains);
+
   Map<String, Object> toJson() {
     return {
       'c': createdAt.toUtc().millisecondsSinceEpoch,

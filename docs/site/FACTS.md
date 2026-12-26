@@ -32,11 +32,12 @@ Internal. Not published: `build.py --list` leaves it out and `docs/_config.yml` 
 
 | Claim | Where | Proven by |
 | --- | --- | --- |
-| The live server runs migration 004 and rejects 2.4 functions | partner, privacy | Owner applies it. Until then partner sharing does not work as described and the section must not go live |
+| The live server runs migrations 004 and 005 and rejects 2.4 functions | partner, privacy | Owner applies it. Until then partner sharing does not work as described and the section must not go live |
 | Encrypted before sending, the server has no key, six digits to compare | home, partner, privacy | `partner_crypto.dart`, `004_partner_private_pairing.sql`, a run on two phones |
 | Code works once, 24 hours, owner approves | partner, support | Migration 004, `cc_partner_create_code`, `cc_partner_respond` |
 | Update expires after 35 days, connection after 90 days without updates | privacy, delete-data | Migration 004, `cc_partner_publish` |
-| Ended links gone within 7 days, replies after 7 days, attempt counts after 2 days | privacy, delete-data | `cc_private.cleanup()`. Only certain when **pg_cron is enabled** on the project; otherwise cleanup waits for the next new code |
+| Ended links gone within 7 days, replies after 35 days, attempt counts after 2 days | privacy, delete-data | Migration 005, `cc_private.cleanup()`. Only certain when **pg_cron is enabled** on the project; otherwise cleanup waits for the next new code |
+| The space for two: off until both turn it on, unreadable for the server, answers gone after about ten days, a wish at midnight, all of it when it is turned off or ended | privacy | `shared_space_test.dart`, `partner_space_controller_test.dart`, the end-to-end test. Needs migration 005 on the live project |
 | First name removed after the owner answers | partner, privacy | `cc_partner_respond` and `end_link` clear `partner_name` |
 | Suggested: phase and day, period estimate, support ideas. All else off | home, partner | `PartnerShareSettings.suggestedCategories` |
 | Never shared: notes, intimacy, protection, tests, temperature, weight, medication | home, partner, privacy | `PartnerShareSettings.neverShared` and the snapshot builder test |

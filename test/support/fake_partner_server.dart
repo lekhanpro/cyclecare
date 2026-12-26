@@ -19,6 +19,9 @@ class FakePartnerServer {
   /// The server has forgotten every identity.
   bool forgetsPeople = false;
 
+  /// Migration 005 was not applied: the partner's side takes one short phrase.
+  bool shortReplies = false;
+
   int count(String name) => calls.where((c) => c == name).length;
 
   /// Everything the server holds, as an attacker with the database sees it.
@@ -135,6 +138,9 @@ class FakePartnerServer {
               },
         ];
       case 'publish' when mine:
+        if ((a['p_ciphertext'] as String).length > 24000) {
+          return _refuse('Invalid partner update');
+        }
         if (link!['state'] != 'active') return {'status': 'ended'};
         if ((a['p_revision'] as int) <= (link['revision'] as int)) {
           return {'status': 'stale', 'revision': link['revision']};
@@ -155,7 +161,15 @@ class FakePartnerServer {
         if (mine || theirs) _end(link!);
         return {'status': 'ended'};
       case 'react' when theirs:
-        if (link!['reactions_allowed'] != true) return {'status': 'off'};
+        final text = a['p_ciphertext'] as String;
+        if (text.length < 40 || text.length > (shortReplies ? 400 : 24000)) {
+          return _refuse('Invalid message');
+        }
+        if (link!['state'] != 'active') return {'status': 'ended'};
+        if (link['reactions_allowed'] != true) return {'status': 'off'};
+        if ((a['p_seq'] as int) <= (link['reaction_seq'] as int)) {
+          return {'status': 'stale', 'seq': link['reaction_seq']};
+        }
         link
           ..['reaction'] = a['p_ciphertext']
           ..['reaction_seq'] = a['p_seq']
@@ -163,17 +177,20 @@ class FakePartnerServer {
         return {'status': 'ok'};
       case 'allow_reactions' when mine:
         link!['reactions_allowed'] = a['p_allowed'];
+        if (a['p_allowed'] != true) link['reaction'] = null;
         // As a function returning nothing would answer: 204 and no body.
         return http.Response('', 204);
       case 'delete_me':
         links.removeWhere((_, l) => l['owner'] == user || l['partner'] == user);
         return {'status': 'deleted'};
     }
-    return http.Response.bytes(
-      utf8.encode(jsonEncode({'code': 'P0001', 'message': 'Not allowed'})),
-      400,
-    );
+    return _refuse('Not allowed');
   }
+
+  static http.Response _refuse(String message) => http.Response.bytes(
+    utf8.encode(jsonEncode({'code': 'P0001', 'message': message})),
+    400,
+  );
 
   void _end(Map<String, dynamic> link) => link
     ..['state'] = 'ended'

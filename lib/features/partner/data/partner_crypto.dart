@@ -79,6 +79,14 @@ class PartnerCrypto {
   /// not say how much is being shared.
   static const padding = 1024;
 
+  /// Messages that carry a shared space, in either direction, are padded in
+  /// larger steps: a line more or less must not show.
+  static const spacePadding = 4096;
+
+  /// The most a message may hold before padding, so that it stays under the
+  /// server's 24,000 characters.
+  static const largest = 4 * spacePadding - 1;
+
   final Random _random;
   final _exchange = X25519();
   final _hash = Sha256();
@@ -182,18 +190,22 @@ class PartnerCrypto {
     int revision,
   ) => utf8.encode('$_label|${kind.name}|$linkId|$revision');
 
-  /// Encrypts [message] as base64 of nonce, ciphertext and tag.
+  /// Encrypts [message] as base64 of nonce, ciphertext and tag. Padded to a
+  /// multiple of [pad]; snapshots always are. A phrase of the fixed four on its
+  /// own is not, because it has to fit the small slot of older servers.
   Future<String> seal(
     Map<String, Object?> message, {
     required List<int> key,
     required PartnerMessageKind kind,
     required String linkId,
     required int revision,
+    int? pad,
   }) async {
     var clear = utf8.encode(jsonEncode(message));
-    if (kind == PartnerMessageKind.snapshot) {
+    pad ??= kind == PartnerMessageKind.snapshot ? padding : null;
+    if (pad != null) {
       // Spaces after a JSON value are not part of it, so nothing to strip.
-      final size = (clear.length ~/ padding + 1) * padding;
+      final size = (clear.length ~/ pad + 1) * pad;
       clear = Uint8List(size)
         ..fillRange(0, size, 0x20)
         ..setAll(0, clear);

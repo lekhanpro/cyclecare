@@ -17,6 +17,9 @@ abstract final class PartnerKeys {
 
   /// What a partner wrote down about the other by asking.
   static const aboutNotes = 'cc.partner.about_notes.v1';
+  /// What two people wrote to each other in the shared space, per link. Half of
+  /// it belongs to somebody else, so it is never in a backup.
+  static const space = 'cc.partner.space.v1';
 
   /// Secure storage.
   static const session = 'cc.partner.session.v2';
@@ -45,6 +48,7 @@ abstract final class PartnerKeys {
     reminder,
     inbox,
     aboutNotes,
+    space,
     ...legacyPreferences,
     // Left in place by the move to v2. If they stayed behind after an erase,
     // they would be read as consent again.

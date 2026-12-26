@@ -16,10 +16,15 @@ import 'package:cyclecare/features/partner/data/partner_repository.dart';
 import 'package:cyclecare/features/partner/domain/partner_help.dart';
 import 'package:cyclecare/features/partner/domain/partner_link.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
+import 'package:cyclecare/features/partner/domain/shared_space.dart';
+import 'package:cyclecare/features/partner/domain/space_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/fake_partner_server.dart';
 import '../support/memory_partner_storage.dart';
+import '../support/space_phones.dart';
 
 /// Keeps every body that crosses the wire, to check none of it is readable.
 class _Recorder extends http.BaseClient {
@@ -204,6 +209,79 @@ void main() {
       final everything = wire.toString();
       for (final private in [
         'Luteal', 'Calm', 'Tired', 'Energetic', 'Pizza', 'heat', 'thinking',
+      ]) {
+        expect(everything, isNot(contains(private)), reason: private);
+      }
+    });
+
+    test('the shared space crosses both ways, and no word of it in the clear',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      SpacePhone app() => SpacePhone(
+        FakePartnerServer(),
+        config: config,
+        client: () => _Recorder(wire),
+      );
+      wire.clear();
+      final asha = app();
+      final sam = app();
+      await asha.start();
+      await sam.start();
+      final id = await pairPhones(asha, sam);
+      await openSpace(asha, sam, id);
+
+      final question = asha.view(id)!.question!;
+      expect(
+        await asha.act(id).answer(question.id, question.picks[0], 'mangolassi'),
+        isNull,
+      );
+      final before = sam.view(id);
+      await syncBoth(asha, sam);
+      expect(sam.view(id), before, reason: 'nothing to see before there are two');
+      await sam.act(id).answer(question.id, question.picks[1], 'gingertea');
+      await asha.act(id).addPlan(ownPlanIdea, words: 'lanternwalk');
+      await sam.act(id).addPlan('picnic', day: DateTime(2099, 5, 4));
+      await asha.act(id).ask(HelpIdea.chores);
+      await sam.live.react(id, PartnerReaction.dinner);
+      await syncBoth(asha, sam);
+
+      expect(asha.view(id)!.opened.single.theirs.line, 'gingertea');
+      expect(sam.view(id)!.opened.single.theirs.line, 'mangolassi');
+      expect(asha.view(id)!.plans, hasLength(2));
+      final ask = sam.view(id)!.asks.single;
+      expect(ask.wish, HelpIdea.chores);
+      await sam.act(id).reply(ask.id, AskReply.notToday);
+      // Sam takes Asha's plan away.
+      final hers = sam.view(id)!.plans.firstWhere((p) => !p.ownIdea);
+      await sam.act(id).answerPlan(hers.id, PlanAnswer.another);
+      await sam.act(id).removePlan(hers.id);
+      await syncBoth(asha, sam);
+      expect(asha.view(id)!.asks.single.reply, AskReply.notToday);
+      expect(asha.view(id)!.plans.single.title, 'A picnic');
+      expect(asha.link.reaction, PartnerReaction.dinner);
+
+      // A pause closes it over there and keeps the pairing.
+      await asha.settings.setPaused(true);
+      await syncBoth(asha, sam);
+      expect(sam.view(id)!.gate, SpaceGate.closed);
+      await asha.settings.setPaused(false);
+      await syncBoth(asha, sam);
+      expect(sam.view(id)!.opened, hasLength(1));
+
+      // Ending it takes the words off both phones.
+      await sam.live.disconnect(id);
+      await asha.live.sync();
+      for (final phone in [asha, sam]) {
+        expect(phone.everything, isNot(matches('mangolassi|gingertea|lantern')));
+      }
+
+      final everything = wire.toString();
+      expect(everything.length, greaterThan(20000), reason: 'it was recorded');
+      for (final private in [
+        'mangolassi', 'gingertea', 'lanternwalk', 'picnic', '2099-05-04',
+        'chores', 'not_today', 'another', 'dinner',
+        // In quotes: three letters alone turn up in base64 by chance.
+        '"${question.picks[0]}"', '"${question.picks[1]}"', '"us"', '"q0',
       ]) {
         expect(everything, isNot(contains(private)), reason: private);
       }

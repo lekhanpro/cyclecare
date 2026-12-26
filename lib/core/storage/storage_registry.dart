@@ -269,6 +269,7 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.partner.reminder.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.remote_cache.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.server.v1', StorageKind.deviceOnly),
+  StorageKey('cc.partner.space.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.share_settings.v2', StorageKind.deviceOnly),
   StorageKey('cc.partner.start_as_partner', StorageKind.deviceOnly),
   StorageKey('cc.partner.uploads_paused.v1', StorageKind.deviceOnly),

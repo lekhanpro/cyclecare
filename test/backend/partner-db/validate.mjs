@@ -41,10 +41,12 @@ try {
   // ── Migrations ────────────────────────────────────────────────────────────
   assert.deepEqual(migrations, [...migrations].sort());
   assert.ok(!migrations.some((m) => m.startsWith('001')), '001 must never be deployable');
-  const last = migrations.at(-1);
-  await db.exec(migrationSql(last));
-  await (await createDatabase({apply: [last]})).close();
-  pass(`${migrations.join(', ')} apply in order; ${last} is repeatable and standalone`);
+  const [base, ...later] = migrations.slice(migrations.findIndex((m) => m.startsWith('004')));
+  // The CLI never reapplies a file, but a person might, and in this order.
+  for (const name of [base, ...later]) await db.exec(migrationSql(name));
+  await (await createDatabase({apply: [base]})).close();
+  await (await createDatabase({apply: [base, ...later]})).close();
+  pass(`${migrations.join(', ')} apply in order, twice; ${base} onwards needs nothing earlier`);
 
   const exposed = await admin(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')`);
@@ -178,24 +180,47 @@ try {
   assert.equal((await call(partner, 'react', {p_link_id: id, p_seq: 10, p_ciphertext: thought})).status, 'stale');
   assert.equal((await call(owner, 'react', {p_link_id: id, p_seq: 11, p_ciphertext: thought})).status, 'ended');
   assert.equal((await call(intruder, 'react', {p_link_id: id, p_seq: 11, p_ciphertext: thought})).status, 'ended');
-  for (let i = 0; i < 4; i++) {
+  assert.equal((await call(partner, 'react', {p_link_id: id, p_seq: 3, p_ciphertext: thought})).seq, 10);
+  // As large as an update, and no larger; never readable text.
+  const large = 'A'.repeat(24000);
+  assert.equal((await call(partner, 'react', {p_link_id: id, p_seq: 11, p_ciphertext: large})).status, 'ok');
+  assert.equal((await linkOf(owner, id)).reaction, large);
+  await refuses(call(partner, 'react', {p_link_id: id, p_seq: 12, p_ciphertext: large + 'AAAA'}), /Invalid message/);
+  await refuses(call(partner, 'react', {p_link_id: id, p_seq: 12, p_ciphertext: '{"us":{"nt":"See you at six tonight, love"}}'}), /Invalid message/);
+  await refuses(call(partner, 'react', {p_link_id: id, p_seq: 12, p_ciphertext: null}), /Invalid message/);
+  assert.equal('reaction' in (await linkOf(partner, id)), false, 'the partner is not sent its own reply back');
+  // A pause withdraws the owner's update and leaves the partner's reply.
+  await call(owner, 'pause', {p_link_id: id});
+  assert.equal((await linkOf(partner, id)).ciphertext, null);
+  assert.equal((await linkOf(owner, id)).reaction, large);
+  // Read again after a week away; gone after 35 days.
+  await admin("update cc_private.links set reaction_at = now() - interval '34 days' where id = $1", [id]);
+  await admin('select cc_private.cleanup()');
+  assert.equal((await linkOf(owner, id)).reaction, large);
+  await admin("update cc_private.links set reaction_at = now() - interval '36 days' where id = $1", [id]);
+  await admin('select cc_private.cleanup()');
+  assert.equal((await linkOf(owner, id)).reaction, null);
+  assert.equal((await linkOf(owner, id)).state, 'active');
+  // 2 of 60 used in this hour. The window is a clock hour, so start it afresh.
+  await admin("delete from cc_private.attempts where bucket = 'reply:' || $1", [id]);
+  for (let i = 0; i < 60; i++) {
     assert.equal((await call(partner, 'react', {p_link_id: id, p_seq: 20 + i, p_ciphertext: thought})).status, 'ok');
   }
-  assert.equal((await call(partner, 'react', {p_link_id: id, p_seq: 30, p_ciphertext: thought})).status, 'rate_limited');
+  assert.equal((await call(partner, 'react', {p_link_id: id, p_seq: 90, p_ciphertext: thought})).status, 'rate_limited');
   await call(owner, 'allow_reactions', {p_link_id: id, p_allowed: false});
   assert.equal((await linkOf(owner, id)).reaction, null);
-  assert.equal((await call(partner, 'react', {p_link_id: id, p_seq: 31, p_ciphertext: thought})).status, 'off');
-  pass('reactions are partner only, limited to five a day, and the owner can turn them off');
+  assert.equal((await call(partner, 'react', {p_link_id: id, p_seq: 91, p_ciphertext: thought})).status, 'off');
+  pass('replies are partner only, bounded, kept 35 days, limited to 60 an hour, and the owner can turn them off');
 
   // ── Time ──────────────────────────────────────────────────────────────────
   await admin("update cc_private.links set expires_at = now() + interval '3 days' where id = $1", [id]);
-  await call(owner, 'publish', {p_link_id: id, p_revision: 8, p_ciphertext: sealed()});
+  await call(owner, 'publish', {p_link_id: id, p_revision: 9, p_ciphertext: sealed()});
   assert.ok(new Date((await linkOf(owner, id)).expires_at) - Date.now() > 89 * 864e5);
   await admin("update cc_private.links set snapshot_expires_at = now() - interval '1 second' where id = $1", [id]);
   assert.equal((await linkOf(partner, id)).ciphertext, null);
   await admin("update cc_private.links set expires_at = now() - interval '1 second' where id = $1", [id]);
   assert.equal((await linkOf(partner, id)).state, 'ended');
-  assert.equal((await call(owner, 'publish', {p_link_id: id, p_revision: 9, p_ciphertext: sealed()})).status, 'ended');
+  assert.equal((await call(owner, 'publish', {p_link_id: id, p_revision: 10, p_ciphertext: sealed()})).status, 'ended');
   await admin('select cc_private.cleanup()');
   assert.equal(await linkOf(owner, id), undefined);
   pass('publishing renews a pairing; an expired snapshot or pairing cannot be read and is removed');
@@ -204,6 +229,7 @@ try {
   for (const by of [owner, partner]) {
     const link = await pair(owner, partner);
     await call(owner, 'publish', {p_link_id: link, p_revision: 1, p_ciphertext: sealed()});
+    await call(partner, 'react', {p_link_id: link, p_seq: 1, p_ciphertext: sealed()});
     await call(intruder, 'unlink', {p_link_id: link});
     assert.equal((await linkOf(partner, link)).state, 'active');
     for (let i = 0; i < 2; i++) assert.equal((await call(by, 'unlink', {p_link_id: link})).status, 'ended');
@@ -212,6 +238,7 @@ try {
       assert.equal(row[column], null, column);
     }
     assert.equal((await linkOf(partner, link)).state, 'ended');
+    assert.equal((await call(partner, 'react', {p_link_id: link, p_seq: 2, p_ciphertext: sealed()})).status, 'ended');
   }
   assert.equal((await call(owner, 'unlink', {p_link_id: intruder})).status, 'ended');
   pass('either side can end it, twice if a reply is lost; keys and data go at once');
@@ -250,11 +277,11 @@ try {
     await refuses(call(p, 'respond', {p_link_id: pending.id, p_approve: true}));
     assert.equal((await call(o, 'respond', {p_link_id: pending.id, p_approve: true})).status, 'active');
     await call(o, 'publish', {p_link_id: pending.id, p_revision: 1, p_ciphertext: sealed()});
-    assert.equal((await call(x, 'publish', {p_link_id: pending.id, p_revision: 9, p_ciphertext: sealed()})).status, 'ended');
+    assert.equal((await call(x, 'publish', {p_link_id: pending.id, p_revision: 10, p_ciphertext: sealed()})).status, 'ended');
     assert.equal((await call(x, 'pause', {p_link_id: pending.id})).status, 'ended');
     assert.equal((await call(x, 'allow_reactions', {p_link_id: pending.id, p_allowed: false})).status, 'ended');
     assert.equal((await call(x, 'react', {p_link_id: pending.id, p_seq: 5, p_ciphertext: sealed(60)})).status, 'ended');
-    assert.equal((await call(p, 'publish', {p_link_id: pending.id, p_revision: 9, p_ciphertext: sealed()})).status, 'ended');
+    assert.equal((await call(p, 'publish', {p_link_id: pending.id, p_revision: 10, p_ciphertext: sealed()})).status, 'ended');
     assert.equal((await call(p, 'pause', {p_link_id: pending.id})).status, 'ended');
     assert.equal(await linkOf(x, pending.id), undefined);
     const seen = await linkOf(p, pending.id);
