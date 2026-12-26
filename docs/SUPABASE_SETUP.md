@@ -22,9 +22,11 @@ supabase link --project-ref <project-ref>
 supabase db push
 ```
 
-This applies `002`, `003` and `004`, in that order.
+This applies `002`, `003`, `004` and `005`, in that order.
 
-- `004_partner_private_pairing.sql` is the whole of the current design. It works on an empty project too.
+- `004_partner_private_pairing.sql` is the design. It works on an empty project too.
+- `005_partner_shared_space.sql` replaces two functions of `004`: the partner's reply may be as large as the owner's update, 60 an hour, and is kept 35 days. It adds no table and no column. The shared space needs it. On a project without it the fixed phrases work and the space stays closed; the app tries again once a day.
+- Do not run `004` again without running `005` after it. It would bring the small reply back.
 - `004` **deletes every 2.4 link, invitation and snapshot**. Those snapshots were readable by the server, and those links could be joined without approval. People who paired in 2.4 pair again.
 - **Do not deploy `001`.** It is in `supabase/archive` so that `db push` cannot apply it. It creates 15 health tables that the app never used and that any signed-in user could write to.
 - If an earlier project already has the `001` tables, check that they are empty and drop them.

@@ -42,7 +42,8 @@
 <li>To limit guessing of codes, the server counts attempts by install and by a scrambled form of the network address. These counts are deleted after about two days.</li>
 </ul>
 <p>The server is run for us on Supabase, a hosting company that processes this data on our instructions. Like any online service, it receives the IP address of the phone that connects. See <a href="https://supabase.com/privacy">Supabase’s privacy policy</a>.</p>
-<p>Your partner’s app shows what you shared. They can keep what they have already seen, even after you stop.</p>
+<p>You and your partner can also turn on a small space for two: a question, plans, and a wish for tonight. It is off until both of you turn it on. What you write there goes to the other person’s phone inside the same encrypted messages, so the server sees that a message was sent and when, not what it says. From the size it can tell that the space is in use.</p>
+<p>Your partner’s app shows what you shared. They can keep what they have already seen, even after you stop. The same is true of anything you write to each other.</p>
 {{if aiProvider}}
 <h3>The assistant</h3>
 <p>The assistant answers from the article library on your phone. If you are 18 or over, you can also connect an AI provider with your own key. Then the questions you send, and any cycle details you agree to include, go straight from your phone to that provider. Its terms and privacy policy apply. We do not receive those messages. This option is off unless you turn it on.</p>
@@ -84,7 +85,8 @@
 <li><strong>On your phone:</strong> until you delete it, erase everything or uninstall the app.</li>
 <li><strong>Unused invitation codes:</strong> they stop working after {{codeHours}} hours.</li>
 <li><strong>Shared updates:</strong> only the latest is kept. It expires {{updateDays}} days after it was sent and is deleted at once when you stop sharing.</li>
-<li><strong>Replies from a partner:</strong> deleted 7 days after they are sent.</li>
+<li><strong>Replies from a partner:</strong> only the latest is kept. It is deleted {{updateDays}} days after it was sent, and at once when the connection ends.</li>
+<li><strong>What you write to each other:</strong> answers leave a phone after about ten days, the next time both of you have opened the app. A wish for tonight is shown until midnight. Turning the space off, or ending the connection, removes everything both of you wrote from each phone the next time it is online.</li>
 <li><strong>Connections:</strong> one that gets no updates ends after {{linkDays}} days. Ended connections are deleted within {{deletedLinkDays}} days.</li>
 <li><strong>Emails to us:</strong> as long as needed to help you, then deleted.</li>
 </ul>
