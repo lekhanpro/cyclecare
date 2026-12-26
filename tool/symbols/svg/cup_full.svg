@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="rose">
+<rect class="orange" x="22.2" y="34" width="3.6" height="9.5" rx="1.8"/><path class="orange" d="M8.500 9.500C8.500 24 14 36.500 24 36.500S39.500 24 39.500 9.500Z"/><path class="cream" d="M10.700 10.500C11 23.500 15.500 34.300 24 34.300S37 23.500 37.300 10.500Z"/><path class="red" d="M11 11.5C11.4 27 19.500 33.500 24 33.500S36.6 27 37 11.5Z"/><ellipse class="red2" cx="24" cy="11.5" rx="13" ry="2.6"/><path class="l-orange" stroke-width="2.6" d="M9.200 9.500A14.800 3.600 0 0 1 38.800 9.500A14.800 3.600 0 0 1 9.200 9.500"/>
+</svg>

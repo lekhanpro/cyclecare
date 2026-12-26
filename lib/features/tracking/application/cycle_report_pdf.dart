@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../period_care/domain/body_svg.dart';
 import '../domain/cycle_report.dart';
 
 // Drawn on the phone from the bundled fonts. Nothing is fetched and nothing
@@ -86,6 +87,9 @@ Future<Uint8List> buildCycleReportPdf(
           ReportTable() => [_table(block, safe)],
           ReportBleedingStrip() => _strip(block),
           ReportPainChart() => [_painChart(block)],
+          ReportBodyMap(:final levels) => [
+            pw.SvgImage(svg: bodySvg(levels), height: 250),
+          ],
         },
     ],
   ];
