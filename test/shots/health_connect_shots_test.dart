@@ -38,7 +38,7 @@ void main() {
         tester,
         route: '/log',
         dark: dark,
-        height: 1500,
+        height: 9000,
         prefs: seed,
         overrides: [phoneBridgeProvider.overrideWithValue(silent())],
       );
@@ -72,6 +72,20 @@ void main() {
       ],
     );
     await captureShot(tester, 'phone-page-large');
+  });
+
+  testShot('health connect log large', (tester) async {
+    await pumpShotApp(
+      tester,
+      route: '/log',
+      width: 320,
+      height: 16000,
+      textScale: 2,
+      prefs: phoneSeed(ShotSeed.typical(), ShotSeed.today),
+      overrides: [phoneBridgeProvider.overrideWithValue(silent())],
+    );
+    await captureShot(tester, 'phone-log-large');
+    expect(tester.takeException(), isNull);
   });
 
   testShot('health connect missing', (tester) async {
