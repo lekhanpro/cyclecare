@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../tracking/application/custom_tags_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
+import '../../tracking/presentation/open_log.dart';
 import '../domain/journal_query.dart';
 
 /// Journal: every logged day and period start as a searchable timeline.
@@ -42,19 +41,6 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
     return GlassPageScaffold(
       title: 'Journal',
       children: [
-        Text(
-          'Your days, in your words.',
-          style: AppTextStyles.heading(fontSize: 30),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Search notes, symptoms, moods and tags. Everything stays on this phone.',
-          style: AppTextStyles.body(
-            fontSize: 15,
-            height: 1.45,
-          ).copyWith(color: context.mutedColor),
-        ),
-        const SizedBox(height: AppSpacing.lg),
         _SearchField(
           controller: _search,
           onChanged: (text) => _set(_filter.copyWith(text: text)),
@@ -64,41 +50,53 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
-            SelectableChip(
+            ItemPill(
               label: 'Notes',
               icon: AppIcons.notes,
+              tone: AppTone.neutral,
               selected: _filter.hasNotes,
-              onSelected: (v) => _set(_filter.copyWith(hasNotes: v)),
+              onTap: () => _set(_filter.copyWith(hasNotes: !_filter.hasNotes)),
             ),
-            SelectableChip(
+            ItemPill(
               label: 'Period days',
               icon: AppIcons.period,
+              tone: AppTone.rose,
               selected: _filter.periodDays,
-              onSelected: (v) => _set(_filter.copyWith(periodDays: v)),
+              onTap: () =>
+                  _set(_filter.copyWith(periodDays: !_filter.periodDays)),
             ),
-            SelectableChip(
+            ItemPill(
               label: 'Symptoms',
               icon: AppIcons.symptoms,
+              tone: AppTone.violet,
               selected: _filter.withSymptoms,
-              onSelected: (v) => _set(_filter.copyWith(withSymptoms: v)),
+              onTap: () =>
+                  _set(_filter.copyWith(withSymptoms: !_filter.withSymptoms)),
             ),
-            SelectableChip(
+            ItemPill(
               label: 'Private details',
               icon: AppIcons.privacy,
+              tone: AppTone.magenta,
               selected: _filter.includePrivate,
-              onSelected: (v) => _set(_filter.copyWith(includePrivate: v)),
+              onTap: () => _set(
+                _filter.copyWith(includePrivate: !_filter.includePrivate),
+              ),
             ),
           ],
         ),
         const SectionGap(),
-        tracker.when(
-          loading: () => const SkeletonListRows(),
-          error: (_, __) => ErrorRetryView(
-            noteTitle: 'Could not open your journal',
-            noteMessage: 'Your records are unchanged. Try again.',
-            retryLabel: 'Try again',
-            onRetry: () => ref.invalidate(cycleTrackerControllerProvider),
-          ),
+        // One child for each month, so years of days are built as they are
+        // reached.
+        ...tracker.when(
+          loading: () => const [SkeletonListRows()],
+          error: (_, __) => [
+            ErrorRetryView(
+              noteTitle: 'Could not open your journal',
+              noteMessage: 'Your records are unchanged. Try again.',
+              retryLabel: 'Try again',
+              onRetry: () => ref.invalidate(cycleTrackerControllerProvider),
+            ),
+          ],
           data: (data) {
             final index = JournalIndex.build(
               logs: data.logs,
@@ -106,68 +104,69 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
               customTags: tags,
             );
             if (index.entries.isEmpty) {
-              return EmptyStateView(
-                icon: AppIcons.journal,
-                title: 'Nothing here yet',
-                message:
-                    'Days you log appear here as a timeline you can '
-                    'search later.',
-                actionLabel: 'Log today',
-                actionIcon: AppIcons.plus,
-                onAction: () => context.go(AppRoutes.log),
-              );
+              return [
+                EmptyStateView(
+                  icon: AppIcons.journal,
+                  title: 'Nothing here yet',
+                  message:
+                      'Days you log appear here as a timeline you can '
+                      'search later.',
+                  actionLabel: 'Log today',
+                  actionIcon: AppIcons.plus,
+                  onAction: () => openLog(context, ref),
+                ),
+              ];
             }
             final months = groupJournalByMonth(index.query(_filter));
             if (months.isEmpty) {
-              return EmptyStateView(
-                icon: AppIcons.search,
-                title: 'No matching days',
-                message: 'Try fewer words or clear a filter.',
-                actionLabel: 'Clear search',
-                onAction: () {
-                  _search.clear();
-                  _set(JournalFilter(includePrivate: _filter.includePrivate));
-                },
-              );
+              return [
+                EmptyStateView(
+                  icon: AppIcons.search,
+                  title: 'No matching days',
+                  message: 'Try fewer words or clear a filter.',
+                  actionLabel: 'Clear search',
+                  onAction: () {
+                    _search.clear();
+                    _set(JournalFilter(includePrivate: _filter.includePrivate));
+                  },
+                ),
+              ];
             }
             final total = months.fold<int>(0, (n, m) => n + m.matches.length);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _filter.isEmpty
-                        ? '$total ${total == 1 ? 'day' : 'days'} recorded'
-                        : '$total ${total == 1 ? 'match' : 'matches'}',
-                    style: AppTextStyles.body(
-                      fontSize: 13,
-                    ).copyWith(color: context.mutedColor),
-                  ),
+            return [
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _filter.isEmpty
+                      ? '$total ${total == 1 ? 'day' : 'days'} recorded'
+                      : '$total ${total == 1 ? 'match' : 'matches'}',
+                  style: AppTextStyles.body(
+                    fontSize: 13,
+                  ).copyWith(color: context.mutedColor),
                 ),
-                for (final month in months) ...[
-                  ListSectionLabel(
-                    label: DateFormat.yMMMM().format(month.month),
-                  ),
-                  GlassGroup(
-                    dividerInset: AppSpacing.lg,
-                    padding: EdgeInsets.zero,
-                    children: [
-                      for (final match in month.matches)
-                        _EntryRow(
-                          match: match,
-                          onTap: () {
-                            ref
-                                .read(cycleTrackerControllerProvider.notifier)
-                                .selectDate(match.entry.date);
-                            context.go(AppRoutes.log);
-                          },
-                        ),
-                    ],
-                  ),
-                ],
-              ],
-            );
+              ),
+              for (final month in months)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListSectionLabel(
+                      label: DateFormat.yMMMM().format(month.month),
+                    ),
+                    GlassGroup(
+                      dividerInset: AppSpacing.lg,
+                      padding: EdgeInsets.zero,
+                      children: [
+                        for (final match in month.matches)
+                          _EntryRow(
+                            match: match,
+                            onTap: () =>
+                                openLog(context, ref, day: match.entry.date),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+            ];
           },
         ),
       ],

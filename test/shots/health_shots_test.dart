@@ -1,9 +1,12 @@
 // Health hub, help sheet, assistant and Learn.
 // Run with --dart-define=SHOTS=true; writes build/shots/health-*.png.
 import 'package:cyclecare/features/health/application/help_region_controller.dart';
+import 'package:cyclecare/features/health/domain/self_checks.dart';
 import 'package:cyclecare/features/health/presentation/premenstrual_screen.dart';
+import 'package:cyclecare/features/health/presentation/self_check_screen.dart';
 import 'package:cyclecare/features/health/presentation/get_help_sheet.dart';
 import 'package:cyclecare/features/health/domain/urgent_advice.dart';
+import 'package:cyclecare/features/health/health_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,6 +22,48 @@ void main() {
       await tester.tap(find.text('Pain'));
       await settleShot(tester);
       await captureShot(tester, 'health-pain-$mode');
+      await tester.tap(find.text('Self checks'));
+      await settleShot(tester);
+      await captureShot(tester, 'health-checks-$mode');
+    });
+    testShot('self check $mode', (tester) async {
+      await pumpShotScreen(
+        tester,
+        SelfCheckScreen(check: selfChecks.last),
+        dark: dark,
+      );
+      await captureShot(tester, 'health-check-intro-$mode');
+      await tester.tap(find.byKey(const ValueKey('self-check-start')));
+      await settleShot(tester);
+      await captureShot(tester, 'health-check-question-$mode');
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.byKey(const ValueKey('answer-true')));
+        await settleShot(tester);
+      }
+      await captureShot(tester, 'health-check-support-$mode');
+      await tester.ensureVisible(find.byKey(const ValueKey('self-check-next')));
+      await tester.tap(find.byKey(const ValueKey('self-check-next')));
+      await settleShot(tester);
+      for (var i = 2; i < 7; i++) {
+        await tester.tap(find.byKey(const ValueKey('answer-true')));
+        await settleShot(tester);
+      }
+      await captureShot(tester, 'health-check-result-$mode');
+    });
+    testShot('breast check $mode', (tester) async {
+      await pumpShotApp(tester, route: '/breast-check', dark: dark);
+      await captureShot(tester, 'health-breast-0-$mode');
+      await tester.tap(find.byKey(const ValueKey('breast-check-start')));
+      await settleShot(tester);
+      for (var i = 1; i <= 3; i++) {
+        await captureShot(tester, 'health-breast-$i-$mode');
+        if (i == 3) break;
+        await tester.tap(find.byKey(const ValueKey('breast-check-next')));
+        await settleShot(tester);
+      }
+      await tester.tap(find.byKey(const ValueKey('breast-check-changed')));
+      await settleShot(tester);
+      await captureShot(tester, 'health-breast-changed-$mode');
     });
     testShot('assistant $mode', (tester) async {
       await pumpShotApp(
@@ -76,4 +121,28 @@ void main() {
       await captureShot(tester, 'health-help-$mode');
     });
   }
+  testShot('health at large text', (tester) async {
+    await pumpShotScreen(
+      tester,
+      const HealthScreen(),
+      width: 320,
+      height: 2600,
+      textScale: 2,
+    );
+    await captureShot(tester, 'health-hub-320-large');
+    await tester.tap(find.text('Self checks'));
+    await settleShot(tester);
+    await captureShot(tester, 'health-checks-320-large');
+    await pumpShotScreen(
+      tester,
+      SelfCheckScreen(check: selfChecks.last),
+      width: 320,
+      textScale: 2,
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('self-check-start')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('self-check-start')));
+    await settleShot(tester);
+    await captureShot(tester, 'health-check-question-320-large');
+  });
 }
