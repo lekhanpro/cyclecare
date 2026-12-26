@@ -12,6 +12,7 @@ import '../../pregnancy/presentation/dating_sheet.dart';
 import '../../pregnancy/presentation/pregnancy_lists_view.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
+import '../../tracking/application/log_preferences_controller.dart';
 import '../application/conceive_controller.dart';
 import '../domain/conceive_guidance.dart';
 import 'conceive_chart.dart';
@@ -34,11 +35,12 @@ class ConceiveDashboard extends ConsumerWidget {
         const ConceiveChoices();
     final notifier = ref.read(conceiveChoicesProvider.notifier);
     final start = currentCycleStart(data.periods, today);
-    final positive = positiveTestDay(
-      periods: data.periods,
-      logs: data.logs,
-      today: today,
-    );
+    // Tests, mucus and sex are private sections. While they are hidden,
+    // nothing here says what was logged in them.
+    final hidePrivate = ref.watch(logPrivacyProvider);
+    final positive = hidePrivate
+        ? null
+        : positiveTestDay(periods: data.periods, logs: data.logs, today: today);
 
     if (positive != null &&
         (choices.dismissedTest == null ||
@@ -83,12 +85,14 @@ class ConceiveDashboard extends ConsumerWidget {
     final likely = fertile == null
         ? null
         : mostLikelyFertile(data.prediction!, fertile);
-    final chart = ConceiveChart.from(
-      analytics: data.analytics,
-      prediction: data.prediction,
-      showFertility: policy.fertility,
-      today: today,
-    );
+    final chart = hidePrivate
+        ? null
+        : ConceiveChart.from(
+            analytics: data.analytics,
+            prediction: data.prediction,
+            showFertility: policy.fertility,
+            today: today,
+          );
     final advice = seekHelpAdvice(
       birthYear: data.preferences.profileBirthYear,
       tryingSince: choices.tryingSince,
@@ -207,7 +211,7 @@ class ConceiveDashboard extends ConsumerWidget {
           title: 'Pregnancy test',
           lines: pregnancyTestAdvice(
             prediction: policy.period ? data.prediction : null,
-            logs: data.logs,
+            logs: hidePrivate ? const [] : data.logs,
             today: today,
           ),
         ),
