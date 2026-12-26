@@ -1191,7 +1191,7 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
   Future<void> _reveal(String pieceId) => _run(() async {
     final jump = _jump;
     // The list builds only what is near the screen. Head for where the card
-    // should be, then correct once it is there.
+    // should be, then correct as the cards on the way are laid out.
     for (var tries = 0; tries < 24; tries++) {
       if (!mounted || jump != _jump || !_scroll.hasClients) return;
       final exact = _offsetOf(pieceId);
@@ -1199,14 +1199,11 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
         await _moveTo(exact);
         return;
       }
-      final from = _scroll.position.pixels;
       if (tries == 0) {
         await _moveTo(_guess(pieceId), settle: false);
       } else {
-        final down = _guess(pieceId) >= from;
         _scroll.jumpTo(
-          (from + (down ? 1 : -1) * _scroll.position.viewportDimension * 0.8)
-              .clamp(0, _scroll.position.maxScrollExtent),
+          _guess(pieceId).clamp(0, _scroll.position.maxScrollExtent),
         );
         await WidgetsBinding.instance.endOfFrame;
       }
@@ -1220,23 +1217,31 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
         AppSpacing.sm;
   }
 
-  /// Where an unbuilt piece should be, from the options before it and the
-  /// average height of those already laid out.
+  /// Where an unbuilt piece should be, reckoned from the nearest one that is
+  /// laid out, by the options between them and how tall those have been so far.
   double _guess(String pieceId) {
+    final target = _pieces.indexWhere((piece) => piece.id == pieceId);
     var measured = 0.0;
     var counted = 0;
-    for (final piece in _pieces) {
+    var from = 0;
+    var offset = 0.0;
+    for (final (i, piece) in _pieces.indexed) {
       final box = _keys[piece.id]?.currentContext?.findRenderObject();
-      if (box is RenderBox && box.hasSize) {
-        measured += box.size.height;
-        counted += piece.weight + 3;
+      final at = _offsetOf(piece.id);
+      if (box is! RenderBox || at == null) continue;
+      measured += box.size.height;
+      counted += piece.weight + 3;
+      if ((i - target).abs() <= (from - target).abs()) {
+        from = i;
+        offset = at;
       }
     }
     final each = counted == 0 ? 24.0 : measured / counted;
-    final before = _pieces
-        .takeWhile((piece) => piece.id != pieceId)
-        .fold(0, (sum, piece) => sum + piece.weight + 3);
-    return before * each;
+    double between(int a, int b) =>
+        _pieces.sublist(a, b).fold(0, (sum, p) => sum + (p.weight + 3) * each);
+    return target >= from
+        ? offset + between(from, target)
+        : offset - between(target, from);
   }
 
   Future<void> _moveTo(double offset, {bool settle = true}) async {

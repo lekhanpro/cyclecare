@@ -107,7 +107,12 @@ void main() {
       tester.getSemantics(key('main-nav-log')),
       isSemantics(label: 'Log', isButton: true, hasSelectedState: false),
     );
-    for (final (i, label) in ['Today', 'Calendar', 'Insights', 'Care'].indexed) {
+    for (final (i, label) in [
+      'Today',
+      'Calendar',
+      'Insights',
+      'Care',
+    ].indexed) {
       expect(
         tester.getSemantics(key('main-nav-$i')),
         isSemantics(label: label, isSelected: i == 0),
@@ -340,76 +345,77 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a symptom steps from recorded to light, medium, strong and off', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    await open(
-      tester,
-      route: '/log',
-      prefs: ShotSeed.empty(),
-      height: 7000,
-      reducedMotion: true,
-    );
-    final cramps = key('log-option-symptomsBody-Cramps');
-    final before = tester.getRect(key('log-option-symptomsBody-Headache'));
-    Future<int?> tap() async {
+  testWidgets(
+    'a symptom steps from recorded to light, medium, strong and off',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await open(
+        tester,
+        route: '/log',
+        prefs: ShotSeed.empty(),
+        height: 7000,
+        reducedMotion: true,
+      );
+      final cramps = key('log-option-symptomsBody-Cramps');
+      final before = tester.getRect(key('log-option-symptomsBody-Headache'));
+      Future<int?> tap() async {
+        await tester.tap(cramps);
+        await frames(tester);
+        return stored().logFor(today)?.symptomLevels['Cramps'];
+      }
+
+      expect(await tap(), isNull);
+      expect(stored().logFor(today)!.symptoms, ['Cramps']);
+      expect(key('log-strength-hint'), findsOneWidget);
+      expect(await tap(), 1);
+      // Said once, ever.
+      expect(key('log-strength-hint'), findsNothing);
+      expect(container.read(logStrengthTaughtProvider), isTrue);
+      expect(await tap(), 2);
+      expect(await tap(), 3);
+      expect(
+        tester.getSemantics(cramps),
+        isSemantics(label: 'Cramps', value: 'Strong', isSelected: true),
+      );
+      // Nothing moved under the finger.
+      expect(tester.getRect(key('log-option-symptomsBody-Headache')), before);
+
+      // A screen reader sets a step by name.
+      final node = tester.getSemantics(cramps);
+      tester.binding.performSemanticsAction(
+        SemanticsActionEvent(
+          type: SemanticsAction.customAction,
+          nodeId: node.id,
+          viewId: tester.view.viewId,
+          arguments: CustomSemanticsAction.getIdentifier(
+            const CustomSemanticsAction(label: 'Light'),
+          ),
+        ),
+      );
+      await frames(tester);
+      expect(stored().logFor(today)!.symptomLevels, {'Cramps': 1});
+
+      // Undo takes back one step at a time, and off brings the strength back.
+      await tester.tap(key('log-undo'));
+      await frames(tester);
+      expect(stored().logFor(today)!.symptomLevels, {'Cramps': 3});
+      expect(await tap(), isNull);
+      expect(stored().logFor(today), isNull);
+      await tester.tap(key('log-undo'));
+      await frames(tester);
+      expect(stored().logFor(today)!.symptomLevels, {'Cramps': 3});
+
+      // Off and on again, faster than it saves, starts over without a strength.
+      await tester.tap(cramps);
+      await tester.pump(const Duration(milliseconds: 60));
       await tester.tap(cramps);
       await frames(tester);
-      return stored().logFor(today)?.symptomLevels['Cramps'];
-    }
-
-    expect(await tap(), isNull);
-    expect(stored().logFor(today)!.symptoms, ['Cramps']);
-    expect(key('log-strength-hint'), findsOneWidget);
-    expect(await tap(), 1);
-    // Said once, ever.
-    expect(key('log-strength-hint'), findsNothing);
-    expect(container.read(logStrengthTaughtProvider), isTrue);
-    expect(await tap(), 2);
-    expect(await tap(), 3);
-    expect(
-      tester.getSemantics(cramps),
-      isSemantics(label: 'Cramps', value: 'Strong', isSelected: true),
-    );
-    // Nothing moved under the finger.
-    expect(tester.getRect(key('log-option-symptomsBody-Headache')), before);
-
-    // A screen reader sets a step by name.
-    final node = tester.getSemantics(cramps);
-    tester.binding.performSemanticsAction(
-      SemanticsActionEvent(
-        type: SemanticsAction.customAction,
-        nodeId: node.id,
-        viewId: tester.view.viewId,
-        arguments: CustomSemanticsAction.getIdentifier(
-          const CustomSemanticsAction(label: 'Light'),
-        ),
-      ),
-    );
-    await frames(tester);
-    expect(stored().logFor(today)!.symptomLevels, {'Cramps': 1});
-
-    // Undo takes back one step at a time, and off brings the strength back.
-    await tester.tap(key('log-undo'));
-    await frames(tester);
-    expect(stored().logFor(today)!.symptomLevels, {'Cramps': 3});
-    expect(await tap(), isNull);
-    expect(stored().logFor(today), isNull);
-    await tester.tap(key('log-undo'));
-    await frames(tester);
-    expect(stored().logFor(today)!.symptomLevels, {'Cramps': 3});
-
-    // Off and on again, faster than it saves, starts over without a strength.
-    await tester.tap(cramps);
-    await tester.pump(const Duration(milliseconds: 60));
-    await tester.tap(cramps);
-    await frames(tester);
-    expect(stored().logFor(today)!.symptoms, ['Cramps']);
-    expect(stored().logFor(today)!.symptomLevels, isEmpty);
-    semantics.dispose();
-    await close(tester);
-  });
+      expect(stored().logFor(today)!.symptoms, ['Cramps']);
+      expect(stored().logFor(today)!.symptomLevels, isEmpty);
+      semantics.dispose();
+      await close(tester);
+    },
+  );
 
   testWidgets('urgent advice comes into view beside what brought it up', (
     tester,
