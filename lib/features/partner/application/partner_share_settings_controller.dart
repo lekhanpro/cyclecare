@@ -6,6 +6,7 @@ import '../../tracking/domain/life_stage.dart';
 import '../data/partner_storage.dart';
 import '../domain/partner_help.dart';
 import '../domain/partner_share_settings.dart';
+import 'partner_closed.dart';
 import 'partner_erase.dart';
 
 /// Owner-side partner sharing settings, persisted locally.
@@ -69,6 +70,7 @@ class PartnerShareSettingsController
         consentedAt: _now(),
         consentedStage: PartnerShareSettings.stageOf(stage),
         stageHeld: false,
+        hormonal: PartnerShareSettings.hormonalOf(stage),
       ),
     );
   }
@@ -103,18 +105,31 @@ class PartnerShareSettingsController
       consentedStage: PartnerShareSettings.stageOf(stage),
       consentedAt: _now(),
       stageHeld: false,
+      hormonal: PartnerShareSettings.hormonalOf(stage),
     ),
   );
 
+  /// The owner looked at what is shared and says it is still right.
+  Future<void> confirmReview() =>
+      _update((current) => current.copyWith(reviewedAt: _now()));
+
   /// Remembers that sharing is held for a change of stage, so a return to
   /// the stage agreed in still waits for the owner. See
-  /// [PartnerShareSettings.heldFor].
+  /// [PartnerShareSettings.heldFor]. A phone where partner sharing is closed
+  /// (first period mode, or under 18) is held the same way.
+  ///
+  /// While nothing is held it keeps up with [PartnerShareSettings.hormonal], so
+  /// that a method started before a fertility estimate is shared is no news.
   Future<void> noteHeld(EstimatePolicy policy) async {
     final current = state.valueOrNull;
-    if (current == null || current.stageHeld || !current.heldFor(policy)) {
-      return;
+    if (current == null || !current.isSetUp || current.stageHeld) return;
+    if (current.heldFor(policy) || ref.read(partnerClosedProvider) != null) {
+      return _save(current.copyWith(stageHeld: true));
     }
-    await _save(current.copyWith(stageHeld: true));
+    final hormonal = PartnerShareSettings.hormonalOf(policy);
+    if (hormonal != null && hormonal != current.hormonal) {
+      await _save(current.copyWith(hormonal: hormonal));
+    }
   }
 
   Future<void> setNote(String note) {

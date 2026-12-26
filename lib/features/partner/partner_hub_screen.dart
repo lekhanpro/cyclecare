@@ -19,6 +19,9 @@ import 'partner_choose_screen.dart';
 import 'partner_flows.dart';
 import 'partner_kit.dart';
 import 'partner_share_toggles.dart';
+import 'safety/owner_check.dart';
+import 'safety/review_card.dart';
+import 'safety/sharing_safely_screen.dart';
 
 /// The owner's side of partner sharing: one page that is always about the next
 /// step. Nothing connected, a code to send, somebody asking, or connected.
@@ -43,6 +46,9 @@ class PartnerHubScreen extends ConsumerWidget {
       final agreed = await _choose(context, PartnerChoosePurpose.sendSnapshot);
       if (agreed != true) return;
     }
+    // Choosing has just asked. A code made without it leaves the phone too.
+    if (!context.mounted) return;
+    if (chosen && !await confirmOwner(context, ref)) return;
     if (context.mounted) await showPartnerShareSheet(context, ref);
   }
 
@@ -89,6 +95,7 @@ class PartnerHubScreen extends ConsumerWidget {
             _HeldCard(connected: connected.isNotEmpty),
             const SizedBox(height: AppSpacing.lg),
           ],
+          const PartnerReviewCard(),
           for (final link in pairing) ...[
             link.state == PartnerLinkState.requested
                 ? _RequestCard(link: link, busy: live.busy)
@@ -140,7 +147,7 @@ class PartnerHubScreen extends ConsumerWidget {
             ),
             const SectionGap(large: true),
           ],
-          if (live.available)
+          if (live.available) ...[
             PartnerGroup(
               title: 'Without a connection',
               children: [
@@ -159,6 +166,9 @@ class PartnerHubScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SectionGap(),
+          ],
+          const SharingSafelyRow(),
         ],
       ),
     );
@@ -348,7 +358,13 @@ class _CodeCardState extends ConsumerState<_CodeCard> {
             children: [
               TextButton(
                 key: const ValueKey('partner-code-new'),
-                onPressed: widget.busy ? null : controller.createCode,
+                onPressed: widget.busy
+                    ? null
+                    : () async {
+                        if (await confirmOwner(context, ref)) {
+                          await controller.createCode();
+                        }
+                      },
                 child: const Text('New code'),
               ),
               TextButton(
@@ -411,7 +427,11 @@ class _RequestCard extends ConsumerWidget {
             label: 'Approve',
             loading: busy,
             onPressed: link.keysReady
-                ? () => controller.answer(link.id, approve: true)
+                ? () async {
+                    if (await confirmOwner(context, ref)) {
+                      await controller.answer(link.id, approve: true);
+                    }
+                  }
                 : null,
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -539,12 +559,19 @@ class _ConnectedCard extends ConsumerWidget {
                 icon: settings.paused ? AppIcons.play : AppIcons.pause,
                 kind: GlassButtonKind.tonal,
                 expand: true,
-                onPressed: () => savePartnerChoice(
-                  context,
-                  () => ref
-                      .read(partnerShareSettingsProvider.notifier)
-                      .setPaused(!settings.paused),
-                ),
+                onPressed: () async {
+                  // Pausing is always one tap. Resuming shares again.
+                  if (settings.paused && !await confirmOwner(context, ref)) {
+                    return;
+                  }
+                  if (!context.mounted) return;
+                  await savePartnerChoice(
+                    context,
+                    () => ref
+                        .read(partnerShareSettingsProvider.notifier)
+                        .setPaused(!settings.paused),
+                  );
+                },
               ),
               GlassButton(
                 key: const ValueKey('partner-stop'),
@@ -558,7 +585,7 @@ class _ConnectedCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           const PartnerText.muted(
-            'They are not told why updates end.',
+            'They are not told. They may notice.',
             size: 13,
             align: TextAlign.center,
           ),
@@ -572,7 +599,7 @@ class _ConnectedCard extends ConsumerWidget {
       context,
       title: 'Stop sharing?',
       message:
-          '$who will not see anything from you any more, and is not told why. '
+          '$who sees “No update right now”, as with a pause. They may notice. '
           'To share again you make a new code.',
       confirmLabel: 'Stop sharing',
     )) {
@@ -623,6 +650,11 @@ class _WhatTheySee extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(partnerShareSettingsProvider.notifier);
     Future<void> change(PartnerShareSettings next) async {
+      if (sharesMore(settings, next) &&
+          !await confirmOwner(context, ref, recent: true)) {
+        return;
+      }
+      if (!context.mounted) return;
       // A message is switched on by writing one.
       if (next.categories.contains(PartnerCategory.note) &&
           !settings.categories.contains(PartnerCategory.note) &&
@@ -756,22 +788,27 @@ class _HeldCard extends ConsumerWidget {
           const PartnerText('Sharing is paused', size: 17, strong: true),
           const SizedBox(height: AppSpacing.xs),
           PartnerText(
-            policy.period || policy.phases
-                ? 'Your tracking has changed. If you continue, cycle and '
-                      'period estimates are shared again.'
-                : 'Your tracking has changed. If you continue, no cycle or '
-                      'period dates are shared, only the other things you '
-                      'chose.',
+            ref
+                    .watch(partnerShareSettingsProvider)
+                    .valueOrNull
+                    ?.heldText(policy) ??
+                '',
           ),
           const SizedBox(height: AppSpacing.xs),
-          const PartnerText.muted('They have not been told anything.'),
+          const PartnerText.muted(
+            'They see “No update right now”. They may notice.',
+          ),
           const SizedBox(height: AppSpacing.lg),
           PrimaryButton(
             key: const ValueKey('partner-held-continue'),
             label: 'Continue sharing',
-            onPressed: () => ref
-                .read(partnerShareSettingsProvider.notifier)
-                .confirmStage(policy),
+            onPressed: () async {
+              if (await confirmOwner(context, ref)) {
+                await ref
+                    .read(partnerShareSettingsProvider.notifier)
+                    .confirmStage(policy);
+              }
+            },
           ),
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(

@@ -11,6 +11,7 @@ import 'domain/partner_share_settings.dart';
 import 'partner_kit.dart';
 import 'partner_share_toggles.dart';
 import 'partner_view.dart';
+import 'safety/owner_check.dart';
 
 /// What the owner is about to do once they have chosen.
 enum PartnerChoosePurpose { createCode, sendSnapshot }
@@ -61,6 +62,7 @@ class _PartnerChooseScreenState extends ConsumerState<PartnerChooseScreen> {
     final policy = ref.read(partnerPolicyProvider);
     final draft = _draft;
     if (policy == null || draft == null) return;
+    if (!await confirmOwner(context, ref) || !mounted) return;
     final settings = ref.read(partnerShareSettingsProvider.notifier);
     try {
       await settings.agree(draft, stage: policy);

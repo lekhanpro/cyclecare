@@ -23,7 +23,9 @@ import 'partner_help.dart';
 //  • Pausing or stopping is local and immediate: a paused owner produces no
 //    snapshot, no code and no upload.
 //  • Entering or leaving pregnancy or the time after one pauses sharing until
-//    the owner looks at it again ([PartnerShareSettings.heldFor]).
+//    the owner looks at it again ([PartnerShareSettings.heldFor]). So does
+//    first period mode, and hormonal contraception for somebody who shares a
+//    fertility estimate, because its fields would vanish from the other phone.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// One thing a partner can be shown.
@@ -31,7 +33,7 @@ enum PartnerCategory {
   phase(
     'phase',
     'Cycle phase and day',
-    'The phase name can hint at when ovulation is likely.',
+    'Period, between periods or before the period. No ovulation.',
   ),
   periodEstimate(
     'next_period',
@@ -48,9 +50,14 @@ enum PartnerCategory {
   fertileWindow(
     'fertile',
     'Fertile-window estimate',
-    'Estimated days. Not reliable for contraception.',
+    'Not reliable for contraception. Phases then get their full names, '
+        'ovulation too.',
   ),
-  ovulation('ovulation', 'Ovulation estimate', 'The single estimated day.'),
+  ovulation(
+    'ovulation',
+    'Ovulation estimate',
+    'The single day. Phases then get their full names.',
+  ),
   pms('pms', 'PMS-window estimate', 'The days before your period.'),
   mood('mood', 'Mood', 'Only on the day you log it.'),
   symptoms('symptoms', 'Symptoms', 'Only on the day you log them.'),
@@ -130,6 +137,8 @@ class PartnerShareSettings {
     this.consentedStage,
     this.stageHeld = false,
     this.lastSharedAt,
+    this.hormonal,
+    this.reviewedAt,
   });
 
   static const int schemaVersion = 2;
@@ -145,7 +154,8 @@ class PartnerShareSettings {
 
   /// Logged details that have no share category and can never leave.
   static const List<String> neverShared = [
-    'Intimacy, protection and sex drive',
+    'Intimacy, protection, sex drive and moods about sex',
+    'Symptoms about ovulation, bleeding or intimate parts',
     'Pregnancy and ovulation tests',
     'Daily notes and journal entries',
     'Temperature, weight and medication',
@@ -182,6 +192,32 @@ class PartnerShareSettings {
   /// When an update last left this phone (code shared or upload sent).
   final DateTime? lastSharedAt;
 
+  /// Whether hormonal contraception was in use when the owner last agreed, or
+  /// since then while it made no difference to what they share. Null in records
+  /// from before 3.2, which are never held for it.
+  final bool? hormonal;
+
+  /// When the owner last said that what they share is still right.
+  final DateTime? reviewedAt;
+
+  /// How long after agreeing, and then how often, the owner is asked whether it
+  /// is still right.
+  static const firstReview = Duration(days: 7);
+  static const laterReview = Duration(days: 90);
+
+  /// Whether to ask now. Sharing something more is a new agreement.
+  bool reviewDueAt(DateTime now) {
+    final agreed = consentedAt;
+    if (agreed == null || !isSharing) return false;
+    final reviewed = reviewedAt;
+    final from = reviewed == null || reviewed.isBefore(agreed)
+        ? agreed.add(firstReview)
+        : reviewed.add(laterReview);
+    return !now.isBefore(from);
+  }
+
+  bool get sharesFertility => categories.any((c) => c.isFertility);
+
   bool get isSetUp => consentedAt != null;
 
   /// Whether anything may be shared right now.
@@ -192,14 +228,52 @@ class PartnerShareSettings {
   static String stageOf(EstimatePolicy policy) => switch (policy.pause) {
     EstimatePause.pregnancy => 'pregnancy',
     EstimatePause.postpartum => 'after_pregnancy',
-    _ => 'cycles',
+    _ => policy.firstPeriods ? 'first_periods' : 'cycles',
+  };
+
+  /// Whether [policy] says hormonal contraception is in use. Null where the
+  /// answer changes nothing.
+  static bool? hormonalOf(EstimatePolicy policy) => switch (policy.pause) {
+    EstimatePause.none => false,
+    EstimatePause.hormonal => true,
+    _ => null,
   };
 
   /// True when life has changed since the owner agreed to share. A pregnancy
   /// starting or ending would otherwise show up on another phone by itself, so
   /// sharing waits until the owner has looked at it.
-  bool heldFor(EstimatePolicy policy) =>
-      isSetUp && (stageHeld || stageOf(policy) != (consentedStage ?? 'cycles'));
+  ///
+  /// Starting or stopping hormonal contraception holds only somebody who shares a
+  /// fertility estimate. For everybody else the message stays the same, and a
+  /// sudden pause would be the only sign of it.
+  bool heldFor(EstimatePolicy policy) {
+    if (!isSetUp) return false;
+    if (stageHeld || stageOf(policy) != (consentedStage ?? 'cycles')) {
+      return true;
+    }
+    final now = hormonalOf(policy);
+    return sharesFertility &&
+        hormonal != null &&
+        now != null &&
+        now != hormonal;
+  }
+
+  /// What would happen if the owner continued after a hold.
+  String heldText(EstimatePolicy policy) {
+    if (!policy.period) {
+      return 'Your tracking has changed. If you continue, no cycle or period '
+          'dates are shared, only the other things you chose.';
+    }
+    if (hormonalOf(policy) ?? false) {
+      return sharesFertility
+          ? 'Your tracking has changed. If you continue, fertile days and '
+                'ovulation are gone from what they see. They may notice.'
+          : 'Your tracking has changed. If you continue, period estimates are '
+                'shared again.';
+    }
+    return 'Your tracking has changed. If you continue, cycle and period '
+        'estimates are shared again.';
+  }
 
   /// The categories that actually apply now: none until consent, none while
   /// paused.
@@ -221,6 +295,8 @@ class PartnerShareSettings {
     String? consentedStage,
     bool? stageHeld,
     Object? lastSharedAt = _keep,
+    bool? hormonal,
+    DateTime? reviewedAt,
   }) => PartnerShareSettings(
     categories: categories ?? this.categories,
     historyWindow: historyWindow ?? this.historyWindow,
@@ -231,6 +307,8 @@ class PartnerShareSettings {
     paused: paused ?? this.paused,
     consentedStage: consentedStage ?? this.consentedStage,
     stageHeld: stageHeld ?? this.stageHeld,
+    hormonal: hormonal ?? this.hormonal,
+    reviewedAt: reviewedAt ?? this.reviewedAt,
     consentedAt: identical(consentedAt, _keep)
         ? this.consentedAt
         : consentedAt as DateTime?,
@@ -252,6 +330,9 @@ class PartnerShareSettings {
     'paused': paused,
     'consented_stage': consentedStage,
     if (stageHeld) 'stage_held': true,
+    if (hormonal != null) 'hormonal': hormonal,
+    if (reviewedAt != null)
+      'reviewed_at': reviewedAt!.toUtc().toIso8601String(),
     'consented_at': consentedAt?.toUtc().toIso8601String(),
     'last_shared_at': lastSharedAt?.toUtc().toIso8601String(),
   };
@@ -282,6 +363,8 @@ class PartnerShareSettings {
       reactions: json['reactions'] != false,
       consentedStage: json['consented_stage'] as String?,
       stageHeld: json['stage_held'] == true,
+      hormonal: json['hormonal'] is bool ? json['hormonal'] as bool : null,
+      reviewedAt: time(json['reviewed_at']),
       paused: json['paused'] == true,
       consentedAt: time(json['consented_at']),
       lastSharedAt: time(json['last_shared_at']),

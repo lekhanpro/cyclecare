@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../partner/application/partner_closed.dart';
 import '../../partner/application/partner_live_controller.dart';
+import '../../partner/application/partner_policy.dart';
 import '../../partner/domain/partner_link.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/life_stage.dart';
@@ -25,7 +27,9 @@ class HomePartnerCard extends ConsumerWidget {
         if (link.state == PartnerLinkState.active)
           ListRow(
             title: link.name.isEmpty ? 'Your partner' : link.name,
-            subtitle: link.reaction != null
+            subtitle: ref.watch(partnerReviewDueProvider)
+                ? 'Is what they see still right?'
+                : link.reaction != null
                 ? 'Sent you: ${link.reaction!.label}'
                 : link.paused
                 ? 'Sharing is paused'
@@ -34,8 +38,9 @@ class HomePartnerCard extends ConsumerWidget {
             showChevron: true,
             onTap: () => context.push(AppRoutes.partner),
           ),
+      // Also after it ended: the row going would tell a stop from a pause.
       for (final link in live?.received ?? const <PartnerLink>[])
-        if (link.state == PartnerLinkState.active)
+        if (!link.isPairing)
           ListRow(
             title: 'Shared with you',
             subtitle: 'Open your partner’s day',
@@ -140,10 +145,14 @@ class HomeTools extends ConsumerWidget {
     final birth = ref.watch(
       postpartumProvider.select((s) => s.valueOrNull?.birth ?? false),
     );
-    final tools = _Tool.order(
-      stage,
-      loss: stage == LifeStage.postpartum && !birth,
-    );
+    final closed = ref.watch(partnerClosedProvider) != null;
+    final tools = [
+      for (final tool in _Tool.order(
+        stage,
+        loss: stage == LifeStage.postpartum && !birth,
+      ))
+        if (!closed || tool != _Tool.partner) tool,
+    ];
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     // One line of words, two once they are large.
     final words = 14 * scale * 1.25 * (scale > 1.1 ? 2 : 1);
