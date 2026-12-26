@@ -181,6 +181,9 @@ const List<StorageKey> storageRegistry = [
       label: 'Saved articles', merge: MergeRule.textSet),
   StorageKey('cyclecare.education_read.v1', StorageKind.backup,
       merge: MergeRule.textSet),
+  StorageKey('cc.relax.mix.v1', StorageKind.backup, json: true),
+  StorageKey('cc.courses.progress.v1', StorageKind.backup,
+      label: 'Courses', merge: MergeRule.mapEntries, json: true),
 
   // Settings
   StorageKey('cc.palette', StorageKind.backup),
