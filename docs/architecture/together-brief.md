@@ -65,3 +65,11 @@ Every one of these needs a drawn or fully specified state:
 - help lines (from the app's list by country) in sight from every topic card, urgent wording for pain and bleeding;
 - the partner's own notes for "About me";
 - the way in for the tracking person from the partner hub, Home and Care, without connecting.
+
+## Realism (owner's words, 27 December: "the animations and the ui can be made even better and realistic")
+The flat cut-paper objects next to the soft, lit, three-dimensional companions look like two different apps.
+The room, the window, the things on the sill and every hero picture of the partner pages and Together become
+one set of real 3D objects, modelled by us, rendered with real light and materials, shipped as layered images,
+and moved by code: steam, flame, light that travels with the hour, cloth, glass that bends, weight and springs.
+Cute and cosy, never uncanny: no realistic people, faces or hands. The companions stay exactly as they are and
+set the style. Small symbols in lists stay flat. Art and motion files: `~/.cache/repo-upgrade-tools/cyclecare/real/`.
