@@ -5,6 +5,7 @@ import '../../health/domain/pain_history.dart';
 import 'cycle_analytics.dart';
 import 'cycle_deviations.dart';
 import 'cycle_models.dart';
+import 'cycle_prediction_service.dart' show PredictionContext;
 import 'cycle_samples.dart';
 import 'insights_extras.dart';
 import 'ovulation_signals.dart';
@@ -48,9 +49,14 @@ class InsightCycle {
     this.flow = const {},
     this.symptomDays = const {},
     this.ovulationSign,
+    this.hormonal = false,
   });
 
   final CycleEvent event;
+
+  /// Began on hormonal contraception: a bleed, not a natural cycle. Not
+  /// counted, and nothing about ovulation is placed in it.
+  final bool hormonal;
   final DateTime start;
 
   /// The next period start. Null for the cycle still going.
@@ -101,7 +107,11 @@ class InsightCycle {
   /// 15 to 90 days are more often a missed entry than a cycle.
   bool get counts {
     final length = this.length;
-    return length != null && !excluded && length >= 15 && length <= 90;
+    return length != null &&
+        !excluded &&
+        !hormonal &&
+        length >= 15 &&
+        length <= 90;
   }
 }
 
@@ -340,8 +350,9 @@ enum Standing {
 List<InsightCycle> buildInsightCycles(
   List<CycleEvent> periods,
   List<DailyLog> logs,
-  DateTime today,
-) {
+  DateTime today, {
+  PredictionContext context = const PredictionContext(),
+}) {
   final ordered = CycleSamples(periods, through: today).ordered;
   if (ordered.isEmpty) return const [];
   final placed = placeLogs(ordered, logs, today);
@@ -384,6 +395,7 @@ List<InsightCycle> buildInsightCycles(
           flow: flow[old],
           symptomDays: symptoms[old],
           ovulationSign: signs[start],
+          hormonal: i > 0 && context.onHormones(start),
         );
       }(),
   ];
@@ -654,6 +666,7 @@ Future<InsightsSummary> buildInsightsSummary({
   required DateTime today,
   required List<PainDay> pain,
   required List<ReliefSummary> relief,
+  PredictionContext context = const PredictionContext(),
   Future<void> Function()? pause,
 }) async {
   Future<void> rest() async => pause?.call();
@@ -663,8 +676,21 @@ Future<InsightsSummary> buildInsightsSummary({
     logs: logs,
     preferences: preferences,
   );
-  final cycles = buildInsightCycles(periods, logs, today);
-  final regularity = regularityScore(analytics, last: kRecentCycles);
+  final cycles = buildInsightCycles(periods, logs, today, context: context);
+  // Bleeds on hormonal contraception are not cycles to measure.
+  final regularity = regularityScore(
+    CycleAnalytics(
+      periods: [
+        for (final event in periods)
+          context.onHormones(calendarDay(event.startDate))
+              ? event.copyWith(excludeFromPredictions: true)
+              : event,
+      ],
+      logs: logs,
+      preferences: preferences,
+    ),
+    last: kRecentCycles,
+  );
   await rest();
 
   final placed = placeLogs([for (final c in cycles) c.event], logs, today);

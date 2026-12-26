@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -8,6 +12,9 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../core/utils/units.dart';
 import '../../../widgets/widgets.dart';
+import '../../health/application/urgent_advice_provider.dart';
+import '../../health/domain/urgent_advice.dart';
+import '../../health/presentation/urgent_advice_card.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/log_preferences_controller.dart';
 import '../domain/cycle_models.dart';
@@ -195,6 +202,13 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
   DateTime? _choicesFor;
   bool? _choicesPrivate;
 
+  /// Around the advice for the chosen day, so it can be brought into view.
+  final _adviceKey = GlobalKey(debugLabel: 'home-advice');
+
+  /// The advice last shown, by day and reason, so only new advice moves the
+  /// page.
+  String? _advised;
+
   @override
   void didUpdateWidget(HomeLogged old) {
     super.didUpdateWidget(old);
@@ -304,6 +318,8 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
     }
     final isToday = isSameDate(day, today);
     final log = _log;
+    final advice = shownUrgentAdvice(ref, log);
+    _announce(day, advice);
     // Bleeding is offered while a period is on or may come. On other days "Log
     // period" and the log itself are the way to it.
     final bleeds =
@@ -413,8 +429,61 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
             ],
           ),
         ),
+        // Advice for what this day holds, right under the picks that raise
+        // it, whichever day the strip is on.
+        if (advice != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.md),
+            child: KeyedSubtree(
+              key: _adviceKey,
+              child: UrgentAdviceSlot(log: log),
+            ),
+          ),
       ],
     );
+  }
+
+  /// Brings advice into view the moment a tap calls for it. Not when the
+  /// page opens on a day that already has some, which would move the page
+  /// before it is read.
+  void _announce(DateTime day, UrgentAdvice? advice) {
+    final id = advice == null
+        ? null
+        : '${day.toIso8601String()}:${advice.reason.name}';
+    final isNew = id != null && id != _advised && _saving > 0;
+    _advised = id;
+    if (!isNew) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _adviceKey.currentContext;
+      if (!mounted || target == null) return;
+      final box = target.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) return;
+      final position = Scrollable.maybeOf(target)?.position;
+      if (position == null) return;
+      final viewport = RenderAbstractViewport.of(box);
+      final top = viewport.getOffsetToReveal(box, 0).offset;
+      final bottom =
+          viewport.getOffsetToReveal(box, 1).offset +
+          MediaQuery.paddingOf(context).bottom +
+          AppSpacing.xxxl;
+      // The whole card when it fits, and its top always.
+      final goal = math
+          .min(top - AppSpacing.lg, math.max(bottom, position.pixels))
+          .clamp(position.minScrollExtent, position.maxScrollExtent);
+      if ((goal - position.pixels).abs() < 1) return;
+      final motion = Motion.of(context);
+      if (motion.reduced) {
+        position.jumpTo(goal);
+      } else {
+        unawaited(
+          position.animateTo(
+            goal,
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+          ),
+        );
+      }
+    });
   }
 
   /// Whether the card already shows [item]: ticked, or as today's water.

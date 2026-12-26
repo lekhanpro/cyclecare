@@ -105,13 +105,17 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
       _query.trim().isNotEmpty || _categories.isNotEmpty || _savedOnly;
 
   List<Article> _visible(List<String> bookmarks) {
+    final needle = _query.trim();
+    // A subject chosen after a loss lists what is offered; someone who types
+    // what they look for still finds it.
+    final afterLoss = needle.isEmpty && ref.read(afterLossProvider);
     final pool = [
       for (final article in kArticles)
         if ((_categories.isEmpty || _categories.contains(article.category)) &&
-            (!_savedOnly || bookmarks.contains(article.id)))
+            (!_savedOnly || bookmarks.contains(article.id)) &&
+            (_savedOnly || offeredNow(article, afterLoss: afterLoss)))
           article,
     ];
-    final needle = _query.trim();
     if (needle.isEmpty) return pool;
     final ranked = searchArticles(
       needle,
@@ -169,7 +173,11 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
                 gutter: gutter,
                 subjects: [
                   for (final category in ArticleCategory.values)
-                    if (!afterLoss || !kNotAfterLoss.contains(category))
+                    if (kArticles.any(
+                      (a) =>
+                          a.category == category &&
+                          offeredNow(a, afterLoss: afterLoss),
+                    ))
                       category,
                 ],
                 selected: _categories,
@@ -235,13 +243,11 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
         (_) => gap,
       ],
       for (final (label, categories) in _shelves)
-        if (!afterLoss || !categories.any(kNotAfterLoss.contains)) ...[
+        if (_shelf(categories, afterLoss) case final articles
+            when articles.isNotEmpty) ...[
           (_) => ArticleShelf(
             title: label,
-            articles: [
-              for (final article in kArticles)
-                if (categories.contains(article.category)) article,
-            ],
+            articles: articles,
             onSeeAll: () => setState(() => _categories = categories),
           ),
           (_) => gap,
@@ -249,6 +255,14 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
       (_) => const _LibraryNote(),
     ];
   }
+
+  /// The articles of a shelf that may be offered now.
+  List<Article> _shelf(Set<ArticleCategory> categories, bool afterLoss) => [
+    for (final article in kArticles)
+      if (categories.contains(article.category) &&
+          offeredNow(article, afterLoss: afterLoss))
+        article,
+  ];
 
   /// What was searched for or chosen, as a list.
   List<WidgetBuilder> _results(List<Article> found, List<String> bookmarks) {

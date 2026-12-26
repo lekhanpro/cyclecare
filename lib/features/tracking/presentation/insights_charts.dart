@@ -346,6 +346,7 @@ class TrendLine extends StatelessWidget {
     required this.values,
     required this.labels,
     required this.band,
+    this.showBand = true,
   });
 
   /// Oldest first.
@@ -355,6 +356,9 @@ class TrendLine extends StatelessWidget {
   final List<String> labels;
   final (int, int) band;
 
+  /// Off where the usual range is not a comparison to make.
+  final bool showBand;
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
@@ -363,7 +367,9 @@ class TrendLine extends StatelessWidget {
         values: values,
         labels: labels,
         band: band,
-        bandColor: PhaseColors.of(context).fertile.surface,
+        bandColor: showBand
+            ? PhaseColors.of(context).fertile.surface
+            : Colors.transparent,
         line: context.accent.fill,
         card: context.cardColor,
         strong: AppTextStyles.body(

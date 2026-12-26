@@ -95,7 +95,7 @@ class ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
     final afterLoss = ref.watch(afterLossProvider);
     final related = [
       for (final other in relatedArticles(article, kArticles))
-        if (!afterLoss || !kNotAfterLoss.contains(other.category)) other,
+        if (offeredNow(other, afterLoss: afterLoss)) other,
     ];
     final (lead, sections) = _split(article.blocks);
 

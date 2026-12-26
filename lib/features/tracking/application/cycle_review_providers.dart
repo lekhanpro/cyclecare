@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/calendar_day.dart';
 import '../../birth_control/application/birth_control_controller.dart';
 import '../../pregnancy/pregnancy_screen.dart' show pregnancyProvider;
 import '../domain/cycle_deviations.dart';
@@ -44,7 +45,14 @@ final cycleDeviationReportProvider = Provider<CycleDeviationReport?>((ref) {
   final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
   if (tracker == null) return null;
   return detectCycleDeviations(
-    periods: tracker.periods,
+    // Bleeds that began on hormonal contraception are not evidence about
+    // natural cycles, after it was stopped too.
+    periods: [
+      for (final event in tracker.periods)
+        tracker.context.onHormones(calendarDay(event.startDate))
+            ? event.copyWith(excludeFromPredictions: true)
+            : event,
+    ],
     logs: tracker.logs,
     referenceDate: tracker.today,
     suppression: ref.watch(deviationSuppressionProvider),

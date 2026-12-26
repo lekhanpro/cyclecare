@@ -147,6 +147,7 @@ String? _nextPeriod(CompanionDay day) {
       day.periodDay != null ||
       day.cycleDay == null ||
       next.isLate ||
+      next.isTimingUnknown ||
       next.cyclesTracked < 2) {
     return null;
   }

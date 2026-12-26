@@ -40,11 +40,14 @@ class ConceiveDashboard extends ConsumerWidget {
     final hidePrivate = ref.watch(logPrivacyProvider);
     final positive = hidePrivate
         ? null
-        : positiveTestDay(periods: data.periods, logs: data.logs, today: today);
+        : openPositiveTest(
+            periods: data.periods,
+            logs: data.logs,
+            today: today,
+            dismissed: choices.dismissedTest,
+          );
 
-    if (positive != null &&
-        (choices.dismissedTest == null ||
-            calendarDaysBetween(choices.dismissedTest!, positive) != 0)) {
+    if (positive != null) {
       return _PositiveTest(
         day: positive,
         lastPeriod: start,

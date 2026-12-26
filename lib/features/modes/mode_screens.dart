@@ -387,6 +387,11 @@ class _SummaryMode extends ConsumerWidget {
                 policy.explanation!
               else if (prediction == null)
                 'Log a period to see an estimate.'
+              // The words Home uses for these two cases.
+              else if (prediction.timingUnknownReason case final reason?)
+                reason
+              else if (prediction.isLate && policy.late)
+                'Later than estimated.'
               else if (prediction.hasRange)
                 'Estimated between '
                     '${DateFormat.MMMd().format(prediction.periodRangeStart)} '

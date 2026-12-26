@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../core/utils/calendar_day.dart';
 import 'cycle_deviations.dart';
 import 'cycle_models.dart';
+import 'cycle_prediction_service.dart' show PredictionContext;
 import 'cycle_samples.dart';
 import 'life_stage.dart';
 
@@ -22,13 +23,17 @@ enum UsualMark {
   longer('Longer than usual'),
 
   /// The average is in the range, but the lengths behind it are far apart.
-  varies('Varies more than usual');
+  varies('Varies more than usual'),
+
+  /// The average is in the range, but too few cycles say how much they vary.
+  notYet('Not enough cycles yet to say more');
 
   const UsualMark(this.label);
   final String label;
 
   /// With the [range] it was compared with, except where that is not the point.
-  String within(String range) => this == varies ? label : '$label, $range';
+  String within(String range) =>
+      this == varies || this == notYet ? label : '$label, $range';
 }
 
 /// Average lengths from recorded cycles, and where they stand.
@@ -49,9 +54,16 @@ class UsualLengths {
     required EstimatePolicy policy,
     bool marks = true,
     int? age,
+    PredictionContext context = const PredictionContext(),
   }) {
     final samples = CycleSamples(periods, through: today);
-    final lengths = [for (final s in samples.included.take(12)) s.length];
+    // Bleeds on hormonal contraception are not cycles or periods to average.
+    bool natural(CycleEvent event) =>
+        !context.onHormones(calendarDay(event.startDate));
+    final lengths = [
+      for (final s in samples.included.where((s) => natural(s.event)).take(12))
+        s.length,
+    ];
     int? mean(List<int> values) => values.isEmpty
         ? null
         : (values.reduce((a, b) => a + b) / values.length).round();
@@ -60,6 +72,7 @@ class UsualLengths {
       for (final event in samples.ordered.take(13))
         if (event.endDate case final end?
             when !event.excludeFromPredictions &&
+                natural(event) &&
                 !end.isAfter(today) &&
                 !end.isBefore(event.startDate))
           calendarDaysBetween(event.startDate, end) + 1,
@@ -82,9 +95,7 @@ class UsualLengths {
           ? UsualMark.shorter
           : cycle > range.$2
           ? UsualMark.longer
-          : _vary(lengths, age)
-          ? UsualMark.varies
-          : UsualMark.usual,
+          : _spreadMark(samples, natural, lengths, age),
       periodMark: !compare || period == null
           ? null
           : period > DeviationThresholds.notablePeriodDays
@@ -113,8 +124,33 @@ class UsualLengths {
   String? get periodWords =>
       periodMark?.within('up to ${DeviationThresholds.notablePeriodDays} days');
 
-  /// The spread the irregular-cycles check looks at. In the first years of
-  /// periods cycles are expected to vary.
+  /// How much the cycles vary, from the irregular-cycles check itself, so
+  /// Home, Insights and the pattern checks agree: "usual" only once that
+  /// check has enough cycles and found nothing, "not yet" before.
+  static UsualMark _spreadMark(
+    CycleSamples samples,
+    bool Function(CycleEvent) natural,
+    List<int> newestFirst,
+    int? age,
+  ) {
+    final check = checkIrregularCycles(
+      CycleSamples([
+        for (final event in samples.ordered)
+          natural(event) ? event : event.copyWith(excludeFromPredictions: true),
+      ]),
+      age: age,
+    );
+    return switch (check.status) {
+      DeviationStatus.notDetected => UsualMark.usual,
+      DeviationStatus.detected ||
+      DeviationStatus.worthNoting => UsualMark.varies,
+      // Too few for the check, but lengths already far apart are said so.
+      _ => _vary(newestFirst, age) ? UsualMark.varies : UsualMark.notYet,
+    };
+  }
+
+  /// Three or more recent lengths further apart than is usually described as
+  /// regular. In the first years of periods cycles are expected to vary.
   static bool _vary(List<int> newestFirst, int? age) {
     if (age != null && age < DeviationThresholds.teenAge) return false;
     final recent = newestFirst
@@ -173,6 +209,7 @@ class CycleGlance {
     bool marks = true,
     CyclePrediction? prediction,
     int? age,
+    PredictionContext context = const PredictionContext(),
   }) {
     final samples = CycleSamples(periods, through: today);
     final fertility = policy.fertility && policy.phases;
@@ -186,7 +223,13 @@ class CycleGlance {
       final bled = calendarDaysBetween(start, event.lastRecordedDay) + 1;
       // A past cycle is counted back from the period that ended it. A gap this
       // long probably hides a period, so nothing is placed in it.
-      final egg = !fertility
+      // Nothing is placed in a cycle left out of the estimates, or begun on
+      // hormonal contraception, which stops or changes ovulation. The cycle
+      // going on is the forecast's, which knows both.
+      final egg =
+          !fertility ||
+              (!running &&
+                  (event.excludeFromPredictions || context.onHormones(start)))
           ? null
           : running
           ? prediction == null ||
@@ -225,6 +268,7 @@ class CycleGlance {
         policy: policy,
         marks: marks,
         age: age,
+        context: context,
       ),
       cycles: cycles,
     );

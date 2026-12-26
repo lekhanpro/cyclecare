@@ -74,7 +74,7 @@ class StoryFacts {
 List<Story> storiesFor(StoryFacts facts) {
   if (facts.afterLoss) return _afterLoss();
   if (facts.policy.stage == LifeStage.pregnant) {
-    return _pregnant(facts.pregnancyWeek ?? PregnancyContent.minWeek);
+    return _pregnant(facts.pregnancyWeek);
   }
   if (facts.afterBirth) return _afterBirth();
   if (facts.policy.stage == LifeStage.postpartum) return _afterLoss();
@@ -103,7 +103,11 @@ List<Story> storiesFor(StoryFacts facts) {
 
   // One or two articles with a reason in the records, then ones that are good
   // to know, a different one each day.
-  final reasons = facts.picks.where((p) => p.reason != 'Good to know');
+  final reasons = facts.picks.where(
+    (p) =>
+        p.reason != 'Good to know' &&
+        (facts.fertility || !pickSpeaksOfFertility(p)),
+  );
   for (final pick in reasons.take(2)) {
     add(articleStory(pick.article, eyebrow: pick.reason));
   }
@@ -615,7 +619,18 @@ Story _earlySigns() => Story(
   articleId: 'early-pregnancy',
 );
 
-List<Story> _pregnant(int atWeek) {
+/// Cards for a pregnancy. [atWeek] is null without dates: then no week is
+/// named, and none is made up. Before week 4 the weekly notes have not begun,
+/// so no week is called current either.
+List<Story> _pregnant(int? atWeek) {
+  if (atWeek == null || atWeek < PregnancyContent.minWeek) {
+    return [
+      _whenToCall(),
+      if (atWeek == null) _addDates() else _earlySigns(),
+      _vaccines(),
+      _trimesters(atWeek == null ? 'Good to know' : 'First trimester'),
+    ];
+  }
   final week = atWeek.clamp(PregnancyContent.minWeek, PregnancyContent.maxWeek);
   final entry = PregnancyContent.forWeek(week);
   final next = PregnancyContent.forWeek(week + 1);
@@ -660,49 +675,9 @@ List<Story> _pregnant(int atWeek) {
       route: AppRoutes.pregnancyHelp,
     ),
     if (trimester == 1) _earlySigns(),
-    Story(
-      id: 'vaccines',
-      title: 'Vaccines on offer',
-      eyebrow: 'Good to know',
-      tone: AppTone.teal,
-      art: StoryArt.umbrella,
-      pages: [
-        articlePage(
-          'pregnancy-week-guide',
-          heading: 'Vaccinations offered in pregnancy in the UK',
-          title: 'Offered in the UK',
-          sentences: 0,
-          points: const [0, 1, 2],
-        ),
-        articlePage(
-          'pregnancy-week-guide',
-          heading: 'About our weekly notes',
-          title: 'Your own care team',
-        ),
-      ],
-      articleId: 'pregnancy-week-guide',
-    ),
-    Story(
-      id: 'trimesters',
-      title: 'The three trimesters',
-      eyebrow: '${PregnancyContent.trimesterLabel(trimester)} trimester',
-      tone: AppTone.sage,
-      art: StoryArt.hills,
-      pages: [
-        for (final (i, name) in const [
-          'First trimester',
-          'Second trimester',
-          'Third trimester',
-        ].indexed)
-          articlePage(
-            'pregnancy-week-guide',
-            heading: 'The three trimesters',
-            title: name,
-            sentences: 0,
-            points: [i],
-          ),
-      ],
-      articleId: 'pregnancy-week-guide',
+    _vaccines(),
+    _trimesters(
+      '${PregnancyContent.trimesterLabel(trimester)} trimester',
     ),
   ];
 }
@@ -933,3 +908,98 @@ const _categoryLook = <ArticleCategory, (AppTone, StoryArt)>{
   ArticleCategory.lifeStages: (AppTone.peach, StoryArt.sprout),
   ArticleCategory.sexualHealth: (AppTone.magenta, StoryArt.umbrella),
 };
+
+Story _vaccines() => Story(
+  id: 'vaccines',
+  title: 'Vaccines on offer',
+  eyebrow: 'Good to know',
+  tone: AppTone.teal,
+  art: StoryArt.umbrella,
+  pages: [
+    articlePage(
+      'pregnancy-week-guide',
+      heading: 'Vaccinations offered in pregnancy in the UK',
+      title: 'Offered in the UK',
+      sentences: 0,
+      points: const [0, 1, 2],
+    ),
+    articlePage(
+      'pregnancy-week-guide',
+      heading: 'About our weekly notes',
+      title: 'Your own care team',
+    ),
+  ],
+  articleId: 'pregnancy-week-guide',
+);
+
+/// The three trimesters, under [eyebrow].
+Story _trimesters(String eyebrow) => Story(
+  id: 'trimesters',
+  title: 'The three trimesters',
+  eyebrow: eyebrow,
+  tone: AppTone.sage,
+  art: StoryArt.hills,
+  pages: [
+    for (final (i, name) in const [
+      'First trimester',
+      'Second trimester',
+      'Third trimester',
+    ].indexed)
+      articlePage(
+        'pregnancy-week-guide',
+        heading: 'The three trimesters',
+        title: name,
+        sentences: 0,
+        points: [i],
+      ),
+  ],
+  articleId: 'pregnancy-week-guide',
+);
+
+/// When to get help in pregnancy, whatever the week (NHS "Vaginal bleeding
+/// in pregnancy", via the early-pregnancy article).
+Story _whenToCall() => Story(
+  id: 'when-to-call',
+  title: 'Bleeding, pain and when to call',
+  eyebrow: 'Good to know',
+  tone: AppTone.clay,
+  art: StoryArt.umbrella,
+  pages: [
+    articlePage('early-pregnancy', heading: 'Bleeding in pregnancy'),
+    ?carePage('early-pregnancy'),
+  ],
+  articleId: 'early-pregnancy',
+  route: AppRoutes.pregnancyHelp,
+);
+
+/// Without dates there is no week to speak of. A dating scan gives one (NHS
+/// "Your 1st scan (dating scan)").
+Story _addDates() => const Story(
+  id: 'add-dates',
+  title: 'Add your dates',
+  eyebrow: 'Weekly notes',
+  tone: AppTone.peach,
+  art: StoryArt.booties,
+  pages: [
+    StoryPage(
+      title: 'Notes for your week',
+      body: [
+        _datesLine,
+      ],
+    ),
+    StoryPage(
+      title: 'Not sure of the date?',
+      body: [
+        _scanLine,
+      ],
+    ),
+  ],
+  route: AppRoutes.pregnancy,
+);
+
+const _datesLine =
+    'With a due date, or the first day of your last period, these cards '
+    'follow the week you are in.';
+const _scanLine =
+    'A dating scan, or your midwife or doctor, can give you one. Add it '
+    'whenever you have it.';

@@ -43,6 +43,16 @@ class PredictionContext {
   /// natural cycles, and the cycles after it settle slowly.
   final DateTime? hormonesFrom;
   final DateTime? hormonesUntil;
+
+  /// Whether a cycle starting on [start] began on hormonal contraception: its
+  /// bleed is not a natural period, and nothing about ovulation can be said
+  /// of it. The one rule the forecast, Home and Insights share.
+  bool onHormones(DateTime start) {
+    final from = hormonesFrom;
+    if (from == null) return false;
+    final until = hormonesUntil;
+    return !start.isBefore(from) && (until == null || start.isBefore(until));
+  }
 }
 
 /// Local, explainable cycle forecasts.
@@ -116,14 +126,10 @@ class CyclePredictionService {
     final elapsed = calendarDaysBetween(lastStart, today);
 
     // ── What history says ───────────────────────────────────────────────────
-    final from = context.hormonesFrom;
     final until = context.hormonesUntil;
     final natural = [
       for (final sample in samples.included)
-        if (from == null ||
-            sample.event.startDate.isBefore(from) ||
-            (until != null && !sample.event.startDate.isBefore(until)))
-          sample,
+        if (!context.onHormones(sample.event.startDate)) sample,
     ];
     final settling = until != null &&
         ordered.where((e) => !e.startDate.isBefore(until)).length <= 9;

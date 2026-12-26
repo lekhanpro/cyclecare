@@ -163,9 +163,7 @@ class CompanionDay {
     if (periodDay != null) return CyclePhase.menstrual;
     final model = phaseModel;
     if (model == null || cycleDay == null) return null;
-    if ((prediction?.isLate ?? false) || model.dayToday > model.cycleLength) {
-      return null;
-    }
+    if (!_timed || model.dayToday > model.cycleLength) return null;
     final phase = model.currentPhase;
     // The bleeding that was expected is not a period that was recorded.
     if (phase == CyclePhase.menstrual) return null;
@@ -173,9 +171,16 @@ class CompanionDay {
     return phase;
   }
 
-  /// The phase of any day in a cycle bed, for the colour of its stone.
+  /// Whether the estimate of the cycle going on may be used: not late, and
+  /// with a date that can be estimated at all.
+  bool get _timed =>
+      !(prediction?.isLate ?? false) && !(prediction?.isTimingUnknown ?? false);
+
+  /// The phase of any day in a cycle bed, for the colour of its stone. The
+  /// cycle going on only while its estimate holds.
   CyclePhase? phaseOn(DateTime date) {
-    final phase = phases[date] ?? phaseModel?.segmentFor(date)?.phase;
+    final phase =
+        phases[date] ?? (_timed ? phaseModel?.segmentFor(date)?.phase : null);
     return phase == CyclePhase.ovulation && !showOvulation ? null : phase;
   }
 

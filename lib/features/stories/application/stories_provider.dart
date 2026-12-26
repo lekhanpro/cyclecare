@@ -19,17 +19,30 @@ import '../../tracking/domain/symptom_outlook.dart';
 import '../domain/story.dart';
 import '../domain/story_rules.dart';
 
-/// What came next at this point of past cycles. Empty where cycles are paused
-/// and where the records say too little. The person's own tags are left out
-/// while private sections are hidden.
+/// What came next at this point of past cycles. A dated statement about the
+/// days ahead, so it follows the estimate policy: nothing where estimates
+/// are paused or turned off, or while the period is later than expected,
+/// and no ovulation sign where ovulation is not estimated or hidden.
+/// The person's own tags are left out while private sections are hidden.
 final symptomOutlookProvider = Provider<List<SymptomOutlook>>((ref) {
   final data = ref.watch(cycleTrackerControllerProvider).valueOrNull;
   if (data == null) return const [];
-  final stage = ref.watch(estimatePolicyProvider.select((p) => p.stage));
-  if (stage == LifeStage.pregnant || stage == LifeStage.postpartum) {
+  final policy = ref.watch(estimatePolicyProvider);
+  if (!policy.period || policy.pause != EstimatePause.none) return const [];
+  final prediction = data.prediction;
+  if (prediction != null &&
+      !prediction.isTimingUnknown &&
+      prediction.isLate) {
     return const [];
   }
   final hidePrivate = ref.watch(logPrivacyProvider);
+  final quiet =
+      ref.watch(conceiveChoicesProvider).valueOrNull?.isQuietOn(data.today) ??
+      false;
+  final ovulation =
+      policy.fertility &&
+      !quiet &&
+      ref.watch(appSettingsSyncProvider.select((s) => s.showOvulation));
   return symptomOutlook(
     periods: data.periods,
     logFor: (day) => switch (data.logFor(day)) {
@@ -37,6 +50,7 @@ final symptomOutlookProvider = Provider<List<SymptomOutlook>>((ref) {
       null => null,
     },
     today: data.today,
+    leaveOut: ovulation ? const {} : ovulationSigns,
   );
 });
 
@@ -87,18 +101,23 @@ final storiesProvider = Provider<List<Story>>((ref) {
       positiveTest:
           !hidePrivate &&
           policy.stage == LifeStage.tryingToConceive &&
-          positiveTestDay(
+          openPositiveTest(
                 periods: data.periods,
                 logs: data.logs,
                 today: data.today,
+                dismissed: choices?.dismissedTest,
               ) !=
-              null &&
-          choices?.dismissedTest == null,
+              null,
       fertility: fertility,
       phase: phase,
       cycleDay: last == null ? null : calendarDaysBetween(last, data.today) + 1,
       late: late,
-      pregnancyWeek: ref.watch(pregnancyProvider).valueOrNull?.weeksPregnant,
+      // Only a followed pregnancy with dates has a week. Without them none is
+      // made up.
+      pregnancyWeek: switch (ref.watch(pregnancyProvider).valueOrNull) {
+        final p? when p.isActive && p.dueDate != null => p.weeksPregnant,
+        _ => null,
+      },
       todayLog: shown(data.logFor(data.today)),
       yesterdayLog: shown(data.logFor(addCalendarDays(data.today, -1))),
       picks: ref.watch(articlePicksProvider),

@@ -23,6 +23,8 @@ List<ArticlePick> pickArticles({
   required Iterable<String> conditionArticleIds,
   required Set<String> read,
   int? age,
+  bool fertility = true,
+  bool phases = true,
   int limit = 3,
 }) {
   final byId = {for (final article in articles) article.id: article};
@@ -55,7 +57,8 @@ List<ArticlePick> pickArticles({
         symptomDays[symptom] = (symptomDays[symptom] ?? 0) + 1;
       }
     }
-    if (log.moods.any(_lowMoods.contains)) {
+    // Low days explained as PMS only where a cycle's phases may be named.
+    if (phases && log.moods.any(_lowMoods.contains)) {
       symptomDays['mood'] = (symptomDays['mood'] ?? 0) + 1;
     }
   }
@@ -113,12 +116,21 @@ List<ArticlePick> pickArticles({
   final picks = [
     for (final (id, reason) in candidates)
       if (byId[id] != null && seen.add(id)) ArticlePick(byId[id]!, reason),
-  ];
+  ].where((pick) => fertility || !pickSpeaksOfFertility(pick)).toList();
   return [
     ...picks.where((p) => !read.contains(p.article.id)),
     ...picks.where((p) => read.contains(p.article.id)),
   ].take(limit).toList();
 }
+
+/// Whether [pick] is about fertile days or ovulation, which may not be offered
+/// while fertility details are off: paused by the person, not estimated on
+/// hormonal contraception, or the fertile window switched off. Ovulation pain
+/// the person logged is their own record, and stays.
+bool pickSpeaksOfFertility(ArticlePick pick) =>
+    pick.article.category == ArticleCategory.fertility ||
+    (pick.article.id == 'ovulation-pain' &&
+        !pick.reason.startsWith('You logged'));
 
 const _lowMoods = {
   'Sad', 'Anxious', 'Irritable', 'Depressed', 'Mood swings', 'Tension', //

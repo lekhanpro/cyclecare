@@ -76,18 +76,17 @@ class HomeWidgetEntry {
   final String phase;
 
   Map<String, Object> toJson() => {
-        'date': date,
-        'title': title,
-        'big': big,
-        'subtitle': subtitle,
-        'detail': detail,
-        'phase': phase,
-      };
+    'date': date,
+    'title': title,
+    'big': big,
+    'subtitle': subtitle,
+    'detail': detail,
+    'phase': phase,
+  };
 
   /// Everything the widget reads aloud, in reading order.
-  String get spoken => [title, big, subtitle, detail]
-      .where((part) => part.isNotEmpty)
-      .join(' ');
+  String get spoken =>
+      [title, big, subtitle, detail].where((part) => part.isNotEmpty).join(' ');
 }
 
 @immutable
@@ -114,11 +113,11 @@ class HomeWidgetSnapshot {
   }
 
   Map<String, Object> toJson() => {
-        'version': kHomeWidgetSchemaVersion,
-        'discreet': discreet,
-        'actionLabel': actionLabel,
-        'entries': [for (final entry in entries) entry.toJson()],
-      };
+    'version': kHomeWidgetSchemaVersion,
+    'discreet': discreet,
+    'actionLabel': actionLabel,
+    'entries': [for (final entry in entries) entry.toJson()],
+  };
 
   /// Deterministic for the same inputs, so callers can skip identical pushes.
   String encode() => jsonEncode(toJson());
@@ -133,10 +132,11 @@ String homeWidgetDateKey(DateTime date) {
 }
 
 /// Whole calendar days from [from] to [to], immune to daylight-saving hours.
-int _calendarDaysBetween(DateTime from, DateTime to) =>
-    DateTime.utc(to.year, to.month, to.day)
-        .difference(DateTime.utc(from.year, from.month, from.day))
-        .inDays;
+int _calendarDaysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
 class HomeWidgetSnapshotBuilder {
   const HomeWidgetSnapshotBuilder({
@@ -172,13 +172,13 @@ class HomeWidgetSnapshotBuilder {
     ];
 
     HomeWidgetEntry neutral(DateTime date, String subtitle) => HomeWidgetEntry(
-          date: homeWidgetDateKey(date),
-          title: brand,
-          big: '',
-          subtitle: subtitle,
-          detail: '',
-          phase: HomeWidgetPhase.neutral,
-        );
+      date: homeWidgetDateKey(date),
+      title: brand,
+      big: '',
+      subtitle: subtitle,
+      detail: '',
+      phase: HomeWidgetPhase.neutral,
+    );
 
     if (discreet) {
       return HomeWidgetSnapshot(
@@ -226,7 +226,16 @@ class HomeWidgetSnapshotBuilder {
                 detail: 'Tap to start your cycle estimate',
                 phase: HomeWidgetPhase.neutral,
               )
-            : _cycleEntry(date, model, periods),
+            : _cycleEntry(
+                date,
+                model,
+                periods,
+                // Hormonal contraception: bleeds, not phases (policy.phases).
+                phases: policy?.phases ?? true,
+                sayLate: policy?.late ?? true,
+                late: prediction?.isLate ?? false,
+                unknown: prediction?.isTimingUnknown ?? false,
+              ),
       );
     }
     return HomeWidgetSnapshot(
@@ -239,8 +248,24 @@ class HomeWidgetSnapshotBuilder {
   HomeWidgetEntry _cycleEntry(
     DateTime date,
     CyclePhaseModel model,
-    List<CycleEvent> periods,
-  ) {
+    List<CycleEvent> periods, {
+    bool phases = true,
+    bool sayLate = true,
+    bool late = false,
+    bool unknown = false,
+  }) {
+    // As in the app: no date when the cycles vary too much to estimate one,
+    // and no phase or fertile days once the period is late.
+    if (unknown || (late && !sayLate)) {
+      return HomeWidgetEntry(
+        date: homeWidgetDateKey(date),
+        title: brand,
+        big: 'Day ${model.cycleDay}',
+        subtitle: unknown ? 'No date estimated' : 'Cycle day ${model.cycleDay}',
+        detail: 'Tap to log today',
+        phase: HomeWidgetPhase.neutral,
+      );
+    }
     final next = model.nextPeriodStart;
     final until = _calendarDaysBetween(date, next);
     final nextLabel = shortDate(next);
@@ -262,24 +287,28 @@ class HomeWidgetSnapshotBuilder {
       subtitle = '${-until == 1 ? 'day' : 'days'} ago · est.';
     }
 
-    final (phaseLabel, phaseKey) = switch (model.currentPhase) {
-      CyclePhase.menstrual => (
-          _loggedOn(periods, date) ? 'Period' : 'Period (est.)',
-          HomeWidgetPhase.menstrual,
-        ),
-      CyclePhase.follicular => ('Follicular', HomeWidgetPhase.follicular),
-      CyclePhase.ovulation => model.showsOvulation
-          ? ('Ovulation (est.)', HomeWidgetPhase.ovulation)
-          : ('Mid-cycle', HomeWidgetPhase.neutral),
-      CyclePhase.luteal => ('Luteal', HomeWidgetPhase.luteal),
-    };
+    final named = phases && !late;
+    final (phaseLabel, phaseKey) = !named
+        ? (null, HomeWidgetPhase.neutral)
+        : switch (model.currentPhase) {
+            CyclePhase.menstrual => (
+              _loggedOn(periods, date) ? 'Period' : 'Period (est.)',
+              HomeWidgetPhase.menstrual,
+            ),
+            CyclePhase.follicular => ('Follicular', HomeWidgetPhase.follicular),
+            CyclePhase.ovulation =>
+              model.showsOvulation
+                  ? ('Ovulation (est.)', HomeWidgetPhase.ovulation)
+                  : ('Mid-cycle', HomeWidgetPhase.neutral),
+            CyclePhase.luteal => ('Luteal', HomeWidgetPhase.luteal),
+          };
 
     final detail = [
       'Cycle day ${model.cycleDay}',
-      phaseLabel,
+      ?phaseLabel,
       // Null and false when the fertile window is switched off in Settings.
-      if (model.isInFertileWindow) 'Fertile window (est.)',
-      if (model.isInPmsWindow) 'PMS window (est.)',
+      if (named && model.isInFertileWindow) 'Fertile window (est.)',
+      if (named && model.isInPmsWindow) 'PMS window (est.)',
       if (!model.history.isSufficient) 'Early estimate',
     ].join(' · ');
 

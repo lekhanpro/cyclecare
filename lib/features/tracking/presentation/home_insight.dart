@@ -7,7 +7,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
-import '../../health/domain/urgent_advice.dart';
+import '../../health/application/urgent_advice_provider.dart';
 import '../../health/presentation/urgent_advice_card.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
@@ -20,10 +20,23 @@ import 'calendar_screen.dart' show calendarEditRequestProvider;
 /// Help comes first, then questions about the records that change every
 /// estimate, then a long gap.
 class HomeInsight extends ConsumerWidget {
-  const HomeInsight({super.key, required this.data, this.pregnant = false});
+  const HomeInsight({
+    super.key,
+    required this.data,
+    this.pregnant = false,
+    this.showAdvice = true,
+    this.notes = true,
+  });
 
   final CycleTrackerState data;
   final bool pregnant;
+
+  /// Off while Home's log shows today, which carries today's advice under
+  /// the picks that raise it.
+  final bool showAdvice;
+
+  /// Off where only advice belongs, such as the positive-test page.
+  final bool notes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,16 +51,10 @@ class HomeInsight extends ConsumerWidget {
 
   Widget? _card(BuildContext context, WidgetRef ref) {
     final log = data.logFor(data.today);
-    final advice = log == null
-        ? null
-        : urgentAdviceFor(log, pregnant: pregnant);
-    if (advice != null &&
-        !ref
-            .watch(dismissedAdviceProvider)
-            .contains(DismissedAdviceNotifier.id(log!.date, advice.reason))) {
+    if (showAdvice && shownUrgentAdvice(ref, log, pregnant: pregnant) != null) {
       return UrgentAdviceSlot(log: log, pregnant: pregnant);
     }
-    if (pregnant) return null;
+    if (pregnant || !notes) return null;
 
     final policy = ref.watch(estimatePolicyProvider);
     final controller = ref.read(cycleTrackerControllerProvider.notifier);

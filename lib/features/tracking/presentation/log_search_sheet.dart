@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../health/application/urgent_advice_provider.dart';
+import '../../health/presentation/urgent_advice_card.dart';
 import '../application/custom_tags_controller.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/log_autosave_controller.dart';
@@ -116,6 +118,12 @@ class _LogSearchPanelState extends ConsumerState<LogSearchPanel> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
+        // What was just recorded here may need help now, before the sheet is
+        // closed and the log shows it beside the answer.
+        if (shownUrgentAdvice(ref, log) != null) ...[
+          UrgentAdviceSlot(log: log),
+          const SizedBox(height: AppSpacing.md),
+        ],
         if (text.isEmpty && favourites.isEmpty)
           Text(
             'Search symptoms, moods, tests and everything else. Star the ones '

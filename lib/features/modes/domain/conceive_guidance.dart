@@ -62,9 +62,15 @@ const List<ListSuggestion> preconceptionChecklist = [
 
 typedef FertileDays = ({DateTime start, DateTime end, DateTime ovulation});
 
-/// The fertile window today is in, or the next one ahead.
+/// The fertile window today is in, or the next one ahead. None while the
+/// period is late (ovulation came later than estimated, or not at all) or
+/// when no date can be estimated, as on Home's ring.
 FertileDays? fertileDaysFrom(CyclePrediction? prediction, DateTime today) {
-  if (prediction == null) return null;
+  if (prediction == null ||
+      prediction.isTimingUnknown ||
+      prediction.isLate) {
+    return null;
+  }
   if (!prediction.fertileWindowEnd.isBefore(today)) {
     return (
       start: prediction.fertileWindowStart,
@@ -149,6 +155,23 @@ DateTime? positiveTestDay({
     if (found == null || day.isAfter(found)) found = day;
   }
   return found;
+}
+
+/// The positive test of this cycle that still leads Home, the dashboard and
+/// the stories: [positiveTestDay], unless that same test was put away with
+/// "Not now" ([dismissed]). An older test put away does not hide a new one.
+DateTime? openPositiveTest({
+  required List<CycleEvent> periods,
+  required List<DailyLog> logs,
+  required DateTime today,
+  DateTime? dismissed,
+}) {
+  final positive = positiveTestDay(periods: periods, logs: logs, today: today);
+  if (positive == null) return null;
+  if (dismissed != null && calendarDaysBetween(dismissed, positive) == 0) {
+    return null;
+  }
+  return positive;
 }
 
 /// When a pregnancy test tells you something, one idea per line.
@@ -320,7 +343,10 @@ class ConceiveChart {
     final expected = prediction?.expectedCurrentCycleLength ?? 28;
     final length = todayDay > expected ? todayDay : expected;
     (int, int)? fertile;
-    if (showFertility && prediction != null) {
+    if (showFertility &&
+        prediction != null &&
+        !prediction.isTimingUnknown &&
+        !prediction.isLate) {
       final first = cycleDay(prediction.fertileWindowStart);
       final last = cycleDay(prediction.fertileWindowEnd);
       if (last >= 1 && first <= length) {
