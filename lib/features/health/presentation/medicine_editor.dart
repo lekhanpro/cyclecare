@@ -209,7 +209,8 @@ class _MedicineEditorState extends ConsumerState<_MedicineEditor> {
         maxLength: Medicine.doseMaxLength,
         textInputAction: TextInputAction.done,
         decoration: const InputDecoration(
-          labelText: 'Dose, as on the label (optional)',
+          labelText: 'Dose (optional)',
+          hintText: 'As written on the label',
           counterText: '',
         ),
       ),

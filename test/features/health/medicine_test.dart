@@ -432,7 +432,7 @@ void main() {
         words,
         isNot(contains(RegExp(r'every \d|hours|recommended|you should'))),
       );
-      expect(words, contains('dose, as on the label'));
+      expect(words, contains('dose (optional)'));
     });
 
     for (final dark in [false, true]) {

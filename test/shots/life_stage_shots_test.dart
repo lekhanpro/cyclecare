@@ -17,6 +17,7 @@ import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import '../unit/reminder_scheduling_test.dart' show FakeNotificationGateway;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import 'shot_harness.dart';
 
@@ -345,6 +346,29 @@ void main() {
         overrides: phone(),
       );
       await captureShot(tester, 'life-$name-large');
+    });
+  }
+
+  for (final (name, dark, width, scale) in const [
+    ('light', false, 390.0, 1.0),
+    ('dark', true, 390.0, 1.0),
+    ('large', false, 320.0, 2.0),
+  ]) {
+    testShot('life-medicine-sheet-$name', (tester) async {
+      await pumpShotApp(
+        tester,
+        route: AppRoutes.medicines,
+        prefs: mode(TrackingGoal.trackPeriods, extra: medicines),
+        dark: dark,
+        width: width,
+        textScale: scale,
+        overrides: phone(),
+      );
+      await tester.tap(find.text('Vitamin D'));
+      await settleShot(tester);
+      await tester.tap(find.text('Remind me'));
+      await settleShot(tester);
+      await captureShot(tester, 'life-medicine-sheet-$name');
     });
   }
 }
