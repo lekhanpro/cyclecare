@@ -188,8 +188,9 @@ void main() {
     await _settle(tester);
     expect(find.bySemanticsLabel('Average cycle, 28 days'), findsOneWidget);
     expect(find.bySemanticsLabel('Average period, 5 days'), findsOneWidget);
-    // The words Today uses.
-    expect(find.text('In the usual range, 24 to 38 days'), findsOneWidget);
+    // The words Today uses. Five cycles are too few for the pattern check to
+    // call their spread usual (review 3.1, finding 11).
+    expect(find.text('Not enough cycles yet to say more'), findsOneWidget);
     expect(find.text('In the usual range, up to 8 days'), findsOneWidget);
     expect(
       find.text('Report for an appointment').hitTestable(),

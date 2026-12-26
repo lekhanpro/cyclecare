@@ -14,6 +14,7 @@ void main() {
     int? age,
     bool hormonal = false,
     bool showFertile = true,
+    bool marks = true,
   }) {
     var start = addCalendarDays(_today, 1 - cycleDay);
     CycleEvent event(DateTime start) => CycleEvent(
@@ -32,6 +33,7 @@ void main() {
       age: age,
       lutealLength: 13,
       showFertile: showFertile,
+      marks: marks,
       policy: resolveEstimatePolicy(
         goal: TrackingGoal.trackPeriods,
         pregnancyActive: false,
@@ -50,10 +52,19 @@ void main() {
   });
 
   test('one range: 24 to 38 days, or 21 to 45 before 18', () {
-    expect(glance(const [28, 28]).usual.cycleMark, UsualMark.usual);
+    // "Usual" says how much they vary too, so it waits for the pattern
+    // check's six cycles (review 3.1, finding 11).
+    expect(
+      glance(const [28, 28, 28, 28, 28, 28]).usual.cycleMark,
+      UsualMark.usual,
+    );
+    expect(glance(const [28, 28]).usual.cycleMark, UsualMark.notYet);
     expect(glance(const [22, 22]).usual.cycleMark, UsualMark.shorter);
     expect(glance(const [42, 42]).usual.cycleMark, UsualMark.longer);
-    expect(glance(const [42, 42], age: 15).usual.cycleMark, UsualMark.usual);
+    expect(
+      glance(const [42, 42, 42, 42, 42, 42], age: 15).usual.cycleMark,
+      UsualMark.usual,
+    );
     expect(
       glance(const [28, 28], periodDays: 9).usual.periodMark,
       UsualMark.longer,
@@ -85,6 +96,23 @@ void main() {
     expect(
       glance(const [28, 28], showFertile: false).cycles[1].days,
       isNot(contains(GlanceDay.fertile)),
+    );
+  });
+
+  // Review 3.1, finding 11: Home and Insights read the same check.
+  test('far apart lengths are never called usual', () {
+    expect(glance(const [20, 50]).usual.cycleMark, UsualMark.notYet);
+    expect(glance(const [20, 50, 22, 48]).usual.cycleMark, UsualMark.varies);
+    expect(
+      glance(const [20, 50, 22, 48, 30, 40]).usual.cycleMark,
+      UsualMark.varies,
+    );
+  });
+
+  test('with the pattern checks off there is no mark', () {
+    expect(
+      glance(const [28, 28, 28, 28, 28, 28], marks: false).usual.cycleMark,
+      isNull,
     );
   });
 }

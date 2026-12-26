@@ -23,13 +23,17 @@ enum UsualMark {
   longer('Longer than usual'),
 
   /// The average is in the range, but the lengths behind it are far apart.
-  varies('Varies more than usual');
+  varies('Varies more than usual'),
+
+  /// The average is in the range, but too few cycles say how much they vary.
+  notYet('Not enough cycles yet to say more');
 
   const UsualMark(this.label);
   final String label;
 
   /// With the [range] it was compared with, except where that is not the point.
-  String within(String range) => this == varies ? label : '$label, $range';
+  String within(String range) =>
+      this == varies || this == notYet ? label : '$label, $range';
 }
 
 /// Average lengths from recorded cycles, and where they stand.
@@ -91,9 +95,7 @@ class UsualLengths {
           ? UsualMark.shorter
           : cycle > range.$2
           ? UsualMark.longer
-          : _vary(lengths, age)
-          ? UsualMark.varies
-          : UsualMark.usual,
+          : _spreadMark(samples, natural, lengths, age),
       periodMark: !compare || period == null
           ? null
           : period > DeviationThresholds.notablePeriodDays
@@ -122,8 +124,33 @@ class UsualLengths {
   String? get periodWords =>
       periodMark?.within('up to ${DeviationThresholds.notablePeriodDays} days');
 
-  /// The spread the irregular-cycles check looks at. In the first years of
-  /// periods cycles are expected to vary.
+  /// How much the cycles vary, from the irregular-cycles check itself, so
+  /// Home, Insights and the pattern checks agree: "usual" only once that
+  /// check has enough cycles and found nothing, "not yet" before.
+  static UsualMark _spreadMark(
+    CycleSamples samples,
+    bool Function(CycleEvent) natural,
+    List<int> newestFirst,
+    int? age,
+  ) {
+    final check = checkIrregularCycles(
+      CycleSamples([
+        for (final event in samples.ordered)
+          natural(event) ? event : event.copyWith(excludeFromPredictions: true),
+      ]),
+      age: age,
+    );
+    return switch (check.status) {
+      DeviationStatus.notDetected => UsualMark.usual,
+      DeviationStatus.detected ||
+      DeviationStatus.worthNoting => UsualMark.varies,
+      // Too few for the check, but lengths already far apart are said so.
+      _ => _vary(newestFirst, age) ? UsualMark.varies : UsualMark.notYet,
+    };
+  }
+
+  /// Three or more recent lengths further apart than is usually described as
+  /// regular. In the first years of periods cycles are expected to vary.
   static bool _vary(List<int> newestFirst, int? age) {
     if (age != null && age < DeviationThresholds.teenAge) return false;
     final recent = newestFirst
@@ -202,8 +229,7 @@ class CycleGlance {
       final egg =
           !fertility ||
               (!running &&
-                  (event.excludeFromPredictions ||
-                      context.onHormones(start)))
+                  (event.excludeFromPredictions || context.onHormones(start)))
           ? null
           : running
           ? prediction == null ||

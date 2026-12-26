@@ -220,9 +220,11 @@ class _UsualRow extends StatelessWidget {
                   if (words != null) ...[
                     const SizedBox(height: 3),
                     CalmMark(
-                      standing: mark == UsualMark.usual
-                          ? Standing.usual
-                          : Standing.worthNoting,
+                      standing: switch (mark) {
+                        UsualMark.usual => Standing.usual,
+                        UsualMark.notYet => Standing.notYet,
+                        _ => Standing.worthNoting,
+                      },
                       label: words,
                     ),
                   ],
