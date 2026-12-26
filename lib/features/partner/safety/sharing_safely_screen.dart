@@ -79,8 +79,8 @@ class _SharingSafelyScreenState extends ConsumerState<SharingSafelyScreen> {
     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
     child: ActionTile(
       symbol: symbol,
-      title: '${number.label}: ${number.number}',
-      subtitle: number.note,
+      title: number.number.replaceAll(' ', '\u00A0'),
+      subtitle: [number.label, ?number.note].join('. '),
       trailing: const SizedBox.shrink(),
       onTap: () => _open(
         Uri(scheme: 'tel', path: number.dialable),

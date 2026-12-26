@@ -370,9 +370,9 @@ void main() {
       expect(find.textContaining('1-800-799-7233'), findsOneWidget);
       await tap(tester, key('safety-country'));
       await tap(tester, find.text('United Kingdom'));
-      expect(find.textContaining('0808 2000 247'), findsOneWidget);
+      expect(find.text('0808\u00A02000\u00A0247'), findsOneWidget);
       expect(find.textContaining('For men'), findsOneWidget);
-      await tap(tester, find.textContaining('0808 2000 247'));
+      await tap(tester, find.text('0808\u00A02000\u00A0247'));
       expect(opened.single.toString(), 'tel:08082000247');
       expect({for (final k in prefs.getKeys()) k: prefs.get(k)}, before);
       expect(server.calls, isEmpty);
