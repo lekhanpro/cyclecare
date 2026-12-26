@@ -182,7 +182,7 @@ void main() {
       await care(
         tester,
         'full${dark ? '-dark' : ''}',
-        height: 2900,
+        height: 4300,
         dark: dark,
       );
     });

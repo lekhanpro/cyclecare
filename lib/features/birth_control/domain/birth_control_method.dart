@@ -106,6 +106,22 @@ enum BirthControlMethod {
     BirthControlMethod.none => AppIcons.methodNone,
   };
 
+  /// The picture of the thing itself, by `AppSymbol` name. The two kinds of
+  /// pill share one: both come in a pack like it.
+  String get symbol => switch (this) {
+    BirthControlMethod.pill || BirthControlMethod.progestinPill => 'pill_pack',
+    BirthControlMethod.patch => 'patch',
+    BirthControlMethod.ring => 'vaginal_ring',
+    BirthControlMethod.iud => 'hormonal_iud',
+    BirthControlMethod.copperIud => 'copper_iud',
+    BirthControlMethod.implant => 'implant',
+    BirthControlMethod.injection => 'injection',
+    BirthControlMethod.condom => 'condom',
+    BirthControlMethod.naturalFam => 'fertility_awareness',
+    BirthControlMethod.other => 'other',
+    BirthControlMethod.none => 'none',
+  };
+
   MethodGroup get group => switch (this) {
     BirthControlMethod.pill ||
     BirthControlMethod.progestinPill => MethodGroup.dailyPill,

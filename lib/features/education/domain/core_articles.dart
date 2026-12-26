@@ -1,4 +1,3 @@
-import '../../../core/theme/app_icons.dart';
 import 'article.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -32,7 +31,7 @@ final List<Article> kCoreArticles = List.unmodifiable(<Article>[
     id: 'cycle-phases',
     title: 'The Phases of Your Cycle',
     category: ArticleCategory.basics,
-    icon: AppIcons.cycle,
+    symbol: 'cycle_basics',
     readMinutes: 6,
     standfirst: 'What happens across a cycle, and which part varies most.',
     body:
@@ -57,7 +56,7 @@ Only about 13% of cycles in that study were exactly 28 days long. Because most o
     id: 'cycle-length',
     title: 'What Counts as a Normal Cycle',
     category: ArticleCategory.basics,
-    icon: AppIcons.calendarRange,
+    symbol: 'goal_track_cycle',
     readMinutes: 4,
     standfirst: 'The normal range is wider than most people are told.',
     body:
@@ -82,7 +81,7 @@ This is general information, not a diagnosis. A logged history of your start dat
     id: 'reading-flow',
     title: 'Reading Your Flow',
     category: ArticleCategory.basics,
-    icon: AppIcons.period,
+    symbol: 'flow_medium',
     readMinutes: 4,
     standfirst: 'Colour, amount and clots: what is ordinary and what is not.',
     body:
@@ -109,7 +108,7 @@ Flow level, how often you change products and any pain give a clinician a cleare
     id: 'hormones-101',
     title: 'The Hormones Behind Your Cycle',
     category: ArticleCategory.basics,
-    icon: AppIcons.microscope,
+    symbol: 'phase_follicular',
     readMinutes: 5,
     standfirst: 'Four messengers, and what each one is doing.',
     body:
@@ -134,7 +133,7 @@ If no pregnancy starts, oestrogen and progesterone fall. Very low levels of both
     id: 'fertile-window',
     title: 'The Fertile Window',
     category: ArticleCategory.fertility,
-    icon: AppIcons.fertile,
+    symbol: 'fertile_window',
     readMinutes: 4,
     standfirst: 'When pregnancy is possible, and why it is hard to pin down.',
     body:
@@ -158,7 +157,7 @@ A calendar estimate is not contraception. Natural family planning is 91 to 99% e
     id: 'bbt',
     title: 'Basal Body Temperature',
     category: ArticleCategory.fertility,
-    icon: AppIcons.temperature,
+    symbol: 'temperature',
     readMinutes: 5,
     standfirst: 'A daily reading that confirms ovulation after it happens.',
     body:
@@ -184,7 +183,7 @@ If you use fertility awareness to avoid pregnancy, it needs to be learned from a
     id: 'cervical-mucus',
     title: 'Cervical Mucus as a Signal',
     category: ArticleCategory.fertility,
-    icon: AppIcons.water,
+    symbol: 'discharge_egg_white',
     readMinutes: 4,
     standfirst: 'A fertility sign that changes before ovulation, not after.',
     body:
@@ -209,7 +208,7 @@ Discharge that smells fishy, looks green, yellow or frothy, is thick and white l
     id: 'lh-tests',
     title: 'Ovulation Tests and the LH Surge',
     category: ArticleCategory.fertility,
-    icon: AppIcons.science,
+    symbol: 'lh_test_due',
     readMinutes: 4,
     standfirst: 'How strips work, and where they can mislead.',
     body:
@@ -235,7 +234,7 @@ If you have been trying to conceive for a while, or your tests never turn positi
     id: 'cramps',
     title: 'Why Cramps Happen',
     category: ArticleCategory.symptoms,
-    icon: AppIcons.cramps,
+    symbol: 'cramps',
     readMinutes: 5,
     standfirst: 'What causes period pain, and what tends to help.',
     body:
@@ -262,7 +261,7 @@ See a doctor if pain stops your usual activities, if periods become more painful
     id: 'pms-pmdd',
     title: 'PMS and PMDD',
     category: ArticleCategory.symptoms,
-    icon: AppIcons.pms,
+    symbol: 'premenstrual_days',
     readMinutes: 5,
     standfirst: 'Where premenstrual symptoms cross into a disorder.',
     body:
@@ -294,7 +293,7 @@ A doctor can discuss treatments such as hormonal medicines, cognitive behavioura
     id: 'cycle-headaches',
     title: 'Cycle Headaches and Migraine',
     category: ArticleCategory.symptoms,
-    icon: AppIcons.headache,
+    symbol: 'headache',
     readMinutes: 4,
     standfirst: 'When migraine follows your period.',
     body:
@@ -324,7 +323,7 @@ Try not to take painkillers for headaches on more than 2 days a week, as this ca
     id: 'eating-with-cycle',
     title: 'Eating Well Through Your Cycle',
     category: ArticleCategory.nutrition,
-    icon: AppIcons.nutrition,
+    symbol: 'nutrition',
     readMinutes: 4,
     standfirst: 'What the evidence supports, and where it runs out.',
     body:
@@ -346,7 +345,7 @@ If you have symptoms of low iron, such as tiredness, shortness of breath or palp
     id: 'iron-energy',
     title: 'Iron, Blood Loss and Energy',
     category: ArticleCategory.nutrition,
-    icon: AppIcons.bloodTest,
+    symbol: 'energy_low',
     readMinutes: 4,
     standfirst: 'Why heavy periods and exhaustion often travel together.',
     body:
@@ -374,7 +373,7 @@ Logged flow levels help a clinician judge whether bleeding explains your tiredne
     id: 'bloating-fluid',
     title: 'Bloating Before a Period',
     category: ArticleCategory.nutrition,
-    icon: AppIcons.bloating,
+    symbol: 'bloating',
     readMinutes: 3,
     standfirst: 'Common, usually temporary, and occasionally worth checking.',
     body:
@@ -401,7 +400,7 @@ Bloating can also come from constipation, food intolerances, coeliac disease or 
     id: 'pcos',
     title: 'PMOS (formerly PCOS): The Basics',
     category: ArticleCategory.conditions,
-    icon: AppIcons.conditions,
+    symbol: 'condition_pcos',
     readMinutes: 6,
     standfirst: 'A common hormone condition with a new name.',
     body:
@@ -433,7 +432,7 @@ A year of logged start dates is strong evidence of long or irregular cycles, and
     id: 'endometriosis',
     title: 'Endometriosis: The Basics',
     category: ArticleCategory.conditions,
-    icon: AppIcons.pain,
+    symbol: 'condition_endometriosis',
     readMinutes: 6,
     standfirst: 'When period pain has another cause.',
     body:
@@ -462,7 +461,7 @@ See a doctor if you think you may have endometriosis, or if treatment has not he
     id: 'thyroid-cycle',
     title: 'Thyroid and Your Cycle',
     category: ArticleCategory.conditions,
-    icon: AppIcons.speed,
+    symbol: 'condition_thyroid',
     readMinutes: 4,
     standfirst: 'A small gland that can change your periods.',
     body:
@@ -481,7 +480,7 @@ Missed or irregular periods with other symptoms, such as weight change, tirednes
     id: 'sleep-cycle',
     title: 'Sleep Across Your Cycle',
     category: ArticleCategory.wellbeing,
-    icon: AppIcons.sleep,
+    symbol: 'sleep',
     readMinutes: 4,
     standfirst: 'Why the same routine can sleep differently before a period.',
     body:
@@ -503,7 +502,7 @@ If you regularly find it hard to fall asleep, stay asleep or wake too early, tal
     id: 'movement-cycle',
     title: 'Exercise and Your Cycle',
     category: ArticleCategory.wellbeing,
-    icon: AppIcons.exercise,
+    symbol: 'gentle_movement',
     readMinutes: 4,
     standfirst: 'Consistency matters more than perfect timing.',
     body:
@@ -525,7 +524,7 @@ Walking and gentle movement are legitimate training, and may ease cramping.''',
     id: 'stress-late',
     title: 'Stress and a Late Period',
     category: ArticleCategory.wellbeing,
-    icon: AppIcons.wellbeing,
+    symbol: 'stressed',
     readMinutes: 4,
     standfirst: 'A common reason for a late period, but not the only one.',
     body:
@@ -553,7 +552,7 @@ Being active, breathing exercises and talking to people you trust can help with 
     id: 'real-world-cycles',
     title: 'What 600,000 Cycles Showed',
     category: ArticleCategory.basics,
-    icon: AppIcons.chart,
+    symbol: 'insights',
     readMinutes: 4,
     standfirst:
         'A large study of real app data, and why 28 days is not the rule.',
@@ -578,7 +577,7 @@ The full paper is linked below.''',
     id: 'irregular-periods',
     title: 'When Your Cycle Is Irregular',
     category: ArticleCategory.basics,
-    icon: AppIcons.calendarRange,
+    symbol: 'year_review',
     readMinutes: 4,
     standfirst:
         'Some variation is normal. Here is when it is worth a closer look.',
@@ -610,7 +609,7 @@ A record of start dates turns "my periods are all over the place" into a pattern
     id: 'heavy-periods',
     title: 'Heavy Periods',
     category: ArticleCategory.symptoms,
-    icon: AppIcons.waves,
+    symbol: 'condition_heavy_bleeding',
     readMinutes: 5,
     standfirst:
         'How to tell if your flow is heavy, and why it is worth checking.',
@@ -641,7 +640,7 @@ See a doctor if heavy periods affect your life, you have had them for some time,
     id: 'perimenopause',
     title: 'Perimenopause: The Years Before Menopause',
     category: ArticleCategory.lifeStages,
-    icon: AppIcons.goalPerimenopause,
+    symbol: 'goal_perimenopause',
     readMinutes: 5,
     standfirst: 'How cycles change in the lead-up to menopause.',
     body:
@@ -673,7 +672,7 @@ Logging cycle changes and symptoms here makes that conversation easier.''',
     id: 'contraception-basics',
     title: 'Contraception: The Main Types',
     category: ArticleCategory.contraception,
-    icon: AppIcons.pill,
+    symbol: 'contraception',
     readMinutes: 5,
     standfirst: 'An overview of the options, to make a clinic visit easier.',
     body:
@@ -698,7 +697,7 @@ How well many methods work depends on how they are used. See "How Well Contracep
     id: 'fertility-awareness',
     title: 'Fertility Awareness and Cycle Apps',
     category: ArticleCategory.contraception,
-    icon: AppIcons.fertile,
+    symbol: 'fertility_awareness',
     readMinutes: 4,
     standfirst:
         'Why a predicted fertile window is not a method of contraception.',

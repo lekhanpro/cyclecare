@@ -12,7 +12,6 @@ import '../birth_control/application/birth_control_controller.dart';
 import '../birth_control/domain/birth_control_method.dart';
 import '../health/application/medicine_controller.dart';
 import '../health/presentation/medicine_editor.dart';
-import '../pregnancy/presentation/care_widgets.dart' show ToneDisc;
 import '../settings/presentation/settings_rows.dart';
 import '../tracking/application/life_stage_provider.dart';
 import 'application/reminders_controller.dart';
@@ -250,7 +249,7 @@ class _Group extends ConsumerWidget {
         ItemPill(
           key: ValueKey('offer-${r.id}'),
           label: r.name,
-          icon: reminderIcon(r.type),
+          symbol: reminderSymbol(r.type),
           tone: reminderTone(r.type),
           semanticLabel: '${r.name}, off',
           semanticHint: 'Switches this reminder on',
@@ -411,11 +410,10 @@ class _ReminderRow extends ConsumerWidget {
                     child: Row(
                       children: [
                         if (!large) ...[
-                          ToneDisc(
-                            icon: reminderIcon(reminder.type),
-                            tone: on
-                                ? reminderTone(reminder.type)
-                                : AppTone.neutral,
+                          AppSymbol(
+                            reminderSymbol(reminder.type),
+                            size: 44,
+                            muted: !on,
                           ),
                           const SizedBox(width: AppSpacing.md),
                         ],
@@ -460,7 +458,7 @@ class _ReminderRow extends ConsumerWidget {
           if (on)
             Padding(
               padding: EdgeInsetsDirectional.only(
-                start: large ? 0 : 40 + AppSpacing.md,
+                start: large ? 0 : 44 + AppSpacing.md,
                 bottom: AppSpacing.xs,
               ),
               child: ItemPill(
@@ -492,7 +490,7 @@ class _ReminderRow extends ConsumerWidget {
     if (next == null) return 'Setting up';
     final time = TimeOfDay.fromDateTime(next).format(context);
     if (reminder.type == ReminderType.waterReminder) {
-      return 'Every ${reminder.everyHours ?? 3} hours, next at $time';
+      return 'Every ${reminder.everyHours ?? 3} hours, next $time';
     }
     final day = switch (calendarDaysBetween(today, next)) {
       0 => 'today',

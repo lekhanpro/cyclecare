@@ -66,7 +66,7 @@ class _PainTabState extends ConsumerState<PainTab> {
         ],
         if (history.isEmpty)
           EmptyState(
-            icon: AppIcons.pain,
+            symbol: 'pain_diary',
             title: 'No pain recorded',
             message:
                 'Log it while you remember. Pain from your daily log shows '
@@ -229,7 +229,7 @@ class PainByCycleDayChart extends StatelessWidget {
                             ? 0
                             : 3 + 85 * byDay[day]!.average / 10,
                         decoration: BoxDecoration(
-                          color: context.accent.fill,
+                          color: AppTone.clay.of(context).solid,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(3),
                           ),
@@ -271,11 +271,8 @@ class _Relief extends StatelessWidget {
             style: healthBody(context, muted: true),
           ),
           const SizedBox(height: AppSpacing.md),
-          for (final item in reliefEvidence)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Text(item, style: healthBody(context)),
-            ),
+          for (final (symbol, text) in reliefEvidence)
+            _ReliefLine(symbol: symbol, text: text),
           Text(
             'Based on: ${reliefEvidenceSources.map((s) => s.publisher).toSet().join(', ')}.',
             style: healthNote(context),
@@ -287,13 +284,11 @@ class _Relief extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final summary in summaries)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: Text(
-              '${summary.sentence}.'
-              '${summary.unrated > 0 && summary.rated > 0 ? ' ${summary.unrated} not rated.' : ''}',
-              style: healthBody(context),
-            ),
+          _ReliefLine(
+            symbol: reliefSymbol(summary.remedy),
+            text:
+                '${summary.sentence}.'
+                '${summary.unrated > 0 && summary.rated > 0 ? ' ${summary.unrated} not rated.' : ''}',
           ),
         Text(
           'Pain also eases on its own, so this shows what happened, not what '
@@ -303,6 +298,28 @@ class _Relief extends StatelessWidget {
       ],
     );
   }
+}
+
+class _ReliefLine extends StatelessWidget {
+  const _ReliefLine({required this.symbol, required this.text});
+  final String? symbol;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox.square(
+          dimension: 40,
+          child: symbol == null ? null : AppSymbol(symbol!, size: 40),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(child: Text(text, style: healthBody(context))),
+      ],
+    ),
+  );
 }
 
 class _PainDayCard extends ConsumerWidget {
@@ -330,16 +347,32 @@ class _PainDayCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    DateFormat('EEEE d MMMM').format(day.date),
-                    style: healthBody(
-                      context,
-                    ).copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  Text(
-                    '${level == null ? 'No level' : '$level of 10'} · '
-                    '${day.sourceLabel}',
-                    style: healthNote(context),
+                  Row(
+                    children: [
+                      AppSymbol(
+                        level == null ? 'not_sure' : painLevelSymbol(level),
+                        size: 44,
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              DateFormat('EEEE d MMMM').format(day.date),
+                              style: healthBody(
+                                context,
+                              ).copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            Text(
+                              '${level == null ? 'No level' : '$level of 10'} · '
+                              '${day.sourceLabel}',
+                              style: healthNote(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   for (final line in details)
                     Padding(
@@ -356,7 +389,7 @@ class _PainDayCard extends ConsumerWidget {
                   if (entry.relief.isNotEmpty)
                     TextButton.icon(
                       onPressed: () => showReliefRatingSheet(context, entry),
-                      icon: const Icon(AppIcons.wellbeing, size: 18),
+                      icon: const AppSymbol('comfort', size: 28),
                       label: Text(
                         entry.relief.any((use) => use.after == null)
                             ? 'Rate what you tried'

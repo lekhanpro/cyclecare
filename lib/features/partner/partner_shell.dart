@@ -325,7 +325,7 @@ class _LearnTab extends StatelessWidget {
                 key: ValueKey('partner-article-${articles[at].id}'),
                 title: articles[at].title,
                 eyebrow: '${articles[at].readMinutes} min',
-                icon: articles[at].icon,
+                symbol: articles[at].symbol,
                 tone: _tones[i % _tones.length],
                 width: 150,
                 onTap: () => openPartnerArticle(context, articles[at]),

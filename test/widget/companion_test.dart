@@ -426,13 +426,13 @@ void main() {
   testWidgets('Home shows the companion only when it is not quiet', (
     tester,
   ) async {
-    await care(tester, route: '/home', height: 3600);
+    await care(tester, route: '/home', height: 4200);
     expect(find.byKey(const ValueKey('home-companion')), findsOneWidget);
     await end(tester);
     await care(
       tester,
       route: '/home',
-      height: 3600,
+      height: 4200,
       state: _miso.copyWith(visibility: CompanionVisibility.quiet),
     );
     expect(find.byKey(const ValueKey('home-companion')), findsNothing);

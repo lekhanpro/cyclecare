@@ -48,7 +48,6 @@ class PregnancyHelpScreen extends ConsumerWidget {
             if (phone.isNotEmpty)
               PrimaryButton(
                 label: 'Call $phone',
-                icon: AppIcons.bellRing,
                 onPressed: () => openExternal(
                   context,
                   'tel:${phone.replaceAll(RegExp('[^0-9+]'), '')}',
@@ -104,12 +103,18 @@ class PregnancyHelpScreen extends ConsumerWidget {
             ListRow(
               title: 'Emergency and health numbers',
               subtitle: 'For your country',
+              showChevron: true,
               onTap: () => showGetHelpSheet(context),
             ),
             ListRow(
               title: 'Find a free, confidential helpline',
               subtitle: 'findahelpline.com, more than 175 countries',
               showDivider: false,
+              trailing: Icon(
+                AppIcons.external,
+                size: 18,
+                color: context.mutedColor,
+              ),
               onTap: () => openExternal(context, HelpGuidance.helplineUrl),
             ),
           ],

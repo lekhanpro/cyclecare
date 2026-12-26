@@ -61,6 +61,10 @@ Future<void> openTodayLog(BuildContext context, WidgetRef ref) async {
   if (context.mounted) context.push(AppRoutes.log);
 }
 
+/// Text so large that a picture beside it would break words.
+bool careLargeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 13;
+
 TextStyle careTitle(BuildContext context, {double size = 17}) =>
     AppTextStyles.body(
       fontSize: size,
@@ -118,6 +122,7 @@ class CareCard extends StatelessWidget {
     this.lines = const [],
     this.children = const [],
     this.emphasis = CardEmphasis.raised,
+    this.symbol,
     this.icon,
     this.tone,
   });
@@ -126,10 +131,44 @@ class CareCard extends StatelessWidget {
   final List<String> lines;
   final List<Widget> children;
   final CardEmphasis emphasis;
-  final IconData? icon;
 
-  /// Puts [icon] in a disc of this colour.
+  /// An `AppSymbol` beside the title.
+  final String? symbol;
+
+  /// For a card nobody drew a symbol for, in a disc of [tone].
+  final IconData? icon;
   final AppTone? tone;
+
+  Widget _heading(BuildContext context) {
+    final picture = symbol != null
+        ? AppSymbol(symbol!, size: 44)
+        : icon != null
+        ? ToneDisc(icon: icon!, tone: tone ?? AppTone.neutral, diameter: 44)
+        : null;
+    final words = Semantics(
+      header: true,
+      child: WholeWords(title, style: careTitle(context)),
+    );
+    if (picture == null) return words;
+    // Large text gets the whole width, with the picture over it.
+    if (careLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          picture,
+          const SizedBox(height: AppSpacing.sm),
+          words,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        picture,
+        const SizedBox(width: AppSpacing.md),
+        Expanded(child: words),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) => AppCard(
@@ -137,29 +176,7 @@ class CareCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: tone == null
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
-          children: [
-            if (icon != null && tone != null) ...[
-              ToneDisc(icon: icon!, tone: tone!),
-              const SizedBox(width: AppSpacing.md),
-            ] else if (icon != null) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(icon, size: 20, color: context.accent.text),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-            ],
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(title, style: careTitle(context)),
-              ),
-            ),
-          ],
-        ),
+        _heading(context),
         for (final line in lines)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -185,7 +202,7 @@ class HelpCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
     borderColor: AppColors.warning.withValues(alpha: 0.4),
     child: ListRow(
-      icon: AppIcons.medicalInfo,
+      leading: const AppSymbol('help_now', size: 44),
       title: 'When to get help',
       subtitle: afterBirth
           ? 'Signs to act on for a year after birth'

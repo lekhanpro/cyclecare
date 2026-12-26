@@ -105,7 +105,7 @@ class CareShelfView extends ConsumerWidget {
               key: const ValueKey('care-breathe'),
               title: companion == null ? 'Breathe' : 'Breathe with $companion',
               tone: AppTone.teal,
-              picture: const PaperArt(ArtScene.sunWindow, tone: AppTone.teal),
+              symbol: 'breathing',
               width: PictureShelf.width,
               height: PictureShelf.height,
               onTap: () => companion == null
@@ -122,20 +122,20 @@ class CareShelfView extends ConsumerWidget {
         !loss && stage != LifeStage.pregnant && stage != LifeStage.postpartum;
     PictureCard card(
       String title,
-      ArtScene scene,
+      String symbol,
       AppTone tone,
       VoidCallback onTap,
     ) => PictureCard(
       title: title,
       tone: tone,
-      picture: PaperArt(scene, tone: tone),
+      symbol: symbol,
       width: PictureShelf.width,
       height: PictureShelf.height,
       onTap: onTap,
     );
     final help = card(
       'When to get help',
-      ArtScene.umbrella,
+      'help_now',
       AppTone.sage,
       () => stage == LifeStage.pregnant
           ? context.push(AppRoutes.pregnancyHelp)
@@ -149,15 +149,21 @@ class CareShelfView extends ConsumerWidget {
         for (final check in selfChecks) SelfCheckCard(check: check),
       card(
         'Pain history',
-        ArtScene.hotWaterBottle,
+        'pain_diary',
         AppTone.clay,
         () => HealthScreen.open(context, HealthTab.pain),
       ),
       card(
         'Bleeding detail',
-        ArtScene.notebook,
+        'bleeding',
         AppTone.rose,
         () => showBleedingDetailSheet(context),
+      ),
+      card(
+        'Medicines',
+        'medicine',
+        AppTone.blue,
+        () => context.push(AppRoutes.medicines),
       ),
       if (questions) help,
     ];

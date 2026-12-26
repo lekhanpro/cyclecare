@@ -96,7 +96,7 @@ class _SelfCareScreenState extends ConsumerState<SelfCareScreen>
                             semanticLabel: 'Session length',
                             segments: [
                               for (final m in kBreathingMinutes)
-                                SegmentOption(value: m, label: '$m min'),
+                                SegmentOption(value: m, label: '$m\u00a0min'),
                             ],
                             value: _minutes,
                             onChanged: running

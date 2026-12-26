@@ -12,18 +12,25 @@ import '../../tracking/domain/cycle_models.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 enum CheckInItem {
-  low('Feeling low', 'Low mood'),
-  worry('Worried or tense', 'Worry'),
-  irritable('Irritable or snappy', 'Irritability'),
-  shifts('Feelings changing fast', 'Fast mood changes'),
-  interest('Less interest in things', 'Less interest'),
-  sleep('Trouble with sleep', 'Sleep trouble'),
-  body('Body symptoms', 'Body symptoms'),
-  impact('Got in the way of my day', 'Effect on your day');
+  low('Feeling low', 'Low mood', 'sad'),
+  worry('Worried or tense', 'Worry', 'worried'),
+  irritable('Irritable or snappy', 'Irritability', 'irritable'),
+  shifts('Feelings changing fast', 'Fast mood changes', 'mood_swings'),
+  interest('Less interest in things', 'Less interest', 'indifferent'),
+  sleep('Trouble with sleep', 'Sleep trouble', 'poor_sleep'),
+  body('Body symptoms', 'Body symptoms', 'body_aches'),
+  impact(
+    'Got in the way of my day',
+    'Effect on your day',
+    'some_activities_harder',
+  );
 
-  const CheckInItem(this.prompt, this.noun);
+  const CheckInItem(this.prompt, this.noun, this.symbol);
   final String prompt;
   final String noun;
+
+  /// By `AppSymbol` name.
+  final String symbol;
 }
 
 const checkInScale = ['Not at all', 'A little', 'Some', 'A lot', 'Extremely'];

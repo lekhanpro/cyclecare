@@ -16,6 +16,7 @@ import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/presentation/period_import_screen.dart';
 import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -117,7 +118,7 @@ void main() {
     tester,
   ) async {
     await pumpShotScreen(tester, const HealthScreen(), height: 3000);
-    await _tap(tester, find.text('Self checks'));
+    await _tap(tester, find.text('Checks'));
     for (final check in selfChecks) {
       expect(find.text(check.title), findsOneWidget);
     }
@@ -195,6 +196,28 @@ void main() {
     await _tap(tester, find.byKey(const ValueKey('breast-check-changed')));
     expect(find.text('See a doctor'), findsOneWidget);
     expect(find.text(breastCheckSeeDoctor), findsOneWidget);
+    await _finish(tester);
+  });
+
+  testWidgets('medicines have a way in before there is one', (tester) async {
+    await pumpShotApp(
+      tester,
+      route: AppRoutes.home,
+      prefs: ShotSeed.empty(),
+      height: 5000,
+    );
+    await _tap(tester, find.byKey(const ValueKey('home-medicines')));
+    expect(find.text('What do you take?'), findsOneWidget);
+    await _finish(tester);
+
+    await pumpShotApp(
+      tester,
+      route: AppRoutes.pet,
+      prefs: ShotSeed.empty(),
+      height: 5000,
+    );
+    await _tap(tester, find.byKey(const ValueKey('care-medicines')));
+    expect(find.text('What do you take?'), findsOneWidget);
     await _finish(tester);
   });
 
@@ -306,7 +329,7 @@ void main() {
         dark: true,
       );
       if (screen is HealthScreen) {
-        for (final tab in ['Pain', 'Self checks']) {
+        for (final tab in ['Pain', 'Checks']) {
           await tester.tap(find.text(tab));
           await settleShot(tester, frames: 6);
           expect(tester.takeException(), isNull, reason: tab);
@@ -331,4 +354,28 @@ void main() {
       await _finish(tester);
     });
   }
+
+  // Last: the real letters stay loaded for the rest of the file.
+  testWidgets('the tabs of Health keep each word on one line', (tester) async {
+    await tester.runAsync(loadShotFonts);
+    await pumpShotScreen(
+      tester,
+      const HealthScreen(),
+      width: 320,
+      height: 1400,
+      textScale: 2,
+    );
+    for (final tab in ['Overview', 'Pain', 'Checks']) {
+      final words = find.descendant(
+        of: find.byType(SegmentedTabs<HealthTab>),
+        matching: find.text(tab),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(words);
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: tab.length),
+      );
+      expect({for (final box in boxes) box.top}, hasLength(1), reason: tab);
+    }
+    await _finish(tester);
+  });
 }

@@ -45,6 +45,30 @@ class HealthHeading extends StatelessWidget {
   );
 }
 
+/// The picture at the top of a page about one thing.
+class SymbolHeader extends StatelessWidget {
+  const SymbolHeader({super.key, required this.symbol, required this.tone});
+
+  /// By `AppSymbol` name.
+  final String symbol;
+  final AppTone tone;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 176,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(AppRadii.hero),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: tone.of(context).wash,
+      ),
+    ),
+    child: AppSymbol(symbol, size: 128),
+  );
+}
+
 /// A bullet list whose marker scales with the text.
 class HealthBullets extends StatelessWidget {
   const HealthBullets(this.items, {super.key});
@@ -73,29 +97,38 @@ class HealthBullets extends StatelessWidget {
   );
 }
 
-/// A row of single-choice chips. Tapping the chosen one clears it.
+/// Single-choice pills. Tapping the chosen one clears it.
 class ChoiceChips<T> extends StatelessWidget {
   const ChoiceChips({
     super.key,
     required this.options,
     required this.value,
     required this.onChanged,
+    this.symbol,
+    this.tone = AppTone.neutral,
   });
 
   final Map<T, String> options;
   final T? value;
   final ValueChanged<T?> onChanged;
 
+  /// The picture of an option, by `AppSymbol` name.
+  final String? Function(T option)? symbol;
+  final AppTone tone;
+
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: AppSpacing.sm,
-    runSpacing: AppSpacing.sm,
+    runSpacing: AppSpacing.xs,
     children: [
       for (final MapEntry(:key, value: label) in options.entries)
-        SelectableChip(
+        ItemPill(
           label: label,
+          symbol: symbol?.call(key),
+          tone: tone,
+          exclusive: true,
           selected: value == key,
-          onSelected: (selected) => onChanged(selected ? key : null),
+          onTap: () => onChanged(value == key ? null : key),
         ),
     ],
   );

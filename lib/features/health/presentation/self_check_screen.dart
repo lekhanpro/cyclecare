@@ -11,14 +11,7 @@ import 'health_widgets.dart';
 import 'step_bar.dart';
 import 'urgent_advice_card.dart';
 
-extension SelfCheckArt on SelfCheck {
-  ArtScene get scene => switch (id) {
-    'heavy_bleeding' => ArtScene.blanket,
-    'endometriosis' => ArtScene.hotWaterBottle,
-    'pcos' => ArtScene.moonHills,
-    _ => ArtScene.umbrella,
-  };
-
+extension SelfCheckTone on SelfCheck {
   AppTone get tone => switch (id) {
     'heavy_bleeding' => AppTone.rose,
     'endometriosis' => AppTone.clay,
@@ -42,7 +35,7 @@ class SelfCheckCard extends StatelessWidget {
   Widget build(BuildContext context) => PictureCard(
     title: check.title,
     tone: check.tone,
-    picture: PaperArt(check.scene, tone: check.tone),
+    symbol: check.symbol,
     width: width,
     height: PictureShelf.height,
     onTap: () => SelfCheckScreen.open(context, check),
@@ -124,7 +117,7 @@ class _SelfCheckScreenState extends State<SelfCheckScreen> {
   );
 
   List<Widget> _start(BuildContext context) => [
-    PictureHeader(scene: _check.scene, tone: _check.tone),
+    SymbolHeader(symbol: _check.symbol, tone: _check.tone),
     const SizedBox(height: AppSpacing.xl),
     Text(
       _check.subtitle,

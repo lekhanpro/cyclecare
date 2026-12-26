@@ -187,8 +187,7 @@ class ConceiveDashboard extends ConsumerWidget {
         const SectionHeader(title: 'When to test'),
         if (fertile != null) ...[
           CareCard(
-            icon: AppIcons.ovulation,
-            tone: AppTone.teal,
+            symbol: 'lh_test_due',
             title: 'Ovulation test',
             lines: [
               today.isBefore(lhTestingStart(fertile))
@@ -204,8 +203,7 @@ class ConceiveDashboard extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         CareCard(
-          icon: AppIcons.science,
-          tone: AppTone.teal,
+          symbol: 'pregnancy_test_not_taken',
           title: 'Pregnancy test',
           lines: pregnancyTestAdvice(
             prediction: policy.period ? data.prediction : null,
@@ -224,8 +222,7 @@ class ConceiveDashboard extends ConsumerWidget {
         ),
         const SectionGap(),
         CareCard(
-          icon: AppIcons.clinician,
-          tone: AppTone.sage,
+          symbol: 'appointment',
           title: advice.isTime
               ? 'Time to ask for help'
               : 'When to ask for help',

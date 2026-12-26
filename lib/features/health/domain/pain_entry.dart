@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../tracking/domain/log_symbols.g.dart';
 import '../../tracking/domain/tracking_options.dart';
 
 /// Things people try for pain. 'Medicine' is deliberately not a product or a
@@ -27,6 +28,25 @@ const diaryLocationOptions = <String>[
   'Digestive',
   'Other',
 ];
+
+/// By `AppSymbol` name. Nobody has drawn thighs or a TENS machine.
+String? painPlaceSymbol(String place) => switch (place) {
+  'Pelvis' => 'pelvic_discomfort',
+  'Digestive' => 'stomach_pain',
+  _ => logSymbols['painLocation|$place'],
+};
+
+String painLevelSymbol(int level) => logSymbols['painLevel|$level']!;
+
+String? reliefSymbol(String remedy) => switch (remedy) {
+  'Heat' => 'heat_pad',
+  'Rest' => 'resting',
+  'Gentle movement' => 'gentle_movement',
+  'Stretching' => 'stretching',
+  'Medicine' => 'medicine',
+  'Other' => 'care_other',
+  _ => null,
+};
 
 /// One use of something for pain, with the level before and, once it has been
 /// answered, after.

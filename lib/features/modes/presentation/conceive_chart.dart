@@ -44,8 +44,7 @@ class _ConceiveChartCardState extends State<ConceiveChartCard> {
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
     final height = _tempHeight + _laneHeight * 3 * scale + 24 * scale;
     return CareCard(
-      icon: AppIcons.temperature,
-      tone: AppTone.teal,
+      symbol: 'temperature',
       title: 'This cycle',
       children: [
         const SizedBox(height: AppSpacing.md),

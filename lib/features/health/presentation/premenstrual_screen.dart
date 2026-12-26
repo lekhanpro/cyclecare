@@ -127,7 +127,7 @@ class _PremenstrualScreenState extends ConsumerState<PremenstrualScreen> {
           ),
         const SizedBox(height: AppSpacing.md),
         ActionTile(
-          icon: AppIcons.help,
+          symbol: 'help_now',
           title: 'If things feel too much',
           subtitle: 'Numbers you can call now',
           onTap: () => showGetHelpSheet(context, reason: UrgentReason.selfHarm),
@@ -162,11 +162,26 @@ class _RatingRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ExcludeSemantics(
-            child: Text(
-              value == null
-                  ? item.prompt
-                  : '${item.prompt}: ${checkInScale[value!].toLowerCase()}',
-              style: healthBody(context),
+            child: Row(
+              children: [
+                AppSymbol(item.symbol, size: 36),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.prompt,
+                        style: healthBody(
+                          context,
+                        ).copyWith(fontWeight: FontWeight.w600, height: 1.3),
+                      ),
+                      if (value != null)
+                        Text(checkInScale[value!], style: healthNote(context)),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppSpacing.sm),

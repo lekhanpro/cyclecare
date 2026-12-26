@@ -75,7 +75,7 @@ class PregnancySetup extends ConsumerWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       EmptyState(
-        icon: AppIcons.pregnancy,
+        symbol: 'goal_pregnancy',
         title: 'Follow your pregnancy',
         message:
             'Week by week guides, appointments and lists, in one private '
@@ -89,25 +89,25 @@ class PregnancySetup extends ConsumerWidget {
         padding: EdgeInsets.zero,
         children: [
           ListRow(
-            icon: AppIcons.weekByWeek,
+            leading: AppSymbol('pregnancy_week', size: 44),
             title: 'Your week',
             subtitle: 'Development, your body, and when to call',
             showDivider: false,
           ),
           ListRow(
-            icon: AppIcons.appointment,
+            leading: AppSymbol('appointment', size: 44),
             title: 'Appointments',
             subtitle: 'With questions to ask and a reminder',
             showDivider: false,
           ),
           ListRow(
-            icon: AppIcons.list,
+            leading: AppSymbol('hospital_bag', size: 44),
             title: 'Lists',
             subtitle: 'To do, hospital bag and birth preferences',
             showDivider: false,
           ),
           ListRow(
-            icon: AppIcons.timer,
+            leading: AppSymbol('contraction_timer', size: 44),
             title: 'Contraction timer',
             subtitle: 'Timings to share with your care team',
             showDivider: false,

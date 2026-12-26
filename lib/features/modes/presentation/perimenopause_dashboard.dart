@@ -42,7 +42,7 @@ class PerimenopauseDashboard extends ConsumerWidget {
       children: [
         if (late != null) ...[
           InfoBanner(
-            icon: AppIcons.medicalInfo,
+            symbol: 'appointment',
             tone: AppColors.warning,
             title: 'See a doctor about this bleeding',
             message:
@@ -55,8 +55,7 @@ class PerimenopauseDashboard extends ConsumerWidget {
         const _FlushCard(),
         const SectionGap(),
         CareCard(
-          icon: AppIcons.calendar,
-          tone: AppTone.rose,
+          symbol: 'condition_absent_periods',
           title: switch (months) {
             null => 'Months without a period',
             0 => 'Less than a month since your last bleed',
@@ -81,8 +80,7 @@ class PerimenopauseDashboard extends ConsumerWidget {
         PerimenopauseMonths(data: data, hormonal: hormonal),
         const SectionGap(),
         CareCard(
-          icon: AppIcons.cycle,
-          tone: AppTone.rose,
+          symbol: 'cycle_basics',
           title: 'What your cycles show',
           lines: [
             if (hormonal)
@@ -154,7 +152,7 @@ class _FlushCard extends ConsumerWidget {
               for (final severity in FlushSeverity.values)
                 ItemDisc(
                   key: ValueKey('flush-${severity.name}'),
-                  icon: AppIcons.hotFlash,
+                  symbol: 'hot_flashes',
                   label: severity.label,
                   tone: AppTone.clay,
                   diameter: 48 + 9.0 * severity.index,

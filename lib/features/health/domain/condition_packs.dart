@@ -1,7 +1,3 @@
-import 'package:flutter/widgets.dart' show IconData;
-
-import '../../../core/theme/app_icons.dart';
-
 /// Optional sections of the cycle report a condition makes worth including.
 enum ReportFocus { bleeding, pain, relief, symptoms, premenstrual, moods }
 
@@ -13,7 +9,7 @@ class ConditionPack {
     required this.id,
     required this.name,
     required this.subtitle,
-    required this.icon,
+    required this.symbol,
     required this.summary,
     required this.signs,
     required this.seeSomeone,
@@ -29,7 +25,9 @@ class ConditionPack {
   final String id;
   final String name;
   final String subtitle;
-  final IconData icon;
+
+  /// By `AppSymbol` name.
+  final String symbol;
   final String summary;
   final List<String> signs;
   final String seeSomeone;
@@ -54,7 +52,7 @@ const List<ConditionPack> conditionPacks = [
     id: 'pcos',
     name: 'PMOS (formerly PCOS)',
     subtitle: 'Polyendocrine metabolic ovarian syndrome',
-    icon: AppIcons.cycle,
+    symbol: 'condition_pcos',
     summary:
         'A common hormone condition. It was called polycystic ovary syndrome '
         'until 2026. Existing diagnoses have not changed.',
@@ -84,7 +82,7 @@ const List<ConditionPack> conditionPacks = [
     id: 'endometriosis',
     name: 'Endometriosis',
     subtitle: 'Cells like the womb lining growing elsewhere',
-    icon: AppIcons.pain,
+    symbol: 'condition_endometriosis',
     summary:
         'Cells similar to the lining of the womb grow in other places, most '
         'often around the ovaries, tubes and pelvis. How bad the pain is does '
@@ -123,7 +121,7 @@ const List<ConditionPack> conditionPacks = [
     id: 'pmdd',
     name: 'PMDD',
     subtitle: 'Premenstrual dysphoric disorder',
-    icon: AppIcons.moodIrritable,
+    symbol: 'condition_pmdd',
     summary:
         'A severe premenstrual condition. What sets it apart is timing: '
         'symptoms come in the week or two before a period and ease soon after '
@@ -154,7 +152,7 @@ const List<ConditionPack> conditionPacks = [
     id: 'perimenopause',
     name: 'Perimenopause',
     subtitle: 'The years before menopause',
-    icon: AppIcons.goalPerimenopause,
+    symbol: 'goal_perimenopause',
     summary:
         'Hormone levels change in the years before periods stop. It usually '
         'starts between 45 and 55 and can start earlier. Menopause is 12 '
@@ -185,7 +183,7 @@ const List<ConditionPack> conditionPacks = [
     id: 'thyroid',
     name: 'Thyroid condition',
     subtitle: 'Underactive or overactive thyroid',
-    icon: AppIcons.speed,
+    symbol: 'condition_thyroid',
     summary:
         'The thyroid is a small gland in the neck. When it makes too much or '
         'too little hormone, periods can become irregular, heavy or stop.',
@@ -212,7 +210,7 @@ const List<ConditionPack> conditionPacks = [
     id: 'heavy_bleeding',
     name: 'Heavy bleeding',
     subtitle: 'Periods that get in the way of life',
-    icon: AppIcons.waves,
+    symbol: 'condition_heavy_bleeding',
     summary:
         'Bleeding is heavy when it affects your life, not when it passes a '
         'number. Fibroids, adenomyosis, bleeding disorders and some medicines '
@@ -243,7 +241,7 @@ const List<ConditionPack> conditionPacks = [
     id: 'amenorrhea',
     name: 'Absent periods',
     subtitle: 'Also called amenorrhoea',
-    icon: AppIcons.calendarOff,
+    symbol: 'condition_absent_periods',
     summary:
         'Periods that have not started, or have stopped. Pregnancy, '
         'breastfeeding and some contraception are expected reasons. Otherwise '

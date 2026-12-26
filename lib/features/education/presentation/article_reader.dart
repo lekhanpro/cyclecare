@@ -481,7 +481,7 @@ class _Callout extends StatelessWidget {
                     if (kind == ArticleCalloutKind.caution)
                       TextButton.icon(
                         onPressed: () => showGetHelpSheet(context),
-                        icon: const Icon(AppIcons.help, size: 18),
+                        icon: const AppSymbol('help_now', size: 28),
                         label: const Text('Get help'),
                       ),
                   ],

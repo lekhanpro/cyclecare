@@ -165,10 +165,14 @@ class _MissedDose extends StatelessWidget {
     borderColor: AppColors.warning.withValues(alpha: 0.4),
     child: ListRow(
       key: const ValueKey('missed-dose'),
-      icon: AppIcons.clinician,
+      leading: AppSymbol(
+        method.isDailyPill ? 'medicine_not_taken' : method.symbol,
+        size: 44,
+      ),
       title: method.isDailyPill ? 'I missed a pill' : 'I am late with a change',
       subtitle: 'What to tell your pharmacist',
       showDivider: false,
+      showChevron: true,
       onTap: () => showAppSheet<void>(
         context: context,
         title: 'What to tell your pharmacist',
@@ -187,8 +191,7 @@ class _AboutMethod extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CareCard(
-    icon: method.icon,
-    tone: AppTone.sage,
+    symbol: method.symbol,
     title: method.label,
     lines: [
       method.summary,
@@ -230,31 +233,46 @@ class _TodayCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            liveRegion: true,
-            child: Text(
-              taken
-                  ? 'Taken today'
-                  : recorded == false
-                  ? 'Marked as missed today'
-                  : onBreak
-                  ? 'Break day'
-                  : 'Today’s pill',
-              style: AppTextStyles.heading(
-                fontSize: 28,
-                height: 1.15,
-              ).copyWith(color: context.inkColor),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            position == null
-                ? 'Add your pack below to see which day you are on.'
-                : 'Day $position of ${pack.layout.totalDays}, week '
-                      '${pack.weekOfPack(today)}. '
-                      '${onBreak ? 'No active pill today.' : 'An active pill day.'}',
-            style: careBody(context),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      liveRegion: true,
+                      child: Text(
+                        taken
+                            ? 'Taken today'
+                            : recorded == false
+                            ? 'Marked as missed today'
+                            : onBreak
+                            ? 'Break day'
+                            : 'Today’s pill',
+                        style: AppTextStyles.heading(
+                          fontSize: 28,
+                          height: 1.15,
+                        ).copyWith(color: context.inkColor),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      position == null
+                          ? 'Add your pack below to see which day you are on.'
+                          : 'Day $position of ${pack.layout.totalDays}, week\u00a0'
+                                '${pack.weekOfPack(today)}\n'
+                                '${onBreak ? 'No active pill today' : 'An active pill day'}',
+                      style: careBody(context),
+                    ),
+                  ],
+                ),
+              ),
+              if (!careLargeText(context)) ...[
+                const SizedBox(width: AppSpacing.md),
+                AppSymbol(taken ? 'medicine_taken' : 'pill_pack', size: 64),
+              ],
+            ],
           ),
           const SizedBox(height: AppSpacing.lg),
           if (taken)
@@ -308,7 +326,8 @@ class _PackCard extends ConsumerWidget {
               SegmentedSelector<PillPackLayout>(
                 segments: {
                   for (final layout in PillPackLayout.values)
-                    layout: layout.label,
+                    // Never broken at its spaces.
+                    layout: layout.label.replaceAll(' ', '\u00a0'),
                 },
                 value: pack.layout,
                 onChanged: (layout) =>
@@ -403,20 +422,41 @@ class _ScheduleCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(next.action.title, style: careBody(context, size: 13)),
-              const SizedBox(height: AppSpacing.xs),
-              Semantics(
-                header: true,
-                child: Text(
-                  DateFormat.yMMMEd().format(next.date),
-                  style: AppTextStyles.heading(
-                    fontSize: 28,
-                    height: 1.15,
-                  ).copyWith(color: context.inkColor),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          next.action.title,
+                          style: careBody(context, size: 13),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            (next.date.year == today.year
+                                    ? DateFormat.MMMEd()
+                                    : DateFormat.yMMMEd())
+                                .format(next.date),
+                            style: AppTextStyles.heading(
+                              fontSize: 28,
+                              height: 1.15,
+                            ).copyWith(color: context.inkColor),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(dueInLabel(days), style: careBody(context)),
+                      ],
+                    ),
+                  ),
+                  if (!careLargeText(context)) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    AppSymbol(method.symbol, size: 64),
+                  ],
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(dueInLabel(days), style: careBody(context)),
               if (days < 0) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(
@@ -441,13 +481,14 @@ class _ScheduleCard extends ConsumerWidget {
           padding: EdgeInsets.zero,
           children: [
             ListRow(
-              icon: AppIcons.edit,
+              icon: AppIcons.calendar,
               title: 'Date and interval',
               subtitle:
                   '${DateFormat.yMMMd().format(schedule.start)}, '
                   '${schedule.interval.every}'
                   '${schedule.hasBreakChoice && schedule.withBreak ? ', with a break week' : ''}',
               showDivider: false,
+              showChevron: true,
               onTap: () => _edit(context, schedule),
             ),
             Padding(
@@ -763,7 +804,7 @@ class _MethodPictures extends StatelessWidget {
     if (MediaQuery.textScalerOf(context).scale(10) > 12) {
       return ItemPill(
         key: key,
-        icon: method.icon,
+        symbol: method.symbol,
         label: method.label,
         tone: AppTone.sage,
         selected: method == current,
@@ -774,7 +815,7 @@ class _MethodPictures extends StatelessWidget {
     }
     return ItemDisc(
       key: key,
-      icon: method.icon,
+      symbol: method.symbol,
       label: method.label,
       tone: AppTone.sage,
       selected: method == current,

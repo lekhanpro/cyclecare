@@ -871,14 +871,23 @@ class _CareLinks extends StatelessWidget {
   Widget build(BuildContext context) => GlassGroup(
     children: [
       ListRow(
-        icon: AppIcons.journal,
+        key: const ValueKey('care-medicines'),
+        leading: const AppSymbol('medicine', size: 44),
+        title: 'Medicines',
+        showChevron: true,
+        onTap: () => context.push(AppRoutes.medicines),
+      ),
+      ListRow(
+        leading: const AppSymbol('journal', size: 44),
         title: 'Journal',
+        showChevron: true,
         onTap: () => context.push(AppRoutes.journal),
       ),
       if (cycles)
         ListRow(
-          icon: AppIcons.story,
+          leading: const AppSymbol('year_review', size: 44),
           title: 'Past cycles',
+          showChevron: true,
           onTap: () => context.push(AppRoutes.cycleReview),
         ),
     ],

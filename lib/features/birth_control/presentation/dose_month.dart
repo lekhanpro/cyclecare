@@ -89,7 +89,9 @@ class _DoseMonthState extends ConsumerState<DoseMonth> {
                   header: true,
                   liveRegion: true,
                   child: Text(
-                    (large ? DateFormat.yMMM() : DateFormat.yMMMM()).format(month),
+                    (large ? DateFormat.yMMM() : DateFormat.yMMMM()).format(
+                      month,
+                    ),
                     key: const ValueKey('dose-month-title'),
                     textAlign: TextAlign.center,
                     style: careTitle(context),
@@ -180,27 +182,28 @@ class _DayChoice extends ConsumerWidget {
             children: [
               ItemPill(
                 label: 'Taken',
-                icon: AppIcons.pill,
+                symbol: 'medicine_taken',
                 tone: AppTone.sage,
                 selected: taken == true,
                 exclusive: true,
-                onTap: choose(CheckInStatus.taken),
+                semanticHint: taken == true ? 'Removes the mark' : null,
+                onTap: choose(
+                  taken == true
+                      ? CheckInStatus.unrecorded
+                      : CheckInStatus.taken,
+                ),
               ),
               ItemPill(
                 label: 'Missed',
-                icon: AppIcons.close,
+                symbol: 'medicine_not_taken',
                 tone: AppTone.honey,
                 selected: taken == false,
                 exclusive: true,
-                onTap: choose(CheckInStatus.missed),
-              ),
-              _Kept(
-                visible: taken != null,
-                child: ItemPill(
-                  label: 'Clear',
-                  icon: AppIcons.undo,
-                  semanticHint: 'Removes what was recorded for this day',
-                  onTap: choose(CheckInStatus.unrecorded),
+                semanticHint: taken == false ? 'Removes the mark' : null,
+                onTap: choose(
+                  taken == false
+                      ? CheckInStatus.unrecorded
+                      : CheckInStatus.missed,
                 ),
               ),
             ],

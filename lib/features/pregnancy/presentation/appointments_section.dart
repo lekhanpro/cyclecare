@@ -56,8 +56,7 @@ class _AppointmentsSectionState extends ConsumerState<AppointmentsSection> {
         const SizedBox(height: AppSpacing.md),
         if (shown.isEmpty)
           CareCard(
-            icon: AppIcons.appointment,
-            tone: AppTone.sage,
+            symbol: 'appointment',
             title: _past ? 'No visits yet' : 'Nothing booked',
             lines: [
               if (_past)
@@ -74,9 +73,9 @@ class _AppointmentsSectionState extends ConsumerState<AppointmentsSection> {
               for (final a in shown) AppointmentRow(a, week: widget.week),
               if (more)
                 ListRow(
-                  icon: AppIcons.list,
                   title: 'All ${past.length} past visits',
                   showDivider: false,
+                  showChevron: true,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => PastAppointmentsScreen(from: from),
@@ -125,7 +124,7 @@ class AppointmentRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final a = appointment;
     return ListRow(
-      icon: AppIcons.appointment,
+      leading: const AppSymbol('appointment', size: 44),
       title: a.title,
       subtitle: [
         '${DateFormat.MMMEd().add_jm().format(a.dateTime)} '
@@ -137,6 +136,7 @@ class AppointmentRow extends ConsumerWidget {
               '${a.questions.length == 1 ? 'question' : 'questions'} to ask',
       ].join('\n'),
       showDivider: false,
+      showChevron: true,
       onTap: () => _editAppointment(context, existing: a, week: week),
     );
   }

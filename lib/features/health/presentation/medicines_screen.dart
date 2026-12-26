@@ -25,7 +25,7 @@ class MedicinesScreen extends ConsumerWidget {
       children: [
         if (entries.isEmpty)
           EmptyState(
-            icon: AppIcons.medicine,
+            symbol: 'medicine',
             title: 'What do you take?',
             message:
                 'Add each medicine or supplement, then tick it off on Today. '
@@ -86,11 +86,7 @@ class MedicineCard extends ConsumerWidget {
             excludeChildSemantics: true,
             child: Row(
               children: [
-                const ToneDisc(
-                  icon: AppIcons.medicine,
-                  tone: AppTone.sage,
-                  diameter: 44,
-                ),
+                const AppSymbol('medicine', size: 44),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(

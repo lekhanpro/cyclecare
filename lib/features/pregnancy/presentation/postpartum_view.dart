@@ -100,6 +100,7 @@ class PostpartumView extends ConsumerWidget {
         if (afterHero != null) ...[const SectionGap(), afterHero!],
         const SectionGap(),
         CareCard(
+          symbol: 'mood',
           title: 'How you feel',
           lines: [
             if (days <= 14)
@@ -132,6 +133,7 @@ class PostpartumView extends ConsumerWidget {
         ),
         const SectionGap(),
         CareCard(
+          symbol: 'bleeding',
           title: 'Bleeding',
           lines: const [
             'It is often heavy at first, then turns brownish and slows over a '
@@ -144,8 +146,11 @@ class PostpartumView extends ConsumerWidget {
               runSpacing: AppSpacing.sm,
               children: [
                 for (final amount in BleedingAmount.values)
-                  SelectableChip(
+                  ItemPill(
+                    symbol: amount.symbol,
                     label: amount.label,
+                    tone: AppTone.rose,
+                    exclusive: true,
                     selected:
                         records.bleedingNotes.isNotEmpty &&
                         records.bleedingNotes.first.bleeding == amount &&
@@ -154,7 +159,7 @@ class PostpartumView extends ConsumerWidget {
                               today,
                             ) ==
                             0,
-                    onSelected: (_) => _addBleeding(context, notifier, amount),
+                    onTap: () => _addBleeding(context, notifier, amount),
                   ),
               ],
             ),
@@ -169,6 +174,7 @@ class PostpartumView extends ConsumerWidget {
         ),
         const SectionGap(),
         CareCard(
+          symbol: 'period',
           title: 'First period',
           lines: [
             if (firstPeriod == null)
@@ -191,6 +197,7 @@ class PostpartumView extends ConsumerWidget {
         ),
         const SectionGap(),
         CareCard(
+          symbol: 'contraception',
           title: 'Contraception',
           lines: const [
             'You can get pregnant from 3 weeks after birth, even before a '
@@ -208,6 +215,7 @@ class PostpartumView extends ConsumerWidget {
         ),
         const SectionGap(),
         CareCard(
+          symbol: 'goal_postpartum',
           title: 'Feeding',
           children: [
             const SizedBox(height: AppSpacing.md),
@@ -216,10 +224,12 @@ class PostpartumView extends ConsumerWidget {
               runSpacing: AppSpacing.sm,
               children: [
                 for (final type in FeedingType.values)
-                  SelectableChip(
+                  ItemPill(
                     label: type.label,
+                    tone: AppTone.peach,
+                    exclusive: true,
                     selected: records.feeding == type,
-                    onSelected: (_) =>
+                    onTap: () =>
                         trySave(context, () => notifier.setFeeding(type)),
                   ),
               ],

@@ -10,6 +10,7 @@ import '../core/theme/app_text_styles.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
 import 'app_card.dart';
+import 'app_symbol.dart';
 import 'glass_button.dart';
 import 'motion.dart';
 
@@ -359,7 +360,8 @@ class StatGrid extends StatelessWidget {
 class ActionTile extends StatelessWidget {
   const ActionTile({
     super.key,
-    required this.icon,
+    this.icon,
+    this.symbol,
     required this.title,
     this.subtitle,
     this.onTap,
@@ -367,7 +369,10 @@ class ActionTile extends StatelessWidget {
     this.trailing,
   });
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// An `AppSymbol` in place of [icon].
+  final String? symbol;
   final String title;
   final String? subtitle;
   final VoidCallback? onTap;
@@ -384,16 +389,19 @@ class ActionTile extends StatelessWidget {
       padding: AppInsets.compactCard,
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: tile,
-              borderRadius: BorderRadius.circular(AppRadii.compact),
+          if (symbol != null)
+            AppSymbol(symbol!, size: 44)
+          else
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: tile,
+                borderRadius: BorderRadius.circular(AppRadii.compact),
+              ),
+              child: Icon(icon, size: 20, color: tone),
             ),
-            child: Icon(icon, size: 20, color: tone),
-          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -444,6 +452,7 @@ class InfoBanner extends StatelessWidget {
     required this.message,
     this.title,
     this.icon = AppIcons.info,
+    this.symbol,
     this.tone,
     this.onDismiss,
     this.actionLabel,
@@ -453,6 +462,9 @@ class InfoBanner extends StatelessWidget {
   final String message;
   final String? title;
   final IconData icon;
+
+  /// An `AppSymbol` beside [title], in place of [icon].
+  final String? symbol;
 
   /// Defaults to the palette accent. Pass `AppColors.warning` or `.error` for
   /// escalating severity.
@@ -482,26 +494,38 @@ class InfoBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          const SizedBox(width: 10),
+          if (symbol == null) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (title != null) ...[
-                  Text(
-                    title!,
-                    style: AppTextStyles.body(
-                      fontSize: 15,
-                      height: 1.3,
-                      letterSpacing: -0.1,
-                      fontWeight: FontWeight.w600,
-                    ).copyWith(color: context.inkColor),
+                  Row(
+                    children: [
+                      if (symbol != null) ...[
+                        AppSymbol(symbol!, size: 40),
+                        const SizedBox(width: AppSpacing.md),
+                      ],
+                      Expanded(
+                        child: Text(
+                          title!,
+                          style: AppTextStyles.body(
+                            fontSize: symbol == null ? 15 : 17,
+                            height: 1.3,
+                            letterSpacing: -0.1,
+                            fontWeight: FontWeight.w600,
+                          ).copyWith(color: context.inkColor),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 3),
+                  SizedBox(height: symbol == null ? 3 : AppSpacing.sm),
                 ],
                 Text(
                   message,
@@ -574,6 +598,7 @@ class EmptyState extends StatelessWidget {
     required this.title,
     required this.message,
     this.icon,
+    this.symbol,
     this.actionLabel,
     this.onAction,
   });
@@ -582,6 +607,9 @@ class EmptyState extends StatelessWidget {
   final String message;
 
   final IconData? icon;
+
+  /// An `AppSymbol` in place of [icon].
+  final String? symbol;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -598,20 +626,22 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Reveal(
-              child: Container(
-                width: 72,
-                height: 72,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: accent.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon ?? AppIcons.sparkle,
-                  size: 30,
-                  color: accent.onSurface,
-                ),
-              ),
+              child: symbol != null
+                  ? AppSymbol(symbol!, size: 96)
+                  : Container(
+                      width: 72,
+                      height: 72,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: accent.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon ?? AppIcons.sparkle,
+                        size: 30,
+                        color: accent.onSurface,
+                      ),
+                    ),
             ),
             const SizedBox(height: 18),
             Reveal(
@@ -682,79 +712,78 @@ class SeveritySelector extends StatelessWidget {
       value: value == 0 ? 'Not set' : '$value of $max',
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final dividedWidth = constraints.maxWidth / max;
-          final itemWidth = dividedWidth < kMinInteractiveDimension
-              ? kMinInteractiveDimension
-              : dividedWidth;
+          // In two rows where one would squeeze them: every level in sight.
+          final columns = constraints.maxWidth / max < kMinInteractiveDimension
+              ? (max / 2).ceil()
+              : max;
+          final itemWidth = constraints.maxWidth / columns;
 
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (var i = 1; i <= max; i++)
-                  Builder(
-                    builder: (context) {
-                      final filled = i <= value;
-                      // The ramp deepens with severity; the numeral takes
-                      // whichever of ink or white measures better on it.
-                      final fill = filled
-                          ? Color.alphaBlend(
-                              base.withOpacity(0.22 + (i / max) * 0.70),
-                              context.cardColor,
-                            )
-                          : context.cardColor;
-                      final numeral = filled
-                          ? AppContrast.onColor(fill)
-                          : context.mutedColor;
-                      return SizedBox(
-                        width: itemWidth,
-                        child: Pressable(
-                          onTap: () {
-                            Haptics.selection();
-                            onChanged(i == value ? 0 : i);
-                          },
-                          haptic: false,
-                          selected: i == value,
-                          semanticLabel: 'Severity $i of $max',
-                          excludeChildSemantics: true,
-                          inMutuallyExclusiveGroup: true,
-                          scale: 0.92,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: AnimatedContainer(
-                              duration: motion(AppDurations.fast),
-                              curve: AppCurves.out,
-                              height: kMinInteractiveDimension,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: fill,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadii.compact,
-                                ),
-                                border: Border.all(
-                                  color: filled
-                                      ? Colors.transparent
-                                      : context.lineColor,
-                                ),
+          return Wrap(
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (var i = 1; i <= max; i++)
+                Builder(
+                  builder: (context) {
+                    final filled = i <= value;
+                    // The ramp deepens with severity; the numeral takes
+                    // whichever of ink or white measures better on it.
+                    final fill = filled
+                        ? Color.alphaBlend(
+                            base.withOpacity(0.22 + (i / max) * 0.70),
+                            context.cardColor,
+                          )
+                        : context.cardColor;
+                    final numeral = filled
+                        ? AppContrast.onColor(fill)
+                        : context.mutedColor;
+                    return SizedBox(
+                      width: itemWidth,
+                      child: Pressable(
+                        onTap: () {
+                          Haptics.selection();
+                          onChanged(i == value ? 0 : i);
+                        },
+                        haptic: false,
+                        selected: i == value,
+                        semanticLabel: 'Severity $i of $max',
+                        excludeChildSemantics: true,
+                        inMutuallyExclusiveGroup: true,
+                        scale: 0.92,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: AnimatedContainer(
+                            duration: motion(AppDurations.fast),
+                            curve: AppCurves.out,
+                            height: kMinInteractiveDimension,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: fill,
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.compact,
                               ),
-                              child: Text(
-                                '$i',
-                                style: AppTextStyles.body(
-                                  fontSize: 12,
-                                  height: 1.2,
-                                  fontWeight: filled
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                ).copyWith(color: numeral),
+                              border: Border.all(
+                                color: filled
+                                    ? Colors.transparent
+                                    : context.lineColor,
                               ),
+                            ),
+                            child: Text(
+                              '$i',
+                              style: AppTextStyles.body(
+                                fontSize: 15,
+                                height: 1.2,
+                                fontWeight: filled
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ).copyWith(color: numeral),
                             ),
                           ),
                         ),
-                      );
-                    },
-                  ),
-              ],
-            ),
+                      ),
+                    );
+                  },
+                ),
+            ],
           );
         },
       ),

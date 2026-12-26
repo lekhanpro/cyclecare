@@ -38,21 +38,21 @@ class PerimenopauseMonths extends ConsumerWidget {
     final charts = [
       _MonthsCard(
         title: 'Hot flushes',
-        icon: AppIcons.hotFlash,
+        symbol: 'hot_flashes',
         tone: AppTone.clay,
         months: months,
         value: (m) => m.flushes,
       ),
       _MonthsCard(
         title: 'Nights with sweats',
-        icon: AppIcons.nightSweat,
+        symbol: 'night_sweats',
         tone: AppTone.violet,
         months: months,
         value: (m) => m.sweatDays,
       ),
       _MonthsCard(
         title: 'Sleep, hours a night',
-        icon: AppIcons.sleep,
+        symbol: 'sleep',
         tone: AppTone.blue,
         months: months,
         digits: 1,
@@ -66,7 +66,7 @@ class PerimenopauseMonths extends ConsumerWidget {
       if (!hormonal)
         _MonthsCard(
           title: 'Days between bleeds',
-          icon: AppIcons.period,
+          symbol: 'goal_track_cycle',
           tone: AppTone.rose,
           months: months,
           value: (m) => m.daysBetweenBleeds,
@@ -106,7 +106,7 @@ class PerimenopauseMonths extends ConsumerWidget {
 class _MonthsCard extends StatelessWidget {
   const _MonthsCard({
     required this.title,
-    required this.icon,
+    required this.symbol,
     required this.tone,
     required this.months,
     required this.value,
@@ -115,7 +115,7 @@ class _MonthsCard extends StatelessWidget {
   });
 
   final String title;
-  final IconData icon;
+  final String symbol;
   final AppTone tone;
   final List<ChangeMonth> months;
   final num? Function(ChangeMonth month) value;
@@ -153,8 +153,7 @@ class _MonthsCard extends StatelessWidget {
     ].fold<num>(0, (a, b) => a > b ? a : b);
     final small = careBody(context, size: 12);
     return CareCard(
-      icon: icon,
-      tone: tone,
+      symbol: symbol,
       title: title,
       children: [
         const SizedBox(height: AppSpacing.md),

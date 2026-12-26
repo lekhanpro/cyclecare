@@ -318,7 +318,7 @@ class _SubjectRow extends StatelessWidget {
       children: [
         ItemPill(
           label: 'All',
-          icon: AppIcons.library,
+          symbol: 'library',
           selected: onAll == null,
           onTap: onAll ?? () {},
         ),
@@ -339,7 +339,7 @@ class _SubjectRow extends StatelessWidget {
             child: ItemPill(
               key: ValueKey('subject-${subject.name}'),
               label: subject.label,
-              icon: subject.icon,
+              symbol: subject.symbol,
               tone: subject.cardTone,
               selected: selected.contains(subject),
               onTap: () => onSubject(subject),
@@ -426,33 +426,13 @@ class _ArticleRow extends ConsumerWidget {
       educationBookmarksProvider.select((ids) => ids.contains(article.id)),
     );
     final roles = article.tone.of(context);
-    final large = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.4;
     return AppCard(
       onTap: () => openArticle(context, article),
-      padding: const EdgeInsets.fromLTRB(10, 10, 2, 10),
+      padding: const EdgeInsets.fromLTRB(14, 12, 2, 12),
       child: Row(
         children: [
-          if (!large) ...[
-            Container(
-              width: 92,
-              height: 80,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: roles.wash,
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: PaperArt(article.scene, tone: article.tone),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-          ] else
-            const SizedBox(width: AppSpacing.sm),
+          AppSymbol(article.symbol, size: 52),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

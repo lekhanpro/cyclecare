@@ -1,7 +1,3 @@
-import 'package:flutter/widgets.dart' show IconData;
-
-import '../../../core/theme/app_icons.dart';
-
 /// A short set of questions a clinician might ask early on. It can suggest a
 /// conversation. It can never name a condition or say there isn't one.
 class SelfCheck {
@@ -9,7 +5,7 @@ class SelfCheck {
     required this.id,
     required this.title,
     required this.subtitle,
-    required this.icon,
+    required this.symbol,
     required this.questions,
     required this.threshold,
     required this.overlap,
@@ -21,7 +17,9 @@ class SelfCheck {
   final String id;
   final String title;
   final String subtitle;
-  final IconData icon;
+
+  /// By `AppSymbol` name.
+  final String symbol;
   final List<String> questions;
 
   /// "Yes" answers needed before suggesting a conversation. Kept low: an
@@ -54,7 +52,7 @@ const List<SelfCheck> selfChecks = [
     id: 'heavy_bleeding',
     title: 'Heavy periods',
     subtitle: 'How bleeding affects your days',
-    icon: AppIcons.waves,
+    symbol: 'condition_heavy_bleeding',
     threshold: 1,
     questions: [
       'Do you change a pad or tampon every 1 to 2 hours on your heaviest days?',
@@ -71,7 +69,7 @@ const List<SelfCheck> selfChecks = [
     id: 'endometriosis',
     title: 'Pelvic pain',
     subtitle: 'Pain around periods and at other times',
-    icon: AppIcons.pain,
+    symbol: 'pelvic_discomfort',
     threshold: 1,
     questions: [
       'Does period pain stop you doing ordinary things?',
@@ -88,7 +86,7 @@ const List<SelfCheck> selfChecks = [
     id: 'pcos',
     title: 'Cycle and hormone patterns',
     subtitle: 'Questions asked when PMOS (formerly PCOS) comes up',
-    icon: AppIcons.cycle,
+    symbol: 'condition_pcos',
     threshold: 3,
     questions: [
       'Have your cycles often been longer than 35 days for a year or more?',
@@ -111,7 +109,7 @@ const List<SelfCheck> selfChecks = [
     id: 'pmdd',
     title: 'Premenstrual mood patterns',
     subtitle: 'The week or two before bleeding',
-    icon: AppIcons.moodIrritable,
+    symbol: 'condition_pmdd',
     threshold: 4,
     required: {5, 6},
     supportQuestion: 1,

@@ -121,6 +121,7 @@ class BirthPreferencesScreen extends ConsumerWidget {
                 title: topic.text,
                 subtitle: preferences[topic.id] ?? 'Not written yet',
                 showDivider: false,
+                showChevron: true,
                 onTap: () async {
                   final text = await askForText(
                     context,
