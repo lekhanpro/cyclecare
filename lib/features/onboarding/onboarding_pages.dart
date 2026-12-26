@@ -253,8 +253,8 @@ class _PeriodsPageState extends ConsumerState<PeriodsPage> {
     return OnboardingPage(
       title: 'When did your last period start?',
       subtitle:
-          'Tap the first day. Add earlier ones too if you remember them: '
-          'two or more make your first estimate your own.',
+          'Tap the first day. With earlier ones too, the first estimate is '
+          'your own.',
       children: [
         CycleCalendar(
           month: month,

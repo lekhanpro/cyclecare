@@ -423,15 +423,18 @@ void main() {
   });
 
   group('arrows', () {
-    testWidgets('only rows that open a page have one', (tester) async {
+    testWidgets('rows that open a page or a sheet have one', (tester) async {
       await pump(tester, const SettingsScreen());
       bool arrow(String title) =>
           tester.widget<ListRow>(find.widgetWithText(ListRow, title)).showChevron;
-      for (final page in ['Predictions', 'Contraception', 'Journal']) {
+      for (final page in [
+        'Predictions',
+        'Contraception',
+        'Journal',
+        'Birth year',
+        'Daily water goal',
+      ]) {
         expect(arrow(page), isTrue, reason: page);
-      }
-      for (final here in ['Birth year', 'Daily water goal']) {
-        expect(arrow(here), isFalse, reason: here);
       }
     });
   });

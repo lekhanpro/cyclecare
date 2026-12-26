@@ -2,6 +2,8 @@
 // Run with --dart-define=SHOTS=true; writes build/shots/first-*.png.
 import 'package:cyclecare/core/services/notification_service.dart';
 import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
+import 'package:cyclecare/features/settings/presentation/companion_settings_page.dart';
+import 'package:cyclecare/features/settings/presentation/csv_export_screen.dart';
 import 'package:cyclecare/features/settings/presentation/about_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/appearance_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/predictions_settings_page.dart';
@@ -155,6 +157,9 @@ void main() {
     ('predictions', PredictionsSettingsPage()),
     ('appearance', AppearanceSettingsPage()),
     ('about', AboutSettingsPage()),
+    ('companion', CompanionSettingsPage()),
+    ('export', CsvExportScreen()),
+    ('excluded', ExcludedCyclesPage()),
   ]) {
     testShot('settings page $name', (tester) async {
       await pumpShotScreen(tester, page, height: 1300, overrides: _overrides);

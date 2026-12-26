@@ -34,12 +34,12 @@ const List<(String, List<PartnerCategory>)> _groups = [
 /// Every idea, in the order that leaves the fewest half-empty lines.
 const List<HelpIdea> _ideas = [
   HelpIdea.heat,
-  HelpIdea.hug,
+  HelpIdea.space,
   HelpIdea.food,
   HelpIdea.company,
-  HelpIdea.sleep,
-  HelpIdea.space,
   HelpIdea.rest,
+  HelpIdea.hug,
+  HelpIdea.sleep,
   HelpIdea.walk,
   HelpIdea.chores,
   HelpIdea.listen,
