@@ -212,7 +212,10 @@ class _QuickWordsCardState extends ConsumerState<QuickWordsCard> {
                   style: muted,
                 ),
               ),
-            if (result.unknown.isNotEmpty) ...[
+            // Words about ending a life are never listed as "not understood".
+            // The help above is the whole answer.
+            if (result.unknown.isNotEmpty &&
+                !(result.urgent?.isCrisis ?? false)) ...[
               const SizedBox(height: AppSpacing.md),
               _NotUnderstood(
                 result: result,
