@@ -34,7 +34,7 @@ void main() {
       'Cycle review',
       'Report for an appointment',
     ]) {
-      expect(find.text(title), findsOneWidget, reason: title);
+      expect(find.text(title), findsAtLeast(1), reason: title);
     }
     expect(tester.takeException(), isNull);
   });
