@@ -336,15 +336,14 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     // A positive test changes what matters: a countdown to a period would be
     // the wrong thing to lead with.
     final positive = conceiving
-        ? positiveTestDay(
+        ? openPositiveTest(
             periods: data.periods,
             logs: data.logs,
             today: data.today,
+            dismissed: choices?.dismissedTest,
           )
         : null;
-    if (positive != null &&
-        (choices?.dismissedTest == null ||
-            !isSameDate(choices!.dismissedTest!, positive))) {
+    if (positive != null) {
       return [
         _BackToToday(day: _day, today: data.today),
         // Today's advice, when the log below is on another day.

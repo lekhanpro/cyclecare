@@ -151,6 +151,23 @@ DateTime? positiveTestDay({
   return found;
 }
 
+/// The positive test of this cycle that still leads Home, the dashboard and
+/// the stories: [positiveTestDay], unless that same test was put away with
+/// "Not now" ([dismissed]). An older test put away does not hide a new one.
+DateTime? openPositiveTest({
+  required List<CycleEvent> periods,
+  required List<DailyLog> logs,
+  required DateTime today,
+  DateTime? dismissed,
+}) {
+  final positive = positiveTestDay(periods: periods, logs: logs, today: today);
+  if (positive == null) return null;
+  if (dismissed != null && calendarDaysBetween(dismissed, positive) == 0) {
+    return null;
+  }
+  return positive;
+}
+
 /// When a pregnancy test tells you something, one idea per line.
 List<String> pregnancyTestAdvice({
   required CyclePrediction? prediction,

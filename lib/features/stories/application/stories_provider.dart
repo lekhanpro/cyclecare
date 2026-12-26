@@ -74,13 +74,13 @@ final storiesProvider = Provider<List<Story>>((ref) {
       afterBirth: paused && (postpartum?.birth ?? false),
       positiveTest:
           policy.stage == LifeStage.tryingToConceive &&
-          positiveTestDay(
+          openPositiveTest(
                 periods: data.periods,
                 logs: data.logs,
                 today: data.today,
+                dismissed: choices?.dismissedTest,
               ) !=
-              null &&
-          choices?.dismissedTest == null,
+              null,
       fertility: fertility,
       phase: phase,
       cycleDay: last == null ? null : calendarDaysBetween(last, data.today) + 1,

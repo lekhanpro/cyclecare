@@ -34,15 +34,14 @@ class ConceiveDashboard extends ConsumerWidget {
         const ConceiveChoices();
     final notifier = ref.read(conceiveChoicesProvider.notifier);
     final start = currentCycleStart(data.periods, today);
-    final positive = positiveTestDay(
+    final positive = openPositiveTest(
       periods: data.periods,
       logs: data.logs,
       today: today,
+      dismissed: choices.dismissedTest,
     );
 
-    if (positive != null &&
-        (choices.dismissedTest == null ||
-            calendarDaysBetween(choices.dismissedTest!, positive) != 0)) {
+    if (positive != null) {
       return _PositiveTest(
         day: positive,
         lastPeriod: start,
