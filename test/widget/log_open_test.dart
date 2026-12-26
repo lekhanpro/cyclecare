@@ -51,6 +51,16 @@ void main() {
       reducedMotion: reducedMotion,
       height: height,
     );
+    // Records load in real time, which a busy computer stretches.
+    final loaded = route.startsWith('/log')
+        ? key('log-option-flow-None')
+        : find.byType(Scrollable);
+    for (var i = 0; i < 100 && loaded.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+    }
     container = ProviderScope.containerOf(
       tester.element(find.byType(CycleCareApp)),
     );
