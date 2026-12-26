@@ -526,6 +526,117 @@ void main() {
     });
   });
 
+  group('the knob as a lens', () {
+    Widget host({bool reduced = false, bool solid = false}) {
+      var value = false;
+      return _host(
+        GlassPreferences(
+          reduceTransparency: solid,
+          child: StatefulBuilder(
+            builder: (context, setState) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DragSwitch(
+                  value: value,
+                  onChanged: (next) => setState(() => value = next),
+                ),
+                SizedBox(
+                  width: 300,
+                  child: GlassSlider(
+                    value: 0.5,
+                    semanticLabel: 'Pain',
+                    onChanged: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        reduced: reduced,
+      );
+    }
+
+    final drop = find.byType(LiquidLens);
+    LensPose pose(WidgetTester tester) =>
+        tester.widget<LiquidLens>(drop).motion.pose;
+
+    testWidgets('is only there while it is held', (tester) async {
+      await tester.pumpWidget(host());
+      expect(drop, findsNothing);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(DragSwitch)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(drop, findsOneWidget);
+      final held = pose(tester).rect;
+      expect(held.height, greaterThan(DragSwitch.trackHeight));
+      expect(pose(tester).lift, closeTo(1, 0.05));
+
+      await gesture.moveBy(const Offset(25, 0));
+      await gesture.moveBy(const Offset(10, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(pose(tester).rect.center.dx, greaterThan(held.center.dx + 5));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(drop, findsNothing);
+    });
+
+    testWidgets('a quick tap carries it across before it lands', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host());
+      await tester.tap(find.byType(DragSwitch));
+      await tester.pump();
+      var highest = 0.0;
+      for (var i = 0; i < 60 && drop.evaluate().isNotEmpty; i++) {
+        final now = pose(tester);
+        if (now.lift > highest) highest = now.lift;
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(highest, greaterThan(0.6));
+      await tester.pumpAndSettle();
+      expect(drop, findsNothing);
+      expect(tester.widget<DragSwitch>(find.byType(DragSwitch)).value, isTrue);
+    });
+
+    testWidgets('lifts on a slider too', (tester) async {
+      await tester.pumpWidget(host());
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(GlassSlider)),
+      );
+      await gesture.moveBy(const Offset(30, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(drop, findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(drop, findsNothing);
+    });
+
+    for (final (name, reduced, solid) in [
+      ('reduced motion', true, false),
+      ('solid surfaces', false, true),
+    ]) {
+      testWidgets('stays a white knob with $name', (tester) async {
+        await tester.pumpWidget(host(reduced: reduced, solid: solid));
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(DragSwitch)),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(drop, findsNothing);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<DragSwitch>(find.byType(DragSwitch)).value,
+          isTrue,
+        );
+      });
+    }
+  });
+
   group('segments', () {
     testWidgets('sliding a finger along selects where it lets go', (
       tester,
@@ -572,6 +683,8 @@ void main() {
       WidgetTester tester, {
       double content = 200,
       bool canPop = true,
+      bool startsHalf = false,
+      Widget? action,
       VoidCallback? onBlocked,
     }) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -584,6 +697,8 @@ void main() {
               onPressed: () => showAppSheet<void>(
                 context: context,
                 title: 'Notes',
+                startsHalf: startsHalf,
+                action: action,
                 child: PopScope(
                   canPop: canPop,
                   onPopInvokedWithResult: (didPop, _) {
@@ -668,6 +783,86 @@ void main() {
       await tester.pumpAndSettle();
       expect(blocked, 2);
       expect(find.text('Notes'), findsOneWidget);
+    });
+
+    double top(WidgetTester tester) =>
+        tester.getTopLeft(find.byType(SheetScaffold)).dy;
+
+    testWidgets('long content has a second stop at half the screen', (
+      tester,
+    ) async {
+      await open(tester, content: 2000);
+      expect(top(tester), lessThan(844 * 0.2));
+      await tester.timedDrag(
+        find.text('Notes'),
+        const Offset(0, 300),
+        const Duration(milliseconds: 600),
+      );
+      await tester.pumpAndSettle();
+      expect(top(tester), closeTo(844 / 2, 2));
+
+      // The first pull up opens the sheet and leaves its list alone.
+      await tester.timedDrag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -220),
+        const Duration(milliseconds: 600),
+      );
+      await tester.pumpAndSettle();
+      expect(top(tester), lessThan(844 * 0.2));
+      expect(
+        tester
+            .state<ScrollableState>(
+              find.descendant(
+                of: find.byType(SheetScaffold),
+                matching: find.byType(Scrollable),
+              ),
+            )
+            .position
+            .pixels,
+        0,
+      );
+
+      // From the lower stop a flick shuts it.
+      await tester.tap(find.byKey(const ValueKey('sheet-handle')));
+      await tester.pumpAndSettle();
+      expect(top(tester), closeTo(844 / 2, 2));
+      await tester.fling(find.text('Notes'), const Offset(0, 150), 1500);
+      await tester.pumpAndSettle();
+      expect(find.text('Notes'), findsNothing);
+    });
+
+    testWidgets('can open at the lower stop, with the page bright', (
+      tester,
+    ) async {
+      Color veil() =>
+          tester.widget<ModalBarrier>(find.byType(ModalBarrier).last).color!;
+      await open(tester, content: 2000, startsHalf: true);
+      expect(top(tester), closeTo(844 / 2, 2));
+      expect(veil().a, lessThan(0.08));
+      await tester.tap(find.byKey(const ValueKey('sheet-handle')));
+      await tester.pumpAndSettle();
+      expect(veil().a, greaterThan(0.2));
+    });
+
+    testWidgets('short content and a pinned action keep one stop', (
+      tester,
+    ) async {
+      await open(tester, startsHalf: true);
+      final short = top(tester);
+      await tester.tap(find.byKey(const ValueKey('sheet-handle')));
+      await tester.pumpAndSettle();
+      expect(top(tester), short);
+      await tester.tapAt(const Offset(195, 40));
+      await tester.pumpAndSettle();
+
+      await open(
+        tester,
+        content: 2000,
+        startsHalf: true,
+        action: const Text('Save'),
+      );
+      expect(top(tester), lessThan(844 * 0.2));
+      expect(tester.getBottomLeft(find.text('Save')).dy, lessThan(844));
     });
   });
 }

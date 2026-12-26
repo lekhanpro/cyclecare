@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_icons.dart';
@@ -18,6 +19,11 @@ import 'glass.dart';
 // A sheet rises on a spring and stays attached to the finger that pulls it: by
 // its handle, its title, or its content once that is scrolled to the top. Let
 // go and it carries on at the speed it was moving, either shut or back up.
+//
+// Where the content is long the sheet has two stops: tall, and about half the
+// screen, where the page behind it stays bright. Drag between them, or tap the
+// handle. Ask for `startsHalf` to open it there. A sheet with a pinned action has
+// one stop, or the action would be below the edge.
 //
 // `showModalBottomSheet` cannot do this: its curve is a private constant, so a
 // flick would stop and start again.
@@ -111,7 +117,7 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
     super.dispose();
   }
 
-  /// Speed of the drag that just ended, in sheet heights per second.
+  /// Speed of the drag that just ended, in ways from shut to open per second.
   double _flick = 0;
 
   /// True while the sheet is anywhere but fully open.
@@ -129,20 +135,83 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
     );
   }
 
-  /// Moves the sheet down by [fraction] of its height.
+  /// Where the lower stop is, on the way from shut (0) to open (1). Null while
+  /// the sheet has only one, which its content decides.
+  double? get half => _half;
+  double? _half;
+
+  /// The stop the sheet lies at or is on its way to.
+  double _stop = 1;
+
+  /// True when the sheet lies at its lower stop.
+  bool get isHalf => _half != null && _stop == _half;
+
+  /// Sets or removes the lower stop. A sheet lying there moves with it.
+  void setHalf(double? value) {
+    if (_half == value) return;
+    final wasHalf = isHalf;
+    _half = value;
+    if (wasHalf) moveTo(value ?? 1);
+  }
+
+  /// Springs to [stop], keeping its speed.
+  void moveTo(double stop, {double speed = 0}) {
+    final c = controller;
+    if (c == null || !isActive) return;
+    _stop = stop;
+    if (reduced) {
+      c.value = stop;
+      return;
+    }
+    c.animateWith(
+      SpringSimulation(
+        AppSprings.sheetIn,
+        c.value,
+        stop,
+        speed == 0 && c.isAnimating ? c.velocity : speed,
+        tolerance: const Tolerance(distance: 0.0005, velocity: 0.01),
+        snapToEnd: true,
+      ),
+    );
+  }
+
+  /// How dark the page behind is: bright at the lower stop, veiled at the upper.
+  double _veil(double at) {
+    final half = _half;
+    if (half == null) return Curves.ease.transform(at.clamp(0.0, 1.0));
+    return at <= half
+        ? 0.2 * (at / half).clamp(0.0, 1.0)
+        : 0.2 + 0.8 * ((at - half) / (1 - half)).clamp(0.0, 1.0);
+  }
+
+  @override
+  Widget buildModalBarrier() => AnimatedModalBarrier(
+    color: animation!.drive(_VeilColor(this)),
+    dismissible: barrierDismissible,
+    semanticsLabel: barrierLabel,
+    barrierSemanticsDismissible: semanticsDismissible,
+  );
+
+  /// Moves the sheet down by [fraction] of its way.
   void pull(double fraction) {
     final c = controller;
     if (c == null || !isActive) return;
     c.value = (c.value - fraction).clamp(0.0, 1.0);
   }
 
-  /// Lets go at [speed] heights per second, downward positive: shuts on a flick
-  /// or past 40 percent, otherwise springs back.
+  /// Lets go at [speed] ways per second, downward positive. With one stop it
+  /// shuts on a flick or past 40 percent; with two it goes to the stop it was
+  /// heading for.
   void release(double speed) {
     final c = controller;
     final navigator = this.navigator;
     if (c == null || navigator == null || !isCurrent) return;
-    final shut = speed > 1.4 || (speed > -0.5 && c.value < 0.6);
+    final half = _half;
+    final heading = c.value - speed * 0.25;
+    final shut = half == null
+        ? speed > 1.4 || (speed > -0.5 && c.value < 0.6)
+        : heading < half / 2;
+    final back = half != null && heading < (half + 1) / 2 ? half : 1.0;
     _flick = -speed;
     // A sheet with unsaved work may refuse. It goes back up, and its PopScope
     // hears about the attempt.
@@ -151,12 +220,8 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
       return;
     }
     if (shut) navigator.maybePop();
-    final spring = createSimulation(forward: true);
-    if (spring == null) {
-      c.value = 1;
-    } else {
-      c.animateWith(spring);
-    }
+    _flick = 0;
+    moveTo(back, speed: -speed);
   }
 
   @override
@@ -195,6 +260,16 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
         );
 }
 
+class _VeilColor extends Animatable<Color?> {
+  const _VeilColor(this.route);
+  final GlassSheetRoute<Object?> route;
+
+  @override
+  Color? transform(double t) => route.barrierColor.withValues(
+    alpha: route.barrierColor.a * route._veil(t),
+  );
+}
+
 /// The inside of a glass sheet: a handle, an optional title, content that
 /// scrolls, and an optional action pinned under it.
 class SheetScaffold extends StatefulWidget {
@@ -206,6 +281,7 @@ class SheetScaffold extends StatefulWidget {
     this.action,
     this.maxHeightFactor = 0.88,
     this.padding,
+    this.startsHalf = false,
   });
 
   final Widget child;
@@ -217,6 +293,11 @@ class SheetScaffold extends StatefulWidget {
 
   /// Tallest the sheet gets, as a share of the screen.
   final double maxHeightFactor;
+
+  /// Opens at the lower stop if the content is long enough to have one. For
+  /// something to glance at over the page. Never while a screen reader is on or
+  /// the text is large, when half a screen holds too little.
+  final bool startsHalf;
 
   /// Around [child]. Defaults to the sheet gutter.
   final EdgeInsets? padding;
@@ -230,7 +311,9 @@ class _SheetScaffoldState extends State<SheetScaffold> {
   final GlobalKey _pane = GlobalKey(debugLabel: 'sheet-pane');
   GlassSheetRoute<Object?>? _route;
 
-  double get _height => _pane.currentContext?.size?.height ?? 1;
+  /// How far the route slides between shut and open: its whole box, which is
+  /// taller than the pane.
+  double get _reach => _route?.subtreeContext?.size?.height ?? 1;
 
   /// True from the first pull of a drag until the finger lifts. The route is
   /// also short of fully open while it opens, which is not ours to touch.
@@ -238,11 +321,61 @@ class _SheetScaffoldState extends State<SheetScaffold> {
 
   bool get _isPulled => _holding && (_route?.isPulled ?? false);
 
+  /// At the lower stop the first drag up opens the sheet, not the list in it.
+  bool get _opensFirst => _route?.isHalf ?? false;
+
+  bool _placed = false;
+
+  /// Content shorter than this share of the screen has one stop.
+  static const double _long = 0.62;
+  static const double _halfScreen = 0.5;
+
+  void _measureSoon() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _measure();
+  });
+
+  void _measure() {
+    final route = _route;
+    final height = _pane.currentContext?.size?.height;
+    if (route == null || height == null || !route.isActive) return;
+    final media = MediaQuery.of(context);
+    final roomy =
+        widget.action == null &&
+        media.viewInsets.bottom == 0 &&
+        height > media.size.height * _long;
+    final hidden = height - media.size.height * _halfScreen;
+    route.setHalf(roomy ? 1 - hidden / _reach : null);
+    if (_placed) return;
+    _placed = true;
+    final half = route.half;
+    if (widget.startsHalf &&
+        half != null &&
+        !media.accessibleNavigation &&
+        media.textScaler.scale(14) <= 14 * 1.3 &&
+        media.size.height >= 600) {
+      route.moveTo(half);
+    }
+  }
+
+  void _toggleStop() {
+    final route = _route;
+    final half = route?.half;
+    if (route == null || half == null) return;
+    route.moveTo(route.isHalf ? 1 : half);
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final route = ModalRoute.of(context);
     _route = route is GlassSheetRoute ? route : null;
+    _measureSoon();
+  }
+
+  @override
+  void didUpdateWidget(SheetScaffold old) {
+    super.didUpdateWidget(old);
+    _measureSoon();
   }
 
   @override
@@ -254,13 +387,20 @@ class _SheetScaffoldState extends State<SheetScaffold> {
   void _pull(double points) {
     if (_route == null) return;
     _holding = true;
-    _route!.pull(points / _height);
+    _route!.pull(points / _reach);
+  }
+
+  /// The drag ended with the sheet fully open.
+  void _letGo() {
+    if (!_holding) return;
+    _holding = false;
+    _route?._stop = 1;
   }
 
   void _release(double pointsPerSecond) {
-    if (!_isPulled) return;
+    if (!_isPulled) return _letGo();
     _holding = false;
-    _route!.release(pointsPerSecond / _height);
+    _route!.release(pointsPerSecond / _reach);
   }
 
   @override
@@ -293,57 +433,68 @@ class _SheetScaffoldState extends State<SheetScaffold> {
           maxHeight: media.size.height * widget.maxHeightFactor,
           maxWidth: AppLayout.maxContentWidth,
         ),
-        child: GlassSurface(
-          key: _pane,
-          tone: GlassTone.sheet,
-          padding: EdgeInsets.zero,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(AppRadii.sheet),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.showHandle || title != null)
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    excludeFromSemantics: true,
-                    onVerticalDragUpdate: (d) => _pull(d.delta.dy),
-                    onVerticalDragEnd: (d) =>
-                        _release(d.velocity.pixelsPerSecond.dy),
-                    onVerticalDragCancel: () => _release(0),
-                    child: _SheetHeader(
-                      title: title,
-                      showHandle: widget.showHandle,
+        child: NotificationListener<SizeChangedLayoutNotification>(
+          onNotification: (_) {
+            _measureSoon();
+            return true;
+          },
+          child: SizeChangedLayoutNotifier(
+            child: GlassSurface(
+              key: _pane,
+              tone: GlassTone.sheet,
+              padding: EdgeInsets.zero,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppRadii.sheet),
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.showHandle || title != null)
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        excludeFromSemantics: true,
+                        onVerticalDragUpdate: (d) => _pull(d.delta.dy),
+                        onVerticalDragEnd: (d) =>
+                            _release(d.velocity.pixelsPerSecond.dy),
+                        onVerticalDragCancel: () => _release(0),
+                        onTap: _toggleStop,
+                        child: _SheetHeader(
+                          title: title,
+                          showHandle: widget.showHandle,
+                        ),
+                      ),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        controller: _scroll,
+                        padding: widget.action == null
+                            ? gutter.copyWith(
+                                bottom: gutter.bottom + safeBottom,
+                              )
+                            : gutter,
+                        // The sheet has already cleared the edge; a list inside it
+                        // must not add the same space again.
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeBottom: true,
+                          child: widget.child,
+                        ),
+                      ),
                     ),
-                  ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    padding: widget.action == null
-                        ? gutter.copyWith(bottom: gutter.bottom + safeBottom)
-                        : gutter,
-                    // The sheet has already cleared the edge; a list inside it
-                    // must not add the same space again.
-                    child: MediaQuery.removePadding(
-                      context: context,
-                      removeBottom: true,
-                      child: widget.child,
-                    ),
-                  ),
+                    if (widget.action != null)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          gutter.left,
+                          AppSpacing.sm,
+                          gutter.right,
+                          AppSpacing.lg + safeBottom,
+                        ),
+                        child: widget.action,
+                      ),
+                  ],
                 ),
-                if (widget.action != null)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      gutter.left,
-                      AppSpacing.sm,
-                      gutter.right,
-                      AppSpacing.lg + safeBottom,
-                    ),
-                    child: widget.action,
-                  ),
-              ],
+              ),
             ),
           ),
         ),
@@ -366,11 +517,12 @@ class _SheetHeader extends StatelessWidget {
         Center(
           heightFactor: 1,
           child: Container(
-            width: 38,
+            key: const ValueKey('sheet-handle'),
+            width: 40,
             height: 5,
             margin: const EdgeInsets.only(top: 9, bottom: 6),
             decoration: BoxDecoration(
-              color: context.inkColor.withValues(alpha: 0.22),
+              color: context.inkColor.withValues(alpha: 0.34),
               borderRadius: BorderRadius.circular(AppRadii.pill),
             ),
           ),
@@ -448,7 +600,7 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
   @override
   void applyUserOffset(double delta) {
     final atTop = pixels <= minScrollExtent;
-    if (sheet._isPulled || (atTop && delta > 0)) {
+    if (sheet._isPulled || (atTop && (delta > 0 || sheet._opensFirst))) {
       sheet._pull(delta);
       return;
     }
@@ -463,6 +615,7 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
       super.goBallistic(0);
       return;
     }
+    sheet._letGo();
     super.goBallistic(velocity);
   }
 }
