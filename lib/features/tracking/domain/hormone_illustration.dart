@@ -39,14 +39,6 @@ enum HormoneKind {
         HormoneKind.fsh => 'FSH',
       };
 
-  /// Short tag drawn next to a curve, so colour is never the only signal.
-  String get shortLabel => switch (this) {
-        HormoneKind.estrogen => 'E2',
-        HormoneKind.progesterone => 'P4',
-        HormoneKind.lh => 'LH',
-        HormoneKind.fsh => 'FSH',
-      };
-
   String get patternCopy => switch (this) {
         HormoneKind.estrogen =>
           'A larger rise before ovulation and a smaller rise during the luteal phase.',

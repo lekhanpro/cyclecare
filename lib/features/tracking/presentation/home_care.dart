@@ -18,10 +18,12 @@ import '../../reminders/application/reminders_controller.dart';
 import '../../reminders/domain/reminder.dart';
 import '../../reminders/domain/reminder_planner.dart';
 import '../application/cycle_tracker_controller.dart';
+import '../application/life_stage_provider.dart';
 import '../domain/hydration.dart';
+import '../domain/life_stage.dart';
 
-/// Water, today's pill, a tick for each medicine and the reminders still to
-/// come today, in one card.
+/// Today's water, a tick for each medicine and the reminders still to come
+/// today, in one card. Nothing at all while there is none of them.
 class HomeCareCard extends ConsumerWidget {
   const HomeCareCard({super.key});
 
@@ -33,33 +35,79 @@ class HomeCareCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pill = ref.watch(
-      birthControlProvider.select((s) => s.valueOrNull?.method),
-    );
-    return AppCard(
-      key: const ValueKey('home-care-card'),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: RowDividers(
-        visible: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const HomeWaterRow(),
-            if (pills.contains(pill)) const _PillRow(),
-            const _MedicineRows(),
-            for (final (reminder, at) in _dueToday(ref))
-              ListRow(
-                title: reminder.name,
-                icon: AppIcons.reminders,
-                value: DateFormat.jm().format(at),
-                showChevron: true,
-                onTap: () => context.push(AppRoutes.reminders),
-              ),
-          ],
+    final today = ref.watch(todayProvider);
+    // Where a round button adds the first glass, the row is only for a goal or
+    // for what is there already.
+    final button =
+        ref.watch(estimatePolicyProvider.select((p) => p.stage)) !=
+            LifeStage.tryingToConceive &&
+        !pills.contains(
+          ref.watch(birthControlProvider.select((s) => s.valueOrNull?.method)),
+        );
+    final water =
+        !button ||
+        ref.watch(
+          appSettingsSyncProvider.select((s) => s.hydrationGoalMl != null),
+        ) ||
+        ref.watch(
+          cycleTrackerControllerProvider.select(
+            (s) => (s.valueOrNull?.logFor(today)?.waterMl ?? 0) > 0,
+          ),
+        );
+    final medicines = [
+      for (final entry in ref.watch(medicineEntriesProvider))
+        if (entry.medicine.whenNeeded || entry.medicine.isDueOn(today)) entry,
+    ];
+    final due = _dueToday(ref);
+    if (!water && medicines.isEmpty && due.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: AppCard(
+        key: const ValueKey('home-care-card'),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        child: RowDividers(
+          visible: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (water) const HomeWaterRow(),
+              for (final entry in medicines) _MedicineRow(entry: entry),
+              for (final (reminder, at) in due)
+                ListRow(
+                  title: reminder.name,
+                  leading: AppSymbol(_reminderSymbol(reminder.type), size: 44),
+                  value: DateFormat.jm().format(at),
+                  showChevron: true,
+                  onTap: () => context.push(AppRoutes.reminders),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  static String _reminderSymbol(ReminderType type) => switch (type) {
+    ReminderType.periodReminder => 'period_coming',
+    ReminderType.latePeriodReminder => 'late_period',
+    ReminderType.periodEndReminder => 'period_ended',
+    ReminderType.pmsReminder => 'premenstrual_days',
+    ReminderType.fertileWindowReminder => 'fertile_window',
+    ReminderType.ovulationReminder => 'phase_ovulation',
+    ReminderType.ovulationTestReminder => 'lh_test_due',
+    ReminderType.temperatureReminder => 'temperature',
+    ReminderType.pillReminder => 'pill_pack',
+    ReminderType.patchReminder => 'patch',
+    ReminderType.ringReminder => 'vaginal_ring',
+    ReminderType.injectionReminder => 'injection',
+    ReminderType.medicationReminder => 'medicine',
+    ReminderType.waterReminder => 'water',
+    ReminderType.dailyLogReminder => 'log',
+    ReminderType.breastCheckReminder => 'breast_check',
+    ReminderType.customReminder => 'reminders',
+  };
 
   /// At most three, soonest first. Water, pills and medicines have their own
   /// rows.
@@ -180,8 +228,7 @@ class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
             for (final ml in _volume.quickAdds)
               ListRow(
                 title: _show(ml),
-                icon: AppIcons.water,
-                showChevron: false,
+                leading: const AppSymbol('water', size: 44),
                 showDivider: ml != _volume.quickAdds.last,
                 onTap: () => Navigator.of(sheet).pop(ml),
               ),
@@ -221,13 +268,9 @@ class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
               size: 44,
               strokeWidth: 4,
               semanticLabel: '',
-              child: Icon(
-                progress.goalReached ? AppIcons.check : AppIcons.water,
-                size: 19,
-                color: context.accent.text,
-              ),
+              child: const AppSymbol('water', size: 32),
             )
-          : const _Tile(icon: AppIcons.water),
+          : const AppSymbol('water', size: 44),
       onTap: _choose,
       action: GlassButton(
         label: '+${_show(glass)}',
@@ -322,92 +365,11 @@ class _CareRow extends StatelessWidget {
   }
 }
 
-class _Tile extends StatelessWidget {
-  const _Tile({required this.icon});
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.accent.surface,
-      borderRadius: BorderRadius.circular(AppRadii.field),
-    ),
-    child: Icon(icon, size: 22, color: context.accent.text),
-  );
-}
-
-class _PillRow extends ConsumerWidget {
-  const _PillRow();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(todayProvider);
-    final taken = ref.watch(
-      birthControlCheckInsProvider.select((all) => all[bcDateKey(today)]),
-    );
-    final pack = ref.watch(pillPackProvider);
-    final position = pack.dayOfPack(today);
-    final pause = position != null && pack.isBreakDay(position);
-    return _CareRow(
-      key: const ValueKey('home-pill-row'),
-      title: 'Pill',
-      subtitle: taken == true
-          ? 'Taken today'
-          : pause
-          ? 'Break day in your pack'
-          : 'Not marked yet',
-      leading: const _Tile(icon: AppIcons.pill),
-      semanticHint: 'Opens birth control',
-      onTap: () => context.push(AppRoutes.birthControl),
-      action: GlassButton(
-        label: taken == true ? 'Taken' : 'Mark taken',
-        icon: taken == true ? AppIcons.check : null,
-        kind: GlassButtonKind.tonal,
-        compact: true,
-        semanticHint: taken == true ? 'Removes the mark' : null,
-        onPressed: () {
-          Haptics.selection();
-          markPill(context, ref, taken != true);
-        },
-      ),
-    );
-  }
-}
-
-/// Today's medicines, one tick each. Watched apart from the card, so a tick
-/// rebuilds these rows and not the water above them.
-class _MedicineRows extends ConsumerWidget {
-  const _MedicineRows();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(todayProvider);
-    final days =
-        ref.watch(medicineDaysProvider).valueOrNull ?? const MedicineDays();
-    final due = [
-      for (final entry in ref.watch(medicineEntriesProvider))
-        if (entry.medicine.whenNeeded || entry.medicine.isDueOn(today)) entry,
-    ];
-    if (due.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final entry in due)
-          _MedicineRow(
-            entry: entry,
-            taken: days.isTaken(entry.medicine.id, today),
-          ),
-      ],
-    );
-  }
-}
-
 class _MedicineRow extends ConsumerWidget {
-  _MedicineRow({required this.entry, required this.taken})
+  _MedicineRow({required this.entry})
     : super(key: ValueKey('home-medicine-${entry.medicine.id}'));
 
   final MedicineEntry entry;
-  final bool taken;
 
   Future<void> _set(BuildContext context, WidgetRef ref, bool taken) async {
     final today = ref.read(todayProvider);
@@ -438,16 +400,20 @@ class _MedicineRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final medicine = entry.medicine;
+    final today = ref.watch(todayProvider);
+    // Watched here, so a tick rebuilds this row and not the card.
+    final taken = ref.watch(
+      medicineDaysProvider.select(
+        (days) => days.valueOrNull?.isTaken(medicine.id, today) ?? false,
+      ),
+    );
     final reminder = entry.reminder;
     final details = [
       ?medicine.dose,
       if (medicine.whenNeeded)
         'when needed'
       else if (reminder != null && reminder.enabled)
-        TimeOfDay(
-          hour: reminder.hour,
-          minute: reminder.minute,
-        ).format(context),
+        TimeOfDay(hour: reminder.hour, minute: reminder.minute).format(context),
     ].join(', ');
     return _CareRow(
       title: medicine.name,
@@ -456,7 +422,7 @@ class _MedicineRow extends ConsumerWidget {
                 ? 'Taken today'
                 : 'Not marked yet'
           : details[0].toUpperCase() + details.substring(1),
-      leading: const _Tile(icon: AppIcons.medicine),
+      leading: const AppSymbol('medicine', size: 44),
       semanticHint: 'Opens your medicines',
       onTap: () => context.push(AppRoutes.medicines),
       action: GlassButton(

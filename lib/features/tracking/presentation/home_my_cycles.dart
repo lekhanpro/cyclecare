@@ -18,12 +18,20 @@ import 'calendar_screen.dart' show calendarEditRequestProvider;
 /// Averages with the usual range beside them, and the last three cycles as one
 /// dot a day.
 class HomeMyCycles extends ConsumerWidget {
-  const HomeMyCycles({super.key, required this.data, this.fertility = true});
+  const HomeMyCycles({
+    super.key,
+    required this.data,
+    this.fertility = true,
+    this.running = true,
+  });
 
   final CycleTrackerState data;
 
   /// False while the person asked not to see fertile days.
   final bool fertility;
+
+  /// False where the cycle going on is already drawn elsewhere on the page.
+  final bool running;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,7 +49,11 @@ class HomeMyCycles extends ConsumerWidget {
       age: born == null ? null : data.today.year - born,
     );
     if (!glance.hasEnough) return _first(context, ref);
-    final shown = {for (final cycle in glance.cycles) ...cycle.days};
+    final cycles = [
+      for (final cycle in glance.cycles)
+        if (running || !cycle.running) cycle,
+    ];
+    final shown = {for (final cycle in cycles) ...cycle.days};
     return Column(
       key: const ValueKey('home-my-cycles'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -50,20 +62,19 @@ class HomeMyCycles extends ConsumerWidget {
           title: 'My cycles',
           actionLabel: 'See all',
           onAction: () => context.go(AppRoutes.insights),
+          padding: _headPadding(context),
         ),
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _averages(context, glance),
-              for (final cycle in glance.cycles)
+              for (final cycle in cycles)
                 Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.lg),
                   child: _CycleRow(
                     cycle: cycle,
-                    longest: glance.cycles
-                        .map((c) => c.length)
-                        .reduce(math.max),
+                    longest: cycles.map((c) => c.length).reduce(math.max),
                   ),
                 ),
               const SizedBox(height: AppSpacing.lg),
@@ -74,6 +85,11 @@ class HomeMyCycles extends ConsumerWidget {
       ],
     );
   }
+
+  /// The action's own height is gap enough until the words need more.
+  static EdgeInsets _headPadding(BuildContext context) => EdgeInsets.only(
+    bottom: MediaQuery.textScalerOf(context).scale(10) > 13 ? 10 : 0,
+  );
 
   Widget _averages(BuildContext context, CycleGlance glance) {
     final (low, high) = glance.usualCycle;
@@ -365,8 +381,8 @@ class _Key extends StatelessWidget {
       children: [
         for (final (day, label) in const [
           (GlanceDay.period, 'Period'),
-          (GlanceDay.fertile, 'Fertile, estimated'),
-          (GlanceDay.ovulation, 'Ovulation, estimated'),
+          (GlanceDay.fertile, 'Fertile est.'),
+          (GlanceDay.ovulation, 'Ovulation est.'),
         ])
           if (shown.contains(day))
             Row(

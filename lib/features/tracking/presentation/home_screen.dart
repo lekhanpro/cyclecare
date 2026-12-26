@@ -44,8 +44,8 @@ import 'home_week.dart';
 //   round actions. That is what the app is opened for. The first cards of the
 //   day show their tops under it.
 //
-//   Then what is logged, today's care, the tools with their pictures, and the
-//   cycles: what usually comes next, the last three, this one, and hormones.
+//   Then the day's log, today's care, the tools, and the cycles: what usually
+//   comes next, this one, the ones after it, the last ones, and hormones.
 //
 // Nothing is folded. The page is a lazy list, so what is below the first
 // screen is built when it is scrolled to.
@@ -223,7 +223,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
 
   CycleTrackerState get data => widget.data;
 
-  static const _gap = SizedBox(height: AppSpacing.xxl);
+  static const _gap = SizedBox(height: AppSpacing.xl);
 
   @override
   Widget build(BuildContext context) {
@@ -273,13 +273,19 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
       _gap,
       StoryRail(bleed: gutter),
       _gap,
-      _onDay(
-        (day) =>
-            HomeLogged(data: data, day: day, bleed: gutter, showFlow: showFlow),
-      ),
-      const SizedBox(height: AppSpacing.lg),
-      const HomeCareCard(),
+      _log(showFlow: showFlow),
     ],
+  );
+
+  /// The chosen day's log, and with today's, what is still to do today.
+  Widget _log({bool showFlow = true}) => _onDay(
+    (day) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeLogged(data: data, day: day, showFlow: showFlow),
+        if (isSameDate(day, data.today)) const HomeCareCard(),
+      ],
+    ),
   );
 
   /// A part of the page that is about the chosen day.
@@ -391,9 +397,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
       HomeInsight(data: data),
       StoryRail(bleed: gutter, title: cycles ? 'For you today' : 'For you'),
       _gap,
-      _onDay((day) => HomeLogged(data: data, day: day, bleed: gutter)),
-      const SizedBox(height: AppSpacing.lg),
-      const HomeCareCard(),
+      _log(),
       _gap,
       HomeTools(bleed: gutter),
       _gap,
@@ -402,18 +406,27 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
         PerimenopauseDashboard(data: data),
         _gap,
       ],
+      if (cycles) const HomeNext(),
+      if (model != null && phases) ...[
+        HomeThisCycle(data: data, prediction: prediction!, model: model),
+        _gap,
+      ] else if (known && LaterPeriods.has(prediction)) ...[
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: LaterPeriods(prediction: prediction),
+        ),
+        _gap,
+      ],
       if (cycles) ...[
-        const HomeNext(),
-        HomeMyCycles(data: data, fertility: !quiet),
+        HomeMyCycles(
+          data: data,
+          fertility: !quiet,
+          // The bar above is the cycle going on.
+          running: !(model != null && phases),
+        ),
         _gap,
       ],
       if (model != null && phases) ...[
-        HomeThisCycle(
-          data: data,
-          prediction: prediction!,
-          model: model,
-        ),
-        _gap,
         ValueListenableBuilder(
           valueListenable: _day.looking,
           builder: (context, day, _) {
@@ -428,10 +441,6 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
             );
           },
         ),
-        _gap,
-      ],
-      if (known && prediction.upcomingCycles.length > 1) ...[
-        HomeLaterPeriods(prediction: prediction),
         _gap,
       ],
     ];
@@ -539,13 +548,17 @@ class _Header extends StatelessWidget {
       header: true,
       label: DateFormat.MMMMEEEEd().format(day),
       excludeSemantics: true,
-      child: Text(
-        DateFormat('EEE, MMM d').format(day),
-        key: const ValueKey('home-date'),
-        style: AppTextStyles.heading(
-          fontSize: 25,
-          letterSpacing: -0.6,
-        ).copyWith(color: context.inkColor),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          DateFormat('EEE, MMM d').format(day),
+          key: const ValueKey('home-date'),
+          style: AppTextStyles.heading(
+            fontSize: 25,
+            letterSpacing: -0.6,
+          ).copyWith(color: context.inkColor),
+        ),
       ),
     );
     final buttons = [

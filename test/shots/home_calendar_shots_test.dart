@@ -2,10 +2,13 @@
 // shows what is drawn, not that a button saves anything.
 //
 //   flutter test --dart-define=SHOTS=true test/shots/home_calendar_shots_test.dart
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/utils/calendar_day.dart';
+import 'package:cyclecare/features/health/application/medicine_controller.dart';
+import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/widgets/week_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,9 +39,53 @@ void main() {
         tester,
         route: AppRoutes.home,
         dark: dark,
-        height: 3700,
+        height: 3100,
       );
       await captureShot(tester, 'hc-full-$theme');
+      expect(tester.takeException(), isNull);
+    });
+
+    testShot('home with a full day $theme', (tester) async {
+      final today = ShotSeed.today;
+      await pumpShotApp(
+        tester,
+        route: AppRoutes.home,
+        dark: dark,
+        height: 1900,
+        prefs: homeSeed(
+          cycleDay: 3,
+          recordedDays: 3,
+          logs: [
+            DailyLog(
+              date: today,
+              flow: FlowIntensity.medium,
+              moods: const ['Happy', 'Tired'],
+              symptoms: const ['Cramps', 'Back pain'],
+              painLevel: 4,
+              painLocations: const ['Lower back'],
+              sleepHours: 7.5,
+              waterMl: 750,
+              energy: 'Low',
+              exerciseTypes: const ['Yoga'],
+              notes: 'A slow day, but a good one.',
+            ),
+          ],
+          extra: {
+            'cc.hydration_goal_ml': 2000,
+            MedicinesNotifier.storageKey: jsonEncode({
+              'version': 1,
+              'medicines': [
+                const Medicine(
+                  id: 'iron',
+                  name: 'Iron',
+                  dose: '14 mg',
+                ).toJson(),
+              ],
+            }),
+          },
+        ),
+      );
+      await captureShot(tester, 'hc-busy-$theme');
       expect(tester.takeException(), isNull);
     });
 
@@ -91,9 +138,7 @@ void main() {
                   s.position.axis == Axis.vertical &&
                   s.position.maxScrollExtent > 200,
             );
-        scroll.position.jumpTo(
-          math.min(430, scroll.position.maxScrollExtent),
-        );
+        scroll.position.jumpTo(math.min(430, scroll.position.maxScrollExtent));
         await settleShot(tester);
         await captureShot(tester, 'hc-scrolled-$name-$theme');
         await tester.pumpWidget(const SizedBox.shrink());

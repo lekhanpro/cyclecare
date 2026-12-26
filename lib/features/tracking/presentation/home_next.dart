@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../stories/application/stories_provider.dart';
+import '../domain/log_symbols.g.dart';
 import '../domain/logging_catalog_groups.dart';
 
 /// "What usually comes next", with the count behind each line. Nothing at all
@@ -15,7 +16,6 @@ class HomeNext extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final outlook = ref.watch(symptomOutlookProvider);
     if (outlook.isEmpty) return const SizedBox.shrink();
-    final roles = AppTone.violet.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
       child: Column(
@@ -36,22 +36,10 @@ class HomeNext extends ConsumerWidget {
                     child: MergeSemantics(
                       child: Row(
                         children: [
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: roles.surface,
-                              shape: BoxShape.circle,
-                            ),
-                            child: SizedBox.square(
-                              dimension: 44,
-                              child: Icon(
-                                AppIcons.named(
-                                  symptomPick(item.symptom)?.option.icon ??
-                                      'symptoms',
-                                ),
-                                size: 21,
-                                color: roles.ink,
-                              ),
-                            ),
+                          AppSymbol(
+                            logSymbols[symptomPick(item.symptom)?.id] ??
+                                'symptoms',
+                            size: 44,
                           ),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(

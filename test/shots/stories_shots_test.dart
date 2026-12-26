@@ -28,10 +28,7 @@ void main() {
         await tester.tap(find.byKey(ValueKey('story-$id')));
         await settleShot(tester);
         for (var i = 1; i <= pages; i++) {
-          await captureShot(
-            tester,
-            'story-$id-$i-${dark ? 'dark' : 'light'}',
-          );
+          await captureShot(tester, 'story-$id-$i-${dark ? 'dark' : 'light'}');
           if (i < pages) await tester.tapAt(const Offset(330, 600));
           await settleShot(tester);
         }
@@ -52,19 +49,13 @@ void main() {
       textScale: 2,
     );
     final card = find.byKey(const ValueKey('story-day'));
-    final page = tester
-        .state<ScrollableState>(
-          find
-              .byWidgetPredicate(
-                (w) => w is Scrollable && w.axis == Axis.vertical,
-              )
-              .first,
-        )
-        .position;
-    for (var at = 300.0; card.evaluate().isEmpty; at += 200) {
-      page.jumpTo(at);
-      await tester.pump();
-    }
+    await tester.dragUntilVisible(
+      card,
+      find.byKey(const PageStorageKey('home')),
+      const Offset(0, -200),
+      maxIteration: 20,
+    );
+    await tester.pump();
     await Scrollable.ensureVisible(tester.element(card), alignment: 0.5);
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('story-day')));

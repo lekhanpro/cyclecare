@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
+import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../core/utils/units.dart';
@@ -10,6 +11,7 @@ import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/log_preferences_controller.dart';
 import '../domain/cycle_models.dart';
+import '../domain/log_symbols.g.dart';
 import '../domain/logging_catalog.dart';
 import '../domain/logging_catalog_groups.dart';
 import '../domain/period_editing.dart';
@@ -64,12 +66,28 @@ AppTone _toneOf(String groupId) => switch (groupId) {
 
 /// One thing recorded on a day, as a picture and a word.
 class LoggedItem {
-  const LoggedItem(this.groupId, this.label, this.icon);
+  const LoggedItem(this.groupId, this.fieldId, this.label, this.symbol);
 
   final String groupId;
+  final String fieldId;
   final String label;
-  final IconData icon;
+
+  /// An `AppSymbol` name.
+  final String symbol;
 }
+
+/// The symbol of a record that is not one of a few options: a number, or the
+/// person's own words.
+String _fieldSymbol(LogField field) => switch (field.id) {
+  'temperatureCelsius' => 'temperature',
+  'weightKg' || 'heightCm' => 'weight',
+  'sleepHours' => 'sleep',
+  'waterMl' => 'water',
+  'exerciseMinutes' => 'gentle_movement',
+  'testNote' || 'notes' => 'journal',
+  'medicineName' || 'medicineDose' => 'medicine',
+  _ => 'log',
+};
 
 /// Everything recorded on [log], in the catalogue's order. With
 /// [hidePrivate] those records become one item that only says they exist.
@@ -89,16 +107,22 @@ List<LoggedItem> loggedItems(
         continue;
       }
       if (field.options.isEmpty || field.kind == LogFieldKind.scale) {
-        final number = field.kind == LogFieldKind.number;
         items.add(
           LoggedItem(
             group.id,
-            number
-                ? LogNumberSpec(field, units).withUnit(value as num)
+            field.id,
+            field.kind == LogFieldKind.number
+                // "7.5 h" alone does not say of what.
+                ? switch (field.id) {
+                        'sleepHours' => 'Sleep ',
+                        'exerciseMinutes' => 'Exercise ',
+                        _ => '',
+                      } +
+                      LogNumberSpec(field, units).withUnit(value as num)
                 : field.kind == LogFieldKind.custom && value is List
                 ? value.join(', ')
                 : logFieldSummary(field, log, units: units) ?? field.label,
-            AppIcons.named(field.icon),
+            logSymbols['${field.id}|$value'] ?? _fieldSymbol(field),
           ),
         );
         continue;
@@ -107,20 +131,26 @@ List<LoggedItem> loggedItems(
         final option = field.options
             .where((o) => o.value == item || o.label == item)
             .firstOrNull;
+        final label = option?.label ?? '$item';
         items.add(
-          LoggedItem(group.id, switch (option?.label ?? '$item') {
-            // "Negative" or "High" alone does not say of what.
-            final label when _oneOfFew.contains(field.id) =>
-              '${logFieldLabel(field)}: ${label.toLowerCase()}',
-            'None' when field.id == 'flow' => 'No bleeding',
-            final label => label,
-          }, AppIcons.named(option?.icon ?? field.icon)),
+          LoggedItem(
+            group.id,
+            field.id,
+            switch (label) {
+              // "Negative" or "High" alone does not say of what.
+              _ when _oneOfFew.contains(field.id) =>
+                '${logFieldLabel(field)}: ${label.toLowerCase()}',
+              'None' when field.id == 'flow' => 'No bleeding',
+              _ => label,
+            },
+            logSymbols['${field.id}|$label'] ?? _fieldSymbol(field),
+          ),
         );
       }
     }
   }
   if (private) {
-    items.add(const LoggedItem('personal', 'Private', AppIcons.locked));
+    items.add(const LoggedItem('personal', '', 'Private', 'privacy_lock'));
   }
   return items;
 }
@@ -131,23 +161,19 @@ const _oneOfFew = {
   'pregnancyTest', 'ovulationTest', 'medicineTaken',
 };
 
-/// What is recorded for [day], and the likely next things to record, each in
-/// one tap. Every tap is saved at once and can be undone, so there is no form
-/// to finish.
+/// The day's log on one card: the likeliest things to record, each in one tap
+/// and ticked once it is, then whatever else the day holds. Every tap is saved
+/// at once and can be undone, so there is no form to finish.
 class HomeLogged extends ConsumerStatefulWidget {
   const HomeLogged({
     super.key,
     required this.data,
     required this.day,
-    required this.bleed,
     this.showFlow = true,
   });
 
   final CycleTrackerState data;
   final DateTime day;
-
-  /// The page margin the row of pictures runs through.
-  final double bleed;
 
   /// Off in pregnancy, where bleeding is a reason to get help, not a period.
   final bool showFlow;
@@ -284,9 +310,6 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
       _choices = QuickChoices.of(widget.data.logs, day);
       _choicesFor = day;
     }
-    final title = isSameDate(day, today)
-        ? 'Logged today'
-        : 'Logged ${DateFormat.MMMEd().format(day)}';
     if (day.isAfter(today)) {
       return Text(
         'You can log this day once it comes.',
@@ -295,115 +318,115 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
         style: AppTextStyles.callout.copyWith(color: context.mutedColor),
       );
     }
+    final isToday = isSameDate(day, today);
     final log = _log;
-    final units = ref.watch(appSettingsSyncProvider.select((s) => s.units));
-    final items = loggedItems(
-      log,
-      units: units,
-      hidePrivate: ref.watch(logPrivacyProvider),
-    );
-    final bleeding = _pills('Bleeding', [
-      for (final flow in _flows)
-        ItemPill(
-          key: ValueKey('quick-flow-${flow.name}'),
-          label: flow.label,
-          icon: AppIcons.flow,
-          level: flow.intensity / 5,
-          tone: AppTone.rose,
-          exclusive: true,
-          selected: log.flow == flow,
-          onTap: () => _flow(log.flow == flow ? null : flow, log.flow),
-        ),
-    ]);
-    final feeling = _pills('Symptoms and mood', [
-      for (final symptom in _choices.symptoms)
-        ItemPill(
-          key: ValueKey('quick-$symptom'),
-          label: symptom,
-          icon: AppIcons.named(symptomPick(symptom)?.option.icon ?? 'symptoms'),
-          tone: AppTone.violet,
-          selected: log.symptoms.contains(symptom),
-          onTap: () => _toggle(
-            symptom,
-            on: !log.symptoms.contains(symptom),
-            read: (log) => log.symptoms,
-            write: (log, items) => log.copyWith(symptoms: items),
+    // Bleeding is offered while a period is on or may come. On other days "Log
+    // period" and the log itself are the way to it.
+    final bleeds =
+        widget.showFlow &&
+        (_flows.contains(log.flow) ||
+            (isToday && widget.data.activePeriod != null) ||
+            switch (ref.watch(markedStatusProvider)(day)) {
+              DayStatus.period || DayStatus.predictedPeriod => true,
+              _ => false,
+            });
+    final rest = [
+      for (final item in loggedItems(
+        log,
+        units: ref.watch(appSettingsSyncProvider.select((s) => s.units)),
+        hidePrivate: ref.watch(logPrivacyProvider),
+      ))
+        if (!_inSight(item, bleeds: bleeds, today: isToday)) item,
+    ];
+    final groups = [
+      if (bleeds)
+        _group('Flow', [
+          for (final flow in _flows)
+            _QuickPick(
+              id: 'flow-${flow.name}',
+              label: flow.label,
+              symbol: logSymbols['flow|${flow.label}']!,
+              tone: AppTone.rose,
+              selected: log.flow == flow,
+              onTap: () => _flow(log.flow == flow ? null : flow, log.flow),
+            ),
+        ]),
+      _group('Symptoms', [
+        for (final symptom in _choices.symptoms)
+          _QuickPick(
+            id: symptom,
+            label: symptom,
+            symbol: logSymbols[symptomPick(symptom)?.id] ?? 'symptoms',
+            tone: AppTone.violet,
+            selected: log.symptoms.contains(symptom),
+            onTap: () => _toggle(
+              symptom,
+              on: !log.symptoms.contains(symptom),
+              read: (log) => log.symptoms,
+              write: (log, items) => log.copyWith(symptoms: items),
+            ),
+          ),
+      ]),
+      _group('Mood', [
+        for (final mood in _choices.moods)
+          _QuickPick(
+            id: mood,
+            label: mood,
+            symbol: logSymbols['mood|$mood'] ?? 'mood',
+            tone: AppTone.peach,
+            selected: log.moods.contains(mood),
+            onTap: () => _toggle(
+              mood,
+              on: !log.moods.contains(mood),
+              read: (log) => log.moods,
+              write: (log, items) => log.copyWith(moods: items),
+            ),
+          ),
+      ]),
+      if (rest.isNotEmpty)
+        _Group(
+          label: 'Also logged',
+          child: Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: 6,
+            children: [
+              for (final item in rest)
+                ItemPill(
+                  key: ValueKey('logged-${item.label}'),
+                  label: item.label,
+                  symbol: item.symbol,
+                  tone: _toneOf(item.groupId),
+                  semanticHint: 'Opens the log',
+                  onTap: () =>
+                      openLog(context, ref, day: day, section: item.groupId),
+                ),
+            ],
           ),
         ),
-      for (final mood in _choices.moods)
-        ItemPill(
-          key: ValueKey('quick-$mood'),
-          label: mood,
-          icon: AppIcons.named(
-            LogPick.of('mood', mood)?.option.icon ?? 'moodHappy',
-          ),
-          tone: AppTone.peach,
-          selected: log.moods.contains(mood),
-          onTap: () => _toggle(
-            mood,
-            on: !log.moods.contains(mood),
-            read: (log) => log.moods,
-            write: (log, items) => log.copyWith(moods: items),
-          ),
-        ),
-    ]);
-    // Bleeding leads while a period is on or may come.
-    final active = widget.data.activePeriod != null;
-    final expected = ref.watch(markedStatusProvider)(day);
-    final first =
-        active ||
-        expected == DayStatus.period ||
-        expected == DayStatus.predictedPeriod;
-    final sets = [
-      if (widget.showFlow && first) bleeding,
-      feeling,
-      if (widget.showFlow && !first) bleeding,
     ];
     return Column(
       key: const ValueKey('home-logged'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: title),
-        Rail(
-          height: 56 + 7 + MediaQuery.textScalerOf(context).scale(13) * 2.6,
-          bleed: widget.bleed,
-          gap: AppSpacing.xs,
-          semanticLabel: title,
-          itemCount: items.length + 1,
-          itemBuilder: (context, i) => i == 0
-              // First, so it is in sight however much is recorded.
-              ? ItemDisc(
-                  key: const ValueKey('home-open-log'),
-                  icon: AppIcons.plus,
-                  label: 'Add',
-                  semanticLabel: 'Open the log',
-                  tone: AppTone.neutral,
-                  onTap: () => openLog(context, ref, day: day),
-                )
-              : ItemDisc(
-                  key: ValueKey('logged-${items[i - 1].label}'),
-                  icon: items[i - 1].icon,
-                  label: items[i - 1].label,
-                  semanticLabel: '${items[i - 1].label}, logged',
-                  tone: _toneOf(items[i - 1].groupId),
-                  selected: true,
-                  onTap: () => openLog(
-                    context,
-                    ref,
-                    day: day,
-                    section: items[i - 1].groupId,
-                  ),
-                ),
+        SectionHeader(
+          title: isToday
+              ? 'Today’s log'
+              : 'Log for ${DateFormat.MMMEd().format(day)}',
+          actionLabel: 'Open log',
+          onAction: () => openLog(context, ref, day: day),
+          // The action's own height is gap enough until the words need more.
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.textScalerOf(context).scale(10) > 13 ? 10 : 0,
+          ),
         ),
-        const SizedBox(height: AppSpacing.md),
         AppCard(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (i, set) in sets.indexed) ...[
-                if (i > 0) const SizedBox(height: AppSpacing.md),
-                set,
+              for (final (i, group) in groups.indexed) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.lg),
+                group,
               ],
             ],
           ),
@@ -411,6 +434,16 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
       ],
     );
   }
+
+  /// Whether the card already shows [item]: ticked, or as today's water.
+  bool _inSight(LoggedItem item, {required bool bleeds, required bool today}) =>
+      switch (item.fieldId) {
+        'flow' => bleeds && item.label != 'No bleeding',
+        'mood' => _choices.moods.contains(item.label),
+        'waterMl' => today,
+        _ =>
+          item.groupId == 'symptoms' && _choices.symptoms.contains(item.label),
+      };
 
   static const _flows = [
     FlowIntensity.spotting,
@@ -420,10 +453,93 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
     FlowIntensity.veryHeavy,
   ];
 
-  Widget _pills(String label, List<Widget> pills) => Semantics(
+  Widget _group(String label, List<_QuickPick> picks) => _Group(
+    label: label,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        // ItemDisc makes room for larger text itself, up to this.
+        final scale = (MediaQuery.textScalerOf(context).scale(13) / 13).clamp(
+          1.0,
+          1.6,
+        );
+        final across = scale > 1.3 ? 2 : picks.length;
+        final slot = (constraints.maxWidth / across * 100).floor() / 100;
+        return Wrap(
+          runSpacing: AppSpacing.md,
+          children: [
+            for (final pick in picks)
+              SizedBox(
+                width: slot,
+                child: ItemDisc(
+                  key: ValueKey('quick-${pick.id}'),
+                  label: pick.label,
+                  symbol: pick.symbol,
+                  tone: pick.tone,
+                  selected: pick.selected,
+                  diameter: 52,
+                  width: slot / scale,
+                  onTap: () {
+                    Haptics.selection();
+                    pick.onTap();
+                  },
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// One thing to record in a tap.
+class _QuickPick {
+  const _QuickPick({
+    required this.id,
+    required this.label,
+    required this.symbol,
+    required this.tone,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String id;
+  final String label;
+  final String symbol;
+  final AppTone tone;
+  final bool selected;
+  final VoidCallback onTap;
+}
+
+class _Group extends StatelessWidget {
+  const _Group({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
     container: true,
     explicitChildNodes: true,
-    label: label,
-    child: Wrap(spacing: AppSpacing.sm, runSpacing: 6, children: pills),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: AppSpacing.xs),
+          child: Semantics(
+            header: true,
+            child: Text(
+              label,
+              style: AppTextStyles.body(
+                fontSize: 14,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+              ).copyWith(color: context.mutedColor),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        child,
+      ],
+    ),
   );
 }

@@ -10,7 +10,6 @@ import '../../self_care/domain/comfort_tips.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/life_stage.dart';
 import '../../tracking/domain/phase_guidance.dart';
-import '../../tracking/domain/symptom_outlook.dart';
 import 'story.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -41,7 +40,6 @@ class StoryFacts {
     this.pregnancyWeek,
     this.todayLog,
     this.yesterdayLog,
-    this.outlook = const [],
     this.picks = const [],
     this.hormonal = false,
     this.age,
@@ -66,7 +64,6 @@ class StoryFacts {
   final int? pregnancyWeek;
   final DailyLog? todayLog;
   final DailyLog? yesterdayLog;
-  final List<SymptomOutlook> outlook;
 
   /// Articles picked from the records, best first.
   final List<ArticlePick> picks;
@@ -98,7 +95,6 @@ List<Story> storiesFor(StoryFacts facts) {
   if (facts.late && facts.policy.late) add(_late());
   if (!perimenopause) add(_day(facts));
   add(_logged(facts));
-  if (facts.outlook.isNotEmpty) add(_next(facts.outlook));
   if (perimenopause) {
     _perimenopause().forEach(add);
   } else {
@@ -225,32 +221,6 @@ Story _late() => Story(
     ),
   ],
   articleId: 'missed-periods',
-);
-
-Story _next(List<SymptomOutlook> outlook) => Story(
-  id: 'next',
-  title: 'What usually comes next',
-  eyebrow: 'From your records',
-  tone: AppTone.violet,
-  art: StoryArt.path,
-  pages: [
-    for (final item in outlook)
-      StoryPage(
-        title: item.symptom,
-        body: [
-          '${item.when}.',
-          'You logged it at this point in ${item.cycles} of the '
-              '${item.outOf} past cycles you have notes for.',
-        ],
-      ),
-    if (outlook.length == 1)
-      articlePage(
-        'pms-pmdd',
-        heading: 'Track before you talk',
-        title: 'Why notes help',
-      ),
-  ],
-  route: AppRoutes.insights,
 );
 
 Story? _discharge(StoryFacts facts) {

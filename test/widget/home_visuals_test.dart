@@ -285,7 +285,7 @@ void main() {
         .widget<CustomPaint>(find.byKey(const ValueKey('hormone-chart-paint')))
         .painter! as HormoneChartPainter;
 
-    testWidgets('focusing a hormone mutes the others and All resets', (tester) async {
+    testWidgets('focusing a hormone mutes the others and a second tap resets', (tester) async {
       await tester.pumpWidget(host(_Linked(model: designModel(), dial: false, chart: true)));
       expect(painter(tester).focus, isNull);
 
@@ -296,12 +296,16 @@ void main() {
       expect(p.focus, HormoneKind.lh);
       expect(p.isMuted(HormoneKind.estrogen), isTrue);
       expect(p.isMuted(HormoneKind.lh), isFalse);
-      expect(find.text('LH pattern'), findsOneWidget);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('hormone-pattern-title')))
+            .data,
+        'LH',
+      );
       final lh = tester.getSemantics(find.byKey(const ValueKey('hormone-readout-lh')));
       expect(lh, containsSemantics(isSelected: true, isButton: true));
 
-      await tester.ensureVisible(find.byKey(const ValueKey('hormone-all')));
-      await tester.tap(find.byKey(const ValueKey('hormone-all')));
+      await tester.tap(find.byKey(const ValueKey('hormone-readout-lh')));
       await tester.pumpAndSettle();
       expect(painter(tester).focus, isNull);
       expect(find.text('Luteal phase'), findsOneWidget);
@@ -315,7 +319,7 @@ void main() {
       await tester.tapAt(Offset(rect.left + rect.width * 35 / 336 + 1, rect.center.dy));
       await tester.pump();
       expect(painter(tester).day, 1);
-      expect(find.text('Day 1 · Menstrual'), findsOneWidget);
+      expect(find.text('Menstrual phase'), findsOneWidget);
     });
 
     testWidgets('dial and chart share the selected day', (tester) async {
@@ -327,7 +331,7 @@ void main() {
       // Ovulation is the next start (Nov 5) minus the typical 13-day luteal
       // phase: Oct 23, cycle day 16.
       expect(painter(tester).day, 16);
-      expect(find.text('Day 16 · Ovulation'), findsOneWidget);
+      expect(find.text('Ovulation phase'), findsOneWidget);
     });
 
     testWidgets('never renders a unit or a concentration number', (tester) async {
@@ -347,7 +351,7 @@ void main() {
       for (final r in readouts) {
         expect(r, contains('in the illustration'));
       }
-      expect(find.text('Educational illustration, not your measured hormone levels.'),
+      expect(find.text('A general picture, not your levels'),
           findsOneWidget);
     });
 

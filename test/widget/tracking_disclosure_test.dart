@@ -11,7 +11,7 @@ void main() {
   testWidgets('Home shows the cycle, its phases and hormones with nothing to '
       'open', (tester) async {
     await pumpShotScreen(tester, const HomeScreen(), height: 5200);
-    expect(find.text('Logged today'), findsOneWidget);
+    expect(find.text('Today’s log'), findsOneWidget);
     expect(find.byType(PhaseBar), findsOneWidget);
     expect(find.byKey(const ValueKey('home-window-Luteal')), findsOneWidget);
     expect(find.byType(HormoneChart), findsOneWidget);

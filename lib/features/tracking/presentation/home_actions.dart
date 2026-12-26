@@ -21,7 +21,7 @@ import 'period_start_prompt.dart';
 
 /// The few things to do about the chosen day, each in one tap.
 ///
-/// The first disc is the period, and its word says what a tap does: start one,
+/// The first disc is the period, and its word says what a tap does: log a start,
 /// count today, end it, or open the days to edit. Where the period asks a
 /// question, its other answers are the pills underneath.
 class HomeActions extends ConsumerWidget {
@@ -42,7 +42,7 @@ class HomeActions extends ConsumerWidget {
   final HomeStatus? status;
 
   /// Wide enough for "Symptoms" on one line at any text size.
-  static const double _discWidth = 82;
+  static const double _discWidth = 90;
 
   bool get _today => isSameDate(day, data.today);
 
@@ -68,25 +68,29 @@ class HomeActions extends ConsumerWidget {
     final (period, answers) = status == null
         ? (null, const <Widget>[])
         : _period(context, ref);
+    final goal = _byGoal(context, ref);
     final discs = [
       ?period,
       ItemDisc(
         width: _discWidth,
         key: const ValueKey('home-symptoms'),
-        icon: AppIcons.symptoms,
+        symbol: 'symptoms',
         label: 'Symptoms',
         tone: AppTone.violet,
         onTap: () => openLog(context, ref, day: day, section: 'symptoms'),
       ),
-      ItemDisc(
-        width: _discWidth,
-        key: const ValueKey('home-mood'),
-        icon: AppIcons.moodHappy,
-        label: 'Mood',
-        tone: AppTone.peach,
-        onTap: () => openLog(context, ref, day: day, section: 'mood'),
-      ),
-      ..._byGoal(context, ref),
+      // Four fit side by side. Where the goal brings two of its own, moods are in
+      // the log card below.
+      if (goal.length < 2)
+        ItemDisc(
+          width: _discWidth,
+          key: const ValueKey('home-mood'),
+          symbol: 'mood',
+          label: 'Mood',
+          tone: AppTone.peach,
+          onTap: () => openLog(context, ref, day: day, section: 'mood'),
+        ),
+      ...goal,
     ];
     final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     final row = large
@@ -131,11 +135,11 @@ class HomeActions extends ConsumerWidget {
       String label,
       VoidCallback onTap, {
       required String says,
-      IconData icon = AppIcons.period,
+      String symbol = 'period',
     }) => ItemDisc(
       width: _discWidth,
       key: ValueKey(key),
-      icon: icon,
+      symbol: symbol,
       label: label,
       tone: AppTone.rose,
       solid: true,
@@ -147,7 +151,7 @@ class HomeActions extends ConsumerWidget {
       'Edit period',
       () => _edit(context, ref),
       says: 'Opens the period days in the calendar',
-      icon: AppIcons.calendarEvent,
+      symbol: 'goal_track_cycle',
     );
 
     if (!_today) {
@@ -177,6 +181,7 @@ class HomeActions extends ConsumerWidget {
             'Ends today',
             () => recordPeriodEnd(context, ref, today),
             says: 'Records today as the last day',
+            symbol: 'period_ended',
           ),
           const [],
         );
@@ -193,7 +198,7 @@ class HomeActions extends ConsumerWidget {
           ItemPill(
             key: const ValueKey('home-period-ended'),
             label: 'It has ended',
-            icon: AppIcons.check,
+            symbol: 'period_ended',
             tone: AppTone.rose,
             semanticHint: 'Records ${shortDate(last)} as the last day',
             onTap: () => recordPeriodEnd(context, ref, last),
@@ -216,7 +221,7 @@ class HomeActions extends ConsumerWidget {
 
     final started = disc(
       'home-period-started',
-      'Period started',
+      'Log period',
       () => recordPeriodStart(context, ref, today),
       says: 'Records a period starting today',
     );
@@ -233,7 +238,7 @@ class HomeActions extends ConsumerWidget {
           ItemPill(
             key: const ValueKey('home-not-yet'),
             label: 'Not yet',
-            icon: AppIcons.clock,
+            symbol: 'late_period',
             onTap: () async {
               await ref
                   .read(cycleTrackerControllerProvider.notifier)
@@ -249,7 +254,7 @@ class HomeActions extends ConsumerWidget {
         ItemPill(
           key: const ValueKey('home-period-earlier'),
           label: 'It started earlier',
-          icon: AppIcons.calendar,
+          symbol: 'goal_track_cycle',
           tone: AppTone.rose,
           onTap: () => _choose(context, ref, title: 'When did it start?'),
         ),
@@ -265,7 +270,7 @@ class HomeActions extends ConsumerWidget {
         ItemDisc(
           width: _discWidth,
           key: const ValueKey('home-temperature'),
-          icon: AppIcons.temperature,
+          symbol: 'temperature',
           label: 'Temp',
           semanticLabel: 'Temperature',
           tone: AppTone.teal,
@@ -275,7 +280,7 @@ class HomeActions extends ConsumerWidget {
           ItemDisc(
             width: _discWidth,
             key: const ValueKey('home-sex'),
-            icon: AppIcons.heart,
+            symbol: 'intimacy_partnered',
             label: 'Sex',
             tone: AppTone.magenta,
             onTap: () => openLog(context, ref, day: day, section: 'intimacy'),
@@ -293,15 +298,24 @@ class HomeActions extends ConsumerWidget {
             ),
           ) ==
           true;
+      final pack = ref.watch(pillPackProvider);
+      final position = pack.dayOfPack(data.today);
+      final pause = position != null && pack.isBreakDay(position);
       return [
         ItemDisc(
           width: _discWidth,
           key: const ValueKey('home-pill'),
-          icon: AppIcons.pill,
-          label: taken ? 'Pill taken' : 'Pill',
+          symbol: 'pill_pack',
+          label: taken
+              ? 'Pill taken'
+              : pause
+              ? 'Pill break'
+              : 'Take pill',
           semanticLabel: taken
               ? 'Pill taken today. Removes the mark'
-              : 'Pill. Marks today’s as taken',
+              : pause
+              ? 'Break day in your pack. Marks a pill as taken'
+              : 'Pill not marked yet. Marks today’s as taken',
           tone: AppTone.sage,
           selected: taken,
           onTap: () => markPill(context, ref, !taken),
@@ -312,7 +326,7 @@ class HomeActions extends ConsumerWidget {
       ItemDisc(
         width: _discWidth,
         key: const ValueKey('home-water'),
-        icon: AppIcons.water,
+        symbol: 'water',
         label: 'Water',
         semanticLabel: _today ? 'Water. Adds a glass' : 'Water',
         tone: AppTone.blue,

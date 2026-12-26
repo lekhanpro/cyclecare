@@ -6,6 +6,7 @@ import 'package:cyclecare/features/tracking/application/cycle_tracker_controller
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/partner/partner_hub_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
+import 'package:cyclecare/widgets/item_pill.dart';
 import 'package:cyclecare/widgets/page_header.dart';
 import 'package:cyclecare/widgets/week_strip.dart';
 import 'package:flutter/material.dart';
@@ -127,7 +128,8 @@ void main() {
   testWidgets('quick chips save at once and undo only their own change', (
     tester,
   ) async {
-    await pump(tester, ShotSeed.typical());
+    // A period is due, so its flow is offered.
+    await pump(tester, ShotSeed.typical(cycleDay: 29));
     final today = ShotSeed.today;
     DailyLog? log() => stored(tester).logFor(today);
     expect(log()!.symptoms, ['Bloating']);
@@ -140,6 +142,20 @@ void main() {
     await tap(tester, find.text('Undo'));
     expect(log()!.flow, FlowIntensity.none, reason: 'back to what it was');
     expect(log()!.symptoms, ['Bloating', 'Headache']);
+    await close(tester);
+  });
+
+  testWidgets('flow is offered while a period may come, and once', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 15));
+    expect(key('quick-flow-medium'), findsNothing);
+    expect(find.text('Flow'), findsNothing);
+    expect(key('home-period-started'), findsOneWidget);
+    await close(tester);
+    await pump(tester, homeSeed(cycleDay: 3));
+    expect(key('quick-flow-medium'), findsOneWidget);
+    expect(find.text('Flow'), findsOneWidget);
     await close(tester);
   });
 
@@ -169,7 +185,9 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('every phase and window is in sight, starting at the one now', (tester) async {
+  testWidgets('every phase and window is in sight, starting at the one now', (
+    tester,
+  ) async {
     await pump(tester, homeSeed(cycleDay: 23), height: 3900);
     expect(key('phase-bar-track'), findsOneWidget);
     expect(tester.getTopLeft(key('home-window-Luteal')).dx, closeTo(20, 1));
@@ -219,7 +237,11 @@ void main() {
     tester,
   ) async {
     await pump(tester, ShotSeed.typical());
-    await tap(tester, find.text('+250 ml'));
+    // Nothing to say about water until there is some.
+    expect(key('home-water-card'), findsNothing);
+    await tap(tester, key('home-water'));
+    expect(key('home-water-card'), findsOneWidget);
+    expect(find.text('+250 ml'), findsOneWidget);
     final log = stored(tester).logFor(ShotSeed.today)!;
     expect(log.waterMl, 250);
     expect(log.symptoms, ['Bloating']);
@@ -228,18 +250,18 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('the pill row marks today and takes it back', (tester) async {
+  testWidgets('the pill button marks today and takes it back', (tester) async {
     await pump(
       tester,
       homeSeed(cycleDay: 10, extra: const {'cc.bc.method': 'pill'}),
     );
     // A pack is not a cycle: no fertile words on the page.
     expect(find.textContaining('ertile'), findsNothing);
-    bool? marked() =>
-        container(tester).read(birthControlCheckInsProvider)[bcDateKey(
-          ShotSeed.today,
-        )];
-    await tap(tester, find.text('Mark taken'));
+    bool? marked() => container(
+      tester,
+    ).read(birthControlCheckInsProvider)[bcDateKey(ShotSeed.today)];
+    await tap(tester, key('home-pill'));
+    expect(find.text('Pill taken'), findsOneWidget);
     expect(marked(), isTrue);
     await tap(tester, find.text('Undo'));
     expect(marked(), isNull);
@@ -348,7 +370,7 @@ void main() {
     expect(find.text('Day 10'), findsOneWidget);
     expect(find.text(DateFormat('EEE, MMM d').format(past)), findsOneWidget);
     expect(
-      find.text('Logged ${DateFormat.MMMEd().format(past)}'),
+      find.text('Log for ${DateFormat.MMMEd().format(past)}'),
       findsOneWidget,
     );
     await tap(tester, key('quick-Cramps'));
@@ -356,7 +378,7 @@ void main() {
     expect(stored(tester).logFor(ShotSeed.today), isNull);
 
     await tap(tester, key('cycle-dial-today'));
-    expect(find.text('Logged today'), findsOneWidget);
+    expect(find.text('Today’s log'), findsOneWidget);
 
     final tomorrow = addCalendarDays(ShotSeed.today, 1);
     await tap(tester, cell(tomorrow));
@@ -399,7 +421,10 @@ void main() {
     );
     await pump(tester, homeSeed(cycleDay: 12, logs: [log]), height: 1600);
     expect(key('logged-Nausea'), findsOneWidget);
-    expect(key('logged-Calm'), findsOneWidget);
+    // Offered already, so it is ticked there and not said twice.
+    expect(tester.widget<ItemDisc>(key('quick-Calm')).selected, isTrue);
+    expect(key('logged-Calm'), findsNothing);
+    expect(key('logged-Sleep 7 h'), findsOneWidget);
     expect(find.textContaining('high'), findsOneWidget);
     await close(tester);
 
@@ -441,13 +466,21 @@ void main() {
     expect(key('home-next'), findsNothing);
     await close(tester);
     await pump(tester, homeSeed(cycleDay: 20, logs: logs(3)), height: 3900);
-    expect(find.text('Usually in about 2 days, in 3 of 3 cycles'), findsOneWidget);
-    expect(key('story-next'), findsOneWidget);
+    expect(
+      find.text('Usually in about 2 days, in 3 of 3 cycles'),
+      findsOneWidget,
+    );
+    // Said once: not on a card as well.
+    expect(find.text('What usually comes next'), findsOneWidget);
     await close(tester);
   });
 
   testWidgets('my cycles: averages, or a way to have them', (tester) async {
-    await pump(tester, homeSeed(cycleDay: 9, lengths: const [28]), height: 3900);
+    await pump(
+      tester,
+      homeSeed(cycleDay: 9, lengths: const [28]),
+      height: 3900,
+    );
     expect(key('home-add-past'), findsOneWidget);
     expect(find.text('Average cycle'), findsNothing);
     await close(tester);
@@ -478,7 +511,10 @@ void main() {
     expect(key('tool-pregnancy'), findsNothing);
     expect(key('tool-contraception'), findsNothing);
     expect(find.text('Rest'), findsOneWidget);
-    final said = RegExp('baby|birth|fertil|ovulat|pregnan', caseSensitive: false);
+    final said = RegExp(
+      'baby|birth|fertil|ovulat|pregnan',
+      caseSensitive: false,
+    );
     expect(find.textContaining(said), findsNothing);
     await close(tester);
   });

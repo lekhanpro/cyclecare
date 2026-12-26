@@ -5,7 +5,6 @@ import 'package:cyclecare/features/stories/domain/story.dart';
 import 'package:cyclecare/features/stories/domain/story_rules.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/life_stage.dart';
-import 'package:cyclecare/features/tracking/domain/symptom_outlook.dart';
 import 'package:cyclecare/features/tracking/domain/tracking_options.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,7 +28,6 @@ List<Story> _cycling({
   DailyLog? today,
   DailyLog? yesterday,
   bool late = false,
-  List<SymptomOutlook> outlook = const [],
   List<ArticlePick> picks = const [],
   DateTime? on,
 }) => storiesFor(
@@ -41,7 +39,6 @@ List<Story> _cycling({
     late: late,
     todayLog: today,
     yesterdayLog: yesterday,
-    outlook: outlook,
     picks: picks,
   ),
 );
@@ -156,16 +153,6 @@ void main() {
     final stories = _cycling(phase: null, late: true);
     expect(stories.first.id, 'late');
     expect(stories.map((s) => s.id), isNot(contains('day')));
-  });
-
-  test('what comes next is only there with records behind it', () {
-    expect(_cycling().map((s) => s.id), isNot(contains('next')));
-    final next = _cycling(
-      outlook: const [
-        SymptomOutlook(symptom: 'Cramps', cycles: 4, outOf: 5, inDays: 3),
-      ],
-    ).firstWhere((s) => s.id == 'next');
-    expect(_said([next]), contains('4 of the 5 past cycles'));
   });
 
   test('after a loss nothing is about cycles, fertility or babies', () {
