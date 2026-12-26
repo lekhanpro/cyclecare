@@ -212,7 +212,7 @@ class _SessionRow extends StatelessWidget {
     final words = [
       session.feel.label,
       if (session.kinds.isNotEmpty)
-        session.kinds.map((k) => k.label.toLowerCase()).join(', '),
+        session.kinds.map((k) => k.label).join(', '),
       if (session.note.isNotEmpty) session.note,
     ].join('. ');
     return Row(

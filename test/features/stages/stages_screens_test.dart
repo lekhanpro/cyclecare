@@ -172,7 +172,7 @@ void main() {
     seed(periods: cycles(1, cycleDay: 3));
     final container = world.container();
     await pumpScreen(tester, container, const FirstPeriodScreen());
-    expect(find.text('Off.'), findsOneWidget);
+    expect(find.textContaining('Off.'), findsOneWidget);
     await tapOn(tester, find.bySemanticsLabel('First period mode'));
     expect(container.read(firstPeriodModeOnProvider), isTrue);
     final policy = container.read(estimatePolicyProvider);

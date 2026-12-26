@@ -49,44 +49,43 @@ class FirstPeriodScreen extends ConsumerWidget {
         ),
         const SectionGap(),
         AppCard(
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AppSymbol('period_coming', size: 40),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                children: [
+                  const AppSymbol('period_coming', size: 40),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
                       'First period mode',
                       style: careTitle(context, size: 15),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      mode.on
-                          ? 'On. No fertility, no late notices, and no dates '
-                                'until a few periods are recorded.'
-                          : 'Off.',
-                      style: careBody(context, size: 13),
+                  ),
+                  DragSwitch(
+                    value: mode.on,
+                    semanticLabel: 'First period mode',
+                    onChanged: (on) => trySave(
+                      context,
+                      () => on
+                          ? notifier.turnOn(today: today)
+                          : notifier.turnOff(),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              DragSwitch(
-                value: mode.on,
-                semanticLabel: 'First period mode',
-                onChanged: (on) => trySave(
-                  context,
-                  () => on ? notifier.turnOn(today: today) : notifier.turnOff(),
-                ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                mode.on
+                    ? (policy.explanation ??
+                          'On. Dates are estimates, and nothing is ever '
+                              'called late.')
+                    : 'Off. Turn it on for gentle help with first periods.',
+                style: careBody(context, size: 13),
               ),
             ],
           ),
         ),
-        if (mode.on && policy.explanation != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(policy.explanation!, style: careBody(context, size: 13)),
-        ],
         if (mode.pastFirstYears(today)) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
