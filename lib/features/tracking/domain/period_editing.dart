@@ -577,8 +577,20 @@ class PeriodBook {
               (other.endDate == null && sinceOther <= kOpenPeriodDays));
       if (overlaps || continues) joined.add(other);
     }
-    for (final other in joined) {
-      saved = _merge(saved, other);
+    if (previous == null && joined.isNotEmpty) {
+      // A new period that runs into one already recorded becomes part of it,
+      // under the recorded one's id. Taking the new one away again (undoing
+      // an import) must never take the recorded period with it.
+      joined.sort((a, b) => a.startDate.compareTo(b.startDate));
+      final kept = joined.first;
+      saved = _merge(kept, saved);
+      for (final other in joined.skip(1)) {
+        saved = _merge(saved, other);
+      }
+    } else {
+      for (final other in joined) {
+        saved = _merge(saved, other);
+      }
     }
     return _apply(
       previous == null && joined.isEmpty
