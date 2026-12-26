@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="violet">
+<path class="l-brown2" stroke-width="2.4" d="M24 7L6 40M24 7L42 40"/><path class="blue" d="M24 9.500L41 40H7Z"/><path class="navy" d="M24 20L33 40H15Z"/><path class="sky" d="M24 20L33 40H37L25.500 17.500ZM24 20L15 40H11L22.500 17.500Z"/><circle class="yellow" cx="24" cy="33" r="2.7"/><path class="l-yellow" stroke-width="1.2" d="M24 27V30.500"/><circle class="yellow" cx="12.5" cy="31" r="1.5"/><circle class="yellow" cx="17" cy="23" r="1.5"/><circle class="yellow" cx="31" cy="23" r="1.5"/><circle class="yellow" cx="35.5" cy="31" r="1.5"/><ellipse class="red" cx="24" cy="40.3" rx="18" ry="2.2"/>
+</svg>

@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="green">
+<path class="teal" d="M11 13C11 9 15 7.500 24 7.500C33 7.500 37 9 37 13V32C37 35 35 37 32 37H16C13 37 11 35 11 32Z"/><path class="navy" d="M14 14.500C14 13.500 14.700 13 15.500 13H22.700V23H14ZM25.300 13H32.500C33.300 13 34 13.500 34 14.500V23H25.300Z"/><rect class="yellow" x="11" y="26" width="26" height="2.4" rx="0"/><circle class="cream" cx="16.5" cy="32" r="2.2"/><circle class="cream" cx="31.5" cy="32" r="2.2"/><path class="l-brown2" stroke-width="2.2" d="M17 37L12.500 43M31 37L35.500 43M14.500 40.500H33.500"/><rect class="white" x="20.5" y="9.3" width="7" height="1.8" rx="0.9"/>
+</svg>
