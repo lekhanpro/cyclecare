@@ -18,9 +18,16 @@ import '../domain/quick_words_parser.dart';
 /// "Tell CycleCare": a box for a sentence, and what it understood as pills,
 /// each one removable, then one Save with undo. Drop it on any page.
 class QuickWordsCard extends ConsumerStatefulWidget {
-  const QuickWordsCard({super.key, this.autofocus = false});
+  const QuickWordsCard({
+    super.key,
+    this.autofocus = false,
+    this.showTitle = true,
+  });
 
   final bool autofocus;
+
+  /// Off on a page whose title already says it.
+  final bool showTitle;
 
   @override
   ConsumerState<QuickWordsCard> createState() => _QuickWordsCardState();
@@ -129,10 +136,11 @@ class _QuickWordsCardState extends ConsumerState<QuickWordsCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text('Tell CycleCare', style: logTitleStyle(context)),
-          ),
+          if (widget.showTitle)
+            Semantics(
+              header: true,
+              child: Text('Tell CycleCare', style: logTitleStyle(context)),
+            ),
           Text(
             'Type or dictate how the day was. It is read on this phone.',
             style: muted,
@@ -273,7 +281,7 @@ class _DayLine extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final name = _dayName(result.day, today);
     final full = name == 'Today' || name == 'Yesterday'
-        ? '$name, ${DateFormat('EEEE d MMMM').format(result.day)}'
+        ? '${name.toLowerCase()}, ${DateFormat('EEEE d MMMM').format(result.day)}'
         : name;
     return Row(
       children: [
@@ -332,15 +340,19 @@ class _EntryPill extends StatelessWidget {
             2 => 'medium',
             _ => 'strong',
           }}';
+    // "Heavy" alone could be anything; flow says what it is.
+    final label = entry.field.id == 'flow' && entry.label != 'Spotting'
+        ? '${entry.label} flow'
+        : entry.label;
     return ItemPill(
-      label: entry.label,
+      label: label,
       symbol: quickEntrySymbol(entry),
       icon: AppIcons.tag,
       tone: logFieldTone(entry.field),
       selected: kept,
       strength: entry.level ?? 0,
       semanticLabel:
-          '${entry.label}$strength'
+          '$label$strength'
           '${entry.detail == null ? '' : ', from ${entry.detail}'}',
       semanticHint: kept
           ? 'Will be saved. Double tap to leave it out'

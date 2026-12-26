@@ -24,7 +24,7 @@ class QuickWordsScreen extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     title: 'Tell CycleCare',
     children: [
-      const QuickWordsCard(autofocus: true),
+      const QuickWordsCard(autofocus: true, showTitle: false),
       const SectionGap(),
       AppCard(
         padding: const EdgeInsets.all(AppSpacing.lg),
