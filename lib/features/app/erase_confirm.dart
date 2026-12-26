@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../health_connect/application/health_connect_controller.dart'
+    show healthConnectCopies;
 import '../../core/platform/app_restart.dart';
 import '../../core/storage/erase_service.dart';
 import '../../core/theme/cyclecare_theme.dart';
@@ -60,9 +62,18 @@ class _EraseConfirmState extends ConsumerState<EraseConfirm> {
               icon: AppIcons.cloudOff,
               tone: AppColors.warning,
               title: 'Erased from this phone',
-              message: 'Not reached online: ${report.notReached.join(', ')}. '
-                  'Nothing new can be shared from here. Ask your partner to '
-                  'disconnect in their app.',
+              message: [
+                if (report.notReached.contains(healthConnectCopies))
+                  'What CycleCare wrote to Health Connect is still there. '
+                      'Delete it in the Health Connect app.',
+                if (report.notReached
+                    .where((name) => name != healthConnectCopies)
+                    .join(', ')
+                    case final online when online.isNotEmpty)
+                  'Not reached online: $online. '
+                      'Nothing new can be shared from here. Ask your partner '
+                      'to disconnect in their app.',
+              ].join(' '),
             )
           else
             InfoBanner(

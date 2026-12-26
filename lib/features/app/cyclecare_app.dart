@@ -9,6 +9,7 @@ import '../../widgets/liquid_backdrop.dart';
 import '../../widgets/refractive_pane.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'app_lock_screen.dart';
+import '../health_connect/application/health_connect_controller.dart';
 import '../reminders/application/reminders_controller.dart';
 import '../tour/feature_tour.dart';
 import '../partner/application/partner_live_controller.dart';
@@ -23,6 +24,7 @@ class CycleCareApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     LensProgram.ensureLoaded();
     ref.watch(remindersControllerProvider);
+    ref.watch(healthConnectLifecycleProvider);
     final router = ref.watch(appRouterProvider);
     final settingsState = ref.watch(appSettingsProvider);
     final settings = settingsState.settings;

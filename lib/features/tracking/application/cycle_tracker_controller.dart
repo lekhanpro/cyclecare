@@ -301,6 +301,11 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
         }
       });
 
+  /// Several changes to the records as one, for an import.
+  Future<T> transact<T>(
+    Future<T> Function(CycleRepository repository) work,
+  ) => _write(work);
+
   Future<void> _refresh() => _enqueue(() async {
     if (!_alive) return;
     final repository = await ref.read(cycleRepositoryProvider.future);
