@@ -69,11 +69,17 @@ class PartnerReminders {
   static const title = 'CycleCare';
   static const body = 'You asked for a reminder today.';
 
-  /// The next period and the forecasts after it.
-  static const _slots = 1 + 2;
+  /// Versions before 3.2 scheduled up to three at once. All are cancelled.
+  static const _slots = 3;
+
+  /// A reminder rings only while the update it came from is younger than this.
+  /// It is set on this phone and cannot hear that the dates no longer hold, for
+  /// example after a loss.
+  static const freshDays = 14;
   static String _id(int slot) => 'partner_$slot';
 
-  /// The moments to remind for [snapshot], soonest first.
+  /// The next moment to remind for [snapshot], one at most. The one after it is
+  /// planned when a newer update arrives.
   static List<DateTime> plan(
     PartnerSnapshot? snapshot,
     PartnerReminderSettings settings,
@@ -96,7 +102,11 @@ class PartnerReminders {
             settings.hour,
             settings.minute,
           ),
-    ].where((t) => t.isAfter(now)).take(_slots).toList();
+    ]
+        .where((t) => t.isAfter(now))
+        .take(1)
+        .where((t) => calendarDaysBetween(snapshot.day, t) < freshDays)
+        .toList();
   }
 
   Future<void> cancel() async {

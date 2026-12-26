@@ -10,6 +10,7 @@ import '../data/partner_repository.dart';
 import '../data/partner_storage.dart';
 import '../domain/partner_help.dart';
 import '../domain/partner_link.dart';
+import 'partner_closed.dart';
 import 'partner_erase.dart';
 import 'partner_policy.dart';
 import 'partner_providers.dart';
@@ -246,6 +247,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
       : steadyInterval;
 
   Future<PartnerLink?> createCode() async {
+    if (ref.read(partnerClosedProvider) != null) return null;
     final link = await _act(_repository.createCode);
     if (link != null) expectAnswer();
     return link;
@@ -258,6 +260,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
   }
 
   Future<bool> answer(String id, {required bool approve}) async {
+    if (approve && ref.read(partnerClosedProvider) != null) return false;
     final ok = await _act(() async {
       await _repository.respond(id, approve: approve);
       if (approve) await _reconcile();

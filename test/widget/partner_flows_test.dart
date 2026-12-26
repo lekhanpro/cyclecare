@@ -63,7 +63,7 @@ void main() {
     server = FakePartnerServer();
   });
 
-  void size(WidgetTester tester, [Size size = const Size(400, 3200)]) {
+  void size(WidgetTester tester, [Size size = const Size(400, 4200)]) {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -434,8 +434,8 @@ void main() {
     expect(find.text('No update right now'), findsOneWidget);
     await tester.runAsync(() => asha.unlink(asha.links.single.id));
     await syncNow(tester);
-    expect(find.text('Not connected any more'), findsOneWidget);
-    expect(find.textContaining('stopped'), findsNothing);
+    expect(find.text('No update right now'), findsOneWidget);
+    expect(find.textContaining('onnected'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

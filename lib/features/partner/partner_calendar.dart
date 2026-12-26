@@ -32,7 +32,8 @@ class SharedPartnerEvent {
 
 enum SharedEventKind { period, fertile, ovulation, pms }
 
-/// Every dated item in [snapshot]. Recorded periods first, then estimates.
+/// Every dated item in [snapshot], which should be [PartnerSnapshot.asOf] today
+/// so that estimates that are over are gone. Recorded periods first, then estimates.
 List<SharedPartnerEvent> partnerEvents(PartnerSnapshot snapshot) => [
   for (final p in snapshot.periods ?? const <SharedPeriod>[])
     SharedPartnerEvent(
@@ -135,7 +136,7 @@ class _PartnerCalendarState extends State<PartnerCalendar> {
 
   @override
   Widget build(BuildContext context) {
-    final events = partnerEvents(widget.snapshot);
+    final events = partnerEvents(widget.snapshot.asOf(widget.today));
     final first = DateTime(_month.year, _month.month, 1);
     final count = DateUtils.getDaysInMonth(_month.year, _month.month);
     final offset = (first.weekday - widget.weekStart.weekday) % 7;

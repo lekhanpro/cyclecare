@@ -128,7 +128,8 @@ void main() {
             late: false,
           ),
         ).toJson().keys.toSet();
-        expect(keys, {'c', 'x', 'd', 'm', 't', 'h'});
+        // 'q': no estimate, as for a late period.
+        expect(keys, {'c', 'x', 'd', 'm', 't', 'h', 'q'});
       }
     });
 
@@ -144,6 +145,7 @@ void main() {
       );
       expect(s.phase, isNull);
       expect(s.phaseStarts, isNull);
+      expect(s.part, PartnerPart.between);
       expect(s.fertileStart, isNull);
       expect(s.ovulation, isNull);
       expect(s.cycleDay, 10);
@@ -209,21 +211,42 @@ void main() {
     expect(on(10), 'In 8 to 12 days');
     expect(on(18), 'Could start any day now');
     expect(on(22), 'Could start today');
-    expect(on(25), 'Past the estimated dates');
+    expect(PartnerPeriodOutlook.of(s, DateTime(2026, 10, 23)), isNull);
+    final after = PartnerDay.of(s, DateTime(2026, 10, 25));
+    expect(after.title, 'No estimate right now');
     expect(PartnerPeriodOutlook.of(s, today)!.dates, '18 Oct to 22 Oct');
   });
 
-  test('reminders: before each shared range, in the future, never expired', () {
+  test('reminders: before the next shared range, in the future, one at a time, '
+      'from a fresh update', () {
     const on = PartnerReminderSettings(enabled: true, daysBefore: 2, hour: 9);
     PartnerSnapshot s(DateTime expires) => PartnerSnapshot(
       createdAt: now,
       expiresAt: expires,
       nextPeriod: DateTime(2026, 10, 12),
       nextPeriodEarliest: DateTime(2026, 10, 11),
-      forecasts: [SharedPeriod(DateTime(2026, 11, 8), DateTime(2026, 11, 14))],
+      forecasts: [
+        SharedPeriod(DateTime(2026, 10, 24), DateTime(2026, 10, 28)),
+        SharedPeriod(DateTime(2026, 11, 20), DateTime(2026, 11, 26)),
+      ],
     );
     final valid = s(DateTime(2026, 11, 14));
-    expect(PartnerReminders.plan(valid, on, now), [DateTime(2026, 11, 6, 9)]);
+    // The first one is over already. Only the one after it is planned.
+    expect(PartnerReminders.plan(valid, on, now), [DateTime(2026, 10, 22, 9)]);
+    // It would ring 14 days after the update, which may not hold by then.
+    expect(
+      PartnerReminders.plan(
+        valid,
+        on.copyWith(daysBefore: 0),
+        DateTime(2026, 10, 11, 10),
+      ),
+      isEmpty,
+    );
+    // Nor is an old update used at all.
+    expect(
+      PartnerReminders.plan(valid, on, DateTime(2026, 10, 25)),
+      isEmpty,
+    );
     expect(
       PartnerReminders.plan(valid, const PartnerReminderSettings(), now),
       isEmpty,

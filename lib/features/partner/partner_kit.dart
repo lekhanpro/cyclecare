@@ -110,14 +110,15 @@ class PartnerGroup extends StatelessWidget {
   );
 }
 
-/// "14:20", "yesterday 14:20" or "12 Dec, 14:20".
+/// "today", "yesterday" or "12 Dec". Never a clock time: an update leaves right
+/// after a change, so a time would say when the other person was awake with the
+/// app open. Another time zone can make it tomorrow, which is today as well.
 String partnerWhen(DateTime when, DateTime now) {
   final local = when.toLocal();
-  final time = DateFormat('HH:mm').format(local);
   return switch (calendarDaysBetween(local, now)) {
-    0 => time,
-    1 => 'yesterday $time',
-    _ => '${DateFormat('d MMM').format(local)}, $time',
+    <= 0 => 'today',
+    1 => 'yesterday',
+    _ => DateFormat('d MMM').format(local),
   };
 }
 

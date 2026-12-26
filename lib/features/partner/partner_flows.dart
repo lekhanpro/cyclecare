@@ -41,9 +41,10 @@ class PartnerPreviewScreen extends ConsumerWidget {
   }
 }
 
-/// Shown for a pause, for a connection with nothing sent yet, and for an update
-/// that has aged out. The same words each time: a partner who could tell a
-/// pause from a quiet day could ask why.
+/// Shown for a pause, a hold, a connection that has ended or has nothing sent
+/// yet, and an update that has aged out. The same words each time: a partner who
+/// could tell them apart could ask why, and losing access can make somebody
+/// dangerous.
 class PartnerNoUpdate extends StatelessWidget {
   const PartnerNoUpdate({super.key});
 
@@ -51,7 +52,7 @@ class PartnerNoUpdate extends StatelessWidget {
   Widget build(BuildContext context) => const EmptyState(
     symbol: 'partner',
     title: 'No update right now',
-    message: 'The next update appears here by itself.',
+    message: 'If there is a new one, it appears here by itself.',
   );
 }
 
