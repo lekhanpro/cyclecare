@@ -47,6 +47,7 @@ class HomeMyCycles extends ConsumerWidget {
       showOvulation: fertility && settings.showOvulation,
       marks: settings.showDeviationNotices,
       age: born == null ? null : data.today.year - born,
+      context: data.context,
     );
     if (!glance.hasEnough) return _first(context, ref);
     final cycles = [

@@ -399,6 +399,8 @@ class CycleRow extends StatelessWidget {
         : countOf(length, 'day');
     final aside = cycle.excluded
         ? 'Left out'
+        : cycle.hormonal
+        ? 'On hormones'
         : maybeGap
         ? 'Maybe a gap'
         : length != null && !cycle.counts
@@ -588,7 +590,16 @@ class CycleDetailPanel extends ConsumerWidget {
                 .read(cycleTrackerControllerProvider.notifier)
                 .confirmCycleLength(event.id),
           ),
-        ] else if (length != null && !cycle.counts && !cycle.excluded)
+        ] else if (cycle.hormonal)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(
+              'This began while you used hormonal contraception, so it is '
+              'not counted as a cycle and no ovulation is placed in it.',
+              style: insightNote(context),
+            ),
+          )
+        else if (length != null && !cycle.counts && !cycle.excluded)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
             child: Text(

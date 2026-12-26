@@ -18,6 +18,7 @@ import '../application/cycle_tracker_controller.dart';
 import '../application/insights_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../application/log_preferences_controller.dart';
+import '../domain/cycle_prediction_service.dart' show PredictionContext;
 import '../domain/cycle_glance.dart';
 import '../domain/insights_extras.dart';
 import '../domain/insights_summary.dart';
@@ -340,6 +341,13 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               policy: policy,
               marks: showChecks,
               age: age,
+              context:
+                  ref.watch(
+                    cycleTrackerControllerProvider.select(
+                      (s) => s.valueOrNull?.context,
+                    ),
+                  ) ??
+                  const PredictionContext(),
             ),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(

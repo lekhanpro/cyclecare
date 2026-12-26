@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../../../core/utils/calendar_day.dart';
 import 'cycle_deviations.dart';
 import 'cycle_models.dart';
+import 'cycle_prediction_service.dart' show PredictionContext;
 import 'cycle_samples.dart';
 import 'life_stage.dart';
 
@@ -49,9 +50,16 @@ class UsualLengths {
     required EstimatePolicy policy,
     bool marks = true,
     int? age,
+    PredictionContext context = const PredictionContext(),
   }) {
     final samples = CycleSamples(periods, through: today);
-    final lengths = [for (final s in samples.included.take(12)) s.length];
+    // Bleeds on hormonal contraception are not cycles or periods to average.
+    bool natural(CycleEvent event) =>
+        !context.onHormones(calendarDay(event.startDate));
+    final lengths = [
+      for (final s in samples.included.where((s) => natural(s.event)).take(12))
+        s.length,
+    ];
     int? mean(List<int> values) => values.isEmpty
         ? null
         : (values.reduce((a, b) => a + b) / values.length).round();
@@ -60,6 +68,7 @@ class UsualLengths {
       for (final event in samples.ordered.take(13))
         if (event.endDate case final end?
             when !event.excludeFromPredictions &&
+                natural(event) &&
                 !end.isAfter(today) &&
                 !end.isBefore(event.startDate))
           calendarDaysBetween(event.startDate, end) + 1,
@@ -173,6 +182,7 @@ class CycleGlance {
     bool marks = true,
     CyclePrediction? prediction,
     int? age,
+    PredictionContext context = const PredictionContext(),
   }) {
     final samples = CycleSamples(periods, through: today);
     final fertility = policy.fertility && policy.phases;
@@ -186,7 +196,14 @@ class CycleGlance {
       final bled = calendarDaysBetween(start, event.lastRecordedDay) + 1;
       // A past cycle is counted back from the period that ended it. A gap this
       // long probably hides a period, so nothing is placed in it.
-      final egg = !fertility
+      // Nothing is placed in a cycle left out of the estimates, or begun on
+      // hormonal contraception, which stops or changes ovulation. The cycle
+      // going on is the forecast's, which knows both.
+      final egg =
+          !fertility ||
+              (!running &&
+                  (event.excludeFromPredictions ||
+                      context.onHormones(start)))
           ? null
           : running
           ? prediction == null ||
@@ -225,6 +242,7 @@ class CycleGlance {
         policy: policy,
         marks: marks,
         age: age,
+        context: context,
       ),
       cycles: cycles,
     );

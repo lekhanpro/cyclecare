@@ -13,12 +13,13 @@ import 'cycle_tracker_controller.dart';
 /// previous answer stays on screen.
 final insightsProvider = FutureProvider<InsightsSummary>((ref) async {
   // Selecting a day also publishes a tracker state; it changes nothing here.
-  final (:periods, :logs, :preferences) = await ref.watch(
+  final (:periods, :logs, :preferences, :context) = await ref.watch(
     cycleTrackerControllerProvider.selectAsync(
       (tracker) => (
         periods: tracker.periods,
         logs: tracker.logs,
         preferences: tracker.preferences,
+        context: tracker.context,
       ),
     ),
   );
@@ -32,6 +33,7 @@ final insightsProvider = FutureProvider<InsightsSummary>((ref) async {
     today: today,
     pain: pain,
     relief: relief,
+    context: context,
     pause: () => Future<void>.delayed(Duration.zero),
   );
 });
