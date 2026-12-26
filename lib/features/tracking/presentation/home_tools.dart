@@ -62,7 +62,7 @@ enum _Tool {
   library('Library', 'library', AppRoutes.education),
   reminders('Reminders', 'reminders', AppRoutes.reminders),
   medicines('Medicines', 'medicine', AppRoutes.medicines),
-  products('Pads and cups', 'period_products', AppRoutes.periodProducts),
+  products('Period care', 'period_products', AppRoutes.periodProducts),
   painMap('Pain map', 'pain_map', AppRoutes.painMap),
   relax('Relax', 'relax_sounds', relaxPath),
   courses('Courses', 'course', coursesPath),

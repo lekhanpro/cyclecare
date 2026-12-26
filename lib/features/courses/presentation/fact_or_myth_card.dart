@@ -46,7 +46,7 @@ class _FactOrMythCardState extends ConsumerState<FactOrMythCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'FACT OR MYTH',
+            'Fact or myth',
             style: AppTextStyles.body(
               fontSize: 12,
               fontWeight: FontWeight.w700,
