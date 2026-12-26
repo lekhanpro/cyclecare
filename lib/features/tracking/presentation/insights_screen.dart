@@ -18,6 +18,7 @@ import '../application/cycle_tracker_controller.dart';
 import '../application/insights_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../application/log_preferences_controller.dart';
+import '../domain/cycle_glance.dart';
 import '../domain/insights_extras.dart';
 import '../domain/insights_summary.dart';
 import '../domain/life_stage.dart';
@@ -327,16 +328,19 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       if (!between)
         _Block(
           UsualNumbers(
-            cycle: summary.usualCycle,
-            period: summary.usualPeriod,
-            cycleStanding: report == null
-                ? null
-                : cycleStanding(
-                    report,
-                    usualCycle: summary.usualCycle,
-                    age: age,
-                  ),
-            periodStanding: report == null ? null : periodStanding(report),
+            usual: UsualLengths.of(
+              periods:
+                  ref.watch(
+                    cycleTrackerControllerProvider.select(
+                      (s) => s.valueOrNull?.periods,
+                    ),
+                  ) ??
+                  const [],
+              today: ref.watch(todayProvider),
+              policy: policy,
+              marks: showChecks,
+              age: age,
+            ),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => const CycleReviewScreen(checksFirst: true),
@@ -559,32 +563,20 @@ class _NoPeriods extends ConsumerWidget {
   const _NoPeriods();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.xxxl),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        EmptyState(
-          icon: AppIcons.chart,
-          title: 'Start with your last few periods',
-          message:
-              'Dates you remember are enough. Three finished cycles show how '
-              'regular they are.',
-          actionLabel: 'Add past periods',
-          onAction: () => _addPastPeriods(context, ref),
-        ),
-        Center(
-          child: TextButton(
-            key: const ValueKey('insights-import'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const PeriodImportScreen(),
-              ),
-            ),
-            child: const Text('Import from a file'),
-          ),
-        ),
-      ],
+  Widget build(BuildContext context, WidgetRef ref) => NothingYet(
+    symbol: 'goal_track_cycle',
+    title: 'Start with your last few periods',
+    message:
+        'Dates you remember are enough. Three finished cycles show how '
+        'regular they are.',
+    actionLabel: 'Add past periods',
+    onAction: () => _addPastPeriods(context, ref),
+    other: TextButton(
+      key: const ValueKey('insights-import'),
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const PeriodImportScreen()),
+      ),
+      child: const Text('Import from a file'),
     ),
   );
 }

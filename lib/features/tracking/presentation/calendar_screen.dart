@@ -317,7 +317,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       // A short screen or large text has no room for two things that scroll:
       // one month at a time, then the day, down a single page.
       final roomy =
-          constraints.maxHeight >= 560 &&
+          constraints.maxHeight >= CalendarMonths.heightOf(context) + 300 &&
           MediaQuery.textScalerOf(context).scale(10) <= 13;
       return roomy
           ? _twoParts(data, gutter, constraints.maxHeight)
@@ -333,96 +333,101 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final session = _painting;
     final statusFor = ref.watch(markedStatusProvider);
     final likelihoodFor = ref.watch(periodLikelihoodProvider);
-    Widget months(Set<DateTime>? painted) => CalendarMonths(
-      key: _months,
-      today: data.today,
-      openOn: _openOn,
-      selected: painted == null ? _day ?? data.today : null,
-      weekStart: weekStart,
-      statusFor: painted == null ? statusFor : _paintedStatus(painted),
-      likelihoodFor: painted == null ? likelihoodFor : null,
-      hasLogFor: painted == null ? data.hasLogFor : null,
-      onSelected: (day) => setState(() => _day = day),
-      onVisible: _seeMonths,
-      onPaint: session?.paint,
-      gutter: gutter,
-      bottomInset: session == null
-          ? AppLayout.minTouchTarget + AppSpacing.md
-          : MediaQuery.paddingOf(context).bottom,
+    // [inside] the page, whose bottom counts the bar with Save on it.
+    Widget months(BuildContext inside, Set<DateTime>? painted) =>
+        CalendarMonths(
+          key: _months,
+          today: data.today,
+          openOn: _openOn,
+          selected: painted == null ? _day ?? data.today : null,
+          weekStart: weekStart,
+          statusFor: painted == null ? statusFor : _paintedStatus(painted),
+          likelihoodFor: painted == null ? likelihoodFor : null,
+          hasLogFor: painted == null ? data.hasLogFor : null,
+          onSelected: (day) => setState(() => _day = day),
+          onVisible: _seeMonths,
+          onPaint: session?.paint,
+          gutter: gutter,
+          bottomInset: session == null
+              ? 0
+              : MediaQuery.paddingOf(inside).bottom,
+        );
+    final list = ValueListenableBuilder<Set<DateTime>?>(
+      valueListenable: session?.days ?? _nothingPainted,
+      builder: (inside, painted, __) => months(inside, painted),
     );
-    final grid = Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: gutter),
           child: CalendarWeekdays(weekStart: weekStart),
         ),
-        Divider(height: 7, thickness: 1, color: context.lineColor),
-        Expanded(
-          child: Stack(
-            children: [
-              ValueListenableBuilder<Set<DateTime>?>(
-                valueListenable: session?.days ?? _nothingPainted,
-                builder: (_, painted, __) => months(painted),
-              ),
-              Positioned(
-                left: gutter,
-                right: gutter,
-                bottom: session == null
-                    ? AppSpacing.sm
-                    : MediaQuery.paddingOf(context).bottom + AppSpacing.sm,
-                child: Row(
-                  children: [
-                    const Spacer(),
-                    if (session == null)
+        Divider(height: _rule, thickness: 1, color: context.lineColor),
+        Expanded(child: list),
+        if (session == null)
+          SizedBox(
+            height:
+                height -
+                CalendarWeekdays.heightOf(context) -
+                _rule -
+                math.max(CalendarMonths.heightOf(context), height * 0.45),
+            child: Column(
+              children: [
+                // Under the grid, not over it: every day can be read and tapped.
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    gutter,
+                    AppSpacing.xs,
+                    gutter,
+                    AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      const Spacer(),
                       _EditButton(
                         empty: data.periods.isEmpty,
                         onPressed: () => _startPainting(data),
                       ),
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: _TodayButton(
-                          inView: _todayInView,
-                          onTap: _toToday,
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: _TodayButton(
+                            inView: _todayInView,
+                            onTap: _toToday,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(flex: 54, child: grid),
-        if (session == null)
-          Expanded(
-            flex: 46,
-            child: _DaySurface(
-              child: BlurSwap(
-                key: const ValueKey('calendar-day-panel'),
-                child: ListView(
-                  key: ValueKey(_day ?? data.today),
-                  primary: false,
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    AppSpacing.lg,
-                    AppSpacing.xl,
-                    _pageEnd(context),
+                    ],
                   ),
-                  children: _dayParts(data),
                 ),
-              ),
+                Expanded(
+                  child: _DaySurface(
+                    child: BlurSwap(
+                      key: const ValueKey('calendar-day-panel'),
+                      child: ListView(
+                        key: ValueKey(_day ?? data.today),
+                        primary: false,
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          AppSpacing.lg,
+                          AppSpacing.xl,
+                          _pageEnd(context),
+                        ),
+                        children: _dayParts(data),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
     );
   }
+
+  /// Height of the line under the names of the days.
+  static const double _rule = 7;
 
   static final _nothingPainted = ValueNotifier<Set<DateTime>?>(null);
 

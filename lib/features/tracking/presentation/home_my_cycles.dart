@@ -11,7 +11,6 @@ import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
-import '../domain/cycle_deviations.dart';
 import '../domain/cycle_glance.dart';
 import 'calendar_screen.dart' show calendarEditRequestProvider;
 
@@ -46,6 +45,7 @@ class HomeMyCycles extends ConsumerWidget {
       lutealLength: data.prediction?.lutealLength ?? 13,
       showFertile: fertility && settings.showFertileWindow,
       showOvulation: fertility && settings.showOvulation,
+      marks: settings.showDeviationNotices,
       age: born == null ? null : data.today.year - born,
     );
     if (!glance.hasEnough) return _first(context, ref);
@@ -92,20 +92,20 @@ class HomeMyCycles extends ConsumerWidget {
   );
 
   Widget _averages(BuildContext context, CycleGlance glance) {
-    final (low, high) = glance.usualCycle;
+    final usual = glance.usual;
     final cycle = _Average(
       label: 'Average cycle',
-      days: glance.averageCycle!,
-      mark: glance.cycleMark,
-      usual: '$low to $high days',
+      days: usual.cycle!,
+      mark: usual.cycleMark,
+      words: usual.cycleWords,
     );
-    final period = glance.averagePeriod == null
+    final period = usual.period == null
         ? null
         : _Average(
             label: 'Average period',
-            days: glance.averagePeriod!,
-            mark: glance.periodMark,
-            usual: 'up to ${DeviationThresholds.notablePeriodDays} days',
+            days: usual.period!,
+            mark: usual.periodMark,
+            words: usual.periodWords,
           );
     return MediaQuery.textScalerOf(context).scale(10) > 13
         ? Column(
@@ -176,13 +176,13 @@ class _Average extends StatelessWidget {
     required this.label,
     required this.days,
     required this.mark,
-    required this.usual,
+    required this.words,
   });
 
   final String label;
   final int days;
   final UsualMark? mark;
-  final String usual;
+  final String? words;
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +237,7 @@ class _Average extends StatelessWidget {
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
-                        '${mark!.label}, $usual',
+                        words!,
                         style: AppTextStyles.caption.copyWith(
                           color: context.inkColor,
                         ),

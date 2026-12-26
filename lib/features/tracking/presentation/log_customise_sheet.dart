@@ -47,8 +47,7 @@ class LogCustomisePanel extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Drag sections into your order and switch off the ones you never '
-          'use. Nothing is deleted: a hidden section still shows on days you '
+          'Drag to reorder. Switched off, a section still shows on days you '
           'recorded something in it.',
           style: AppTextStyles.body(
             fontSize: 14,
@@ -142,7 +141,6 @@ class _CustomiseRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = logGroupTone(group.id).of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         border: showDivider
@@ -181,19 +179,7 @@ class _CustomiseRow extends StatelessWidget {
             AnimatedOpacity(
               opacity: hidden ? 0.5 : 1,
               duration: Motion.of(context)(AppDurations.fast),
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: tone.surface,
-                  borderRadius: BorderRadius.circular(AppRadii.compact),
-                ),
-                child: Icon(
-                  AppIcons.named(group.icon),
-                  size: 18,
-                  color: tone.ink,
-                ),
-              ),
+              child: AppSymbol(logGroupSymbol(group.id), size: 40),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(

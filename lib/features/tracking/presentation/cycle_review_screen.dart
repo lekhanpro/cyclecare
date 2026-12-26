@@ -9,10 +9,11 @@ import '../application/cycle_review_providers.dart';
 import '../domain/cycle_deviations.dart';
 import '../domain/cycle_story.dart';
 import '../domain/insights_summary.dart' show Standing;
-import 'insights_section.dart' show CalmMark;
+import '../domain/log_symbols.g.dart';
+import 'insights_section.dart';
 import 'open_log.dart';
 
-/// Cycle review: twelve months of records in plain numbers, and the record checks
+/// The year in review: twelve months of records in plain numbers, and the record checks
 /// modelled on Apple Health's cycle-deviation notices.
 ///
 /// Nothing here is a diagnosis. "Not enough records" is a separate state from
@@ -23,33 +24,31 @@ class CycleReviewScreen extends ConsumerWidget {
   /// Opened from a number the checks put a mark on, so they come first.
   final bool checksFirst;
 
+  static const _year = 'Your year in review';
+  static const _checks = 'Cycle pattern checks';
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final story = ref.watch(cycleStoryProvider);
     final report = ref.watch(cycleDeviationReportProvider);
     final showChecks = ref.watch(appSettingsSyncProvider).showDeviationNotices;
     final year = [
-      Text(
-        'Only what you recorded. No estimates.',
-        style: AppTextStyles.body(
-          fontSize: 15,
-          height: 1.45,
-        ).copyWith(color: context.mutedColor),
-      ),
-      const SectionGap(),
+      if (story?.hasData ?? true) ...[
+        Text(
+          'Only what you recorded. No estimates.',
+          style: AppTextStyles.body(
+            fontSize: 15,
+            height: 1.45,
+          ).copyWith(color: context.mutedColor),
+        ),
+        const SectionGap(),
+      ],
       if (story == null)
         const SkeletonListRows()
       else
         _StorySection(story: story),
     ];
     final checks = [
-      Semantics(
-        header: true,
-        child: const SectionHeader(
-          title: 'Cycle pattern checks',
-          subtitle: 'From your recorded periods',
-        ),
-      ),
       if (!showChecks)
         InfoBanner(
           icon: AppIcons.eyeOff,
@@ -67,10 +66,11 @@ class CycleReviewScreen extends ConsumerWidget {
         _ChecksSection(report: report),
     ];
     return GlassPageScaffold(
-      title: 'Cycle review',
+      title: checksFirst ? _checks : _year,
       children: [
         ...checksFirst ? checks : year,
         const SectionGap(large: true),
+        SectionHeader(title: checksFirst ? _year : _checks),
         ...checksFirst ? year : checks,
       ],
     );
@@ -86,14 +86,13 @@ class _StorySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!story.hasData) {
-      return EmptyStateView(
-        icon: AppIcons.story,
+      return NothingYet(
+        symbol: 'year_review',
         title: 'Your story starts with a log',
         message:
             'Record a period or log a day and a summary of the last '
             'twelve months appears here.',
         actionLabel: 'Log today',
-        actionIcon: AppIcons.plus,
         onAction: () => openLog(context, ref),
       );
     }
@@ -157,40 +156,94 @@ class _StorySection extends ConsumerWidget {
             ).copyWith(color: context.mutedColor),
           ),
         ],
-        if (story.topSymptoms.isNotEmpty || story.topMoods.isNotEmpty) ...[
+        if (story.topSymptoms.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
-          GlassGroup(
-            children: [
-              if (story.topSymptoms.isNotEmpty)
-                ListRow(
-                  icon: AppIcons.symptoms,
-                  title: 'Most logged symptoms',
-                  subtitle: story.topSymptoms
-                      .map((s) => '${s.symptom} (${s.count})')
-                      .join(', '),
-                  showDivider: false,
-                ),
-              if (story.topMoods.isNotEmpty)
-                ListRow(
-                  icon: AppIcons.moodHappy,
-                  title: 'Most logged moods',
-                  subtitle: story.topMoods
-                      .map((m) => '${m.mood} (${m.count})')
-                      .join(', '),
-                  showDivider: false,
-                ),
-              if (story.mostCommonFlow != null)
-                ListRow(
-                  icon: AppIcons.flow,
-                  title: 'Most common flow',
-                  subtitle:
-                      '${story.mostCommonFlow!.label}, on ${story.mostCommonFlowDays} of ${story.flowDays} flow days',
-                  showDivider: false,
-                ),
-            ],
+          _Most(
+            title: 'Symptoms logged most',
+            words: [for (final s in story.topSymptoms) (s.symptom, s.count)],
+          ),
+        ],
+        if (story.topMoods.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          _Most(
+            title: 'Moods logged most',
+            words: [for (final m in story.topMoods) (m.mood, m.count)],
+          ),
+        ],
+        if (story.mostCommonFlow case final flow?) ...[
+          const SizedBox(height: AppSpacing.md),
+          AppCard(
+            child: ListRow(
+              leading: AppSymbol(logSymbols['flow|${flow.label}']!, size: 44),
+              title: 'Mostly ${flow.label.toLowerCase()} flow',
+              subtitle:
+                  'On ${story.mostCommonFlowDays} of '
+                  '${countOf(story.flowDays, 'flow day')}',
+              verticalPadding: 0,
+              showDivider: false,
+            ),
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The few things logged on the most days, as pictures side by side.
+class _Most extends StatelessWidget {
+  const _Most({required this.title, required this.words});
+  final String title;
+  final List<(String word, int days)> words;
+
+  @override
+  Widget build(BuildContext context) {
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: insightBody(context).copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (large)
+            RecordedCounts(counts: words)
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (word, days) in words)
+                  Expanded(
+                    child: MergeSemantics(
+                      child: Column(
+                        children: [
+                          WordSymbol(word, size: 56),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            word,
+                            textAlign: TextAlign.center,
+                            style: insightBody(context).copyWith(
+                              height: 1.25,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            countOf(days, 'day'),
+                            textAlign: TextAlign.center,
+                            style: insightNote(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }
@@ -199,13 +252,13 @@ class _ChecksSection extends StatelessWidget {
   const _ChecksSection({required this.report});
   final CycleDeviationReport report;
 
-  static IconData _icon(CycleDeviationKind kind) => switch (kind) {
-    CycleDeviationKind.irregularCycles => AppIcons.cycle,
-    CycleDeviationKind.infrequentPeriods => AppIcons.calendarRange,
-    CycleDeviationKind.prolongedPeriods => AppIcons.flow,
-    CycleDeviationKind.persistentSpotting => AppIcons.spotting,
-    CycleDeviationKind.frequentCycles => AppIcons.calendarRange,
-    CycleDeviationKind.longGap => AppIcons.calendar,
+  static String _symbol(CycleDeviationKind kind) => switch (kind) {
+    CycleDeviationKind.irregularCycles => 'cycle_basics',
+    CycleDeviationKind.infrequentPeriods => 'condition_absent_periods',
+    CycleDeviationKind.prolongedPeriods => 'bleeding',
+    CycleDeviationKind.persistentSpotting => 'flow_spotting',
+    CycleDeviationKind.frequentCycles => 'goal_track_cycle',
+    CycleDeviationKind.longGap => 'late_period',
   };
 
   static CalmMark _mark(DeviationStatus status) => switch (status) {
@@ -242,7 +295,7 @@ class _ChecksSection extends StatelessWidget {
         for (final result in report.results) ...[
           _CheckCard(
             result: result,
-            icon: _icon(result.kind),
+            symbol: _symbol(result.kind),
             mark: _mark(result.status),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -262,18 +315,16 @@ class _ChecksSection extends StatelessWidget {
 class _CheckCard extends StatelessWidget {
   const _CheckCard({
     required this.result,
-    required this.icon,
+    required this.symbol,
     required this.mark,
   });
 
   final CycleDeviationResult result;
-  final IconData icon;
+  final String symbol;
   final CalmMark mark;
 
   @override
   Widget build(BuildContext context) {
-    // Large text needs the line for the name of the check.
-    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     return MergeSemantics(
       child: AppCard(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -282,33 +333,27 @@ class _CheckCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: context.accent.surface,
-                    borderRadius: BorderRadius.circular(AppRadii.tile + 2),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 18,
-                    color: context.accent.text,
-                  ),
-                ),
+                AppSymbol(symbol, size: 44),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: Text(
-                    result.kind.label,
-                    style: AppTextStyles.body(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ).copyWith(color: context.inkColor),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        result.kind.label,
+                        style: AppTextStyles.body(
+                          fontSize: 16,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                        ).copyWith(color: context.inkColor),
+                      ),
+                      const SizedBox(height: 2),
+                      mark,
+                    ],
                   ),
                 ),
-                if (!large) ...[const SizedBox(width: AppSpacing.sm), mark],
               ],
             ),
-            if (large) ...[const SizedBox(height: AppSpacing.sm), mark],
             if (result.status != DeviationStatus.suppressed &&
                 result.body.trim().isNotEmpty) ...[
               const SizedBox(height: AppSpacing.sm),

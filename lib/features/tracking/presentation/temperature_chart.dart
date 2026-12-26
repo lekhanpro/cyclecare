@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/units.dart';
+import '../../../widgets/widgets.dart';
 import '../domain/cycle_analytics.dart';
 import '../domain/cycle_models.dart';
 import '../domain/insights_summary.dart';
@@ -22,7 +23,12 @@ class TemperatureChart extends StatelessWidget {
 
   /// Room for the numbers at the left, and for the names of the lanes under
   /// the chart, so a day is in one place in both.
-  static const double axis = 64;
+  static double axisOf(BuildContext context) =>
+      34 + laneText(context).scale(12) / 12 * 52;
+
+  /// How far the names of the lanes grow with the person's text.
+  static TextScaler laneText(BuildContext context) =>
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
 
   final TemperatureAnalysis analysis;
   final TemperatureUnit unit;
@@ -92,12 +98,18 @@ class TemperatureChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: axis,
+              reservedSize: axisOf(context),
               getTitlesWidget: (value, meta) {
                 if (value != meta.min && value != meta.max) {
                   return const SizedBox.shrink();
                 }
-                return Text(value.toStringAsFixed(1), style: tickStyle);
+                return Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 8),
+                    child: Text(value.toStringAsFixed(1), style: tickStyle),
+                  ),
+                );
               },
             ),
           ),
@@ -106,9 +118,15 @@ class TemperatureChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 26,
               interval: max(1.0, (last - first) / 5).ceilToDouble(),
-              getTitlesWidget: (value, _) {
+              getTitlesWidget: (value, meta) {
                 final day = value.toInt();
-                if (value != day.toDouble()) {
+                // The last day is left out where it would run into the one
+                // before it.
+                final past = value % meta.appliedInterval;
+                if (value != day.toDouble() ||
+                    value == meta.max &&
+                        past > 0 &&
+                        past < meta.appliedInterval * 0.7) {
                   return const SizedBox.shrink();
                 }
                 return Padding(
@@ -220,6 +238,7 @@ class TemperatureChart extends StatelessWidget {
 class TemperatureLane {
   const TemperatureLane({
     required this.name,
+    required this.symbol,
     required this.tone,
     required this.marks,
     required this.spoken,
@@ -227,6 +246,7 @@ class TemperatureLane {
 
   /// Short enough for the space beside the chart.
   final String name;
+  final String symbol;
   final AppTone tone;
 
   /// How strongly each day is filled, 0 to 1. 0 is an open ring: something was
@@ -246,6 +266,7 @@ class TemperatureLane {
   }) {
     TemperatureLane? lane(
       String name,
+      String symbol,
       AppTone tone,
       double? Function(LaneDay day) fill,
       String Function(LaneDay day) say,
@@ -262,6 +283,7 @@ class TemperatureLane {
           ? null
           : TemperatureLane(
               name: name,
+              symbol: symbol,
               tone: tone,
               marks: marks,
               spoken: '$name: ${said.join(', ')}',
@@ -272,18 +294,21 @@ class TemperatureLane {
       if (showPrivate) ...[
         ?lane(
           'Test',
+          'ovulation_test_positive',
           AppTone.teal,
           (d) => d.ovulationTest == null ? null : (d.positiveTest ? 1 : 0),
           (d) => ' ${d.ovulationTest!.toLowerCase()}',
         ),
         ?lane(
           'Mucus',
+          'discharge_egg_white',
           AppTone.blue,
           (d) => d.mucus == null ? null : (d.wetMucus ? 1 : 0),
           (d) => ' ${d.mucus!.toLowerCase()}',
         ),
         ?lane(
           'Intimacy',
+          'intimacy_partnered',
           AppTone.magenta,
           (d) => d.intimacy ? 1 : null,
           (_) => '',
@@ -291,6 +316,7 @@ class TemperatureLane {
       ],
       ?lane(
         'Flow',
+        'flow_medium',
         AppTone.rose,
         (d) => switch (d.flow) {
           null || FlowIntensity.none => null,
@@ -320,25 +346,29 @@ class TemperatureLaneRow extends StatelessWidget {
       label: lane.spoken,
       excludeSemantics: true,
       child: Container(
-        height: 26,
+        height: 36,
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.lineColor)),
         ),
         child: Row(
           children: [
             SizedBox(
-              width: TemperatureChart.axis,
-              child: Text(
-                lane.name,
-                textScaler: MediaQuery.textScalerOf(
-                  context,
-                ).clamp(maxScaleFactor: 1.3),
-                maxLines: 1,
-                style: AppTextStyles.body(
-                  fontSize: 12,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                ).copyWith(color: context.mutedColor),
+              width: TemperatureChart.axisOf(context),
+              child: Row(
+                children: [
+                  AppSymbol(lane.symbol, size: 28),
+                  const SizedBox(width: 6),
+                  Text(
+                    lane.name,
+                    textScaler: TemperatureChart.laneText(context),
+                    maxLines: 1,
+                    style: AppTextStyles.body(
+                      fontSize: 12,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(color: context.mutedColor),
+                  ),
+                ],
               ),
             ),
             Expanded(

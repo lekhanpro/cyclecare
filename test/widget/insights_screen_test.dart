@@ -186,11 +186,11 @@ void main() {
     size(tester, const Size(390, 844));
     await tester.pumpWidget(_app());
     await _settle(tester);
-    expect(find.bySemanticsLabel('Cycle, 28 days'), findsOneWidget);
-    expect(find.bySemanticsLabel('Period, 5 days'), findsOneWidget);
-    // Five cycles is one short of the variation check.
-    expect(find.text('Not enough yet'), findsOneWidget);
-    expect(find.text('Usual range'), findsOneWidget);
+    expect(find.bySemanticsLabel('Average cycle, 28 days'), findsOneWidget);
+    expect(find.bySemanticsLabel('Average period, 5 days'), findsOneWidget);
+    // The words Today uses.
+    expect(find.text('In the usual range, 24 to 38 days'), findsOneWidget);
+    expect(find.text('In the usual range, up to 8 days'), findsOneWidget);
     expect(
       find.text('Report for an appointment').hitTestable(),
       findsOneWidget,
@@ -251,8 +251,8 @@ void main() {
     await _settle(tester);
     expect(said(), contains('Cramps'));
     expect(said(), isNot(contains('Bloating')));
-    await tester.ensureVisible(find.text('None').first);
-    await tester.pump();
+    await tester.drag(cramps, const Offset(400, 0));
+    await _settle(tester);
     await tester.tap(find.text('None').first);
     await _settle(tester);
     expect(said(), isNot(contains('Cramps')));

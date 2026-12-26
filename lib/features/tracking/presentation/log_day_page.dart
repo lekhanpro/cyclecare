@@ -324,7 +324,8 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
 
     return NotificationListener<ScrollUpdateNotification>(
       onNotification: (note) {
-        if (note.depth == 0 && note.metrics.axis == Axis.vertical) markSection();
+        if (note.depth == 0 && note.metrics.axis == Axis.vertical)
+          markSection();
         return false;
       },
       child: ListView.custom(
@@ -468,9 +469,6 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
     final hidePrivate = ref.watch(logPrivacyProvider);
     final yesterday = widget.data.logFor(addCalendarDays(widget.day, -1));
     final same = sameAsYesterday(yesterday, log, includePrivate: !hidePrivate);
-    if (same.isNotEmpty) {
-      yield _Piece('same', null, (_) => _same(yesterday!, same));
-    }
     bool visible(LogPick pick) =>
         !hidePrivate ||
         !privateLogGroups.contains(logGroupOf(pick.field.id)?.id);
@@ -498,8 +496,16 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
           onEdit: (edits) => _edit('likely', edits),
         ),
       ),
-      gap: AppSpacing.xs,
+      gap: same.isEmpty ? AppSpacing.xs : AppSpacing.md,
     );
+    if (same.isNotEmpty) {
+      yield _Piece(
+        'same',
+        null,
+        (_) => _same(yesterday!, same),
+        gap: AppSpacing.xs,
+      );
+    }
   }
 
   Widget _same(DailyLog yesterday, Map<LogField, Object> same) {
@@ -527,24 +533,9 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.card),
       child: AppCard(
-        padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Row(
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.accent.surface,
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox.square(
-                dimension: 40,
-                child: Icon(
-                  AppIcons.repeat,
-                  size: 19,
-                  color: context.accent.text,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -558,17 +549,21 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
                       fontWeight: FontWeight.w600,
                     ).copyWith(color: context.inkColor),
                   ),
-                  Text(
-                    words,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: logNoteStyle(context),
+                  const SizedBox(height: 6),
+                  // Cramps and pain in the lower belly are one picture.
+                  _SymbolRow(
+                    {
+                      for (final field in same.keys)
+                        for (final option in field.options)
+                          if (logOptionSelected(field, option, yesterday))
+                            ?logOptionSymbol(field, option),
+                    }.toList(),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Icon(AppIcons.plus, size: 20, color: context.accent.text),
+            Icon(AppIcons.plus, size: 22, color: context.accent.text),
           ],
         ),
       ),
@@ -865,7 +860,8 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
     padding: const EdgeInsets.symmetric(horizontal: 16),
     child: ListRow(
       title: 'Premenstrual check-in',
-      icon: AppIcons.pms,
+      leading: const AppSymbol('premenstrual_days', size: 44),
+      showChevron: true,
       showDivider: false,
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const PremenstrualScreen()),
@@ -874,7 +870,6 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
   );
 
   // ── Flow and periods ───────────────────────────────────────────────────────
-
 
   Widget _flow(DailyLog log, bool pregnant, bool wantsDetail) {
     final field = LoggingCatalog.field('flow')!;
@@ -1329,6 +1324,40 @@ class _Tool extends StatelessWidget {
   );
 }
 
+/// As many pictures as fit on one line, whole, and how many more there are.
+class _SymbolRow extends StatelessWidget {
+  const _SymbolRow(this.symbols);
+  final List<String> symbols;
+
+  static const _size = 32.0;
+  static const _gap = 6.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final fit = ((constraints.maxWidth + _gap) / (_size + _gap)).floor();
+      final shown = symbols.length <= fit ? symbols.length : fit - 1;
+      return Row(
+        children: [
+          for (final symbol in symbols.take(shown))
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: _gap),
+              child: AppSymbol(symbol, size: _size),
+            ),
+          if (shown < symbols.length)
+            Text(
+              '+${symbols.length - shown}',
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: 1.2),
+              style: logNoteStyle(context),
+            ),
+        ],
+      );
+    },
+  );
+}
+
 /// A question answered in place, with two plain buttons.
 class _Question extends StatelessWidget {
   const _Question({
@@ -1352,12 +1381,7 @@ class _Question extends StatelessWidget {
     explicitChildNodes: true,
     child: Padding(
       key: const ValueKey('log-period-question'),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.sm,
-        AppSpacing.xs,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

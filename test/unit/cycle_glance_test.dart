@@ -46,20 +46,23 @@ void main() {
     expect(glance(const [28]).hasEnough, isFalse);
     final two = glance(const [28, 30]);
     expect(two.hasEnough, isTrue);
-    expect((two.averageCycle, two.averagePeriod), (29, 5));
+    expect((two.usual.cycle, two.usual.period), (29, 5));
   });
 
   test('one range: 24 to 38 days, or 21 to 45 before 18', () {
-    expect(glance(const [28, 28]).cycleMark, UsualMark.usual);
-    expect(glance(const [22, 22]).cycleMark, UsualMark.shorter);
-    expect(glance(const [42, 42]).cycleMark, UsualMark.longer);
-    expect(glance(const [42, 42], age: 15).cycleMark, UsualMark.usual);
-    expect(glance(const [28, 28], periodDays: 9).periodMark, UsualMark.longer);
+    expect(glance(const [28, 28]).usual.cycleMark, UsualMark.usual);
+    expect(glance(const [22, 22]).usual.cycleMark, UsualMark.shorter);
+    expect(glance(const [42, 42]).usual.cycleMark, UsualMark.longer);
+    expect(glance(const [42, 42], age: 15).usual.cycleMark, UsualMark.usual);
+    expect(
+      glance(const [28, 28], periodDays: 9).usual.periodMark,
+      UsualMark.longer,
+    );
   });
 
   test('bleeds on hormones are not compared with anything', () {
     final result = glance(const [28, 28], hormonal: true);
-    expect((result.cycleMark, result.periodMark), (null, null));
+    expect((result.usual.cycleMark, result.usual.periodMark), (null, null));
     expect(
       result.cycles.expand((c) => c.days),
       isNot(contains(GlanceDay.ovulation)),

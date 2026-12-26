@@ -139,9 +139,7 @@ void main() {
       for (final group in LoggingCatalog.groups)
         for (final field in group.fields)
           if (field.kind != LogFieldKind.scale)
-            for (final option in field.options)
-              // Side by side in one control, found by its words instead.
-              '${field.id}-${option.label}',
+            for (final option in field.options) '${field.id}-${option.label}',
     }..removeWhere((id) => id.startsWith('temperatureContext'));
     final position = tester.state<ScrollableState>(_page.first).position;
     var built = 0;
@@ -152,17 +150,6 @@ void main() {
           :final value,
         ) when value.startsWith('log-option-')) {
           now.add(value.substring('log-option-'.length));
-        }
-      }
-      for (final field in LoggingCatalog.fields) {
-        final row = find.byKey(ValueKey('log-choice-${field.id}'));
-        if (row.evaluate().isEmpty) continue;
-        for (final option in field.options) {
-          expect(
-            find.descendant(of: row, matching: find.text(option.label)),
-            findsOneWidget,
-          );
-          now.add('${field.id}-${option.label}');
         }
       }
       built = now.length > built ? now.length : built;

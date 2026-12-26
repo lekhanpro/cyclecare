@@ -8,6 +8,7 @@ import '../../../widgets/widgets.dart';
 import '../domain/cycle_models.dart';
 import '../domain/daily_log_validator.dart';
 import '../domain/log_edit.dart';
+import '../domain/log_symbols.g.dart';
 import '../domain/logging_catalog.dart';
 import '../domain/logging_catalog_groups.dart';
 import '../domain/tracking_options.dart';
@@ -308,46 +309,25 @@ TextStyle logNoteStyle(BuildContext context) => AppTextStyles.body(
 /// Nothing is said while it is empty: an empty field already looks empty, and a
 /// screen reader hears it.
 class LogFieldHeading extends StatelessWidget {
-  const LogFieldHeading({
-    super.key,
-    required this.label,
-    required this.logged,
-    this.onClear,
-  });
+  const LogFieldHeading({super.key, required this.label, required this.logged});
 
   final String label;
   final bool logged;
 
-  /// Null where tapping the answer again clears it.
-  final VoidCallback? onClear;
-
   @override
-  Widget build(BuildContext context) => ConstrainedBox(
-    constraints: BoxConstraints(
-      minHeight: onClear == null ? 36 : AppLayout.minTouchTarget,
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            label: logged ? label : '$label, not logged',
-            excludeSemantics: true,
-            child: Text(
-              label,
-              style: AppTextStyles.body(
-                fontSize: 14,
-                height: 1.3,
-                fontWeight: FontWeight.w600,
-              ).copyWith(color: context.mutedColor),
-            ),
-          ),
-        ),
-        if (logged && onClear != null)
-          TextButton(
-            onPressed: onClear,
-            child: Text('Clear', semanticsLabel: 'Clear $label'),
-          ),
-      ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+    child: Semantics(
+      label: logged ? label : '$label, not logged',
+      excludeSemantics: true,
+      child: Text(
+        label,
+        style: AppTextStyles.body(
+          fontSize: 14,
+          height: 1.3,
+          fontWeight: FontWeight.w600,
+        ).copyWith(color: context.mutedColor),
+      ),
     ),
   );
 }
@@ -385,8 +365,7 @@ class LogFieldError extends StatelessWidget {
   }
 }
 
-/// One question and its answers, all in sight: a few short ones side by side in
-/// one control, any others as pills that wrap.
+/// One question and its answers, all in sight, each with its picture.
 class LogChoiceField extends StatelessWidget {
   const LogChoiceField({
     super.key,
@@ -401,64 +380,30 @@ class LogChoiceField extends StatelessWidget {
   final LogEditCallback onEdit;
   final bool showHeading;
 
-  /// Two to four answers of one word fit side by side. At large text they would
-  /// have to shrink, so they wrap instead.
-  static bool fitsOneRow(BuildContext context, LogField field, double width) {
-    final options = field.options;
-    if (field.kind != LogFieldKind.single ||
-        options.length < 2 ||
-        options.length > 4) {
-      return false;
-    }
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final longest = options
-        .map((option) => option.label.length)
-        .reduce((a, b) => a > b ? a : b);
-    return longest * 7.6 * scale + 18 <= width / options.length;
-  }
-
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final label = logFieldLabel(field);
-      final legacy = legacyLogOptions(field, log);
-      final row =
-          legacy.isEmpty && fitsOneRow(context, field, constraints.maxWidth);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (showHeading)
+        LogFieldHeading(
+          label: logFieldLabel(field),
+          logged: field.binding.isLogged(log),
+        ),
+      LogWrap(
         children: [
-          if (showHeading)
-            LogFieldHeading(
-              label: label,
-              logged: field.binding.isLogged(log),
-              onClear: row ? () => onEdit([LogEdit.set(field, null)]) : null,
-            ),
-          if (row)
-            SegmentedTabs<Object?>(
-              key: ValueKey('log-choice-${field.id}'),
-              semanticLabel: label,
-              segments: [
-                for (final option in field.options)
-                  SegmentOption(value: option.value, label: option.label),
-              ],
-              value: field.binding.read(log),
-              onChanged: (value) => onEdit([LogEdit.set(field, value)]),
-            )
-          else
-            LogWrap(
-              children: [
-                for (final option in [...field.options, ...legacy])
-                  LogPill(
-                    key: ValueKey('log-option-${field.id}-${option.label}'),
-                    pick: LogPick(field, option),
-                    log: log,
-                    onEdit: onEdit,
-                  ),
-              ],
+          for (final option in [
+            ...field.options,
+            ...legacyLogOptions(field, log),
+          ])
+            LogPill(
+              key: ValueKey('log-option-${field.id}-${option.label}'),
+              pick: LogPick(field, option),
+              log: log,
+              onEdit: onEdit,
             ),
         ],
-      );
-    },
+      ),
+    ],
   );
 }
 
@@ -498,31 +443,42 @@ class LogScaleField extends StatelessWidget {
           runSpacing: AppSpacing.xs,
           children: [
             ExcludeSemantics(
-              child: Text.rich(
-                TextSpan(
-                  text: level == null ? 'How strong?' : word(level),
-                  style: AppTextStyles.body(
-                    fontSize: 17,
-                    height: 1.3,
-                    fontWeight: FontWeight.w600,
-                  ).copyWith(color: context.inkColor),
-                  children: [
-                    if (level != null && level > 0)
-                      TextSpan(
-                        text: '  $level of $max',
-                        style: AppTextStyles.body(
-                          fontSize: 14,
-                        ).copyWith(color: context.mutedColor),
-                      ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (level != null) ...[
+                    AppSymbol(logSymbols['${field.id}|$level']!, size: 44),
+                    const SizedBox(width: AppSpacing.md),
                   ],
-                ),
+                  Flexible(
+                    child: Text.rich(
+                      TextSpan(
+                        text: level == null ? 'How strong?' : word(level),
+                        style: AppTextStyles.body(
+                          fontSize: 17,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                        ).copyWith(color: context.inkColor),
+                        children: [
+                          if (level != null && level > 0)
+                            TextSpan(
+                              text: '  $level of $max',
+                              style: AppTextStyles.body(
+                                fontSize: 14,
+                              ).copyWith(color: context.mutedColor),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             if (level == null)
               ItemPill(
                 key: ValueKey('log-option-${field.id}-0'),
                 label: 'No pain',
-                icon: AppIcons.moodHappy,
+                symbol: logSymbols['${field.id}|0'],
                 tone: logFieldTone(field),
                 semanticHint: 'Tap to record',
                 onTap: () => onEdit([LogEdit.set(field, 0)]),

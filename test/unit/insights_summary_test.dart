@@ -1,8 +1,8 @@
 import 'package:cyclecare/core/utils/calendar_day.dart';
-import 'package:cyclecare/features/tracking/domain/cycle_deviations.dart'
-    hide addCalendarDays, calendarDaysBetween;
+import 'package:cyclecare/features/tracking/domain/cycle_glance.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/insights_summary.dart';
+import 'package:cyclecare/features/tracking/domain/life_stage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Cycles of [lengths], oldest first, then one going on for [now] days.
@@ -227,56 +227,80 @@ void main() {
   });
 
   group('where the numbers stand', () {
-    Standing? cycle(List<int> lengths, {int? age}) {
+    EstimatePolicy policy({bool pregnant = false}) => resolveEstimatePolicy(
+      goal: TrackingGoal.trackPeriods,
+      pregnancyActive: pregnant,
+      postpartum: false,
+      hormonalContraception: false,
+      predictPeriods: true,
+    );
+    UsualLengths usual(
+      List<int> lengths, {
+      int? age,
+      bool marks = true,
+      bool pregnant = false,
+    }) {
       final h = history(lengths);
-      final report = detectCycleDeviations(
+      return UsualLengths.of(
         periods: h.periods,
-        referenceDate: h.today,
-        age: age,
-      );
-      return cycleStanding(
-        report,
-        usualCycle: lengths.reduce((a, b) => a + b) ~/ lengths.length,
+        today: h.today,
+        policy: policy(pregnant: pregnant),
+        marks: marks,
         age: age,
       );
     }
 
     test('steady cycles are in the usual range', () {
-      expect(cycle([28, 27, 29, 28, 28, 28, 28]), Standing.usual);
+      expect(usual([28, 27, 29, 28, 28, 28, 28]).cycleMark, UsualMark.usual);
+      expect(usual([28, 29]).cycleWords, 'In the usual range, 24 to 38 days');
+      expect(usual([28, 29]).periodWords, 'In the usual range, up to 8 days');
     });
     test('too few cycles is not a finding', () {
-      expect(cycle([28, 29]), Standing.notYet);
+      expect(usual([28]).cycleMark, isNull);
+      // Two cycles far apart say little about how much they vary.
+      expect(usual([26, 36]).cycleMark, UsualMark.usual);
     });
-    test('cycles that vary a lot, or are all long, are worth noting', () {
-      expect(cycle([24, 41, 26, 40, 25, 39, 28]), Standing.worthNoting);
-      expect(cycle([43, 44, 43, 44, 43, 44, 43]), Standing.worthNoting);
-      // In the first years, 45 days is usual.
-      expect(cycle([43, 44, 43, 44, 43, 44, 43], age: 15), Standing.usual);
-    });
-    test('nothing is said while the checks are paused', () {
-      final h = history([28, 28, 28, 28, 28, 28]);
-      final report = detectCycleDeviations(
-        periods: h.periods,
-        referenceDate: h.today,
-        suppression: DeviationSuppression.pregnancy,
+    test('cycles that vary a lot, or are all long, are never called usual', () {
+      final varied = usual([24, 41, 26, 40, 25, 39, 28]);
+      expect(varied.cycleMark, UsualMark.varies);
+      expect(varied.cycleWords, 'Varies more than usual');
+      expect(usual([43, 44, 43, 44, 43, 44, 43]).cycleMark, UsualMark.longer);
+      // In the first years, 45 days is usual, and so is varying.
+      expect(
+        usual([43, 44, 43, 44, 43, 44, 43], age: 15).cycleMark,
+        UsualMark.usual,
       );
-      expect(cycleStanding(report, usualCycle: 28), isNull);
-      expect(periodStanding(report), isNull);
+      expect(usual([24, 41, 26, 40], age: 15).cycleMark, UsualMark.usual);
+    });
+    test('nothing is said while the checks are paused or hidden', () {
+      for (final quiet in [
+        usual([28, 28, 28], pregnant: true),
+        usual([28, 28, 28], marks: false),
+      ]) {
+        expect((quiet.cycleMark, quiet.periodMark), (null, null));
+        expect(quiet.cycle, 28);
+      }
     });
   });
 
-  test('the usual numbers leave out what does not count', () async {
+  test('the usual numbers leave out what does not count', () {
     final h = history([28, 30, 120, 29]);
-    final s = await summarise(
-      [
+    final usual = UsualLengths.of(
+      periods: [
         for (final p in h.periods)
           p.id == 'p0' ? p.copyWith(excludeFromPredictions: true) : p,
       ],
-      const [],
-      h.today,
+      today: h.today,
+      policy: resolveEstimatePolicy(
+        goal: TrackingGoal.trackPeriods,
+        pregnancyActive: false,
+        postpartum: false,
+        hormonalContraception: false,
+        predictPeriods: true,
+      ),
     );
-    expect(s.usualCycle, 30); // 30 and 29, not 28 or 120.
-    expect(s.usualPeriod, 5);
+    expect(usual.cycle, 30); // 30 and 29, not 28 or 120.
+    expect(usual.period, 5);
   });
 
   test(

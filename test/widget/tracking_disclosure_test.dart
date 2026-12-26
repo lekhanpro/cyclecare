@@ -31,7 +31,7 @@ void main() {
       'Across your cycle',
       'Basal temperature',
       'Pain',
-      'Cycle review',
+      'Your year in review',
       'Report for an appointment',
     ]) {
       expect(find.text(title), findsAtLeast(1), reason: title);

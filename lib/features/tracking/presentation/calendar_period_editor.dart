@@ -8,6 +8,8 @@ import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../domain/cycle_models.dart';
+import '../domain/log_symbols.g.dart';
+import 'log_tiles.dart' show LogWrap;
 import 'period_start_prompt.dart';
 
 /// Two fields side by side stop being readable on a small screen or at large
@@ -200,19 +202,18 @@ class _PeriodEditorState extends State<_PeriodEditor> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
+        LogWrap(
           children: [
             for (final flow in FlowIntensity.values)
               // Spotting is not a period, and "none" is not a flow.
               if (flow.intensity > FlowIntensity.spotting.intensity)
-                SelectableChip(
+                ItemPill(
                   label: flow.label,
+                  symbol: logSymbols['flow|${flow.label}'],
+                  tone: AppTone.rose,
                   selected: _flow == flow,
                   exclusive: true,
-                  accent: PhaseColors.of(context).period.fill,
-                  onSelected: (_) => setState(() => _flow = flow),
+                  onTap: () => setState(() => _flow = flow),
                 ),
           ],
         ),

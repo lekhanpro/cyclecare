@@ -8,6 +8,7 @@ import '../domain/logging_catalog.dart';
 import '../domain/logging_catalog_groups.dart';
 import '../domain/tracking_options.dart';
 import 'log_fields.dart';
+import 'log_tiles.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // A recorded day in words and colours
@@ -22,15 +23,24 @@ class DayEntry {
   const DayEntry({
     required this.group,
     required this.tone,
-    required this.icon,
     required this.label,
+    this.symbol,
+    this.icon = AppIcons.tag,
   });
 
   /// Catalogue group id, or empty for the stand-in for private entries.
   final String group;
   final AppTone tone;
+
+  /// The picture of the thing itself, by `AppSymbol` name.
+  final String? symbol;
+
+  /// In its place where there is none: a person's own tag.
   final IconData icon;
   final String label;
+
+  DayEntry named(String label) =>
+      DayEntry(group: group, tone: tone, symbol: symbol, label: label);
 
   /// Says that something is there, and nothing about what.
   static const private = DayEntry(
@@ -41,23 +51,8 @@ class DayEntry {
   );
 }
 
-const _toneOfGroup = {
-  'flow': AppTone.rose,
-  'mood': AppTone.peach,
-  'symptoms': AppTone.violet,
-  'pain': AppTone.clay,
-  'fertility': AppTone.teal,
-  'body': AppTone.blue,
-  'rest': AppTone.blue,
-  'movement': AppTone.honey,
-  'intimacy': AppTone.magenta,
-  'tests': AppTone.teal,
-  'medication': AppTone.sage,
-};
-
-AppTone _toneOf(LogGroup group, LogField field) => field.id == 'energy'
-    ? AppTone.honey
-    : _toneOfGroup[group.id] ?? AppTone.neutral;
+AppTone _toneOf(LogGroup group, LogField field) =>
+    field.id == 'energy' ? AppTone.honey : logGroupTone(group.id);
 
 /// Everything recorded in [log], one entry for each thing, except the person's
 /// own words, which are in [dayNote].
@@ -71,12 +66,12 @@ List<DayEntry> dayEntries(
 }) {
   final entries = <DayEntry>[];
   var private = false;
-  void add(LogGroup group, LogField field, IconData icon, String label) =>
+  void add(LogGroup group, LogField field, String? symbol, String label) =>
       entries.add(
         DayEntry(
           group: group.id,
           tone: _toneOf(group, field),
-          icon: icon,
+          symbol: symbol,
           label: label,
         ),
       );
@@ -91,27 +86,31 @@ List<DayEntry> dayEntries(
         continue;
       }
       if (field.id == 'notes' || field.id == 'medicineDose') continue;
-      final icon = AppIcons.named(field.icon);
       if (field.id == 'flow') {
         final flow = value as FlowIntensity;
-        add(group, field, _iconOf(field, flow, icon), switch (flow) {
+        add(group, field, _symbolOf(field, flow), switch (flow) {
           FlowIntensity.none => 'No bleeding',
           FlowIntensity.spotting => flow.label,
           _ => '${flow.label} flow',
         });
       } else if (field.id == 'medicineName') {
-        add(group, field, icon, [value, ?log.medicineDose].join(', '));
+        add(
+          group,
+          field,
+          logFieldSymbol(field),
+          [value, ?log.medicineDose].join(', '),
+        );
       } else if (value is List) {
-        for (final item in value) {
+        for (final item in value.cast<String>()) {
           add(
             group,
             field,
-            _iconOf(field, item, icon),
-            canonicalOption(field.jsonKey, '$item'),
+            _symbolOf(field, item),
+            canonicalOption(field.jsonKey, item),
           );
         }
       } else if (field.kind == LogFieldKind.text) {
-        add(group, field, icon, '$value');
+        add(group, field, logFieldSymbol(field), '$value');
       } else {
         final label =
             _amount(field, value, units) ??
@@ -119,7 +118,7 @@ List<DayEntry> dayEntries(
         add(
           group,
           field,
-          _iconOf(field, value, icon),
+          _symbolOf(field, value),
           // A bare "None" does not say of what.
           label == 'None' ? '${logFieldLabel(field)}: none' : label,
         );
@@ -127,7 +126,7 @@ List<DayEntry> dayEntries(
     }
     if (group.id == 'flow') {
       for (final detail in _bleeding(log)) {
-        add(group, group.fields.first, AppIcons.period, detail);
+        add(group, group.fields.first, 'bleeding', detail);
       }
     }
     if (group.id == 'pain') {
@@ -135,7 +134,7 @@ List<DayEntry> dayEntries(
         if (hidePrivate) {
           private = true;
         } else {
-          add(group, group.fields.first, AppIcons.pain, detail);
+          add(group, group.fields.first, 'pain_diary', detail);
         }
       }
     }
@@ -154,14 +153,15 @@ String? _amount(LogField field, Object value, Units units) {
   };
 }
 
-IconData _iconOf(LogField field, Object? value, IconData fallback) {
+String? _symbolOf(LogField field, Object value) {
   final known = value is String ? canonicalOption(field.jsonKey, value) : value;
   for (final option in field.options) {
     if (option.value == known || option.label == known) {
-      return AppIcons.named(option.icon);
+      return logOptionSymbol(field, option);
     }
   }
-  return fallback;
+  // A person's own words, or a word from an older version.
+  return field.options.isEmpty ? logFieldSymbol(field) : null;
 }
 
 /// The optional detail about bleeding, which is not in the catalogue.
@@ -224,34 +224,19 @@ enum DayFilter {
   static final _tags = LoggingCatalog.field('customTags')!.binding;
 }
 
-/// A line of the list: things of one colour, in words.
-typedef DayLine = ({AppTone tone, String text});
-
-/// [log] as a few lines for the list. [filter] leaves the other groups out;
-/// under Notes, a private day still says that something is there.
-List<DayLine> dayLines(
+/// What the list shows of [log]. [filter] leaves the other groups out; under
+/// Notes, a private day still says that something is there.
+List<DayEntry> listedEntries(
   DailyLog log, {
   required DayFilter filter,
   Units units = const Units(),
   bool hidePrivate = false,
-}) {
-  final byTone = <AppTone, List<String>>{};
-  var private = false;
-  for (final entry in dayEntries(log, units: units, hidePrivate: hidePrivate)) {
-    if (entry.group.isEmpty) {
-      private = filter == DayFilter.all || filter == DayFilter.notes;
-    } else if (filter.groups.isEmpty || filter.groups.contains(entry.group)) {
-      // The usual way of taking a temperature is not news.
-      if (entry.label == 'Usual conditions') continue;
-      (byTone[entry.tone] ??= []).add(entry.label);
-    }
-  }
-  final note = dayNote(log, hidePrivate: hidePrivate);
-  return [
-    for (final MapEntry(:key, :value) in byTone.entries)
-      (tone: key, text: value.join(', ')),
-    if (note != null && (filter == DayFilter.all || filter == DayFilter.notes))
-      (tone: AppTone.neutral, text: '“$note”'),
-    if (private) (tone: AppTone.neutral, text: DayEntry.private.label),
-  ];
-}
+}) => [
+  for (final entry in dayEntries(log, units: units, hidePrivate: hidePrivate))
+    if (entry.group.isEmpty
+        ? filter == DayFilter.all || filter == DayFilter.notes
+        // The usual way of taking a temperature is not news.
+        : entry.label != 'Usual conditions' &&
+              (filter.groups.isEmpty || filter.groups.contains(entry.group)))
+      entry,
+];

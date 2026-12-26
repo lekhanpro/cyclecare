@@ -13,14 +13,15 @@ import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
+import '../domain/cycle_deviations.dart' show DeviationThresholds;
 import '../domain/cycle_models.dart';
 import '../domain/insights_extras.dart';
 import '../domain/insights_summary.dart';
-import '../domain/logging_catalog_groups.dart' show symptomPick;
 import 'calendar_screen.dart' show calendarDayRequestProvider;
 import 'insights_all_cycles.dart';
 import 'insights_charts.dart';
 import 'insights_section.dart';
+import 'log_tiles.dart' show recordedSymbol;
 
 /// "3 Nov – 1 Dec", with a year where it is not this one.
 String cycleSpan(InsightCycle cycle, DateTime today) {
@@ -191,6 +192,7 @@ class _CycleHistorySectionState extends ConsumerState<CycleHistorySection> {
           ListRow(
             key: const ValueKey('insights-all-cycles'),
             title: 'See all cycles',
+            showChevron: true,
             showDivider: false,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -240,14 +242,16 @@ class SymptomChoice extends StatelessWidget {
       48.0,
       MediaQuery.textScalerOf(context).scale(15) * 1.3 + 14,
     );
+    // The tick of a chosen pill stands over its edge.
+    const over = 4.0;
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: 'Symptom under each cycle',
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md - over),
         child: SizedBox(
-          height: height,
+          height: height + over * 2,
           child: LayoutBuilder(
             builder: (context, constraints) => OverflowBox(
               maxWidth: constraints.maxWidth + bleed * 2,
@@ -270,10 +274,8 @@ class SymptomChoice extends StatelessWidget {
                   return ItemPill(
                     key: ValueKey('insights-lane-$symptom'),
                     label: symptom,
-                    icon: switch (symptomPick(symptom)) {
-                      final pick? => AppIcons.named(pick.option.icon),
-                      null => AppIcons.tag,
-                    },
+                    symbol: recordedSymbol(symptom),
+                    icon: AppIcons.tag,
                     tone: AppTone.violet,
                     exclusive: true,
                     selected: value == symptom,
@@ -312,7 +314,7 @@ class CycleKey extends StatelessWidget {
       ),
     );
     return Wrap(
-      spacing: AppSpacing.lg,
+      spacing: AppSpacing.md,
       runSpacing: AppSpacing.xs,
       children: [
         for (final (mark, label) in [
@@ -548,14 +550,6 @@ class CycleDetailPanel extends ConsumerWidget {
           else
             ('Today', 'Day ${cycle.dayNow}'),
           ('Logged', '${cycle.loggedDays} of ${countOf(days, 'day')}'),
-          if (cycle.symptoms.isNotEmpty)
-            (
-              'Symptoms',
-              [
-                for (final (name, count) in cycle.symptoms.take(5))
-                  '$name ($count)',
-              ].join(', '),
-            ),
         ])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -575,6 +569,13 @@ class CycleDetailPanel extends ConsumerWidget {
               ),
             ),
           ),
+        if (cycle.symptoms.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text('Days with symptoms', style: insightNote(context)),
+          const SizedBox(height: 6),
+          RecordedCounts(counts: cycle.symptoms.take(6).toList()),
+          const SizedBox(height: 6),
+        ],
         if (maybeGap && !event.lengthConfirmed) ...[
           const SizedBox(height: AppSpacing.sm),
           InfoBanner(
@@ -646,7 +647,7 @@ class RegularitySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spread = regularity.longest - regularity.shortest;
-    final band = usualCycleRange(age);
+    final band = DeviationThresholds.usualCycleDays(age);
     final oldestFirst = cycles.take(regularity.cycles).toList().reversed;
     return InsightSection(
       title: 'How regular they are',
