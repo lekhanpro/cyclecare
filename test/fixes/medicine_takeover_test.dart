@@ -6,7 +6,6 @@ import 'package:cyclecare/core/services/notification_actions.dart';
 import 'package:cyclecare/core/services/notification_service.dart';
 import 'package:cyclecare/features/health/application/medicine_controller.dart';
 import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
-import 'package:cyclecare/features/reminders/domain/reminder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
