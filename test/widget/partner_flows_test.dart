@@ -63,7 +63,7 @@ void main() {
     server = FakePartnerServer();
   });
 
-  void size(WidgetTester tester, [Size size = const Size(400, 3200)]) {
+  void size(WidgetTester tester, [Size size = const Size(400, 3600)]) {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

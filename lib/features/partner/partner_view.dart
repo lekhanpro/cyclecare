@@ -72,6 +72,19 @@ class PartnerTodayView extends StatelessWidget {
       // The first idea is the large line already.
       if (picks.isNotEmpty ? tips.isNotEmpty : tips.length > 1)
         _IdeasCard(tips: picks.isNotEmpty ? tips : tips.sublist(1)),
+      if (s.about case final about?)
+        PartnerGroup(
+          title: 'About $name',
+          children: [
+            for (final MapEntry(key: line, value: words) in about.entries)
+              ListRow(
+                symbol: line.symbol,
+                title: words,
+                subtitle: line.label,
+                showDivider: false,
+              ),
+          ],
+        ),
       if (windows.isNotEmpty)
         PartnerGroup(title: 'Estimated days', children: windows),
       if (s.periods?.isNotEmpty ?? false) _HistoryCard(periods: s.periods!),
@@ -562,6 +575,11 @@ class PartnerMiniPreview extends StatelessWidget {
     if (s.helps != null)
       ('comfort', 'Helps: ${s.helps!.map((h) => h.label).join(', ')}'),
     if (s.supportTip != null) ('library', 'Ideas for support'),
+    if (s.about case final about?)
+      (
+        'care_other',
+        'About you: ${[for (final line in about.keys) line.label].join(', ')}',
+      ),
     if (s.note != null) ('a_message', s.note!),
     if (s.fertileStart != null) ('fertile_window', 'Fertile-window estimate'),
     if (s.ovulation != null) ('phase_ovulation', 'Ovulation estimate'),

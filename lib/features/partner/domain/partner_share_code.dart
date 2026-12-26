@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../../core/utils/calendar_day.dart';
 import '../../tracking/domain/cycle_models.dart';
+import 'partner_about.dart';
 import 'partner_help.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -113,6 +114,7 @@ class PartnerSnapshot {
     this.knownUntil,
     this.forecasts,
     this.helps,
+    this.about,
   }) : _dayOverride = day;
 
   final DateTime createdAt;
@@ -173,6 +175,9 @@ class PartnerSnapshot {
   /// What the owner says helps them.
   final List<HelpIdea>? helps;
 
+  /// Small things the owner wrote down. Null when not shared.
+  final Map<AboutLine, String>? about;
+
   bool isExpiredAt(DateTime now) => !now.isBefore(expiresAt);
 
   Map<String, Object> toJson() {
@@ -204,6 +209,7 @@ class PartnerSnapshot {
       if (knownUntil != null) 'pv': _day(knownUntil!),
       if (forecasts != null) 'fc': [for (final f in forecasts!) f.encode()],
       if (helps != null) 'h': [for (final h in helps!) h.name],
+      if (about != null) 'am': AboutLine.write(about!),
     };
   }
 
@@ -252,6 +258,10 @@ class PartnerSnapshot {
       knownUntil: d('pv'),
       forecasts: list('fc', SharedPeriod.decode),
       helps: list('h', HelpIdea.fromId),
+      about: switch (AboutLine.read(j['am'])) {
+        final lines when lines.isNotEmpty => lines,
+        _ => null,
+      },
     );
   }
 }

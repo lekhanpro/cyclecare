@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../tracking/domain/life_stage.dart';
 import '../data/partner_storage.dart';
+import '../domain/partner_about.dart';
 import '../domain/partner_help.dart';
 import '../domain/partner_share_settings.dart';
 import 'partner_erase.dart';
@@ -90,6 +91,7 @@ class PartnerShareSettingsController
         categories: choices.categories,
         historyWindow: choices.historyWindow,
         helps: choices.helps,
+        about: choices.about,
         note: note,
         noteAt: note == current.note ? current.noteAt : _now(),
         consentedAt: more ? _now() : current.consentedAt,
@@ -135,6 +137,19 @@ class PartnerShareSettingsController
   Future<void> setHelps(Set<HelpIdea> helps) =>
       _update((c) => c.copyWith(helps: helps));
 
+  /// Keeps the small things and shares them once there is one. Emptying them all
+  /// switches them off again.
+  Future<void> setAbout(Map<AboutLine, String> about) => _update((current) {
+    final kept = AboutLine.read(AboutLine.write(about));
+    return current.copyWith(
+      about: kept,
+      categories: {
+        ...current.categories.difference({PartnerCategory.about}),
+        if (kept.isNotEmpty) PartnerCategory.about,
+      },
+    );
+  });
+
   Future<void> setReactions(bool allowed) =>
       _update((c) => c.copyWith(reactions: allowed));
 
@@ -155,6 +170,7 @@ class PartnerShareSettingsController
             note: current.note,
             noteAt: current.noteAt,
             helps: current.helps,
+            about: current.about,
             reactions: current.reactions,
           ),
   );

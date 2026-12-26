@@ -3,9 +3,11 @@
 // partner_flows_test and partner_live_controller_test.
 import 'package:cyclecare/features/partner/application/partner_share_settings_controller.dart';
 import 'package:cyclecare/features/partner/data/partner_repository.dart';
+import 'package:cyclecare/features/partner/domain/partner_about.dart';
 import 'package:cyclecare/features/partner/domain/partner_help.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_settings.dart';
+import 'package:cyclecare/features/partner/partner_about_editor.dart';
 import 'package:cyclecare/features/partner/partner_choose_screen.dart';
 import 'package:cyclecare/features/partner/partner_hub_screen.dart';
 import 'package:cyclecare/features/partner/partner_shell.dart';
@@ -16,6 +18,12 @@ import '../support/fake_partner_server.dart';
 import '../support/memory_partner_storage.dart';
 import '../support/partner_app.dart';
 import 'shot_harness.dart';
+
+const _about = {
+  AboutLine.comfortFood: 'Toast with too much butter',
+  AboutLine.drink: 'Strong tea, no sugar',
+  AboutLine.notThis: 'Do not tell me to relax',
+};
 
 PartnerSnapshot _snapshot() {
   final now = DateTime.now();
@@ -42,6 +50,7 @@ PartnerSnapshot _snapshot() {
     supportTip: 'x',
     note: 'Quiet evening tonight?',
     noteDay: day(0),
+    about: _about,
   );
 }
 
@@ -54,8 +63,10 @@ Map<String, Object> _agreed() => {
       PartnerCategory.help,
       PartnerCategory.note,
       PartnerCategory.name,
+      PartnerCategory.about,
     },
     helps: const {HelpIdea.heat, HelpIdea.rest},
+    about: _about,
     note: 'Quiet evening tonight?',
     consentedAt: DateTime(2026, 11),
   ).encode(),
@@ -117,6 +128,28 @@ void main() {
         height: 2300,
       );
       await captureShot(tester, 'partner-choose-$mode');
+    });
+
+    testShot('partner about $mode', (tester) async {
+      await pumpShotScreen(
+        tester,
+        const AboutEditorScreen(lines: _about, owner: true),
+        dark: dark,
+        height: 1500,
+      );
+      await captureShot(tester, 'partner-about-$mode');
+    });
+
+    testShot('partner about large text $mode', (tester) async {
+      await pumpShotScreen(
+        tester,
+        const AboutEditorScreen(lines: _about, owner: false),
+        dark: dark,
+        width: 320,
+        textScale: 2,
+      );
+      await captureShot(tester, 'partner-about-$mode-320-large');
+      expect(tester.takeException(), isNull);
     });
 
     for (final stage in _Stage.values) {
