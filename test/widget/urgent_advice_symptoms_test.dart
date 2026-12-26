@@ -5,6 +5,7 @@ import 'package:cyclecare/features/health/domain/urgent_advice.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/presentation/log_day_page.dart';
+import 'package:cyclecare/features/tracking/presentation/log_search_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -113,6 +114,37 @@ void main() {
       await settleShot(tester);
       expect(stored(tester).logFor(today)?.symptoms, ['Bleeding']);
       expectInView(tester, pregnancy);
+      await close(tester);
+    },
+  );
+
+  testWidgets(
+    'bleeding found in the log search shows the advice in the sheet',
+    (tester) async {
+      await tester.runAsync(loadShotFonts);
+      await pumpShotScreen(
+        tester,
+        Scaffold(
+          body: SingleChildScrollView(child: LogSearchPanel(day: today)),
+        ),
+        prefs: pregnant(),
+        height: 1600,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('log-search-field')),
+        'Bleeding',
+      );
+      await settleShot(tester);
+      final hit = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('log-hit-') &&
+            (w.key! as ValueKey<String>).value.endsWith('|Bleeding'),
+      );
+      expect(hit, findsOneWidget);
+      await tester.tap(hit);
+      await settleShot(tester);
+      expect(find.text(pregnancy), findsOneWidget);
       await close(tester);
     },
   );
