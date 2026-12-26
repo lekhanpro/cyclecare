@@ -372,12 +372,12 @@ const kFactsOrMyths = <FactOrMyth>[
   ),
 ];
 
-/// Cards that speak of ovulation or sex, which first period mode leaves out.
+/// Cards about ovulation, which first period mode leaves out. Bleeding between
+/// periods stays: it says when to see a doctor.
 const Set<String> kFactsNotInFirstPeriodMode = {
   'ovulation-timing',
   'ovulation-day-14',
   'discharge-changes',
-  'between-periods',
 };
 
 /// The cards someone may be shown: all of them, or only those that are not

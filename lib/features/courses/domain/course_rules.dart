@@ -29,11 +29,10 @@ class CourseAudience {
       goal != TrackingGoal.pregnancy;
 }
 
-/// Courses that speak of ovulation, sex or getting pregnant.
-const Set<CourseId> kNotInFirstPeriodMode = {
-  CourseId.understandCycle,
-  CourseId.doctorAboutPain,
-};
+/// Courses about ovulation or getting pregnant. "Getting ready to see a doctor
+/// about pain" stays: one line in it names pain during sex among the things to
+/// tell a doctor, and the rest is help young people need.
+const Set<CourseId> kNotInFirstPeriodMode = {CourseId.understandCycle};
 
 /// The courses to offer, most useful first.
 ///

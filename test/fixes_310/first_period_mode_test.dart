@@ -4,6 +4,7 @@
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/features/birth_control/domain/birth_control_method.dart';
 import 'package:cyclecare/features/courses/application/courses_controller.dart';
+import 'package:cyclecare/features/courses/domain/course.dart';
 import 'package:cyclecare/features/courses/presentation/courses_screen.dart';
 import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -42,6 +43,15 @@ void main() {
     await closeApp(tester);
   });
 
+  // The only two lines that may name sex: what to tell a doctor, and when to
+  // see one. Everything around them is help a young person needs.
+  const help = [
+    'Mention pain during sex, or when peeing or pooing.',
+    'So is bleeding after sex. A doctor can find the cause.',
+  ];
+  String withoutHelp(String text) =>
+      help.fold(text, (text, line) => text.replaceAll(line, ''));
+
   testWidgets('courses and fact cards', (tester) async {
     final c = await openApp(tester, '/courses', {
       ...ShotSeed.empty(),
@@ -49,23 +59,26 @@ void main() {
     });
     expect(find.byType(CoursesScreen), findsOneWidget);
     final courses = c.read(offeredCoursesProvider);
-    expect(courses, hasLength(4));
+    expect(courses, hasLength(5));
+    expect([for (final c in courses) c.id], contains(CourseId.doctorAboutPain));
     for (final course in courses) {
       for (final day in course.days) {
         expect(
-          [
-            day.title,
-            for (final page in day.pages) page.text,
-          ].join('\n'),
+          withoutHelp(
+            [day.title, for (final page in day.pages) page.text].join('\n'),
+          ),
           isNot(matches(_banned)),
           reason: '${course.title}, ${day.title}',
         );
       }
     }
     final facts = c.read(factsProvider);
-    expect(facts, isNotEmpty);
+    expect([for (final f in facts) f.id], contains('between-periods'));
     for (final card in facts) {
-      expect('${card.statement} ${card.why}', isNot(matches(_banned)));
+      expect(
+        withoutHelp('${card.statement} ${card.why}'),
+        isNot(matches(_banned)),
+      );
     }
     await closeApp(tester);
 
