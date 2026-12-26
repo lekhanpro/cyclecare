@@ -108,6 +108,93 @@ List<String> cycleChangeObservations({
   return out;
 }
 
+/// One calendar month of what was recorded. Null is not logged, never none.
+class ChangeMonth {
+  const ChangeMonth({
+    required this.month,
+    this.flushes,
+    this.sweatDays,
+    this.sleepHours,
+    this.sleepNights = 0,
+    this.daysBetweenBleeds,
+  });
+
+  /// The first of the month.
+  final DateTime month;
+  final int? flushes;
+
+  /// Days with night sweats. Zero only where other symptoms were logged.
+  final int? sweatDays;
+
+  /// Average over [sleepNights].
+  final double? sleepHours;
+  final int sleepNights;
+
+  /// From the start of one bleed to the start of the next, counted in the
+  /// month the next one began. The longer one where two began.
+  final int? daysBetweenBleeds;
+}
+
+/// This month and the [before] months before it, oldest first. Counts of what
+/// was recorded, with no score and no stage.
+List<ChangeMonth> changeMonths({
+  required List<CycleEvent> periods,
+  required List<DailyLog> logs,
+  required Iterable<DateTime> flushes,
+  required DateTime today,
+  int before = 5,
+}) {
+  final months = [
+    for (var i = before; i >= 0; i--) DateTime(today.year, today.month - i),
+  ];
+  int? indexOf(DateTime day) {
+    if (calendarDay(day).isAfter(today)) return null;
+    final i = months.indexWhere(
+      (m) => m.year == day.year && m.month == day.month,
+    );
+    return i < 0 ? null : i;
+  }
+
+  final count = months.length;
+  final flushCount = List<int?>.filled(count, null);
+  for (final at in flushes) {
+    final i = indexOf(at);
+    if (i != null) flushCount[i] = (flushCount[i] ?? 0) + 1;
+  }
+  final sweats = List<int?>.filled(count, null);
+  final hours = List<double>.filled(count, 0);
+  final nights = List<int>.filled(count, 0);
+  for (final log in logs) {
+    final i = indexOf(log.date);
+    if (i == null) continue;
+    if (log.symptoms.isNotEmpty) {
+      sweats[i] =
+          (sweats[i] ?? 0) + (log.symptoms.contains('Night sweats') ? 1 : 0);
+    }
+    if (log.sleepHours case final slept?) {
+      hours[i] += slept;
+      nights[i]++;
+    }
+  }
+  final gaps = List<int?>.filled(count, null);
+  for (final cycle in CycleSamples(periods, through: today).completed) {
+    final i = indexOf(cycle.nextEvent.startDate);
+    if (i == null || cycle.event.excludeFromPredictions) continue;
+    if (cycle.length > (gaps[i] ?? 0)) gaps[i] = cycle.length;
+  }
+  return [
+    for (final (i, month) in months.indexed)
+      ChangeMonth(
+        month: month,
+        flushes: flushCount[i],
+        sweatDays: sweats[i],
+        sleepHours: nights[i] == 0 ? null : hours[i] / nights[i],
+        sleepNights: nights[i],
+        daysBetweenBleeds: gaps[i],
+      ),
+  ];
+}
+
 /// Changes before 45 deserve a conversation, because early menopause can need
 /// treatment.
 String? earlyChangeNote(int? birthYear, DateTime today) {

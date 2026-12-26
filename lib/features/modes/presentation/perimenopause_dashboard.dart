@@ -13,6 +13,7 @@ import '../../tracking/application/life_stage_provider.dart';
 import '../../tracking/domain/life_stage.dart';
 import '../application/hot_flush_controller.dart';
 import '../domain/perimenopause_guidance.dart';
+import 'perimenopause_months.dart';
 
 /// Perimenopause: a one-tap hot flush log, sleep, and what the cycles show.
 class PerimenopauseDashboard extends ConsumerWidget {
@@ -36,18 +37,6 @@ class PerimenopauseDashboard extends ConsumerWidget {
         ? const <String>[]
         : cycleChangeObservations(periods: data.periods, today: today);
     final earlyNote = earlyChangeNote(data.preferences.profileBirthYear, today);
-    final recent = [
-      for (final log in data.logs)
-        if (calendarDaysBetween(log.date, today) case >= 0 && < 14) log,
-    ];
-    final sleep = [
-      for (final log in recent)
-        if (log.sleepHours != null) log.sleepHours!,
-    ];
-    final sweats = recent
-        .where((l) => l.symptoms.contains('Night sweats'))
-        .length;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -66,6 +55,8 @@ class PerimenopauseDashboard extends ConsumerWidget {
         const _FlushCard(),
         const SectionGap(),
         CareCard(
+          icon: AppIcons.calendar,
+          tone: AppTone.rose,
           title: switch (months) {
             null => 'Months without a period',
             0 => 'Less than a month since your last bleed',
@@ -87,7 +78,11 @@ class PerimenopauseDashboard extends ConsumerWidget {
           ],
         ),
         const SectionGap(),
+        PerimenopauseMonths(data: data, hormonal: hormonal),
+        const SectionGap(),
         CareCard(
+          icon: AppIcons.cycle,
+          tone: AppTone.rose,
           title: 'What your cycles show',
           lines: [
             if (hormonal)
@@ -101,28 +96,6 @@ class PerimenopauseDashboard extends ConsumerWidget {
                   'other causes.',
             ],
             if (earlyNote != null) earlyNote,
-          ],
-        ),
-        const SectionGap(),
-        CareCard(
-          title: 'Sleep, last 14 days',
-          lines: [
-            if (sleep.isEmpty)
-              'No sleep logged yet.'
-            else
-              'About '
-                  '${(sleep.reduce((a, b) => a + b) / sleep.length).toStringAsFixed(1)} '
-                  'hours a night, from ${sleep.length} '
-                  '${sleep.length == 1 ? 'night' : 'nights'}.',
-            if (sweats > 0)
-              'Night sweats on $sweats ${sweats == 1 ? 'day' : 'days'}.',
-          ],
-          children: [
-            const SizedBox(height: AppSpacing.md),
-            OutlinedButton(
-              onPressed: () => openTodayLog(context, ref),
-              child: const Text('Log sleep and symptoms'),
-            ),
           ],
         ),
         const SectionGap(),
@@ -173,14 +146,21 @@ class _FlushCard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.spaceAround,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            runSpacing: AppSpacing.md,
             children: [
+              // Larger is stronger, and the word says it too.
               for (final severity in FlushSeverity.values)
-                FilledButton.tonal(
+                ItemDisc(
                   key: ValueKey('flush-${severity.name}'),
-                  onPressed: () => _add(context, ref, severity),
-                  child: Text(severity.label),
+                  icon: AppIcons.hotFlash,
+                  label: severity.label,
+                  tone: AppTone.clay,
+                  diameter: 48 + 9.0 * severity.index,
+                  width: 88,
+                  semanticLabel: '${severity.label} hot flush, save now',
+                  onTap: () => _add(context, ref, severity),
                 ),
             ],
           ),
@@ -257,7 +237,7 @@ class _FlushBars extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: count == 0
                           ? context.lineColor
-                          : context.accent.fill,
+                          : AppTone.clay.of(context).solid,
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(4),
                       ),

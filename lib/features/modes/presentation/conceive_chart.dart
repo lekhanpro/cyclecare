@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../../core/theme/cyclecare_theme.dart';
+import '../../../widgets/widgets.dart';
 import '../../pregnancy/presentation/care_widgets.dart';
 import '../domain/conceive_guidance.dart';
 
@@ -43,9 +44,21 @@ class _ConceiveChartCardState extends State<ConceiveChartCard> {
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
     final height = _tempHeight + _laneHeight * 3 * scale + 24 * scale;
     return CareCard(
+      icon: AppIcons.temperature,
+      tone: AppTone.teal,
       title: 'This cycle',
       children: [
         const SizedBox(height: AppSpacing.md),
+        SegmentedTabs<bool>(
+          semanticLabel: 'This cycle as',
+          segments: const [
+            SegmentOption(value: false, label: 'Chart'),
+            SegmentOption(value: true, label: 'List'),
+          ],
+          value: _asList,
+          onChanged: (list) => setState(() => _asList = list),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         if (_asList)
           for (final day in chart.days.reversed)
             Padding(
@@ -102,7 +115,8 @@ class _ConceiveChartCardState extends State<ConceiveChartCard> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             [
-              if (chart.fertile != null) 'Shaded: days that could be fertile, estimated.',
+              if (chart.fertile != null)
+                'Shaded: days that could be fertile, estimated.',
               if (chart.coverline != null)
                 'Dashed: cover line. A rise above it can follow ovulation, but '
                     'does not confirm it.',
@@ -111,14 +125,6 @@ class _ConceiveChartCardState extends State<ConceiveChartCard> {
             style: careBody(context, size: 12),
           ),
         ],
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            style: careLinkStyle,
-            onPressed: () => setState(() => _asList = !_asList),
-            child: Text(_asList ? 'Show as chart' : 'Show as list'),
-          ),
-        ),
       ],
     );
   }

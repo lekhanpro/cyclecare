@@ -126,7 +126,13 @@ void main() {
             ),
         ],
       ),
-      2300,
+      2700,
+    ),
+    (
+      'conceive-page',
+      AppRoutes.mode,
+      mode(TrackingGoal.tryingToConceive, cycleDay: 11),
+      1200,
     ),
     (
       'perimenopause',
@@ -142,6 +148,12 @@ void main() {
               sleepHours: 5.5 + i % 3 * 0.5,
               symptoms: i % 3 == 0 ? const ['Night sweats'] : const [],
             ),
+          for (var i = 12; i < 170; i += 4)
+            DailyLog(
+              date: ago(i),
+              sleepHours: 6 + i % 5 * 0.4,
+              symptoms: i % 5 < 2 ? const ['Night sweats'] : const ['Fatigue'],
+            ),
         ],
         extra: {
           HotFlushNotifier.storageKey: jsonEncode({
@@ -153,11 +165,17 @@ void main() {
                   at: ago(i * i % 13).add(const Duration(hours: 9)),
                   severity: FlushSeverity.values[i % 3],
                 ).toJson(),
+              for (var i = 20; i < 170; i += 3 + i % 7)
+                HotFlush(
+                  id: 'e$i',
+                  at: ago(i),
+                  severity: FlushSeverity.mild,
+                ).toJson(),
             ],
           }),
         },
       ),
-      1700,
+      2900,
     ),
     (
       'birth-control-pill',
