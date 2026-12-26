@@ -548,13 +548,17 @@ class _Header extends StatelessWidget {
       header: true,
       label: DateFormat.MMMMEEEEd().format(day),
       excludeSemantics: true,
-      child: Text(
-        DateFormat('EEE, MMM d').format(day),
-        key: const ValueKey('home-date'),
-        style: AppTextStyles.heading(
-          fontSize: 25,
-          letterSpacing: -0.6,
-        ).copyWith(color: context.inkColor),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          DateFormat('EEE, MMM d').format(day),
+          key: const ValueKey('home-date'),
+          style: AppTextStyles.heading(
+            fontSize: 25,
+            letterSpacing: -0.6,
+          ).copyWith(color: context.inkColor),
+        ),
       ),
     );
     final buttons = [

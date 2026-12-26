@@ -54,15 +54,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-water')));
     await _pump(tester);
     expect(water(), (before ?? 0) + 250);
+    await tester.tap(find.text('Undo'));
+    await _pump(tester);
+    expect(water(), before);
+    expect(add, findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('home-water')));
+    await _pump(tester);
     await tester.ensureVisible(add);
     await tester.tap(add);
     await _pump(tester);
     expect(water(), (before ?? 0) + 500);
-    await tester.tap(find.text('Undo'));
-    await _pump(tester);
-    expect(water(), (before ?? 0) + 250);
-    await tester.tap(find.byKey(const ValueKey('home-water')));
-    await _pump(tester);
     await tester.tap(find.text('Undo'));
     await _pump(tester);
     expect(water(), (before ?? 0) + 250);

@@ -272,7 +272,13 @@ class _HormoneChartState extends State<HormoneChart> {
           child: Focus(
             focusNode: _stageNode,
             onKeyEvent: _onKey,
-            onFocusChange: (f) => setState(() => _stageFocused = f),
+            // A frame for a keyboard. A finger knows where it is.
+            onFocusChange: (focused) => setState(
+              () => _stageFocused =
+                  focused &&
+                  FocusManager.instance.highlightMode ==
+                      FocusHighlightMode.traditional,
+            ),
             child: MouseRegion(
               cursor: SystemMouseCursors.precise,
               onHover: (e) => _fromLocal(e.localPosition.dx, width),
@@ -819,15 +825,21 @@ class _Readout extends StatelessWidget {
             ),
             const SizedBox(width: 7),
             Expanded(
-              child: Text(
-                kind.label,
-                style: AppTextStyles.body(
-                  fontSize: 14,
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
-                ).copyWith(color: context.inkColor),
+              // One word: a little smaller on a narrow phone, never broken.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  kind.label,
+                  style: AppTextStyles.body(
+                    fontSize: 14,
+                    height: 1.25,
+                    fontWeight: FontWeight.w600,
+                  ).copyWith(color: context.inkColor),
+                ),
               ),
             ),
+            const SizedBox(width: AppSpacing.xs),
             Transform.rotate(
               angle: switch (trend.direction) {
                 HormoneDirection.rising => -math.pi / 4,
