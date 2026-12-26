@@ -134,6 +134,10 @@ class GlassGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadii.card);
+    // A ListRow puts its picture above large words, so there is no column of
+    // labels to line up with.
+    final media = MediaQuery.of(context);
+    final stacked = media.textScaler.scale(10) > 13 && media.size.width < 392;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -165,7 +169,11 @@ class GlassGroup extends StatelessWidget {
                         Divider(
                           height: AppStrokes.hairline,
                           thickness: AppStrokes.hairline,
-                          indent: dividerInset,
+                          indent: !stacked
+                              ? dividerInset
+                              : padding == EdgeInsets.zero
+                              ? AppSpacing.lg
+                              : 0,
                           color: context.lineColor,
                         ),
                       // A ListRow carries no side padding of its own, so in a

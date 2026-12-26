@@ -56,7 +56,7 @@ class MainShell extends ConsumerWidget {
       ),
       bottomNavigationBar: keyboardVisible
           ? null
-          : _Dock(
+          : NavigationDock(
               child: CycleNavigationBar(
                 selectedIndex: shell.currentIndex,
                 onDestinationSelected: (index) {
@@ -77,8 +77,8 @@ class MainShell extends ConsumerWidget {
 
 /// The tab bar's place at the bottom of the screen: a soft fade that calms what
 /// passes behind it, and the way it leaves while a sheet is open.
-class _Dock extends StatelessWidget {
-  const _Dock({required this.child});
+class NavigationDock extends StatelessWidget {
+  const NavigationDock({required this.child});
 
   final Widget child;
 

@@ -283,7 +283,7 @@ void main() {
     expect(find.text('When is your due date?'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('What would you like to do?'), findsOneWidget);
+    expect(find.text('What is your goal?'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Track my cycle'), findsOneWidget);

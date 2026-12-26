@@ -10,7 +10,8 @@ import '../../core/router/app_router.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
-import '../app/main_shell.dart' show CycleNavigationBar, NavigationTab;
+import '../app/main_shell.dart'
+    show CycleNavigationBar, NavigationDock, NavigationTab;
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'application/partner_live_controller.dart';
 import 'application/partner_reminder.dart';
@@ -161,17 +162,19 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
           ],
         ),
         extendBody: true,
-        bottomNavigationBar: CycleNavigationBar(
-          semanticLabel: 'Partner navigation',
-          tabs: [
-            for (final tab in _Tab.values)
-              NavigationTab('partner-tab-${tab.name}', tab.icon, tab.label),
-          ],
-          selectedIndex: _tab.index,
-          onDestinationSelected: (i) {
-            if (i != _tab.index) Haptics.scrub();
-            setState(() => _tab = _Tab.values[i]);
-          },
+        bottomNavigationBar: NavigationDock(
+          child: CycleNavigationBar(
+            semanticLabel: 'Partner navigation',
+            tabs: [
+              for (final tab in _Tab.values)
+                NavigationTab('partner-tab-${tab.name}', tab.icon, tab.label),
+            ],
+            selectedIndex: _tab.index,
+            onDestinationSelected: (i) {
+              if (i != _tab.index) Haptics.scrub();
+              setState(() => _tab = _Tab.values[i]);
+            },
+          ),
         ),
       ),
     );
@@ -421,7 +424,6 @@ class _UsTab extends ConsumerWidget {
               for (final c in shared)
                 ListRow(
                   symbol: partnerCategorySymbol(c),
-                  iconTileSize: 40,
                   title: _label(c),
                   showDivider: false,
                   verticalPadding: AppSpacing.sm,

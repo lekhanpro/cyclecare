@@ -582,9 +582,28 @@ class _Pictures extends ConsumerWidget {
     final reminders = ref.watch(remindersControllerProvider).valueOrNull;
     final on = reminders?.where((r) => r.enabled).length;
     final backup = ref.watch(backupStatusProvider);
+    // One under another they are wide, and need no room for a picture below.
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    final height = scale > 1.3 ? 150 / scale.clamp(1.0, 1.7) : 116.0;
+    Widget picture({
+      required String key,
+      required String title,
+      required String? eyebrow,
+      required String symbol,
+      required AppTone tone,
+      required VoidCallback onTap,
+    }) => PictureCard(
+      key: ValueKey('you-$key'),
+      title: title,
+      eyebrow: eyebrow,
+      symbol: symbol,
+      tone: tone,
+      height: height,
+      onTap: onTap,
+    );
     return ChoiceGrid(
       children: [
-        _picture(
+        picture(
           key: 'partner',
           title: 'Partner',
           eyebrow: linked == null
@@ -598,7 +617,7 @@ class _Pictures extends ConsumerWidget {
           tone: AppTone.magenta,
           onTap: () => context.push(AppRoutes.partner),
         ),
-        _picture(
+        picture(
           key: 'reminders',
           title: 'Reminders',
           eyebrow: switch (on) {
@@ -610,7 +629,7 @@ class _Pictures extends ConsumerWidget {
           tone: AppTone.honey,
           onTap: () => context.push(AppRoutes.reminders),
         ),
-        _picture(
+        picture(
           key: 'report',
           title: 'Report',
           eyebrow: 'For an appointment',
@@ -618,7 +637,7 @@ class _Pictures extends ConsumerWidget {
           tone: AppTone.sage,
           onTap: () => context.push(AppRoutes.healthReport),
         ),
-        _picture(
+        picture(
           key: 'backup',
           title: 'Backup',
           eyebrow: switch (backup) {
@@ -640,23 +659,6 @@ class _Pictures extends ConsumerWidget {
       ],
     );
   }
-
-  static Widget _picture({
-    required String key,
-    required String title,
-    required String? eyebrow,
-    required String symbol,
-    required AppTone tone,
-    required VoidCallback onTap,
-  }) => PictureCard(
-    key: ValueKey('you-$key'),
-    title: title,
-    eyebrow: eyebrow,
-    symbol: symbol,
-    tone: tone,
-    height: 116,
-    onTap: onTap,
-  );
 }
 
 /// Finds a setting and hands it back, so the way back from the setting is the

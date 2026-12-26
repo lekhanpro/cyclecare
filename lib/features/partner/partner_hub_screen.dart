@@ -677,6 +677,7 @@ class _WhatTheySee extends ConsumerWidget {
           children: [
             SwitchRow(
               key: const ValueKey('partner-reactions'),
+              symbol: 'in_love',
               title: 'Let them send a thought',
               description: 'A few fixed phrases, such as “Thinking of you”.',
               value: settings.reactions,

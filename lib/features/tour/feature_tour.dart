@@ -399,23 +399,21 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
             constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(context).height * .4,
             ),
-            child: SingleChildScrollView(
-              child: SafeArea(
-                top: false,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: Semantics(
-                    container: true,
-                    explicitChildNodes: true,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.sm,
-                        AppSpacing.lg,
-                        AppSpacing.sm,
-                      ),
-                      child: _stop(context, tour!),
+            child: SafeArea(
+              top: false,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                      AppSpacing.lg,
+                      AppSpacing.md,
                     ),
+                    child: _stop(context, tour!),
                   ),
                 ),
               ),
@@ -432,35 +430,43 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          container: true,
-          liveRegion: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tour.current.title,
-                style: AppTextStyles.body(
-                  fontSize: 16,
-                  height: 1.3,
-                  fontWeight: FontWeight.w600,
-                ).copyWith(color: context.inkColor),
-              ),
-              Text(
-                tour.current.overview,
-                style: AppTextStyles.body(
-                  fontSize: 14,
-                  height: 1.4,
-                ).copyWith(color: context.mutedColor),
-              ),
-              if (_error != null)
-                Text(
-                  _error!,
-                  style: AppTextStyles.body(fontSize: 14, height: 1.4).copyWith(
-                    color: AccentRoles.dangerText(Theme.of(context).brightness),
+        // Large words scroll. The way on stays in sight.
+        Flexible(
+          child: SingleChildScrollView(
+            child: Semantics(
+              container: true,
+              liveRegion: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    tour.current.title,
+                    style: AppTextStyles.body(
+                      fontSize: 16,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(color: context.inkColor),
                   ),
-                ),
-            ],
+                  Text(
+                    tour.current.overview,
+                    style: AppTextStyles.body(
+                      fontSize: 14,
+                      height: 1.4,
+                    ).copyWith(color: context.mutedColor),
+                  ),
+                  if (_error != null)
+                    Text(
+                      _error!,
+                      style: AppTextStyles.body(fontSize: 14, height: 1.4)
+                          .copyWith(
+                            color: AccentRoles.dangerText(
+                              Theme.of(context).brightness,
+                            ),
+                          ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: AppSpacing.xs),

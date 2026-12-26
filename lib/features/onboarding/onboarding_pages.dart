@@ -100,7 +100,7 @@ class GoalPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OnboardingPage(
-    title: 'What would you like to do?',
+    title: 'What is your goal?',
     subtitle: 'You can change this whenever you like.',
     children: [
       GoalCards(
@@ -420,7 +420,7 @@ class NumbersPage extends ConsumerWidget {
         _NumberCard(
           symbol: 'profile',
           title: 'Which year were you born?',
-          help: 'Cycles change with age',
+          help: 'Age changes cycles',
           wheel: ValueWheel(
             key: const ValueKey('wheel-year'),
             semanticLabel: 'Birth year',
@@ -569,7 +569,7 @@ class MethodPage extends StatelessWidget {
     subtitle: answers.method.hormoneTag == 'Hormonal'
         ? 'Hormonal methods change or stop ovulation, so fertile days are not '
               'estimated while you use one.'
-        : 'Hormonal methods change what an estimate can tell you.',
+        : 'Hormonal methods change what can be estimated.',
     children: [
       Center(
         child: ItemPill(
@@ -667,7 +667,7 @@ String _methodSymbol(BirthControlMethod method) => switch (method) {
 
 /// What makes a usual estimate wrong or too narrow: a condition, or a recent
 /// pregnancy and about when it was.
-class SituationPage extends ConsumerWidget {
+class SituationPage extends ConsumerStatefulWidget {
   const SituationPage({
     super.key,
     required this.answers,
@@ -677,16 +677,39 @@ class SituationPage extends ConsumerWidget {
   final OnboardingAnswers answers;
   final AnswersChanged onChanged;
 
+  @override
+  ConsumerState<SituationPage> createState() => _SituationPageState();
+}
+
+class _SituationPageState extends ConsumerState<SituationPage> {
+  final _when = GlobalKey();
+
   /// One recent pregnancy at a time; the chosen one can be taken back.
-  void _recent(RecentPregnancy kind) => onChanged(
-    answers.copyWith(
-      recent: kind == answers.recent ? RecentPregnancy.none : kind,
-      recentDate: () => null,
-    ),
-  );
+  void _recent(RecentPregnancy kind) {
+    final answers = widget.answers;
+    final chosen = kind != answers.recent;
+    widget.onChanged(
+      answers.copyWith(
+        recent: chosen ? kind : RecentPregnancy.none,
+        recentDate: () => null,
+      ),
+    );
+    if (!chosen) return;
+    // The date is asked further down: bring it into sight.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final at = _when.currentContext;
+      if (at == null || !mounted) return;
+      Scrollable.ensureVisible(
+        at,
+        duration: Motion.of(context)(AppDurations.modal),
+        curve: AppCurves.inOut,
+      );
+    });
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final SituationPage(:answers, :onChanged) = widget;
     final today = ref.watch(todayProvider);
     return OnboardingPage(
       title: 'Does any of this apply?',
@@ -743,6 +766,7 @@ class SituationPage extends ConsumerWidget {
         if (answers.recent != RecentPregnancy.none) ...[
           const SizedBox(height: AppSpacing.xl),
           _Question(
+            key: _when,
             'About when was that?',
             help:
                 'A rough day is enough. Estimates wait until your periods '
@@ -951,7 +975,7 @@ class CompanionPage extends StatelessWidget {
 
 /// A second question on a page, smaller than the page's own.
 class _Question extends StatelessWidget {
-  const _Question(this.text, {required this.help});
+  const _Question(this.text, {super.key, required this.help});
   final String text;
   final String help;
 
