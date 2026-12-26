@@ -85,7 +85,12 @@ enum _Tool {
 
   /// The likeliest first for the stage of life. After a loss nothing here is
   /// about cycles, contraception or babies; Settings still has all of it.
-  static List<_Tool> order(LifeStage stage, {required bool loss}) {
+  /// In first period mode nothing is about contraception or pregnancy.
+  static List<_Tool> order(
+    LifeStage stage, {
+    required bool loss,
+    bool firstPeriods = false,
+  }) {
     if (loss) {
       return const [
         relax,
@@ -119,7 +124,8 @@ enum _Tool {
     // pregnancy is hoped for.
     final apart = {
       if (stage == LifeStage.pregnant) ...[products, contraception, patterns],
-      if (stage != LifeStage.tryingToConceive) chart,
+      if (stage != LifeStage.tryingToConceive || firstPeriods) chart,
+      if (firstPeriods) ...[contraception, pregnancy],
     };
     return {...first, ...values}.difference(apart).toList();
   }
@@ -136,13 +142,16 @@ class HomeTools extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stage = ref.watch(estimatePolicyProvider.select((p) => p.stage));
+    final (stage, firstPeriods) = ref.watch(
+      estimatePolicyProvider.select((p) => (p.stage, p.firstPeriods)),
+    );
     final birth = ref.watch(
       postpartumProvider.select((s) => s.valueOrNull?.birth ?? false),
     );
     final tools = _Tool.order(
       stage,
       loss: stage == LifeStage.postpartum && !birth,
+      firstPeriods: firstPeriods,
     );
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     // One line of words, two once they are large.

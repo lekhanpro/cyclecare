@@ -29,8 +29,7 @@ final deviationSuppressionProvider = Provider<DeviationSuppression>((ref) {
   final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
   final postpartum = ref.watch(postpartumProvider).valueOrNull;
   if (postpartum != null &&
-      !(tracker?.periods.any((p) => p.startDate.isAfter(postpartum.since)) ??
-          false)) {
+      !postpartum.returnedIn(tracker?.periods ?? const [])) {
     return DeviationSuppression.postpartum;
   }
   final method = ref.watch(birthControlProvider).valueOrNull?.method;

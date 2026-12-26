@@ -28,11 +28,36 @@ const Set<String> kAfterLossArticleIds = {
   'stress-late',
 };
 
-/// Whether [article] may be offered: always, or after a loss only from
-/// [kAfterLossArticleIds]. Picks, shelves, subjects and related articles all
-/// use this.
-bool offeredNow(Article article, {required bool afterLoss}) =>
-    !afterLoss || kAfterLossArticleIds.contains(article.id);
+/// Subjects that are not offered in first period mode: sex, contraception,
+/// getting pregnant and pregnancy. Search still finds them.
+const Set<ArticleCategory> kNotInFirstPeriods = {
+  ArticleCategory.fertility,
+  ArticleCategory.contraception,
+  ArticleCategory.sexualHealth,
+  ArticleCategory.pregnancy,
+};
+
+/// Whether [article] may be offered: after a loss only one from
+/// [kAfterLossArticleIds], in first period mode none from
+/// [kNotInFirstPeriods], and otherwise always. Picks, shelves, subjects and
+/// related articles all use this.
+bool offeredNow(
+  Article article, {
+  required bool afterLoss,
+  bool firstPeriods = false,
+}) => afterLoss
+    ? kAfterLossArticleIds.contains(article.id)
+    : !firstPeriods || !kNotInFirstPeriods.contains(article.category);
+
+/// [offeredNow] for where this person is.
+final articleOfferedProvider = Provider<bool Function(Article)>((ref) {
+  final afterLoss = ref.watch(afterLossProvider);
+  final firstPeriods = ref.watch(
+    estimatePolicyProvider.select((p) => p.firstPeriods),
+  );
+  return (article) =>
+      offeredNow(article, afterLoss: afterLoss, firstPeriods: firstPeriods);
+});
 
 /// A pregnancy ended without a birth, and no period has been recorded since.
 final afterLossProvider = Provider<bool>((ref) {

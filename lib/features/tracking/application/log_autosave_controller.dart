@@ -177,6 +177,15 @@ class LogAutosaveController extends Notifier<LogAutosaveState> {
     _queue(day, step, steps);
   }
 
+  /// Bleeding for [date] was saved outside the log: [offer] is what that
+  /// leaves to ask, or null, which makes an earlier question moot.
+  void setOffer(DateTime date, PeriodOffer? offer) {
+    if (offer == null) return settleOffer(date);
+    state = state.copyWith(
+      offers: {...state.offers, calendarDay(date): offer},
+    );
+  }
+
   /// The question about [date]'s bleeding was answered, either way.
   void settleOffer(DateTime date) {
     final day = calendarDay(date);

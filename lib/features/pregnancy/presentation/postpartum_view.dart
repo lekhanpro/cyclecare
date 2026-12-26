@@ -55,12 +55,16 @@ class PostpartumView extends ConsumerWidget {
         today;
     final notifier = ref.read(postpartumRecordsProvider.notifier);
     final days = calendarDaysBetween(since, today);
-    // A period logged from Home or the calendar counts too.
+    // A period logged from Home or the calendar counts too, but not bleeding
+    // from a file that nobody has called a period.
+    final unnamed =
+        ref.watch(postpartumProvider).valueOrNull?.notReturns ?? const {};
     final logged = [
       for (final p
           in ref.watch(cycleTrackerControllerProvider).valueOrNull?.periods ??
               const [])
-        if (calendarDaysBetween(since, p.startDate) > 0)
+        if (calendarDaysBetween(since, p.startDate) > 0 &&
+            !unnamed.contains(p.id))
           p.startDate as DateTime,
     ]..sort();
     final firstPeriod = logged.isEmpty ? null : logged.first;

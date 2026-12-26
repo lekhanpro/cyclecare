@@ -21,6 +21,7 @@ class PredictionsSettingsPage extends ConsumerWidget {
     final policy = ref.watch(estimatePolicyProvider);
     final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
     final preferences = tracker?.preferences;
+    // First period mode has nothing about fertility, so its rows are gone.
     // A switch that cannot change anything right now is shown disabled, under
     // the sentence that says why.
     final fertilityMatters = policy.pause == EstimatePause.none;
@@ -55,24 +56,28 @@ class PredictionsSettingsPage extends ConsumerWidget {
               onChanged: (on) =>
                   saveSetting(context, () => notifier.setPredictPeriods(on)),
             ),
-            SettingsSwitchRow(
-              symbol: 'fertile_window',
-              title: 'Fertile window',
-              subtitle: 'An estimate, never contraception',
-              value: settings.showFertileWindow,
-              enabled: fertilityMatters,
-              onChanged: (on) =>
-                  saveSetting(context, () => notifier.setShowFertileWindow(on)),
-            ),
-            SettingsSwitchRow(
-              symbol: 'phase_ovulation',
-              title: 'Ovulation day',
-              subtitle: 'The single estimated day',
-              value: settings.showOvulation,
-              enabled: fertilityMatters && settings.showFertileWindow,
-              onChanged: (on) =>
-                  saveSetting(context, () => notifier.setShowOvulation(on)),
-            ),
+            if (!policy.firstPeriods)
+              SettingsSwitchRow(
+                symbol: 'fertile_window',
+                title: 'Fertile window',
+                subtitle: 'An estimate, never contraception',
+                value: settings.showFertileWindow,
+                enabled: fertilityMatters,
+                onChanged: (on) => saveSetting(
+                  context,
+                  () => notifier.setShowFertileWindow(on),
+                ),
+              ),
+            if (!policy.firstPeriods)
+              SettingsSwitchRow(
+                symbol: 'phase_ovulation',
+                title: 'Ovulation day',
+                subtitle: 'The single estimated day',
+                value: settings.showOvulation,
+                enabled: fertilityMatters && settings.showFertileWindow,
+                onChanged: (on) =>
+                    saveSetting(context, () => notifier.setShowOvulation(on)),
+              ),
             SettingsSwitchRow(
               symbol: 'insights',
               title: 'Cycle pattern checks',
@@ -115,20 +120,22 @@ class PredictionsSettingsPage extends ConsumerWidget {
                   preferences.copyWith(averagePeriodLength: v),
                 ),
               ),
-              SettingsStepperRow(
-                symbol: 'phase_luteal',
-                title: 'Luteal phase',
-                subtitle: preferences.lutealPhaseLengthChosen
-                    ? 'Ovulation to period. You set this.'
-                    : 'Ovulation to period. Learned from LH tests and '
-                          'temperature when you log them.',
-                value: preferences.lutealPhaseLength,
-                min: 9,
-                max: 18,
-                onChanged: (v) =>
-                    savePreferences(preferences.copyWith(lutealPhaseLength: v)),
-              ),
-              if (preferences.lutealPhaseLengthChosen)
+              if (!policy.firstPeriods)
+                SettingsStepperRow(
+                  symbol: 'phase_luteal',
+                  title: 'Luteal phase',
+                  subtitle: preferences.lutealPhaseLengthChosen
+                      ? 'Ovulation to period. You set this.'
+                      : 'Ovulation to period. Learned from LH tests and '
+                            'temperature when you log them.',
+                  value: preferences.lutealPhaseLength,
+                  min: 9,
+                  max: 18,
+                  onChanged: (v) => savePreferences(
+                    preferences.copyWith(lutealPhaseLength: v),
+                  ),
+                ),
+              if (preferences.lutealPhaseLengthChosen && !policy.firstPeriods)
                 SettingsNavRow(
                   icon: AppIcons.restore,
                   title: 'Let CycleCare learn it',

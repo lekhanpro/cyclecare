@@ -80,11 +80,7 @@ class ComfortCard extends StatelessWidget {
     height: PictureShelf.height,
     onTap: () => idea == ComfortIdea.positions
         ? MovementScreen.open(context)
-        : Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ComfortIdeaScreen(idea: idea),
-            ),
-          ),
+        : ComfortIdeaScreen.open(context, idea),
   );
 }
 
@@ -92,6 +88,11 @@ class ComfortCard extends StatelessWidget {
 class ComfortIdeaScreen extends StatelessWidget {
   const ComfortIdeaScreen({super.key, required this.idea});
   final ComfortIdea idea;
+
+  static Future<void> open(BuildContext context, ComfortIdea idea) =>
+      Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(builder: (_) => ComfortIdeaScreen(idea: idea)),
+      );
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(

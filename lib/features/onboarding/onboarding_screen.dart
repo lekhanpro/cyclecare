@@ -205,7 +205,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final last = _step == _Step.result;
     // The goal shapes every later page, so it is answered or skipped, never
     // passed over by accident.
-    final answered = _step != _Step.goal || _answers.goal != null;
+    // A birth needs a rough day: the year of after-birth tools and warning
+    // signs is counted from it, and it is never filled in with a guess.
+    final answered = switch (_step) {
+      _Step.goal => _answers.goal != null,
+      _Step.situation =>
+        _answers.recent != RecentPregnancy.birth || _answers.recentDate != null,
+      _ => true,
+    };
 
     return PopScope(
       canPop: false,

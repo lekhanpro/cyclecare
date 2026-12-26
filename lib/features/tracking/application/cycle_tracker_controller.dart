@@ -439,9 +439,26 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
     DateTime date, {
     PeriodDecision? decision,
     FlowIntensity flow = FlowIntensity.medium,
-  }) => _editPeriods(
-    (book) => book.start(date, decision: decision, flow: flow),
+  }) => _saidPeriod(
+    _editPeriods((book) => book.start(date, decision: decision, flow: flow)),
   );
+
+  /// Bleeding from a file whose period the person named with a change.
+  final _named = Expando<String>();
+
+  /// The person said [edit]'s day is a period. When it joined bleeding a file
+  /// brought in after a birth or loss, that bleeding is a period now too.
+  Future<PeriodChange> _saidPeriod(Future<PeriodChange> edit) async {
+    final change = await edit;
+    final id = change.period?.id;
+    if (id == null) return change;
+    final ended = await ref.read(postpartumProvider.future);
+    if (ended != null && ended.notReturns.contains(id)) {
+      await ref.read(postpartumProvider.notifier).removeNotReturns({id});
+      _named[change] = id;
+    }
+    return change;
+  }
 
   /// The same as [startPeriod].
   Future<PeriodChange> logPeriodStart(DateTime date) => startPeriod(date);
@@ -454,7 +471,12 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
     DateTime date,
     bool isPeriod, {
     PeriodDecision? decision,
-  }) => _editPeriods((book) => book.setDay(date, isPeriod, decision: decision));
+  }) {
+    final edit = _editPeriods(
+      (book) => book.setDay(date, isPeriod, decision: decision),
+    );
+    return isPeriod ? _saidPeriod(edit) : edit;
+  }
 
   /// Makes the recorded period days between [from] and [to] exactly [days].
   /// For painting on the calendar; pass the first and last day that could be
@@ -488,13 +510,19 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
 
   /// Takes back any change these methods returned. False when the period was
   /// edited again since, in which case nothing changes.
-  Future<bool> undoPeriodChange(PeriodChange change) =>
-      _write((repository) async {
-        final edit = _book(repository).undo(change);
-        if (edit == null) return false;
-        if (edit.change.changed) await repository.savePeriods(edit.periods);
-        return true;
-      });
+  Future<bool> undoPeriodChange(PeriodChange change) async {
+    final undone = await _write((repository) async {
+      final edit = _book(repository).undo(change);
+      if (edit == null) return false;
+      if (edit.change.changed) await repository.savePeriods(edit.periods);
+      return true;
+    });
+    final named = _named[change];
+    if (undone && named != null) {
+      await ref.read(postpartumProvider.notifier).addNotReturns({named});
+    }
+    return undone;
+  }
 
   /// Saves explicit dates from the period editor. Overlapping periods are
   /// joined.

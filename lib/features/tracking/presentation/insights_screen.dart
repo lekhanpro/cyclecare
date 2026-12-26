@@ -13,6 +13,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/units.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
+import '../../education/application/library_rules.dart' show afterLossProvider;
 import '../../health_connect/presentation/phone_cards.dart';
 import '../application/cycle_review_providers.dart';
 import '../application/cycle_tracker_controller.dart';
@@ -32,6 +33,7 @@ import 'insights_patterns.dart';
 import 'insights_section.dart';
 import 'open_log.dart';
 import 'period_import_screen.dart';
+import '../../patterns/domain/pattern_finder.dart' show PatternRules;
 import '../../patterns/patterns.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -199,7 +201,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       _shown = ref.watch(insightsProvider);
     }
     final summary = _shown.valueOrNull;
-    _blocks = summary == null || summary.cycles.isEmpty
+    _blocks = summary == null
+        ? const []
+        : ref.watch(afterLossProvider)
+        ? _afterLoss(context, summary)
+        : summary.cycles.isEmpty
         ? const []
         : _sections(context, summary);
     final names = [for (final block in _blocks) ?block.name];
@@ -287,6 +293,57 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       );
     },
   );
+
+  /// After a loss nothing here is about cycles, not even past ones, and
+  /// nothing asks for more. What is left is not cyclic.
+  List<_Block> _afterLoss(BuildContext context, InsightsSummary summary) {
+    final logs =
+        ref.watch(
+          cycleTrackerControllerProvider.select((s) => s.valueOrNull?.logs),
+        ) ??
+        const [];
+    return [
+      const _Block(
+        InsightNote(text: 'Everything you recorded before is kept.'),
+      ),
+      _Block(
+        FurtherCards(
+          patterns: 0,
+          onReport: () => context.push(AppRoutes.healthReport),
+          onYear: null,
+        ),
+      ),
+      if (logs.where((log) => log.hasObservations).length >=
+          PatternRules.minLoggedDays)
+        const _Block(
+          GoCard([
+            (
+              'patterns',
+              'What goes together',
+              'Links in your own records',
+              PatternRoutes.patterns,
+            ),
+          ]),
+        ),
+      if (summary.weights.length >= 3)
+        _Block(
+          WeightSection(
+            weights: summary.weights,
+            unit: ref.watch(
+              appSettingsSyncProvider.select((s) => s.units.weight),
+            ),
+          ),
+        ),
+      if (ref.watch(stepAveragesProvider) != null) const _Block(StepsSection()),
+      const _Block(
+        InsightNote(
+          text:
+              'These are counts of what you logged. They cannot say why '
+              'something happens, and they are not a diagnosis.',
+        ),
+      ),
+    ];
+  }
 
   List<_Block> _sections(BuildContext context, InsightsSummary summary) {
     final policy = ref.watch(estimatePolicyProvider);
@@ -447,8 +504,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         ),
       if (ref.watch(stepAveragesProvider) != null)
         const _Block(StepsSection(), name: 'Steps'),
-      if (_missing(context, summary, units) case final missing
-          when missing.isNotEmpty)
+      // Nothing cyclic is asked for in pregnancy or after a birth.
+      if (between ? const <MissingInsight>[] : _missing(context, summary, units)
+          case final missing when missing.isNotEmpty)
         _Block(MissingSection(items: missing)),
       const _Block(
         InsightNote(

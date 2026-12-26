@@ -16,6 +16,8 @@ import '../../tracking/application/log_preferences_controller.dart';
 import '../application/conceive_controller.dart';
 import '../domain/conceive_guidance.dart';
 import 'conceive_chart.dart';
+import '../../stages/presentation/fertility_chart_screen.dart'
+    show fertilityChartAllowed;
 import '../../stages/stage_routes.dart';
 
 /// Trying to conceive: today, then the chart, then tests and preparation.
@@ -200,6 +202,19 @@ class ConceiveDashboard extends ConsumerWidget {
               'Temperature, tests and mucus together',
               StageRoutes.fertilityChart,
             ),
+            (
+              'two_week_wait',
+              'The two weeks after',
+              'What is known, and when a test works',
+              StageRoutes.twoWeekWait,
+            ),
+          ]),
+          const SectionGap(),
+        ]
+        // On Home the chart is one of the tools, and this has no other way in.
+        // There is nothing to wait for on the days a period has begun.
+        else if (!newPeriod && !hidePrivate && fertilityChartAllowed(policy)) ...[
+          const GoCard([
             (
               'two_week_wait',
               'The two weeks after',

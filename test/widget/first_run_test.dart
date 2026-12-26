@@ -311,6 +311,17 @@ void main() {
           ]) {
             if (find.text(answer).evaluate().isNotEmpty) {
               await tapText(tester, answer);
+              // A birth is not taken without a rough day.
+              if (answer == 'I gave birth') {
+                final day = calendarDayCell(calendarDay(DateTime.now()));
+                await tester.ensureVisible(day);
+                await tester.pumpAndSettle();
+                await tapCalendarDay(
+                  tester,
+                  calendarDay(DateTime.now()),
+                );
+                await tester.pumpAndSettle();
+              }
             }
           }
           expect(tester.takeException(), isNull);

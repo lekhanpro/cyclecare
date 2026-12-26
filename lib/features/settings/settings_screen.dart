@@ -215,6 +215,22 @@ enum SettingsSection {
   }
 }
 
+/// Settings the You page and its search leave out. In first period mode nothing
+/// is about contraception, pregnancy or fertile days. A method that is already
+/// recorded keeps its row, so the record can be reached.
+final settingsLeftOutProvider = Provider<Set<String>>((ref) {
+  if (!ref.watch(estimatePolicyProvider).firstPeriods) return const {};
+  final method = ref.watch(birthControlProvider);
+  return {
+    if (method.hasValue && method.value!.method == BirthControlMethod.none)
+      'Contraception',
+    'Pregnancy',
+    'Fertile window',
+    'Ovulation day',
+    'Luteal phase',
+  };
+});
+
 /// Settings matching every word of [query], in page order.
 List<(SettingsSection, SettingsEntry)> searchSettings(String query) {
   final words = query.toLowerCase().split(RegExp(r'\s+'))
@@ -289,6 +305,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final lock = ref.watch(lockStatusProvider).valueOrNull;
     final assistant = ref.watch(aiConnectionProvider).valueOrNull;
     final units = settings.units;
+    final left = ref.watch(settingsLeftOutProvider);
 
     ListRow link(SettingsSection section, {String? value}) => _row(
       symbol: section.symbol,
@@ -333,7 +350,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SectionGap(large: true),
           _Group(
             title: 'Your cycle',
-            note: 'Hormonal contraception pauses fertile estimates.',
+            note: policy.firstPeriods
+                ? null
+                : 'Hormonal contraception pauses fertile estimates.',
             children: [
               link(
                 SettingsSection.predictions,
@@ -351,12 +370,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   opens: false,
                   onTap: _resumeEstimates,
                 ),
-              tool(
-                'Contraception',
-                value: method == null || method == BirthControlMethod.none
-                    ? 'Not set'
-                    : method.shortLabel,
-              ),
+              if (!left.contains('Contraception'))
+                tool(
+                  'Contraception',
+                  value: method == null || method == BirthControlMethod.none
+                      ? 'Not set'
+                      : method.shortLabel,
+                ),
               _row(
                 symbol: 'profile',
                 title: 'Birth year',
@@ -452,7 +472,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 value: ref.watch(firstPeriodModeOnProvider) ? 'On' : null,
                 onTap: () => context.push(StageRoutes.firstPeriod),
               ),
-              tool('Pregnancy'),
+              if (!left.contains('Pregnancy')) tool('Pregnancy'),
               tool('Self-care'),
               tool('Library'),
             ],
@@ -687,14 +707,15 @@ class _Pictures extends ConsumerWidget {
 
 /// Finds a setting and hands it back, so the way back from the setting is the
 /// You page and not the search.
-class _SettingsSearchPage extends StatefulWidget {
+class _SettingsSearchPage extends ConsumerStatefulWidget {
   const _SettingsSearchPage();
 
   @override
-  State<_SettingsSearchPage> createState() => _SettingsSearchPageState();
+  ConsumerState<_SettingsSearchPage> createState() =>
+      _SettingsSearchPageState();
 }
 
-class _SettingsSearchPageState extends State<_SettingsSearchPage> {
+class _SettingsSearchPageState extends ConsumerState<_SettingsSearchPage> {
   final _query = TextEditingController();
 
   @override
@@ -706,7 +727,11 @@ class _SettingsSearchPageState extends State<_SettingsSearchPage> {
   @override
   Widget build(BuildContext context) {
     final searching = _query.text.trim().isNotEmpty;
-    final results = searchSettings(_query.text);
+    final left = ref.watch(settingsLeftOutProvider);
+    final results = [
+      for (final found in searchSettings(_query.text))
+        if (!left.contains(found.$2.title)) found,
+    ];
     return GlassPageScaffold(
       title: 'Search settings',
       children: [

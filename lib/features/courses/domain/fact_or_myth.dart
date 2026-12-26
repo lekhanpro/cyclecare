@@ -372,11 +372,24 @@ const kFactsOrMyths = <FactOrMyth>[
   ),
 ];
 
+/// Cards that speak of ovulation or sex, which first period mode leaves out.
+const Set<String> kFactsNotInFirstPeriodMode = {
+  'ovulation-timing',
+  'ovulation-day-14',
+  'discharge-changes',
+  'between-periods',
+};
+
 /// The cards someone may be shown: all of them, or only those that are not
 /// about the cycle in pregnancy, after a birth or after a loss.
-List<FactOrMyth> factsFor({required bool cyclic}) => [
+List<FactOrMyth> factsFor({
+  required bool cyclic,
+  bool firstPeriods = false,
+}) => [
   for (final card in kFactsOrMyths)
-    if (cyclic || !card.cyclic) card,
+    if ((cyclic || !card.cyclic) &&
+        (!firstPeriods || !kFactsNotInFirstPeriodMode.contains(card.id)))
+      card,
 ];
 
 /// Today's card: a new one each day, the same all day, round and round.

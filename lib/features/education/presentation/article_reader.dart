@@ -92,10 +92,10 @@ class ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
     final bookmarked = ref.watch(
       educationBookmarksProvider.select((ids) => ids.contains(article.id)),
     );
-    final afterLoss = ref.watch(afterLossProvider);
+    final offered = ref.watch(articleOfferedProvider);
     final related = [
       for (final other in relatedArticles(article, kArticles))
-        if (offeredNow(other, afterLoss: afterLoss)) other,
+        if (offered(other)) other,
     ];
     final (lead, sections) = _split(article.blocks);
 

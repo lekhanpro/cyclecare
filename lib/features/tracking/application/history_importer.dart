@@ -8,6 +8,7 @@ import '../domain/cycle_models.dart';
 import '../domain/history_import_plan.dart';
 import '../domain/logging_catalog.dart';
 import 'cycle_tracker_controller.dart';
+import 'life_stage_provider.dart';
 
 /// Marks periods an import added. Kept from the first importer, so periods it
 /// added can still be found.
@@ -145,9 +146,13 @@ class HistoryImporter {
   /// Adds what [plan] found new and, when [useTheirs], replaces the clashes
   /// with the file's values. Everything else that is recorded stays. Returns
   /// what was done, which is also kept for [undo].
+  ///
+  /// After a birth or loss, bleeding in the file does not switch estimates
+  /// back on unless [periodsReturned]: the person said it was a period.
   Future<HistoryImportRecord> run(
     HistoryPlan plan, {
     required bool useTheirs,
+    bool periodsReturned = false,
     void Function(double progress)? onProgress,
   }) async {
     final beforeEvents = {for (final p in await _periods()) p.id: p};
@@ -158,6 +163,19 @@ class HistoryImporter {
     final written =
         <({DateTime day, String field, Object? before, Object after})>[];
     var failed = 0;
+
+    final ended = await _ref.read(postpartumProvider.future);
+    if (ended != null && !periodsReturned) {
+      // Before the periods themselves, so no estimate shows in between.
+      final asked = plan.bleedsAfter(ended.since, useTheirs: useTheirs);
+      await _ref.read(postpartumProvider.notifier).addNotReturns({
+        for (final (i, period) in plan.newPeriods.indexed)
+          if (asked.contains(period)) '$batch-$i',
+        if (useTheirs)
+          for (final clash in plan.periodClashes)
+            if (asked.contains(clash.theirs)) clash.mine.id,
+      });
+    }
 
     for (final (i, period) in plan.newPeriods.indexed) {
       await _tracker.upsertPeriod(
@@ -287,6 +305,9 @@ class HistoryImporter {
     for (final id in record.added) {
       if (existing.containsKey(id)) await _tracker.deletePeriod(id);
     }
+    await _ref
+        .read(postpartumProvider.notifier)
+        .removeNotReturns(record.added.toSet());
     for (final r in record.replaced) {
       // Put back even when taking a bleeding day back removed it.
       final now = existing[r.id];

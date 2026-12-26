@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../tracking/application/life_stage_provider.dart';
 import '../../tracking/presentation/open_log.dart';
 import '../application/patterns_provider.dart';
+import '../domain/cycle_quiet.dart';
 import '../domain/pattern_finder.dart';
 import '../domain/pattern_items.dart';
 import 'pattern_symbols.dart';
@@ -47,6 +49,7 @@ class PatternsScreen extends ConsumerWidget {
     WidgetRef ref,
     PatternReport report,
   ) {
+    final cycles = !cyclesAreQuiet(ref.watch(estimatePolicyProvider));
     if (!report.enoughDays) {
       return [
         EmptyStateView(
@@ -61,7 +64,7 @@ class PatternsScreen extends ConsumerWidget {
           onAction: () => openLog(context, ref),
         ),
         const SectionGap(large: true),
-        const _HowItWorks(),
+        _HowItWorks(cycles: cycles),
       ];
     }
     if (report.links.isEmpty) {
@@ -75,7 +78,7 @@ class PatternsScreen extends ConsumerWidget {
               'up are shown. This looks again as you log.',
         ),
         const SectionGap(large: true),
-        _HowItWorks(questions: report.questions),
+        _HowItWorks(cycles: cycles, questions: report.questions),
       ];
     }
     final more = [
@@ -115,7 +118,7 @@ class PatternsScreen extends ConsumerWidget {
         ],
         const SectionGap(),
       ],
-      _HowItWorks(questions: report.questions),
+      _HowItWorks(cycles: cycles, questions: report.questions),
     ];
   }
 
@@ -308,7 +311,10 @@ class _ShareBar extends StatelessWidget {
 
 /// The method, out in the open.
 class _HowItWorks extends StatelessWidget {
-  const _HowItWorks({this.questions});
+  const _HowItWorks({required this.cycles, this.questions});
+
+  /// Off in pregnancy and after one, where nothing is about cycles.
+  final bool cycles;
 
   final int? questions;
 
@@ -326,8 +332,9 @@ class _HowItWorks extends StatelessWidget {
           'them.'),
       ('Both the same day and the next day are looked at, in both '
           'directions.'),
-      ('Things that simply follow your cycle, such as cramps and medicine on '
-          'period days, are compared within the same part of your cycle.'),
+      if (cycles)
+        ('Things that simply follow your cycle, such as cramps and medicine on '
+            'period days, are compared within the same part of your cycle.'),
       if (q != null)
         ('This time $q pairs had enough days to look at. With that many, some '
             'would look linked by chance, so a link has to hold up after '

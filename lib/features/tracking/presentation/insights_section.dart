@@ -285,7 +285,9 @@ class FurtherCards extends StatelessWidget {
   /// Patterns the checks found worth a look.
   final int patterns;
   final VoidCallback onReport;
-  final VoidCallback onYear;
+
+  /// Null leaves the review out: after a loss nothing here is about cycles.
+  final VoidCallback? onYear;
 
   static Widget _picture(String symbol, double height) => Align(
     alignment: AlignmentDirectional.bottomEnd,
@@ -304,7 +306,7 @@ class FurtherCards extends StatelessWidget {
         1.5,
       );
       final stacked = scale > 1.25;
-      final width = stacked
+      final width = stacked || onYear == null
           ? constraints.maxWidth
           : (constraints.maxWidth - AppSpacing.md) / 2;
       final height = stacked ? 92.0 : 136.0;
@@ -318,26 +320,29 @@ class FurtherCards extends StatelessWidget {
           picture: _picture('report_for_doctor', height),
           onTap: onReport,
         ),
-        PictureCard(
-          key: const ValueKey('insights-cycle-review'),
-          eyebrow: patterns == 0
-              ? null
-              : countOf(patterns, 'pattern to note', 'patterns to note'),
-          title: 'Your year in review',
-          tone: AppTone.peach,
-          width: width / scale,
-          height: height,
-          picture: _picture('year_review', height),
-          onTap: onYear,
-        ),
+        if (onYear != null)
+          PictureCard(
+            key: const ValueKey('insights-cycle-review'),
+            eyebrow: patterns == 0
+                ? null
+                : countOf(patterns, 'pattern to note', 'patterns to note'),
+            title: 'Your year in review',
+            tone: AppTone.peach,
+            width: width / scale,
+            height: height,
+            picture: _picture('year_review', height),
+            onTap: onYear,
+          ),
       ];
       return Flex(
         direction: stacked ? Axis.vertical : Axis.horizontal,
         mainAxisSize: MainAxisSize.min,
         children: [
           cards.first,
-          const SizedBox.square(dimension: AppSpacing.md),
-          cards.last,
+          if (cards.length > 1) ...[
+            const SizedBox.square(dimension: AppSpacing.md),
+            cards.last,
+          ],
         ],
       );
     },

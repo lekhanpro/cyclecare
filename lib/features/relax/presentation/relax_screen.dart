@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../self_care/presentation/comfort_cards.dart';
 import '../../self_care/presentation/movement_screen.dart';
 import '../application/relax_audio.dart';
 import '../application/relax_controller.dart';
@@ -26,6 +27,9 @@ class RelaxScreen extends ConsumerWidget {
     final controller = ref.read(relaxControllerProvider.notifier);
     final mix = state.mix;
     final unavailable = state.available == false;
+    final positions = ref.watch(
+      comfortIdeasProvider.select((all) => all.contains(ComfortIdea.positions)),
+    );
 
     void toggle(RelaxSound sound) {
       if (!controller.toggle(sound)) {
@@ -123,9 +127,13 @@ class RelaxScreen extends ConsumerWidget {
               showChevron: true,
               onTap: () => context.push(AppRoutes.selfCare),
             ),
+            // The same rule as the page it opens: the positions are not
+            // offered in a pregnancy or after one.
             ListRow(
-              title: 'Gentle movement',
-              subtitle: 'Four easy positions, a minute each',
+              title: positions ? 'Gentle movement' : ComfortIdea.walk.title,
+              subtitle: positions
+                  ? 'Four easy positions, a minute each'
+                  : 'A short walk or a slow stretch',
               leading: const AppSymbol('gentle_movement', size: 44),
               showChevron: true,
               showDivider: false,

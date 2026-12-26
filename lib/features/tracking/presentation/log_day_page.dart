@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/providers/today_provider.dart';
@@ -328,14 +329,14 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
             _Piece(
               'words',
               null,
-              (_) => const GoCard([
+              (_) => GoCard(const [
                 (
                   'quick_words',
                   'Say it in your own words',
                   '“Bad cramps, slept 6 hours”',
                   QuickWordsScreen.route,
                 ),
-              ]),
+              ], onOpen: _say),
             ),
         ],
         if (hasPhoneDay(ref, widget.day))
@@ -467,6 +468,23 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
   }
 
   // ── Above the categories ───────────────────────────────────────────────────
+
+  bool _opening = false;
+
+  /// Opens the page that reads a sentence. It adds to the day as it is stored,
+  /// so what was tapped here is written first. If that fails the log stays,
+  /// with its own "Not saved yet" at the top.
+  Future<void> _say(String route) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (!await _autosave.flush() || !mounted) return;
+      await context.push<void>(route);
+    } finally {
+      _opening = false;
+    }
+  }
 
   LikelyPicks? _likely;
   Object? _likelyFor;

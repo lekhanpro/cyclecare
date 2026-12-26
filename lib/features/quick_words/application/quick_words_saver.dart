@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../tracking/application/cycle_tracker_controller.dart';
+import '../../tracking/application/log_autosave_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/log_edit.dart';
 import '../../tracking/domain/logging_catalog.dart';
@@ -14,6 +15,7 @@ class QuickWordsSaved {
     required this.undo,
     required this.count,
     this.periodChange,
+    this.offer,
   });
 
   final DateTime day;
@@ -27,6 +29,10 @@ class QuickWordsSaved {
 
   /// Set when the flow recorded started or extended a period.
   final PeriodChange? periodChange;
+
+  /// What the flow recorded leaves unclear about the period, to be asked. It
+  /// also waits in the log for that day until it is answered.
+  final PeriodOffer? offer;
 }
 
 final quickWordsSaverProvider = Provider<QuickWordsSaver>(QuickWordsSaver.new);
@@ -67,6 +73,9 @@ class QuickWordsSaver {
       }
       return log;
     });
+    if (result.entries.any((entry) => entry.field.id == 'flow')) {
+      _ref.read(logAutosaveProvider.notifier).setOffer(result.day, saved.offer);
+    }
     return QuickWordsSaved(
       day: result.day,
       undo: List.unmodifiable(undo),
@@ -74,6 +83,7 @@ class QuickWordsSaver {
           result.entries.length +
           (note != null && note.trim().isNotEmpty ? 1 : 0),
       periodChange: saved.periodChange,
+      offer: saved.offer,
     );
   }
 
@@ -84,6 +94,9 @@ class QuickWordsSaver {
       (latest) =>
           saved.undo.fold<DailyLog>(latest, (log, edit) => edit.apply(log)),
     );
+    if (saved.offer != null) {
+      _ref.read(logAutosaveProvider.notifier).settleOffer(saved.day);
+    }
     final change = saved.periodChange;
     if (change != null) await _tracker.undoPeriodChange(change);
   }

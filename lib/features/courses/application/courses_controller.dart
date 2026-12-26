@@ -19,10 +19,12 @@ final courseAudienceProvider = Provider<CourseAudience>((ref) {
   final goal =
       ref.watch(cycleTrackerControllerProvider).valueOrNull?.preferences.goal ??
       TrackingGoal.trackPeriods;
+  final policy = ref.watch(estimatePolicyProvider);
   return CourseAudience(
     goal: goal,
-    stage: ref.watch(estimatePolicyProvider).stage,
+    stage: policy.stage,
     afterLoss: ref.watch(afterLossProvider),
+    firstPeriods: policy.firstPeriods,
   );
 });
 
@@ -32,7 +34,13 @@ final offeredCoursesProvider = Provider<List<Course>>(
 
 /// The fact or myth cards this person may see.
 final factsProvider = Provider<List<FactOrMyth>>(
-  (ref) => factsFor(cyclic: ref.watch(courseAudienceProvider).cyclic),
+  (ref) {
+    final audience = ref.watch(courseAudienceProvider);
+    return factsFor(
+      cyclic: audience.cyclic,
+      firstPeriods: audience.firstPeriods,
+    );
+  },
 );
 
 /// One card a day, the same all day.

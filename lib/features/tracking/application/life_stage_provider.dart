@@ -17,17 +17,34 @@ final postpartumProvider =
     );
 
 class PostpartumState {
-  const PostpartumState({required this.since, required this.birth});
+  const PostpartumState({
+    required this.since,
+    required this.birth,
+    this.notReturns = const {},
+  });
 
   final DateTime since;
 
   /// False after a loss. Nothing about a baby may be shown then.
   final bool birth;
+
+  /// Ids of recorded bleeds after [since] that nobody has called a period:
+  /// they came in from a file. They stay in the records, but do not say that
+  /// periods are back.
+  final Set<String> notReturns;
+
+  /// Whether [periods] show that cycles are back. The first bleeding after a
+  /// birth or loss is not taken for a period until the person says so, and a
+  /// file cannot say it for them.
+  bool returnedIn(Iterable<CycleEvent> periods) => periods.any(
+    (p) => p.startDate.isAfter(since) && !notReturns.contains(p.id),
+  );
 }
 
 class PostpartumNotifier extends AsyncNotifier<PostpartumState?> {
   static const _sinceKey = 'cc.life.postpartum_since';
   static const _birthKey = 'cc.life.postpartum_birth';
+  static const _notReturnsKey = 'cc.life.postpartum_not_returns.v1';
 
   @override
   Future<PostpartumState?> build() async {
@@ -38,20 +55,53 @@ class PostpartumNotifier extends AsyncNotifier<PostpartumState?> {
       since: since,
       // Unknown is treated as a loss: the quiet wording is right for both.
       birth: prefs.getBool(_birthKey) ?? false,
+      notReturns: {...?prefs.getStringList(_notReturnsKey)},
     );
   }
 
   Future<void> begin(DateTime since, {required bool birth}) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_notReturnsKey);
     await prefs.setBool(_birthKey, birth);
     await prefs.setString(_sinceKey, since.toIso8601String());
     state = AsyncData(PostpartumState(since: since, birth: birth));
   }
 
+  /// Recorded bleeds by id, [ids], that do not mean periods are back.
+  Future<void> addNotReturns(Set<String> ids) => _changeNotReturns(
+    (now) => {...now, ...ids},
+  );
+
+  /// Forgets [ids], which are no longer recorded.
+  Future<void> removeNotReturns(Set<String> ids) => _changeNotReturns(
+    (now) => now.difference(ids),
+  );
+
+  Future<void> _changeNotReturns(
+    Set<String> Function(Set<String> now) change,
+  ) async {
+    final now = await future;
+    if (now == null) return;
+    final next = change(now.notReturns);
+    if (next.length == now.notReturns.length) return;
+    await _saveNotReturns(await SharedPreferences.getInstance(), next);
+    state = AsyncData(
+      PostpartumState(since: now.since, birth: now.birth, notReturns: next),
+    );
+  }
+
+  static Future<void> _saveNotReturns(
+    SharedPreferences prefs,
+    Set<String> ids,
+  ) => ids.isEmpty
+      ? prefs.remove(_notReturnsKey)
+      : prefs.setStringList(_notReturnsKey, ids.toList());
+
   Future<void> end() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_sinceKey);
     await prefs.remove(_birthKey);
+    await prefs.remove(_notReturnsKey);
     state = const AsyncData(null);
   }
 }
@@ -130,8 +180,7 @@ final estimatePolicyProvider = Provider<EstimatePolicy>((ref) {
   // A period recorded after the pregnancy ended means cycles are back.
   final returned =
       postpartum != null &&
-      (tracker?.periods.any((p) => p.startDate.isAfter(postpartum.since)) ??
-          false);
+      postpartum.returnedIn(tracker?.periods ?? const []);
   final method = ref.watch(birthControlProvider).valueOrNull?.method;
   return resolveEstimatePolicy(
     goal: tracker?.preferences.goal ?? TrackingGoal.trackPeriods,
