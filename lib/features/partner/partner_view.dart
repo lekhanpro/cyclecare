@@ -7,11 +7,15 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../core/utils/calendar_day.dart';
 import '../../widgets/widgets.dart';
 import '../education/education_screen.dart';
+import 'domain/partner_about.dart';
 import 'domain/partner_day.dart';
 import 'domain/partner_help.dart';
+import 'domain/partner_offers.dart';
 import 'domain/partner_share_code.dart';
 import 'partner_calendar.dart';
+import 'partner_end_dialog.dart' show TogetherLine;
 import 'partner_kit.dart';
+import 'partner_offers_screen.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Partner "Today"
@@ -32,7 +36,9 @@ class PartnerTodayView extends StatelessWidget {
     required this.today,
     this.updatedAt,
     this.live = false,
+    this.about = const {},
     this.onDay,
+    this.onTogether,
   });
 
   final PartnerSnapshot snapshot;
@@ -48,6 +54,12 @@ class PartnerTodayView extends StatelessWidget {
   /// calendar to open.
   final ValueChanged<DateTime>? onDay;
 
+  /// What the partner wrote down about them on this phone.
+  final Map<AboutLine, String> about;
+
+  /// Opens Together. Null in the owner's preview, and where it does not exist.
+  final VoidCallback? onTogether;
+
   @override
   Widget build(BuildContext context) {
     final s = snapshot.asOf(today);
@@ -60,15 +72,15 @@ class PartnerTodayView extends StatelessWidget {
         (s.mood != null || s.symptoms != null || s.painLevel != null);
     final tips = s.supportTip == null ? const <PartnerTip>[] : day.tips;
     final picks = s.helps ?? const <HelpIdea>[];
+    final now = partnerOfferOfTheDay(picks, today);
+    final known = {...about, ...?s.about};
     final windows = _windows();
     final sections = <Widget>[
       if (s.note != null) _NoteCard(name: name, note: s.note!, day: s.noteDay),
       if (felt) _FeelingsCard(snapshot: s),
       if (outlook != null) _PeriodCard(outlook: outlook),
       if (day.meaning case final meaning?) _PhaseCard(meaning: meaning),
-      // The first idea is the large line already.
-      if (picks.isNotEmpty ? tips.isNotEmpty : tips.length > 1)
-        _IdeasCard(tips: picks.isNotEmpty ? tips : tips.sublist(1)),
+      if (tips.isNotEmpty) _IdeasCard(tips: tips),
       if (s.about case final about?)
         PartnerGroup(
           title: 'About $name',
@@ -103,9 +115,29 @@ class PartnerTodayView extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
         ],
         PartnerRing(snapshot: s, day: day, today: today),
-        if (picks.isNotEmpty || tips.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xl),
-          _WhatHelps(picks: picks, tips: tips, name: name),
+        const SizedBox(height: AppSpacing.xl),
+        PartnerNowCard(
+          offer: now.offer,
+          name: s.ownerName,
+          picks: picks,
+          about: known,
+        ),
+        if (picks.length > 1) ...[
+          const SizedBox(height: AppSpacing.lg),
+          _AlsoChosen(
+            picks: [
+              for (final pick in picks)
+                if (pick != now.offer.idea) pick,
+            ],
+            about: known,
+          ),
+        ],
+        if (onTogether case final open?) ...[
+          const SizedBox(height: AppSpacing.lg),
+          TogetherLine(
+            key: const ValueKey('partner-open-together'),
+            onTap: open,
+          ),
         ],
         const SizedBox(height: AppSpacing.md),
         for (final section in sections) ...[
@@ -431,95 +463,39 @@ class _RingPainter extends CustomPainter {
       old.dot != dot;
 }
 
-/// The one thing to take away: what would help, as the largest line. Their own
-/// picks come first; a general idea stands in only when there are none.
-class _WhatHelps extends StatelessWidget {
-  const _WhatHelps({
-    required this.picks,
-    required this.tips,
-    required this.name,
-  });
+/// The rest of what they chose, each leading to how to do it.
+class _AlsoChosen extends StatelessWidget {
+  const _AlsoChosen({required this.picks, required this.about});
   final List<HelpIdea> picks;
-  final List<PartnerTip> tips;
-  final String name;
+  final Map<AboutLine, String> about;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Semantics(
-        header: true,
-        child: const PartnerText(
-          'What would help',
-          strong: true,
-          align: TextAlign.center,
-        ),
-      ),
+      const PartnerText('Also helps', size: 17, strong: true),
       const SizedBox(height: AppSpacing.xs),
-      Text(
-        picks.isNotEmpty ? picks.first.label : tips.first.text,
-        textAlign: TextAlign.center,
-        style: AppTextStyles.heading(
-          fontSize: 32,
-          height: 1.15,
-        ).copyWith(color: context.inkColor),
-      ),
-      if (picks.isNotEmpty) ...[
-        const SizedBox(height: AppSpacing.xs),
-        PartnerText.muted('$name chose this', align: TextAlign.center),
-        if (picks.length > 1) ...[
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final pick in picks.skip(1))
-                _Word(symbol: helpIdeaSymbol(pick), text: pick.label),
-            ],
-          ),
-        ],
-      ],
-    ],
-  );
-}
-
-/// A symbol and a word in a pill that is read, not pressed.
-class _Word extends StatelessWidget {
-  const _Word({required this.symbol, required this.text});
-  final String symbol;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final roles = AppTone.sage.of(context);
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        shape: const StadiumBorder(),
-        color: roles.surface,
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 14, 5),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppSymbol(symbol, size: 34),
-            const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: Text(
-                text,
-                style: AppTextStyles.body(
-                  fontSize: 14,
-                  height: 1.25,
-                  fontWeight: FontWeight.w500,
-                ).copyWith(color: context.inkColor),
+      Wrap(
+        spacing: AppSpacing.sm,
+        runSpacing: AppSpacing.xs,
+        children: [
+          for (final pick in picks)
+            ItemPill(
+              key: ValueKey('partner-pick-${pick.name}'),
+              label: pick.label,
+              symbol: helpIdeaSymbol(pick),
+              tone: partnerOfferFor(pick).tone,
+              semanticHint: 'Shows how to do it',
+              onTap: () => PartnerOfferScreen.open(
+                context,
+                partnerOfferFor(pick),
+                about: about,
               ),
             ),
-          ],
-        ),
+        ],
       ),
-    );
-  }
+    ],
+  );
 }
 
 class _PhaseCard extends StatelessWidget {

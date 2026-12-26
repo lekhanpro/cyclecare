@@ -48,7 +48,6 @@ enum ArtScene {
   notebook(_notebook),
 
   // Around the house, for two people who live in it.
-  twoCups(_twoCups),
   sofa(_sofa),
   laundry(_laundry),
 

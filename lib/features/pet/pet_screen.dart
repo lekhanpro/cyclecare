@@ -14,7 +14,9 @@ import '../../widgets/widgets.dart';
 import '../education/education_screen.dart';
 import '../courses/presentation/fact_or_myth_card.dart';
 import '../education/presentation/article_shelf.dart';
+import '../partner/partner_end_dialog.dart' show TogetherLine;
 import '../settings/presentation/companion_settings_page.dart';
+import '../together/together.dart' show TogetherPaths, togetherOpenProvider;
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'application/companion_providers.dart';
 import 'domain/care_shelves.dart';
@@ -385,6 +387,7 @@ List<Widget> _sections(
         ],
       ),
       if (i == 1) const _Page(children: [FactOrMythCard(), gap]),
+      if (i == shelves.length ~/ 2) const _Page(children: [_CareTogether()]),
       if (i == 0)
         _Page(
           children: [_SmallThingCard(day: day, state: state)],
@@ -873,6 +876,25 @@ class _SmallThingCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The way into Together. The same whatever is going on, and absent where
+/// Together is.
+class _CareTogether extends ConsumerWidget {
+  const _CareTogether();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      !ref.watch(togetherOpenProvider)
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+          child: TogetherLine(
+            key: const ValueKey('care-together'),
+            text: 'Works on one phone. No code needed.',
+            onTap: () => context.push(TogetherPaths.home),
+          ),
+        );
 }
 
 class _CareLinks extends StatelessWidget {

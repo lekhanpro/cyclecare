@@ -14,6 +14,7 @@ import '../domain/life_stage.dart';
 import '../../patterns/patterns.dart';
 import '../../relax/feature_routes.dart';
 import '../../stages/stage_routes.dart';
+import '../../together/together.dart' show TogetherPaths, togetherOpenProvider;
 
 /// Who is connected, only while somebody is.
 class HomePartnerCard extends ConsumerWidget {
@@ -63,6 +64,7 @@ class HomePartnerCard extends ConsumerWidget {
 
 enum _Tool {
   partner('Partner', 'partner', AppRoutes.partner),
+  together('Together', 'thumbs_meet', TogetherPaths.home),
   health('Health', 'health', AppRoutes.health),
   library('Library', 'library', AppRoutes.education),
   reminders('Reminders', 'reminders', AppRoutes.reminders),
@@ -96,6 +98,7 @@ enum _Tool {
         relax,
         selfCare,
         partner,
+        together,
         health,
         medicines,
         journal,
@@ -105,12 +108,25 @@ enum _Tool {
       ];
     }
     final first = switch (stage) {
-      LifeStage.pregnant => const [pregnancy, partner, reminders, relax],
-      LifeStage.tryingToConceive => const [chart, partner, relax, courses],
+      LifeStage.pregnant => const [
+        pregnancy,
+        partner,
+        together,
+        reminders,
+        relax,
+      ],
+      LifeStage.tryingToConceive => const [chart, partner, together, relax, courses],
       LifeStage.perimenopause => const [health, relax, patterns, report],
-      LifeStage.postpartum => const [relax, health, contraception, partner],
+      LifeStage.postpartum => const [
+        relax,
+        health,
+        contraception,
+        partner,
+        together,
+      ],
       LifeStage.cycling => const [
         partner,
+        together,
         products,
         relax,
         medicines,
@@ -146,12 +162,18 @@ class HomeTools extends ConsumerWidget {
       postpartumProvider.select((s) => s.valueOrNull?.birth ?? false),
     );
     final closed = ref.watch(partnerClosedProvider) != null;
+    final together = ref.watch(togetherOpenProvider);
     final tools = [
       for (final tool in _Tool.order(
         stage,
         loss: stage == LifeStage.postpartum && !birth,
       ))
-        if (!closed || tool != _Tool.partner) tool,
+        if (switch (tool) {
+          _Tool.partner => !closed,
+          _Tool.together => together,
+          _ => true,
+        })
+          tool,
     ];
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     // One line of words, two once they are large.

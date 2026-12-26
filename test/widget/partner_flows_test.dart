@@ -267,10 +267,15 @@ void main() {
       ),
     );
     expect(find.byType(WeekStrip), findsOneWidget);
-    // Their own pick is the largest line on the page.
-    double sizeOf(String text) =>
-        tester.widget<Text>(find.text(text)).style!.fontSize!;
-    expect(sizeOf('A heat pad'), greaterThan(sizeOf('Luteal phase')));
+    // One of their own picks is the largest line, the other is right under it.
+    double sizeOf(Finder text) =>
+        tester.widget<Text>(text).style!.fontSize!;
+    expect(
+      sizeOf(key('partner-now')),
+      greaterThan(sizeOf(find.text('Luteal phase'))),
+    );
+    expect(find.text('Your partner chose this'), findsOneWidget);
+    expect(find.text('Also helps'), findsOneWidget);
     expect(find.text('General ideas'), findsOneWidget);
 
     await show(
@@ -281,7 +286,13 @@ void main() {
         cycleDay: 20,
       ),
     );
-    for (final absent in ['What would help', 'General ideas', 'Next period']) {
+    expect(find.text('A general idea for today'), findsOneWidget);
+    for (final absent in [
+      'Your partner chose this',
+      'Also helps',
+      'General ideas',
+      'Next period',
+    ]) {
       expect(find.text(absent), findsNothing, reason: absent);
     }
     expect(find.byType(WeekStrip), findsNothing);
@@ -391,20 +402,22 @@ void main() {
     expect(find.text('Luteal phase'), findsOneWidget);
     expect(find.text('Tired'), findsOneWidget);
     expect(find.text('Pizza tonight?'), findsOneWidget);
-    expect(find.text('What would help'), findsOneWidget);
+    expect(key('partner-now'), findsOneWidget);
 
     await tap(tester, key('partner-tab-calendar'));
     expect(find.text('No dates here'), findsOneWidget);
     await tap(tester, key('partner-tab-learn'));
     expect(key('partner-article-cramps'), findsOneWidget);
     await tap(tester, key('partner-tab-us'));
-    // What is not shared is not mentioned.
-    expect(find.text('Mood'), findsOneWidget);
-    expect(find.text('Pain level'), findsNothing);
-    expect(find.text('Period estimate'), findsNothing);
     await tap(tester, key('partner-react-thinking'));
     await tester.runAsync(asha.refresh);
     expect(asha.links.single.reaction?.label, 'Thinking of you');
+
+    // What is not shared is not mentioned.
+    await tap(tester, key('partner-connection'));
+    expect(find.text('Mood'), findsOneWidget);
+    expect(find.text('Pain level'), findsNothing);
+    expect(find.text('Period estimate'), findsNothing);
 
     await tap(tester, key('partner-disconnect'));
     await tester.tap(find.text('Disconnect').last);

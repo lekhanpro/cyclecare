@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../partner/application/partner_together.dart';
 import '../application/together_access.dart';
 import '../application/together_controller.dart';
 import '../domain/together_records.dart';
 import 'plans_screen.dart' show planLine;
+import 'together_ask.dart';
 import 'together_kit.dart';
 import 'together_paths.dart';
 
@@ -74,7 +76,12 @@ class TogetherSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(togetherOpenProvider)) return const SizedBox.shrink();
-    final records =
+    final hold = ref.watch(togetherHoldProvider);
+    if (hold == TogetherHold.ask) return const TogetherAsk();
+    // Not known yet: the way in is there, and nothing of what is kept.
+    final records = hold == TogetherHold.loading
+        ? const TogetherRecords()
+        :
         ref.watch(togetherProvider).valueOrNull ?? const TogetherRecords();
     final today = ref.watch(todayProvider);
     final ahead = records.comingUp(today).take(2).toList();
@@ -242,19 +249,33 @@ class TogetherGate extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      ref.watch(togetherOpenProvider)
-      ? child
-      : GlassPageScaffold(
-          title: 'Together',
-          children: [
-            EmptyState(
-              symbol: 'compass',
-              title: 'Not part of the app right now',
-              message: 'This page is not here with the settings on this phone.',
-              actionLabel: 'Go back',
-              onAction: () => leaveTogether(context),
-            ),
-          ],
-        );
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(togetherOpenProvider)) {
+      return GlassPageScaffold(
+        title: 'Together',
+        children: [
+          EmptyState(
+            symbol: 'compass',
+            title: 'Not part of the app right now',
+            message: 'This page is not here with the settings on this phone.',
+            actionLabel: 'Go back',
+            onAction: () => leaveTogether(context),
+          ),
+        ],
+      );
+    }
+    // The first page asks by itself, see [TogetherSection].
+    if (child is TogetherScreen) return child;
+    return switch (ref.watch(togetherHoldProvider)) {
+      TogetherHold.none => child,
+      TogetherHold.ask => const GlassPageScaffold(
+        title: 'Together',
+        children: [TogetherAsk()],
+      ),
+      TogetherHold.loading => const GlassPageScaffold(
+        title: 'Together',
+        children: [SkeletonListRows()],
+      ),
+    };
+  }
 }

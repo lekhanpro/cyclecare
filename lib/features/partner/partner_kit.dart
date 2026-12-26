@@ -46,8 +46,6 @@ String partnerReactionSymbol(PartnerReaction reaction) => switch (reaction) {
   PartnerReaction.dinner => 'nutrition',
 };
 
-/// The picture of an article on the partner's reading list.
-
 /// Body copy at one of the three sizes these screens use.
 class PartnerText extends StatelessWidget {
   const PartnerText(
@@ -126,3 +124,120 @@ String partnerWhen(DateTime when, DateTime now) {
 /// "482 913", easier to compare aloud than six digits in a row.
 String groupedSafetyNumber(String digits) =>
     '${digits.substring(0, 3)} ${digits.substring(3)}';
+
+/// A pane in the wash of one [tone], for what should stand out from the white
+/// cards. Its corners cut what is drawn in it.
+class TonedPane extends StatelessWidget {
+  const TonedPane({
+    super.key,
+    required this.tone,
+    required this.child,
+    this.radius = AppRadii.hero,
+    this.onTap,
+    this.semanticLabel,
+  });
+
+  final AppTone tone;
+  final Widget child;
+  final double radius;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final corners = BorderRadius.circular(radius);
+    final pane = LiquidBox(
+      width: double.infinity,
+      decoration: tonedGlass(context, tone, corners),
+      child: ClipRRect(borderRadius: corners, child: child),
+    );
+    final tap = onTap;
+    if (tap == null) return pane;
+    return SpringPressable(
+      onTap: tap,
+      growth: -4,
+      semanticLabel: semanticLabel,
+      excludeChildSemantics: semanticLabel != null,
+      borderRadius: corners,
+      child: pane,
+    );
+  }
+}
+
+/// Something to say aloud, in a bubble with its tail to the lower left.
+class SayBubble extends StatelessWidget {
+  const SayBubble(this.words, {super.key, this.size = 17});
+  final String words;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _BubblePainter(context.cardColor),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 11, 16, 11 + _BubblePainter.tail),
+      child: Text(
+        '“$words”',
+        style: AppTextStyles.body(
+          fontSize: size,
+          height: 1.35,
+          fontWeight: FontWeight.w500,
+        ).copyWith(color: context.inkColor),
+      ),
+    ),
+  );
+}
+
+class _BubblePainter extends CustomPainter {
+  const _BubblePainter(this.color);
+  final Color color;
+
+  static const double tail = 10;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final body = RRect.fromLTRBR(
+      0,
+      0,
+      size.width,
+      size.height - tail,
+      const Radius.circular(20),
+    );
+    final base = size.height - tail;
+    final path = Path()
+      ..addRRect(body)
+      ..moveTo(24, base - 2)
+      ..cubicTo(24, base + 5, 21, base + 8, 15, size.height)
+      ..cubicTo(27, size.height - 1, 37, base + 5, 40, base - 2)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_BubblePainter old) => old.color != color;
+}
+
+/// A symbol and a word in a pill that is read, not pressed.
+class PartnerWord extends StatelessWidget {
+  const PartnerWord({super.key, required this.symbol, required this.text});
+  final String symbol;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ShapeDecoration(
+      shape: const StadiumBorder(),
+      color: AppTone.neutral.of(context).surface.withValues(alpha: 0.8),
+    ),
+    child: Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 14, 5),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppSymbol(symbol, size: 32),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(child: PartnerText(text, size: 14)),
+        ],
+      ),
+    ),
+  );
+}

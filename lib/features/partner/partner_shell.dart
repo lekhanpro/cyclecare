@@ -12,21 +12,22 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../app/main_shell.dart'
     show CycleNavigationBar, NavigationDock, NavigationTab;
-import '../tracking/application/cycle_tracker_controller.dart';
+import '../together/together.dart' show togetherOpenProvider;
+import 'application/partner_about_notes.dart';
 import 'application/partner_live_controller.dart';
-import 'application/partner_reminder.dart';
-import 'application/partner_start.dart';
 import 'data/partner_inbox_repository.dart';
 import 'domain/partner_help.dart';
 import 'domain/partner_link.dart';
-import 'domain/partner_share_code.dart';
-import 'domain/partner_share_settings.dart';
+import 'domain/partner_offers.dart';
 import 'partner_calendar.dart';
+import 'partner_end_dialog.dart' show TogetherLine;
 import 'partner_flows.dart';
 import 'partner_join_screen.dart';
 import 'partner_kit.dart';
+import 'partner_offers_screen.dart';
+import 'partner_topics_screen.dart';
+import 'partner_us.dart';
 import 'partner_view.dart';
-import 'safety/sharing_safely_screen.dart';
 
 enum _Tab {
   today('Today', AppIcons.home),
@@ -37,18 +38,6 @@ enum _Tab {
   const _Tab(this.label, this.icon);
   final String label;
   final IconData icon;
-}
-
-/// One dashboard this phone can show.
-class _Source {
-  const _Source.live(PartnerLink this.link) : local = null;
-  const _Source.local(LocalPartnerUpdate this.local) : link = null;
-  final PartnerLink? link;
-  final LocalPartnerUpdate? local;
-
-  String get id => link != null ? 'live:${link!.id}' : 'local:${local!.id}';
-  PartnerSnapshot? get snapshot => link?.snapshot ?? local?.latest;
-  String get name => snapshot?.ownerName ?? 'Your partner';
 }
 
 /// The supporter's own app: its own tabs and start screen, and no questions
@@ -87,6 +76,13 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
   }
 
   Future<void> _joined(String source) async {
+    // What was written down before there was a code comes along.
+    unawaited(
+      ref
+          .read(partnerAboutNotesProvider.notifier)
+          .bring(source)
+          .catchError((_) {}),
+    );
     await _loadSaved();
     if (!mounted) return;
     setState(() {
@@ -117,8 +113,8 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
       );
     }
     final sources = [
-      for (final l in live.received) _Source.live(l),
-      for (final u in saved) _Source.local(u),
+      for (final l in live.received) PartnerSource.live(l),
+      for (final u in saved) PartnerSource.local(u),
     ];
     if (sources.isEmpty) {
       return PartnerJoinScreen(
@@ -130,15 +126,15 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
             : () => context.go(AppRoutes.landing),
       );
     }
+    final today = ref.watch(todayProvider);
     // Something to look at comes first. Not "what has not ended": that would
     // tell a stop from a pause.
     final source =
         sources.where((s) => s.id == _selected).firstOrNull ??
         sources
-            .where((s) => !(s.snapshot?.isExpiredAt(DateTime.now()) ?? true))
+            .where((s) => s.current(DateTime.now(), today) != null)
             .firstOrNull ??
         sources.first;
-    final today = ref.watch(todayProvider);
 
     return PopScope(
       // Back leaves the other tabs before it leaves the dashboard.
@@ -154,9 +150,11 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
             _page(_Tab.today, [_today(source, today)]),
             _page(_Tab.calendar, [_calendar(source, today)]),
             const _LearnTab(),
-            _UsTab(
+            PartnerUsTab(
+              title: _Tab.us.label,
               source: source,
               sources: sources,
+              today: today,
               onSelect: (id) => setState(() => _selected = id),
               onEnterCode: _enterCode,
               onSavedChanged: _loadSaved,
@@ -196,46 +194,73 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
     child: GlassPageScaffold(title: tab.label, children: children),
   );
 
-  /// Null when there is something to show.
-  Widget? _unavailable(_Source source) {
+  /// Null when there is something to show. One look for every kind of silence:
+  /// paused, held, stopped, run out and offline.
+  Widget? _unavailable(PartnerSource source, DateTime today) {
     final link = source.link;
-    final snapshot = source.snapshot;
-    return switch (link?.state) {
-      PartnerLinkState.ended => const PartnerNoUpdate(),
-      PartnerLinkState.requested ||
-      PartnerLinkState.invited => _Waiting(link: link!),
-      _ when snapshot == null || snapshot.isExpiredAt(DateTime.now()) =>
-        link == null
-            ? EmptyState(
-                icon: AppIcons.clock,
-                title: 'This snapshot has run out',
-                message: 'Ask for a new one.',
-                actionLabel: 'Enter a code',
-                onAction: _enterCode,
-              )
-            : const PartnerNoUpdate(),
-      _ => null,
-    };
+    if (link?.isPairing ?? false) return _Waiting(link: link!);
+    if (source.current(DateTime.now(), today) != null) return null;
+    return link == null
+        ? EmptyState(
+            icon: AppIcons.clock,
+            title: 'This snapshot has run out',
+            message: 'Ask for a new one.',
+            actionLabel: 'Enter a code',
+            onAction: _enterCode,
+          )
+        : const PartnerNoUpdate();
   }
 
-  Widget _today(_Source source, DateTime today) =>
-      _unavailable(source) ??
-      PartnerTodayView(
-        snapshot: source.snapshot!,
-        today: today,
-        live: source.link != null,
-        updatedAt: source.link?.updatedAt,
-        onDay: (day) => setState(() {
-          _day = day;
-          _tab = _Tab.calendar;
-        }),
-      );
+  void _openUs() => setState(() => _tab = _Tab.us);
 
-  Widget _calendar(_Source source, DateTime today) {
-    final blocked = _unavailable(source);
+  Widget _today(PartnerSource source, DateTime today) {
+    final blocked = _unavailable(source, today);
+    final own =
+        ref.watch(partnerAboutNotesProvider).valueOrNull?[source.id] ??
+        const {};
+    final together = ref.watch(togetherOpenProvider) ? _openUs : null;
+    if (blocked != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          blocked,
+          // The rest of the page needs no update, and says nothing about one.
+          if (!(source.link?.isPairing ?? false)) ...[
+            const SectionGap(),
+            PartnerNowCard(
+              offer: partnerOfferOfTheDay(const [], today).offer,
+              about: own,
+            ),
+          ],
+          if (together != null) ...[
+            const SectionGap(),
+            TogetherLine(
+              key: const ValueKey('partner-open-together'),
+              onTap: together,
+            ),
+          ],
+        ],
+      );
+    }
+    return PartnerTodayView(
+      snapshot: source.current(DateTime.now(), today)!,
+      today: today,
+      live: source.link != null,
+      updatedAt: source.link?.updatedAt,
+      about: own,
+      onTogether: together,
+      onDay: (day) => setState(() {
+        _day = day;
+        _tab = _Tab.calendar;
+      }),
+    );
+  }
+
+  Widget _calendar(PartnerSource source, DateTime today) {
+    final blocked = _unavailable(source, today);
     if (blocked != null) return blocked;
-    final snapshot = source.snapshot!;
-    if (partnerEvents(snapshot.asOf(today)).isEmpty) {
+    final snapshot = source.current(DateTime.now(), today)!;
+    if (partnerEvents(snapshot).isEmpty) {
       return const EmptyState(
         symbol: 'goal_track_cycle',
         title: 'No dates here',
@@ -315,6 +340,8 @@ class _LearnTab extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     title: _Tab.learn.label,
     children: [
+      const PartnerTopicGrid(),
+      const SectionGap(large: true),
       for (final (i, (title, ids)) in partnerReadingList.indexed) ...[
         SectionHeader(title: title),
         Builder(
@@ -349,343 +376,4 @@ class _LearnTab extends StatelessWidget {
     AppTone.violet,
     AppTone.clay,
   ];
-}
-
-class _UsTab extends ConsumerWidget {
-  const _UsTab({
-    required this.source,
-    required this.sources,
-    required this.onSelect,
-    required this.onEnterCode,
-    required this.onSavedChanged,
-  });
-  final _Source source;
-  final List<_Source> sources;
-  final ValueChanged<String> onSelect;
-  final VoidCallback onEnterCode;
-  final Future<void> Function() onSavedChanged;
-
-  /// Names only what is there. What is missing is never mentioned.
-  static List<PartnerCategory> _shared(PartnerSnapshot s) => [
-    if (s.phase != null || s.cycleDay != null) PartnerCategory.phase,
-    if (s.nextPeriod != null) PartnerCategory.periodEstimate,
-    if (s.periods?.isNotEmpty ?? false) PartnerCategory.history,
-    if (s.helps != null) PartnerCategory.help,
-    if (s.supportTip != null) PartnerCategory.tips,
-    if (s.mood != null) PartnerCategory.mood,
-    if (s.symptoms != null) PartnerCategory.symptoms,
-    if (s.painLevel != null) PartnerCategory.pain,
-    if (s.fertileStart != null) PartnerCategory.fertileWindow,
-    if (s.ovulation != null) PartnerCategory.ovulation,
-    if (s.pmsStart != null) PartnerCategory.pms,
-    if (s.about != null) PartnerCategory.about,
-    if (s.note != null) PartnerCategory.note,
-  ];
-
-  static String _label(PartnerCategory c) => switch (c) {
-    PartnerCategory.help => 'What helps them',
-    PartnerCategory.note => 'A message to you',
-    PartnerCategory.about => 'About them',
-    _ => c.label,
-  };
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final link = source.link;
-    final local = source.local;
-    final snapshot = source.snapshot;
-    final current = snapshot != null && !snapshot.isExpiredAt(DateTime.now())
-        ? snapshot
-        : null;
-    // Without an update everything about the link goes, so that a pause, a hold
-    // and a stop leave the same page.
-    final active = (link?.isActive ?? false) && current != null;
-    final shared = current == null
-        ? const <PartnerCategory>[]
-        : _shared(current);
-    final onboarded =
-        ref
-            .watch(cycleTrackerControllerProvider)
-            .valueOrNull
-            ?.preferences
-            .onboardingCompleted ??
-        false;
-    return GlassPageScaffold(
-      title: _Tab.us.label,
-      children: [
-        if (active && link!.reactionsAllowed) ...[
-          _SendThought(link: link, name: source.name),
-          const SectionGap(),
-        ],
-        if (shared.isNotEmpty) ...[
-          PartnerGroup(
-            title: 'Shared with you now',
-            children: [
-              for (final c in shared)
-                ListRow(
-                  symbol: partnerCategorySymbol(c),
-                  title: _label(c),
-                  showDivider: false,
-                  verticalPadding: AppSpacing.sm,
-                ),
-            ],
-          ),
-          const SectionGap(),
-        ],
-        if (active) ...[const _ReminderGroup(), const SectionGap()],
-        if (sources.length > 1) ...[
-          PartnerGroup(
-            title: 'Dashboards',
-            children: [
-              for (final s in sources)
-                ListRow(
-                  symbol: s.link != null ? 'partner' : null,
-                  icon: AppIcons.clock,
-                  title: s.name,
-                  subtitle: s.link != null ? 'Connected' : 'Snapshot',
-                  showDivider: false,
-                  selected: s.id == source.id,
-                  onTap: () => onSelect(s.id),
-                ),
-            ],
-          ),
-          const SectionGap(),
-        ],
-        PartnerGroup(
-          title: 'Connection',
-          children: [
-            if (active && link!.safetyNumber != null)
-              ListRow(
-                icon: AppIcons.shield,
-                title: 'Safety number',
-                subtitle: groupedSafetyNumber(link.safetyNumber!),
-                showDivider: false,
-              ),
-            ListRow(
-              symbol: 'connect_code',
-              title: 'Enter another code',
-              showDivider: false,
-              showChevron: true,
-              onTap: onEnterCode,
-            ),
-            ListRow(
-              key: const ValueKey('partner-disconnect'),
-              icon: link == null ? AppIcons.trash : AppIcons.linkOff,
-              title: link == null ? 'Delete this snapshot' : 'Disconnect',
-              danger: true,
-              showDivider: false,
-              onTap: () => _remove(context, ref, link, local),
-            ),
-          ],
-        ),
-        const SectionGap(),
-        const SharingSafelyRow(),
-        const SectionGap(),
-        PartnerGroup(
-          title: 'Your own cycle',
-          children: [
-            ListRow(
-              key: const ValueKey('partner-own-cycle'),
-              symbol: 'goal_track_cycle',
-              title: onboarded
-                  ? 'Switch to my cycle'
-                  : 'Track my own cycle too',
-              subtitle: 'This dashboard stays',
-              showDivider: false,
-              showChevron: true,
-              onTap: () => _ownCycle(context, onboarded: onboarded),
-            ),
-            if (onboarded)
-              ListRow(
-                symbol: 'partner',
-                title: 'Share mine with my partner',
-                showDivider: false,
-                showChevron: true,
-                onTap: () => context.push(AppRoutes.partner),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        PartnerText.muted(
-          link == null
-              ? 'This snapshot is kept on this phone only.'
-              : 'Your partner decides what is here and can change it at any '
-                    'time. A copy of the last update stays on this phone until '
-                    'the next one replaces it.',
-          size: 13,
-        ),
-      ],
-    );
-  }
-
-  Future<void> _ownCycle(
-    BuildContext context, {
-    required bool onboarded,
-  }) async {
-    if (!onboarded) {
-      // The start screen changes only once setup is finished, so leaving it
-      // half way still opens this dashboard next time.
-      unawaited(context.push(AppRoutes.onboarding));
-      return;
-    }
-    await setPartnerStart(partner: false);
-    if (context.mounted) context.go(AppRoutes.home);
-  }
-
-  Future<void> _remove(
-    BuildContext context,
-    WidgetRef ref,
-    PartnerLink? link,
-    LocalPartnerUpdate? local,
-  ) async {
-    if (!await confirmAction(
-      context,
-      title: link == null ? 'Delete this snapshot?' : 'Disconnect?',
-      message: link == null
-          ? 'It is removed from this phone.'
-          : 'You stop seeing their updates. To connect again you need a '
-                'new code.',
-      confirmLabel: link == null ? 'Delete' : 'Disconnect',
-    )) {
-      return;
-    }
-    if (link != null) {
-      await ref.read(partnerLiveProvider.notifier).disconnect(link.id);
-    } else {
-      await PartnerInboxRepository().remove(local!.id);
-      await onSavedChanged();
-    }
-  }
-}
-
-class _SendThought extends ConsumerStatefulWidget {
-  const _SendThought({required this.link, required this.name});
-  final PartnerLink link;
-  final String name;
-
-  @override
-  ConsumerState<_SendThought> createState() => _SendThoughtState();
-}
-
-class _SendThoughtState extends ConsumerState<_SendThought> {
-  PartnerReaction? _sending;
-
-  Future<void> _send(PartnerReaction reaction) async {
-    setState(() => _sending = reaction);
-    final result = await ref
-        .read(partnerLiveProvider.notifier)
-        .react(widget.link.id, reaction);
-    if (!mounted) return;
-    setState(() => _sending = null);
-    showAppToast(
-      context,
-      message: switch (result) {
-        ReactionResult.sent => 'Sent',
-        ReactionResult.queued => 'It will be sent when you are online',
-        ReactionResult.refused => 'That is enough for today',
-      },
-      kind: result == ReactionResult.sent ? ToastKind.success : ToastKind.info,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final last = widget.link.reaction;
-    final at = widget.link.reactionAt;
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: const PartnerText('Send a thought', size: 17, strong: true),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final reaction in PartnerReaction.values)
-                ItemPill(
-                  key: ValueKey('partner-react-${reaction.name}'),
-                  label: reaction.label,
-                  symbol: partnerReactionSymbol(reaction),
-                  tone: AppTone.magenta,
-                  selected: _sending == reaction,
-                  onTap: () {
-                    if (_sending == null) _send(reaction);
-                  },
-                ),
-            ],
-          ),
-          if (last != null && at != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            PartnerText.muted(
-              'Sent “${last.label}”, ${partnerWhen(at, DateTime.now())}',
-              size: 13,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _ReminderGroup extends ConsumerWidget {
-  const _ReminderGroup();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings =
-        ref.watch(partnerReminderProvider).valueOrNull ??
-        const PartnerReminderSettings();
-    Future<void> save(PartnerReminderSettings next) async {
-      if (next.enabled &&
-          !settings.enabled &&
-          !await ref.read(partnerRemindersProvider).allow()) {
-        if (context.mounted) {
-          showAppToast(
-            context,
-            message: 'Allow notifications for CycleCare in system settings.',
-            kind: ToastKind.info,
-          );
-        }
-        return;
-      }
-      await ref.read(partnerReminderProvider.notifier).save(next);
-      await ref.read(partnerLiveProvider.notifier).rescheduleReminders();
-    }
-
-    return PartnerGroup(
-      title: 'Reminder',
-      children: [
-        SwitchRow(
-          key: const ValueKey('partner-reminder'),
-          symbol: 'period_coming',
-          title: 'Before the estimated period',
-          description:
-              'Set on this phone. It says only that you asked for a reminder, '
-              'and needs an update from the last two weeks.',
-          value: settings.enabled,
-          showDivider: false,
-          onChanged: (on) => save(settings.copyWith(enabled: on)),
-        ),
-        if (settings.enabled)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: SegmentedTabs<int>(
-              semanticLabel: 'Days before',
-              segments: const [
-                SegmentOption(value: 1, label: '1 day'),
-                SegmentOption(value: 2, label: '2 days'),
-                SegmentOption(value: 5, label: '5 days'),
-              ],
-              value: settings.daysBefore,
-              onChanged: (days) => save(settings.copyWith(daysBefore: days)),
-            ),
-          ),
-      ],
-    );
-  }
 }

@@ -9,6 +9,7 @@ import '../../core/providers/today_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../together/together.dart' show TogetherPaths, togetherOpenProvider;
 import 'application/partner_live_controller.dart';
 import 'application/partner_policy.dart';
 import 'application/partner_share_settings_controller.dart';
@@ -16,9 +17,11 @@ import 'domain/partner_code.dart';
 import 'domain/partner_link.dart';
 import 'domain/partner_share_settings.dart';
 import 'partner_choose_screen.dart';
+import 'partner_end_dialog.dart';
 import 'partner_flows.dart';
 import 'partner_kit.dart';
 import 'partner_share_toggles.dart';
+import 'space/space_section.dart';
 import 'safety/owner_check.dart';
 import 'safety/review_card.dart';
 import 'safety/sharing_safely_screen.dart';
@@ -105,6 +108,12 @@ class PartnerHubScreen extends ConsumerWidget {
           for (final link in connected) ...[
             _ConnectedCard(link: link, settings: settings, held: held),
             const SizedBox(height: AppSpacing.lg),
+            SpaceSection(
+              key: ValueKey('partner-space-${link.id}'),
+              linkId: link.id,
+              name: link.name,
+            ),
+            const SectionGap(large: true),
           ],
           if (sharing.isEmpty) ...[
             _Doors(
@@ -112,6 +121,18 @@ class PartnerHubScreen extends ConsumerWidget {
               onShare: () => live.available
                   ? _choose(context, PartnerChoosePurpose.createCode)
                   : _sendSnapshot(context, ref, chosen: false),
+            ),
+            const SectionGap(large: true),
+          ],
+          if (ref.watch(togetherOpenProvider)) ...[
+            TogetherLine(
+              key: const ValueKey('partner-hub-together'),
+              title: 'Together',
+              text: 'Works on one phone. No code needed.',
+              onTap: () => context.push(
+                TogetherPaths.home,
+                extra: connected.length == 1 ? connected.single.name : null,
+              ),
             ),
             const SectionGap(large: true),
           ],
@@ -595,16 +616,17 @@ class _ConnectedCard extends ConsumerWidget {
   }
 
   Future<void> _stop(BuildContext context, WidgetRef ref, String who) async {
-    if (!await confirmAction(
+    final clear = await askToEnd(
       context,
+      ref,
       title: 'Stop sharing?',
       message:
           '$who sees “No update right now”, as with a pause. They may notice. '
           'To share again you make a new code.',
       confirmLabel: 'Stop sharing',
-    )) {
-      return;
-    }
+    );
+    if (clear == null) return;
+    if (clear && context.mounted) await clearTogether(context, ref);
     final live = ref.read(partnerLiveProvider.notifier);
     final only =
         (ref.read(partnerLiveProvider).valueOrNull?.sharing.length ?? 0) <= 1;

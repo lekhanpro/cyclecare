@@ -271,6 +271,7 @@ const List<StorageKey> storageRegistry = [
   // phone: a restored file must never switch sharing on.
   StorageKey('cc.partner.inbox.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.about_notes.v1', StorageKind.deviceOnly),
+  StorageKey('cc.partner.together_settled.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.links.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.pending.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.reminder.v1', StorageKind.deviceOnly),

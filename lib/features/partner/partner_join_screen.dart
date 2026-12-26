@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../together/together.dart' show TogetherPaths, togetherOpenProvider;
 import 'application/partner_live_controller.dart';
 import 'application/partner_start.dart';
 import 'data/partner_inbox_repository.dart';
 import 'domain/partner_code.dart';
 import 'domain/partner_share_code.dart';
 import 'domain/partner_share_settings.dart';
+import 'partner_end_dialog.dart' show TogetherLine;
 import 'partner_kit.dart';
 
 /// "I have a partner code": an optional first name, eight boxes, connect.
@@ -207,6 +210,15 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
                 _pasted(_long.text);
               }
             },
+          ),
+        ],
+        if (ref.watch(togetherOpenProvider)) ...[
+          const SectionGap(large: true),
+          TogetherLine(
+            key: const ValueKey('partner-join-together'),
+            title: 'No code yet?',
+            text: 'Time for two works on one phone. No code needed.',
+            onTap: () => context.push(TogetherPaths.home),
           ),
         ],
         const SizedBox(height: AppSpacing.xl),

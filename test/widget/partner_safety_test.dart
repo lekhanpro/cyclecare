@@ -151,6 +151,16 @@ void main() {
         words.add('${icon.icon}');
       }
     }
+    // And the page behind "Connection".
+    await tap(tester, key('partner-connection'));
+    for (final text in tester.widgetList<Text>(find.byType(Text))) {
+      words.add(
+        (text.data ?? text.textSpan!.toPlainText()).replaceAll(
+          RegExp(r'\d{3} \d{3}'),
+          'number',
+        ),
+      );
+    }
     return words;
   }
 
@@ -343,7 +353,10 @@ void main() {
         (const PartnerShell(), partner),
       ]) {
         await show(tester, page, storage: storage);
-        if (page is PartnerShell) await tap(tester, key('partner-tab-us'));
+        if (page is PartnerShell) {
+          await tap(tester, key('partner-tab-us'));
+          await tap(tester, key('partner-connection'));
+        }
         await tap(tester, key('partner-safety'));
         expect(find.byType(SharingSafelyScreen), findsOneWidget);
         await tap(tester, key('safety-leave'));

@@ -17,6 +17,9 @@ abstract final class PartnerKeys {
 
   /// What a partner wrote down about the other by asking.
   static const aboutNotes = 'cc.partner.about_notes.v1';
+
+  /// Connections for which it is settled what Together may show.
+  static const togetherSettled = 'cc.partner.together_settled.v1';
   /// What two people wrote to each other in the shared space, per link. Half of
   /// it belongs to somebody else, so it is never in a backup.
   static const space = 'cc.partner.space.v1';
@@ -48,6 +51,7 @@ abstract final class PartnerKeys {
     reminder,
     inbox,
     aboutNotes,
+    togetherSettled,
     space,
     ...legacyPreferences,
     // Left in place by the move to v2. If they stayed behind after an erase,

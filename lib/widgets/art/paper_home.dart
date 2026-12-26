@@ -2,53 +2,6 @@ part of 'paper_art.dart';
 
 // Home, for two: things around a sofa and a kitchen table.
 
-/// Two mugs that share their steam.
-void _twoCups(_Paper p) {
-  final k = p.ink;
-  p
-    ..disc(0, -52, 38, k.far, lift: 0)
-    ..star(-46, -76, 4, k.main)
-    ..star(47, -82, 3.4, k.warm)
-    ..hill(-15, 1.2, .4, k.near)
-    ..oval(0, -9, 118, 14, k.main, lift: 0);
-  void mug(double x, double s, Color cup, Color mark) {
-    p.line(
-      Path()..addOval(Rect.fromCenter(center: Offset(x + s * 21, -30), width: 20, height: 20)),
-      cup,
-      6,
-    );
-    p.cut(
-      Path()
-        ..moveTo(x - 20, -50)
-        ..lineTo(x + 20, -50)
-        ..lineTo(x + 18.5, -16)
-        ..quadraticBezierTo(x + 17, -9, x + 9, -9)
-        ..lineTo(x - 9, -9)
-        ..quadraticBezierTo(x - 17, -9, x - 18.5, -16)
-        ..close(),
-      cup,
-    );
-    p
-      ..oval(x, -50, 40, 9, cup, lift: 0)
-      ..oval(x, -49.6, 34, 6, k.warmDeep, lift: 0)
-      ..heart(x, -29, 7, mark, lift: 0);
-  }
-
-  mug(-25, -1, k.warm, k.paper);
-  mug(25, 1, k.paper, k.main);
-  // The steam of one leans to the other.
-  for (final s in const [-1.0, 1.0]) {
-    p.line(
-      Path()
-        ..moveTo(s * 25, -58)
-        ..cubicTo(s * 33, -68, s * 12, -72, s * 6, -84),
-      k.paper,
-      2.8,
-    );
-  }
-  p.heart(0, -92, 5.5, k.main, lift: 0);
-}
-
 /// A sofa with room for two, a lamp on.
 void _sofa(_Paper p) {
   final k = p.ink;
