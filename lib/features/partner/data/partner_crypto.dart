@@ -101,9 +101,7 @@ class PartnerCrypto {
   /// The owner's promise of a key it has not shown yet, as lower-case hex.
   Future<String> commitment(List<int> publicKey, List<int> nonce) async {
     final digest = await _digest('commit', [publicKey, nonce]);
-    return [
-      for (final b in digest) b.toRadixString(16).padLeft(2, '0'),
-    ].join();
+    return [for (final b in digest) b.toRadixString(16).padLeft(2, '0')].join();
   }
 
   /// Every part is length-prefixed, so no two different inputs hash alike.

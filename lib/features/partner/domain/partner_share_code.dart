@@ -181,6 +181,7 @@ class PartnerSnapshot {
 
   /// 0–10, as logged.
   final int? painLevel;
+
   /// Set when the owner shares general ideas. The text is what app versions
   /// before 3.0 show; newer ones choose ideas from the phase themselves.
   final String? supportTip;
@@ -242,6 +243,7 @@ class PartnerSnapshot {
       noEstimate: true,
     );
   }
+
   /// Small things the owner wrote down. Null when not shared.
   final Map<AboutLine, String>? about;
 
@@ -288,9 +290,8 @@ class PartnerSnapshot {
   static PartnerSnapshot fromJson(Map<String, dynamic> j) {
     T? read<T>(String k) => j[k] is T ? j[k] as T : null;
     DateTime? d(String k) => DateTime.tryParse(read<String>(k) ?? '');
-    List<T>? list<T>(String k, T? Function(Object?) decode) => j[k] is List
-        ? [for (final v in j[k] as List) ?decode(v)]
-        : null;
+    List<T>? list<T>(String k, T? Function(Object?) decode) =>
+        j[k] is List ? [for (final v in j[k] as List) ?decode(v)] : null;
     DateTime ms(String k) {
       final v = read<num>(k);
       if (v == null) throw FormatException('Missing time', k);

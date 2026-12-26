@@ -135,9 +135,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
     final source =
         sources.where((s) => s.id == _selected).firstOrNull ??
         sources
-            .where(
-              (s) => !(s.snapshot?.isExpiredAt(DateTime.now()) ?? true),
-            )
+            .where((s) => !(s.snapshot?.isExpiredAt(DateTime.now()) ?? true))
             .firstOrNull ??
         sources.first;
     final today = ref.watch(todayProvider);
@@ -473,9 +471,7 @@ class _UsTab extends ConsumerWidget {
             ListRow(
               key: const ValueKey('partner-disconnect'),
               icon: link == null ? AppIcons.trash : AppIcons.linkOff,
-              title: link == null
-                  ? 'Delete this snapshot'
-                  : 'Disconnect',
+              title: link == null ? 'Delete this snapshot' : 'Disconnect',
               danger: true,
               showDivider: false,
               onTap: () => _remove(context, ref, link, local),
@@ -543,14 +539,14 @@ class _UsTab extends ConsumerWidget {
     LocalPartnerUpdate? local,
   ) async {
     if (!await confirmAction(
-          context,
-          title: link == null ? 'Delete this snapshot?' : 'Disconnect?',
-          message: link == null
-              ? 'It is removed from this phone.'
-              : 'You stop seeing their updates. To connect again you need a '
-                    'new code.',
-          confirmLabel: link == null ? 'Delete' : 'Disconnect',
-        )) {
+      context,
+      title: link == null ? 'Delete this snapshot?' : 'Disconnect?',
+      message: link == null
+          ? 'It is removed from this phone.'
+          : 'You stop seeing their updates. To connect again you need a '
+                'new code.',
+      confirmLabel: link == null ? 'Delete' : 'Disconnect',
+    )) {
       return;
     }
     if (link != null) {

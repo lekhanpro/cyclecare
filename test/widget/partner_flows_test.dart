@@ -49,9 +49,7 @@ ProviderContainer containerOf(WidgetTester tester) =>
 
 /// Not awaited: the sync lives in the test's clock, which only moves on a pump.
 Future<void> syncNow(WidgetTester tester) async {
-  unawaited(
-    containerOf(tester).read(partnerLiveProvider.notifier).sync(),
-  );
+  unawaited(containerOf(tester).read(partnerLiveProvider.notifier).sync());
   await settle(tester);
 }
 
@@ -88,11 +86,18 @@ void main() {
     // Suggestions only. Fertility and feelings wait to be chosen.
     bool on(String wire) =>
         tester.widget<SwitchRow>(key('partner-choose-$wire')).value;
-    expect([on('phase'), on('next_period'), on('support_tip')], everyElement(isTrue));
-    expect(
-      [on('mood'), on('fertile'), on('ovulation'), on('pain'), on('history')],
-      everyElement(isFalse),
-    );
+    expect([
+      on('phase'),
+      on('next_period'),
+      on('support_tip'),
+    ], everyElement(isTrue));
+    expect([
+      on('mood'),
+      on('fertile'),
+      on('ovulation'),
+      on('pain'),
+      on('history'),
+    ], everyElement(isFalse));
     expect(find.text('Mood: Calm'), findsNothing);
     await tap(tester, key('partner-choose-mood'));
     expect(find.text('Mood: Calm'), findsOneWidget, reason: 'live preview');
@@ -105,7 +110,10 @@ void main() {
       find.text('${code.substring(0, 4)}-${code.substring(4)}'),
       findsOneWidget,
     );
-    expect(find.textContaining('Works once. 23 h 59 min left.'), findsOneWidget);
+    expect(
+      find.textContaining('Works once. 23 h 59 min left.'),
+      findsOneWidget,
+    );
     expect(key('partner-code-send'), findsOneWidget);
 
     final sam = phone(MemoryPartnerStorage());
@@ -177,7 +185,10 @@ void main() {
       late: false,
     );
     await settle(tester);
-    expect(find.textContaining('no cycle or period dates are shared'), findsOneWidget);
+    expect(
+      find.textContaining('no cycle or period dates are shared'),
+      findsOneWidget,
+    );
     await tap(tester, key('partner-held-continue'));
     expect(key('partner-held-continue'), findsNothing);
   });
@@ -207,9 +218,8 @@ void main() {
       ),
     );
     await settle(tester);
-    PartnerShareSettings saved() => containerOf(
-      tester,
-    ).read(partnerShareSettingsProvider).requireValue;
+    PartnerShareSettings saved() =>
+        containerOf(tester).read(partnerShareSettingsProvider).requireValue;
 
     await tap(tester, key('partner-choose-note'));
     await tester.enterText(key('partner-note-text'), '  ');

@@ -9,7 +9,11 @@ enum AboutLine {
   treat('A small treat', 'The good chocolate', 'cravings'),
   film('A film for a bad day', 'Anything with a dog in it', 'film_night'),
   music('Music that helps', 'The old playlist, not too loud', 'relax_sounds'),
-  heatPad('Where the heat pad lives', 'Top shelf, behind the towels', 'comfort'),
+  heatPad(
+    'Where the heat pad lives',
+    'Top shelf, behind the towels',
+    'comfort',
+  ),
   products('Things to buy', 'The green pack of pads, size 3', 'shopping_bag'),
   hardDay('On a hard day, please', 'Take dinner off my hands', 'care_other'),
   notThis('What not to do', 'Do not tell me to relax', 'not_that'),
@@ -38,7 +42,8 @@ enum AboutLine {
   static Map<AboutLine, String> read(Object? json) => {
     if (json is Map)
       for (final line in values)
-        if (json[line.name] case final String words when words.trim().isNotEmpty)
+        if (json[line.name] case final String words
+            when words.trim().isNotEmpty)
           line: clip(words),
   };
 

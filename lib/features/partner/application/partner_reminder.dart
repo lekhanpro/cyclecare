@@ -93,16 +93,16 @@ class PartnerReminders {
       for (final f in snapshot.forecasts ?? const <SharedPeriod>[]) f.start,
     ];
     return [
-      for (final start in starts)
-        if (addCalendarDays(start, -settings.daysBefore) case final day)
-          DateTime(
-            day.year,
-            day.month,
-            day.day,
-            settings.hour,
-            settings.minute,
-          ),
-    ]
+          for (final start in starts)
+            if (addCalendarDays(start, -settings.daysBefore) case final day)
+              DateTime(
+                day.year,
+                day.month,
+                day.day,
+                settings.hour,
+                settings.minute,
+              ),
+        ]
         .where((t) => t.isAfter(now))
         .take(1)
         .where((t) => calendarDaysBetween(snapshot.day, t) < freshDays)

@@ -138,10 +138,19 @@ enum PartnerReaction {
 /// Library articles picked for someone supporting a partner, in reading order.
 const List<(String, List<String>)> partnerReadingList = [
   ('Start here', ['cycle-phases', 'normal-period', 'predictions-are-ranges']),
-  ('Being useful', ['cramps', 'pms-pmdd', 'cycle-headaches', 'period-products']),
+  (
+    'Being useful',
+    ['cramps', 'pms-pmdd', 'cycle-headaches', 'period-products'],
+  ),
   (
     'Good to know',
-    ['irregular-periods', 'heavy-periods', 'endometriosis', 'pcos', 'perimenopause'],
+    [
+      'irregular-periods',
+      'heavy-periods',
+      'endometriosis',
+      'pcos',
+      'perimenopause',
+    ],
   ),
   ('When to get help', ['when-to-get-help']),
 ];

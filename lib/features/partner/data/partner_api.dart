@@ -81,7 +81,10 @@ class PartnerApi {
 
   /// Calls one server function and returns its JSON, or null for an empty
   /// reply: PostgREST answers 204 with no body when there is nothing to return.
-  Future<Object?> call(String name, [Map<String, Object?> args = const {}]) async {
+  Future<Object?> call(
+    String name, [
+    Map<String, Object?> args = const {},
+  ]) async {
     if (_session == null) {
       throw const PartnerSyncException('Connect to a partner first.');
     }

@@ -621,7 +621,8 @@ class PartnerRepository {
     api.close();
   }
 
-  static int _max(int a, Object? b) => b is num && b.toInt() > a ? b.toInt() : a;
+  static int _max(int a, Object? b) =>
+      b is num && b.toInt() > a ? b.toInt() : a;
 
   static Uint8List? _bytes(Object? value) {
     if (value is! String) return null;

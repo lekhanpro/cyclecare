@@ -40,8 +40,7 @@ const _hfeaSupport = ArticleSource(
 const _nhsPartnersPregnancy = ArticleSource(
   title: 'Advice for partners',
   publisher: 'NHS Best Start in Life',
-  url:
-      'https://www.nhs.uk/best-start-in-life/pregnancy/advice-for-partners/',
+  url: 'https://www.nhs.uk/best-start-in-life/pregnancy/advice-for-partners/',
 );
 const _nhsPartnersBirth = ArticleSource(
   title: 'Tips for your birthing partner',
@@ -68,8 +67,7 @@ const _nhsSexAfterBirth = ArticleSource(
 const _scotMiscarriage = ArticleSource(
   title: 'Miscarriage: dads and partners',
   publisher: 'Scottish Government and NHS Scotland',
-  url:
-      'https://www.gov.scot/publications/miscarriage-dads-partners/pages/1/',
+  url: 'https://www.gov.scot/publications/miscarriage-dads-partners/pages/1/',
   year: 2025,
 );
 const _nhsMiscarriage = ArticleSource(
@@ -80,8 +78,7 @@ const _nhsMiscarriage = ArticleSource(
 const _nhsMenopause = ArticleSource(
   title: 'Symptoms of menopause and perimenopause',
   publisher: 'NHS',
-  url:
-      'https://www.nhs.uk/conditions/menopause-and-perimenopause/symptoms/',
+  url: 'https://www.nhs.uk/conditions/menopause-and-perimenopause/symptoms/',
 );
 const _nhsMenopauseHelp = ArticleSource(
   title: 'Things you can do',
@@ -492,7 +489,8 @@ final List<PartnerTopic> partnerTopics = List.unmodifiable([
       TopicCard(
         symbol: 'hospital_bag',
         idea: 'Take a whole job',
-        text: 'The paperwork, the route, the bag. Each has a lot of thinking in it.',
+        text:
+            'The paperwork, the route, the bag. Each has a lot of thinking in it.',
         action: 'Pick one and finish it without being reminded.',
       ),
     ],
@@ -502,11 +500,7 @@ final List<PartnerTopic> partnerTopics = List.unmodifiable([
       numbers: TopicNumbers.emergency,
     ),
     articles: const ['pregnancy-week-guide', 'early-pregnancy'],
-    sources: const [
-      _nhsPartnersPregnancy,
-      _nhsPartnersBirth,
-      _nhsMiscarriage,
-    ],
+    sources: const [_nhsPartnersPregnancy, _nhsPartnersBirth, _nhsMiscarriage],
   ),
   const PartnerTopic(
     id: 'after_birth',
@@ -593,7 +587,8 @@ final List<PartnerTopic> partnerTopics = List.unmodifiable([
         text:
             'It is tempting to say nothing. It can help to talk, and to let '
             'them grieve in their own way.',
-        action: 'Ask “Do you want to talk about it today?” Both answers are fine.',
+        action:
+            'Ask “Do you want to talk about it today?” Both answers are fine.',
       ),
       TopicCard(
         symbol: 'help_with_chores',
@@ -728,8 +723,7 @@ final List<PartnerTopic> partnerTopics = List.unmodifiable([
         idea: 'Kind, and clear',
         text:
             'You can care about somebody and still say what is not all right.',
-        action:
-            'Say what happened, how it felt, and one thing you would like.',
+        action: 'Say what happened, how it felt, and one thing you would like.',
       ),
     ],
     help: TopicHelp(

@@ -8,7 +8,8 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../health/application/help_region_controller.dart';
 import '../../health/domain/help_lines.dart';
-import '../../health/presentation/get_help_sheet.dart' show helpLauncherProvider;
+import '../../health/presentation/get_help_sheet.dart'
+    show helpLauncherProvider;
 import '../partner_kit.dart';
 import 'abuse_lines.dart';
 

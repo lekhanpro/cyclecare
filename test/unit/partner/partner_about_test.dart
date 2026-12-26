@@ -71,11 +71,7 @@ void main() {
   test('a code and the stored settings carry them there and back', () {
     final now = DateTime(2026, 12, 26);
     final code = encodeShareCode(
-      PartnerSnapshot(
-        createdAt: now,
-        expiresAt: DateTime(2027),
-        about: _lines,
-      ),
+      PartnerSnapshot(createdAt: now, expiresAt: DateTime(2027), about: _lines),
     );
     expect(decodeShareCode(code, now: now).about, _lines);
     final settings = PartnerShareSettings.decode(

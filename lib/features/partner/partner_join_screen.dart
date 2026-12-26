@@ -80,7 +80,8 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
     } on ShareCodeException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'That could not be saved. Try again.');
+      if (mounted)
+        setState(() => _error = 'That could not be saved. Try again.');
     } finally {
       if (mounted) setState(() => _opening = false);
     }
@@ -93,9 +94,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
         .redeem(_code.text, _name.text);
     if (!mounted) return;
     if (link == null) {
-      setState(
-        () => _error = ref.read(partnerLiveProvider).valueOrNull?.error,
-      );
+      setState(() => _error = ref.read(partnerLiveProvider).valueOrNull?.error);
       ref.read(partnerLiveProvider.notifier).clearError();
       return;
     }

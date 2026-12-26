@@ -86,9 +86,7 @@ void main() {
     final p = predict(const [28, 28, 28, 28, 28, 28], cycleDay: 36);
     expect(p.isLate, isTrue, reason: 'the case being tested');
     final s = snap(p);
-    final unknown = snap(
-      predict(const [28, 28, 28, 28, 28], cycleDay: 61),
-    );
+    final unknown = snap(predict(const [28, 28, 28, 28, 28], cycleDay: 61));
     expect(jsonEncode(s.toJson()), jsonEncode(unknown.toJson()));
   });
 

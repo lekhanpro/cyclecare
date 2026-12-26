@@ -58,9 +58,7 @@ class PartnerTodayView extends StatelessWidget {
     final felt =
         day.isSnapshotDay &&
         (s.mood != null || s.symptoms != null || s.painLevel != null);
-    final tips = s.supportTip == null
-        ? const <PartnerTip>[]
-        : day.tips;
+    final tips = s.supportTip == null ? const <PartnerTip>[] : day.tips;
     final picks = s.helps ?? const <HelpIdea>[];
     final windows = _windows();
     final sections = <Widget>[
@@ -170,9 +168,7 @@ class PartnerHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final swatch = PhaseColors.of(
-      context,
-    ).phase(day.colours);
+    final swatch = PhaseColors.of(context).phase(day.colours);
     final ink = HeroInk.of(context);
     final words = PartnerCycleWords.of(snapshot, day);
     Text line(String text, double size, {bool strong = false}) => Text(

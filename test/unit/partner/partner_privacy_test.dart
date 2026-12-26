@@ -119,7 +119,10 @@ void main() {
         'horny',
         'High sex drive',
       ]) {
-        final m = _message(3, log: DailyLog(date: _start, mood: mood));
+        final m = _message(
+          3,
+          log: DailyLog(date: _start, mood: mood),
+        );
         if (m['m'] case final String shared) sent.add(shared);
       }
       expect(
@@ -153,7 +156,9 @@ void main() {
       });
       expect(
         jsonEncode(all),
-        isNot(matches(RegExp('sex|horny|vagin|ovul|texture', caseSensitive: false))),
+        isNot(
+          matches(RegExp('sex|horny|vagin|ovul|texture', caseSensitive: false)),
+        ),
       );
     });
 
@@ -186,7 +191,11 @@ void main() {
         for (var later = 0; later < 35; later++) {
           expect(
             _screen(message, addCalendarDays(today, later)).join(' '),
-            isNot(matches(RegExp('ovul|follic|luteal|fertil', caseSensitive: false))),
+            isNot(
+              matches(
+                RegExp('ovul|follic|luteal|fertil', caseSensitive: false),
+              ),
+            ),
           );
         }
       }
@@ -258,9 +267,7 @@ void main() {
         expect(before.heldFor(_policy()), isFalse);
         expect(before.heldFor(_policy(hormonal: true)), isTrue);
         // Stopping it is news as well.
-        final using = _settings({
-          fertility,
-        }, agreedIn: _policy(hormonal: true));
+        final using = _settings({fertility}, agreedIn: _policy(hormonal: true));
         expect(using.heldFor(_policy(hormonal: true)), isFalse);
         expect(using.heldFor(_policy()), isTrue);
       }
@@ -281,15 +288,22 @@ void main() {
       for (final share in [_allButFertility, everything]) {
         final late = _message(38, share: share);
         expect(late['q'], 1);
-        for (final key in ['cd', 'cs', 'dl', 'ph', 'cp', 'np', 'nl', 'fc', 'ps']) {
+        for (final key in [
+          'cd',
+          'cs',
+          'dl',
+          'ph',
+          'cp',
+          'np',
+          'nl',
+          'fc',
+          'ps',
+        ]) {
           expect(late.containsKey(key), isFalse, reason: key);
         }
         final unknown = _message(75, share: share);
         // The recorded periods slide out of the window with time.
-        expect(
-          _undated(late)..remove('hp'),
-          _undated(unknown)..remove('hp'),
-        );
+        expect(_undated(late)..remove('hp'), _undated(unknown)..remove('hp'));
         final today = addCalendarDays(_start, 37);
         final screen = _screen(late, today);
         expect(screen.first, 'No estimate right now');
@@ -401,9 +415,6 @@ void main() {
     final more = reviewed.copyWith(consentedAt: day(20));
     expect(more.reviewDueAt(day(26)), isFalse);
     expect(more.reviewDueAt(day(27)), isTrue);
-    expect(
-      PartnerShareSettings.decode(reviewed.encode())!.reviewedAt,
-      day(8),
-    );
+    expect(PartnerShareSettings.decode(reviewed.encode())!.reviewedAt, day(8));
   });
 }
