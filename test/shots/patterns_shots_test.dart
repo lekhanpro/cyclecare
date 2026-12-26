@@ -5,7 +5,6 @@ import 'package:cyclecare/features/patterns/application/patterns_provider.dart';
 import 'package:cyclecare/features/patterns/domain/pattern_finder.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../unit/patterns/simulated_people.dart';
