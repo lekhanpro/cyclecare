@@ -8,6 +8,7 @@ import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
 import 'app_chip.dart';
 import 'glass.dart';
+import 'knob_lens.dart';
 import 'level_icon.dart';
 import 'motion.dart';
 
@@ -23,7 +24,7 @@ import 'motion.dart';
 // never drawn as zero or as "none".
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// A slider with a glass thumb that lifts under the finger.
+/// A slider whose white thumb lifts into a clear lens under the finger.
 ///
 /// The thumb stays exactly under a finger and springs everywhere else: to a
 /// tapped point, to a value set from outside, and onto its step on release.
@@ -67,7 +68,7 @@ class _GlassSliderState extends State<GlassSlider>
     vsync: this,
     initial: _fraction(widget.value),
   );
-  late final SpringValue _hold = SpringValue(vsync: this);
+  late final KnobLens _lens = KnobLens(vsync: this, knob: _at, shape: _shape);
   bool _dragging = false;
   bool _focused = false;
   double _finger = 0;
@@ -102,14 +103,31 @@ class _GlassSliderState extends State<GlassSlider>
     }
   }
 
+  /// The thumb, lifted by [lift]. The painter and the lens both draw this.
+  Rect _shape(double lift) {
+    final width = context.size?.width ?? 0;
+    const half = _SliderPainter.thumb / 2;
+    final x = half + (width - half * 2) * _at.value.clamp(0.0, 1.0);
+    final body = KnobLens.grow(
+      Offset(_mirrored ? width - x : x, AppLayout.minTouchTarget / 2),
+      const Size.square(_SliderPainter.thumb),
+      _SliderPainter.held,
+      lift,
+    );
+    // Stretches with its speed.
+    final speed = math.min(_at.velocity.abs() * 2.2, 8.0);
+    return Rect.fromCenter(
+      center: body.center,
+      width: body.width + speed,
+      height: body.height - speed * 0.3,
+    );
+  }
+
   void _held(bool held) {
-    if (_reduced) {
-      _hold.jumpTo(held ? 1 : 0);
+    if (held) {
+      _lens.raise(animate: !_reduced);
     } else {
-      _hold.animateTo(
-        held ? 1 : 0,
-        held ? AppSprings.press : AppSprings.release,
-      );
+      _lens.lower();
     }
   }
 
@@ -188,8 +206,8 @@ class _GlassSliderState extends State<GlassSlider>
 
   @override
   void dispose() {
+    _lens.dispose();
     _at.dispose();
-    _hold.dispose();
     super.dispose();
   }
 
@@ -236,24 +254,36 @@ class _GlassSliderState extends State<GlassSlider>
           onHorizontalDragUpdate: enabled ? _update : null,
           onHorizontalDragEnd: enabled ? (_) => _end() : null,
           onHorizontalDragCancel: enabled ? _end : null,
-          child: RepaintBoundary(
-            child: CustomPaint(
-              size: const Size(double.infinity, AppLayout.minTouchTarget),
-              painter: _SliderPainter(
-                at: _at,
-                hold: _hold,
-                active: (widget.activeColor ?? accent.fill).withValues(
-                  alpha: enabled ? 1 : 0.4,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              RepaintBoundary(
+                child: CustomPaint(
+                  size: const Size(double.infinity, AppLayout.minTouchTarget),
+                  painter: _SliderPainter(
+                    lens: _lens,
+                    clear: KnobLens.clearIn(context),
+                    active: (widget.activeColor ?? accent.fill).withValues(
+                      alpha: enabled ? 1 : 0.4,
+                    ),
+                    track: dark
+                        ? Colors.white.withValues(alpha: 0.16)
+                        : AppColors.ink.withValues(alpha: 0.12),
+                    knob: dark ? AppColors.darkText : Colors.white,
+                    divisions: widget.divisions,
+                    mirrored: _mirrored,
+                    ring: _focused ? accent.border : null,
+                  ),
                 ),
-                track: dark
-                    ? Colors.white.withValues(alpha: 0.16)
-                    : AppColors.ink.withValues(alpha: 0.12),
-                knob: dark ? AppColors.darkText : Colors.white,
-                divisions: widget.divisions,
-                mirrored: _mirrored,
-                ring: _focused ? accent.border : null,
               ),
-            ),
+              if (KnobLens.clearIn(context))
+                Positioned.fill(
+                  child: KnobLensView(
+                    lens: _lens,
+                    trackHeight: _SliderPainter.bar,
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -268,21 +298,24 @@ class _NudgeIntent extends Intent {
 
 class _SliderPainter extends CustomPainter {
   _SliderPainter({
-    required this.at,
-    required this.hold,
+    required this.lens,
+    required this.clear,
     required this.active,
     required this.track,
     required this.knob,
     required this.divisions,
     required this.mirrored,
     required this.ring,
-  }) : super(repaint: Listenable.merge([at, hold]));
+  }) : super(repaint: lens);
 
   static const double thumb = 26;
-  static const double _bar = 6;
+  static const Size held = Size(46, 34);
+  static const double bar = 6;
 
-  final SpringValue at;
-  final SpringValue hold;
+  final KnobLens lens;
+
+  /// Whether the thumb gives way to the lens. If not, it stays solid and swells.
+  final bool clear;
   final Color active;
   final Color track;
   final Color knob;
@@ -297,13 +330,13 @@ class _SliderPainter extends CustomPainter {
         ..translate(size.width, 0)
         ..scale(-1, 1);
     }
-    final held = hold.value.clamp(0.0, 1.2);
+    final lift = lens.lift.value.clamp(0.0, 1.2);
     final y = size.height / 2;
     const left = thumb / 2;
     final right = size.width - thumb / 2;
-    final x = left + (right - left) * at.value.clamp(0.0, 1.0);
-    final thick = _bar + 2 * held;
-    RRect bar(double from, double to) => RRect.fromLTRBR(
+    final x = left + (right - left) * lens.knob.value.clamp(0.0, 1.0);
+    final thick = bar + 2 * lift;
+    RRect span(double from, double to) => RRect.fromLTRBR(
       from,
       y - thick / 2,
       to,
@@ -311,8 +344,8 @@ class _SliderPainter extends CustomPainter {
       Radius.circular(thick / 2),
     );
     canvas
-      ..drawRRect(bar(left - 4, right + 4), Paint()..color = track)
-      ..drawRRect(bar(left - 4, x), Paint()..color = active);
+      ..drawRRect(span(left - 4, right + 4), Paint()..color = track)
+      ..drawRRect(span(left - 4, x), Paint()..color = active);
 
     // Steps are marked only where they are far enough apart to be told apart.
     final steps = divisions;
@@ -331,30 +364,33 @@ class _SliderPainter extends CustomPainter {
       }
     }
 
-    // Stretches with its speed, grows under the finger.
-    final speed = math.min(at.velocity.abs() * 2.2, 8);
+    final shape = lens.shape(clear ? lift : lift * 0.2);
+    // The canvas is already mirrored; the shape is where the thumb is on screen.
     final body = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: Offset(x, y),
-        width: thumb + 6 * held + speed,
-        height: thumb + 3 * held - speed * 0.3,
+        width: shape.width,
+        height: shape.height,
       ),
       const Radius.circular(thumb),
     );
-    canvas
-      ..drawRRect(
-        body.shift(const Offset(0, 2)),
-        Paint()
-          ..color = Colors.black.withValues(alpha: 0.20)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-      )
-      ..drawRRect(body, Paint()..color = knob)
-      ..drawRRect(
-        body.deflate(0.5),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..color = active.withValues(alpha: 0.22 + 0.3 * held),
-      );
+    final solid = clear ? lens.solid : 1.0;
+    if (solid > 0) {
+      canvas
+        ..drawRRect(
+          body.shift(const Offset(0, 2)),
+          Paint()
+            ..color = Colors.black.withValues(alpha: 0.20 * solid)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        )
+        ..drawRRect(body, Paint()..color = knob.withValues(alpha: solid))
+        ..drawRRect(
+          body.deflate(0.5),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = active.withValues(alpha: 0.22 * solid),
+        );
+    }
     final ring = this.ring;
     if (ring != null) {
       canvas.drawRRect(
@@ -369,6 +405,8 @@ class _SliderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SliderPainter old) =>
+      old.lens != lens ||
+      old.clear != clear ||
       old.active != active ||
       old.track != track ||
       old.knob != knob ||

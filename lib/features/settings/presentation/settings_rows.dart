@@ -397,14 +397,15 @@ class SettingsSwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MergeSemantics(
-      child: Pressable(
+      child: SpringPressable(
         onTap: enabled ? _toggle : null,
         enabled: enabled,
         haptic: false,
         // The switch inside carries the toggle semantics; a second button
         // role on the same node would announce twice.
         semanticButton: false,
-        scale: 0.995,
+        growth: 0,
+        glowColor: Colors.transparent,
         child: _RowShell(
           icon: icon,
           title: title,

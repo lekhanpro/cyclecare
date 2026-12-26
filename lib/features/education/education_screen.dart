@@ -453,6 +453,7 @@ class _Picks extends StatelessWidget {
           title: pick.article.title,
           subtitle: pick.reason,
           showDivider: false,
+          showChevron: true,
           onTap: () => onOpen(pick.article),
         ),
     ],

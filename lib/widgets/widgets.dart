@@ -20,6 +20,7 @@ export 'glass_card.dart';
 export 'glass_page.dart';
 export 'indicators.dart';
 export 'item_pill.dart';
+export 'knob_lens.dart';
 export 'level_icon.dart';
 export 'liquid_lens.dart';
 export 'list_row.dart';

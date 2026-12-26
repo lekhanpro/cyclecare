@@ -48,6 +48,7 @@ class HomeCareCard extends ConsumerWidget {
                 title: reminder.name,
                 icon: AppIcons.reminders,
                 value: DateFormat.jm().format(at),
+                showChevron: true,
                 onTap: () => context.push(AppRoutes.reminders),
               ),
           ],

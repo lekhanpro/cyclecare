@@ -4,21 +4,24 @@ import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
+import 'knob_lens.dart';
 import 'list_row.dart' show RowDividers;
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Switches
 //
-// A 51 by 31 capsule with a 27 point knob, in a 48 point target. The knob can
-// be tapped, flicked or dragged. It widens under a finger, stretches with its
-// speed, and squashes against the end it lands on instead of stopping dead.
+// A 60 by 28 capsule with a wide white knob, in a 48 point target. The knob can
+// be tapped, flicked or dragged. Under a finger it lifts into a clear lens larger
+// than the track (knob_lens.dart), stretches with its speed, squashes against the
+// end it lands on, and lands white again.
 //
 //  * On is sage, not the accent: "on" is a state, not an action.
 //  * Dark mode's track is a pale sage on which a white knob measures 1.4:1, so
 //    the knob darkens as it crosses. Every colour follows the knob's position,
 //    so nothing flips halfway.
-//  * It is one painter on one spring: moving it rebuilds nothing.
+//  * It is one painter on two springs: moving it rebuilds nothing. The lens is
+//    in the tree only while it is up.
 //  * Under reduced motion the knob jumps. Its position is the signal.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -35,12 +38,14 @@ class DragSwitch extends StatefulWidget {
     this.includeSemantics = true,
   });
 
-  static const double trackWidth = 51;
-  static const double trackHeight = 31;
+  static const double trackWidth = 60;
+  static const double trackHeight = 28;
   static const double trackInset = 2;
 
-  /// 27, from the track height less its inset on both edges.
-  static const double knobSize = trackHeight - trackInset * 2;
+  /// The knob lying in the track, and lifted out of it as a lens.
+  static const double knobWidth = 37;
+  static const Size knob = Size(knobWidth, trackHeight - trackInset * 2);
+  static const Size lens = Size(54, 39);
 
   final bool value;
 
@@ -63,13 +68,13 @@ class DragSwitch extends StatefulWidget {
 
 class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
   static const double _travel =
-      DragSwitch.trackWidth - DragSwitch.trackInset * 2 - DragSwitch.knobSize;
+      DragSwitch.trackWidth - DragSwitch.trackInset * 2 - DragSwitch.knobWidth;
 
   late final SpringValue _knob = SpringValue(
     vsync: this,
     initial: widget.value ? 1 : 0,
   );
-  late final SpringValue _hold = SpringValue(vsync: this);
+  late final KnobLens _lens = KnobLens(vsync: this, knob: _knob, shape: _shape);
   double _drag = 0;
   bool _focused = false;
 
@@ -95,16 +100,48 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
     }
   }
 
+  /// The knob, lifted by [lift]. The painter and the lens both draw this.
+  Rect _shape(double lift) {
+    final raw = _knob.value;
+    final p = raw.clamp(0.0, 1.0);
+    final beyond = (raw - p).abs();
+    final middle =
+        DragSwitch.trackInset + DragSwitch.knob.width / 2 + _travel * p;
+    // Longer and flatter with speed, narrower and taller against an end.
+    final speed = math.min(_knob.velocity.abs() * 0.7, 6.0);
+    final body = KnobLens.grow(
+      Offset(
+        _forward < 0 ? DragSwitch.trackWidth - middle : middle,
+        DragSwitch.trackHeight / 2,
+      ),
+      DragSwitch.knob,
+      DragSwitch.lens,
+      lift,
+    );
+    return Rect.fromCenter(
+      center: body.center,
+      width: body.width + speed - math.min(beyond * 34, 5),
+      height: body.height + math.min(beyond * 6, 1) * 2 - speed * 0.5 * lift,
+    );
+  }
+
   void _held(bool held) {
     if (!widget.enabled) return;
-    if (_reduced) {
-      _hold.jumpTo(held ? 1 : 0);
+    if (held) {
+      _lens.raise(animate: !_reduced);
     } else {
-      _hold.animateTo(
-        held ? 1 : 0,
-        held ? AppSprings.press : AppSprings.release,
-      );
+      _lens.lower();
     }
+  }
+
+  /// A tap is over before the knob has left, so the lens is held up until it has
+  /// been carried across.
+  void _tap() {
+    _held(true);
+    _toggle();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _lens.lower();
+    });
   }
 
   void _toggle() {
@@ -160,8 +197,8 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _lens.dispose();
     _knob.dispose();
-    _hold.dispose();
     super.dispose();
   }
 
@@ -174,18 +211,30 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
       child: CustomPaint(
         size: const Size(DragSwitch.trackWidth, DragSwitch.trackHeight),
         painter: _SwitchPainter(
-          knob: _knob,
-          hold: _hold,
+          lens: _lens,
+          clear: KnobLens.clearIn(context),
           trackOn: dark ? AppColors.darkSage : AppColors.sage,
           trackOff: dark
               ? Colors.white.withValues(alpha: 0.20)
               : AppColors.ink.withValues(alpha: 0.18),
           knobOn: dark ? AppColors.darkOnAccent : AppColors.white,
           opacity: enabled ? 1 : 0.45,
-          mirrored: _forward < 0,
           ring: _focused ? context.accent.border : null,
         ),
       ),
+    );
+    control = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        control,
+        if (KnobLens.clearIn(context))
+          Positioned.fill(
+            child: KnobLensView(
+              lens: _lens,
+              trackHeight: DragSwitch.trackHeight,
+            ),
+          ),
+      ],
     );
 
     control = FocusableActionDetector(
@@ -204,7 +253,7 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
-          onTap: enabled ? _toggle : null,
+          onTap: enabled ? _tap : null,
           // A list took the touch.
           onTapCancel: enabled ? () => _held(false) : null,
           onHorizontalDragStart: enabled ? _dragStart : null,
@@ -240,35 +289,30 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
 
 class _SwitchPainter extends CustomPainter {
   _SwitchPainter({
-    required this.knob,
-    required this.hold,
+    required this.lens,
+    required this.clear,
     required this.trackOn,
     required this.trackOff,
     required this.knobOn,
     required this.opacity,
-    required this.mirrored,
     required this.ring,
-  }) : super(repaint: Listenable.merge([knob, hold]));
+  }) : super(repaint: lens);
 
-  final SpringValue knob;
-  final SpringValue hold;
+  final KnobLens lens;
+
+  /// Whether the knob gives way to the lens. If not, it stays solid and swells.
+  final bool clear;
   final Color trackOn;
   final Color trackOff;
   final Color knobOn;
   final double opacity;
-  final bool mirrored;
   final Color? ring;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (mirrored) {
-      canvas
-        ..translate(size.width, 0)
-        ..scale(-1, 1);
-    }
-    Color faded(Color c) => c.withValues(alpha: c.a * opacity);
-    final raw = knob.value;
-    final p = raw.clamp(0.0, 1.0);
+    Color faded(Color c, [double by = 1]) =>
+        c.withValues(alpha: c.a * opacity * by);
+    final p = lens.knob.value.clamp(0.0, 1.0);
     final track = RRect.fromRectAndRadius(
       Offset.zero & size,
       Radius.circular(size.height / 2),
@@ -278,32 +322,26 @@ class _SwitchPainter extends CustomPainter {
       Paint()..color = faded(Color.lerp(trackOff, trackOn, p)!),
     );
 
-    const inset = DragSwitch.trackInset;
-    const side = DragSwitch.knobSize;
-    final beyond = (raw - p).abs();
-    // Wider while held and with speed, narrower against an end.
-    final width =
-        side +
-        4 * hold.value.clamp(0.0, 1.2) +
-        math.min(knob.velocity.abs() * 0.7, 6) -
-        math.min(beyond * 34, 5);
-    final left = inset + (size.width - inset * 2 - width) * p;
-    final tall = math.min(beyond * 6, 1.0);
-    final body = RRect.fromRectAndRadius(
-      Rect.fromLTWH(left, inset - tall, width, side + tall * 2),
-      const Radius.circular(side / 2 + 1),
-    );
-    canvas
-      ..drawRRect(
-        body.shift(const Offset(0, 2)),
-        Paint()
-          ..color = Colors.black.withValues(alpha: 0.18 * opacity)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-      )
-      ..drawRRect(
+    final solid = clear ? lens.solid : 1.0;
+    if (solid > 0) {
+      final body = lens.shape(clear ? lens.lift.value : lens.lift.value * 0.12);
+      final knob = RRect.fromRectAndRadius(
         body,
-        Paint()..color = faded(Color.lerp(AppColors.white, knobOn, p)!),
+        Radius.circular(body.height / 2),
       );
+      canvas
+        ..drawRRect(
+          knob.shift(const Offset(0, 2)),
+          Paint()
+            ..color = Colors.black.withValues(alpha: 0.18 * opacity * solid)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        )
+        ..drawRRect(
+          knob,
+          Paint()
+            ..color = faded(Color.lerp(AppColors.white, knobOn, p)!, solid),
+        );
+    }
     final ring = this.ring;
     if (ring != null) {
       canvas.drawRRect(
@@ -318,17 +356,18 @@ class _SwitchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SwitchPainter old) =>
+      old.lens != lens ||
+      old.clear != clear ||
       old.trackOn != trackOn ||
       old.trackOff != trackOff ||
       old.knobOn != knobOn ||
       old.opacity != opacity ||
-      old.mirrored != mirrored ||
       old.ring != ring;
 }
 
 /// A title, a muted description and a trailing [DragSwitch], over a hairline.
 ///
-/// The whole row is the control: the switch itself is 51 points wide on a 342
+/// The whole row is the control: the switch itself is 60 points wide on a 342
 /// point row. The switch at its end can still be dragged.
 class SwitchRow extends StatelessWidget {
   const SwitchRow({
@@ -382,6 +421,8 @@ class SwitchRow extends StatelessWidget {
         onTap: enabled ? _toggle : null,
         haptic: false,
         growth: 0,
+        // The switch answers the finger. A lit row under it would be two answers.
+        glowColor: Colors.transparent,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: showDivider && RowDividers.of(context)

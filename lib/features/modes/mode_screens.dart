@@ -296,6 +296,7 @@ class ModeDashboardScreen extends ConsumerWidget {
     subtitle: subtitle,
     icon: icon,
     // The tabs are places, not pages on top of this one.
+    showChevron: true,
     onTap: () => const {'/home', '/insights', '/pet'}.contains(route)
         ? context.go(route)
         : context.push(route),
