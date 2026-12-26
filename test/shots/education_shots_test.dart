@@ -13,6 +13,21 @@ void main() {
       await captureShot(tester, 'edu-library-$mode');
       expect(tester.takeException(), isNull);
     });
+    testShot('education, opened from a shelf $mode', (tester) async {
+      await pumpShotScreen(
+        tester,
+        const EducationScreen(
+          title: 'Fertility',
+          categories: {
+            ArticleCategory.fertility,
+            ArticleCategory.contraception,
+          },
+        ),
+        dark: dark,
+      );
+      await captureShot(tester, 'edu-shelf-$mode');
+      expect(tester.takeException(), isNull);
+    });
     for (final id in ['menopause-hrt', 'normal-period']) {
       testShot('education reader $id $mode', (tester) async {
         await pumpShotScreen(

@@ -120,7 +120,11 @@ class PictureCard extends StatelessWidget {
           children: [
             if (picture != null)
               Positioned.fill(
-                top: height * 0.42,
+                // Larger words get more of the card and the picture less.
+                top:
+                    height *
+                    scale.clamp(1.0, 1.7) *
+                    (0.42 + 0.2 * (scale.clamp(1.0, 1.7) - 1)),
                 child: ExcludeSemantics(child: picture!),
               )
             else if (icon != null)

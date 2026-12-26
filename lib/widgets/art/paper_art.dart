@@ -262,7 +262,7 @@ class _Paper {
     // The shadow falls on what is behind, which is above the edge.
   }
 
-  /// A leaf from [from] towards [angle] (0 is right, up is minus).
+  /// A leaf from [from] towards angle (0 is right, up is minus).
   void leaf(
     double x,
     double y,

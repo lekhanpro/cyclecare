@@ -7,6 +7,7 @@ import '../../tracking/application/life_stage_provider.dart';
 import '../domain/article_library.dart';
 import '../domain/article_picks.dart';
 import 'education_controller.dart';
+import 'library_rules.dart';
 
 /// "For you today" on the Learn page.
 final articlePicksProvider = Provider<List<ArticlePick>>((ref) {
@@ -14,9 +15,15 @@ final articlePicksProvider = Provider<List<ArticlePick>>((ref) {
   if (tracker == null) return const [];
   final today = ref.watch(todayProvider);
   final born = tracker.preferences.profileBirthYear;
+  final afterLoss = ref.watch(afterLossProvider);
   return pickArticles(
     today: today,
-    articles: kArticles,
+    articles: afterLoss
+        ? [
+            for (final article in kArticles)
+              if (!kNotAfterLoss.contains(article.category)) article,
+          ]
+        : kArticles,
     logs: tracker.logs,
     stage: ref.watch(estimatePolicyProvider).stage,
     conditionArticleIds: ref.watch(conditionSuggestionsProvider).articleIds,
