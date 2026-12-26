@@ -87,11 +87,7 @@ class PregnancyHome extends ConsumerWidget {
             onTap: () => _open(context, const HospitalBagScreen()),
           ),
           ListRow(
-            leading: const ToneDisc(
-              icon: AppIcons.notes,
-              tone: AppTone.peach,
-              diameter: 44,
-            ),
+            leading: const AppSymbol('birth_plan', size: 44),
             title: 'Birth preferences',
             subtitle: 'In your own words, to copy or show',
             showDivider: false,

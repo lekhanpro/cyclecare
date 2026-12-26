@@ -60,7 +60,8 @@ String logGroupSymbol(String groupId) => switch (groupId) {
 /// The picture of a whole question, for a number or words that have no option.
 /// Null where nothing drawn means it: height, and a person's own tags.
 String? logFieldSymbol(LogField field) => switch (field.id) {
-  'heightCm' || 'customTags' => null,
+  'customTags' => null,
+  'heightCm' => 'height',
   'waterMl' => 'water',
   'weightKg' => 'weight',
   _ => logGroupSymbol(logGroupOf(field.id)?.id ?? ''),

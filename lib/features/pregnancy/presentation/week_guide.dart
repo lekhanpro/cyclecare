@@ -288,7 +288,7 @@ class WeekPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         CareCard(
-          symbol: 'pregnancy_week',
+          symbol: 'week_baby',
           title: 'Your baby',
           lines: [entry.babyUpdate],
         ),

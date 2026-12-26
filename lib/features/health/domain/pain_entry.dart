@@ -29,10 +29,11 @@ const diaryLocationOptions = <String>[
   'Other',
 ];
 
-/// By `AppSymbol` name. Nobody has drawn thighs or a TENS machine.
+/// By `AppSymbol` name.
 String? painPlaceSymbol(String place) => switch (place) {
   'Pelvis' => 'pelvic_discomfort',
   'Digestive' => 'stomach_pain',
+  'Thighs' => 'thigh_pain',
   _ => logSymbols['painLocation|$place'],
 };
 
@@ -44,6 +45,7 @@ String? reliefSymbol(String remedy) => switch (remedy) {
   'Gentle movement' => 'gentle_movement',
   'Stretching' => 'stretching',
   'Medicine' => 'medicine',
+  'TENS machine' => 'tens_machine',
   'Other' => 'care_other',
   _ => null,
 };
