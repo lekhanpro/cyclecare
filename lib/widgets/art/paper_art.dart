@@ -8,6 +8,7 @@ import '../../core/theme/app_tones.dart';
 part 'paper_home.dart';
 part 'paper_scenes.dart';
 part 'paper_figures.dart';
+part 'paper_together.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Cut paper
@@ -60,7 +61,18 @@ enum ArtScene {
   // The three steps of looking after a chest or breasts.
   chestLook(_chestLook),
   chestFeel(_chestFeel),
-  chestNipples(_chestNipples);
+  chestNipples(_chestNipples),
+
+  // Time for two people in one room.
+  twoMugs(_twoMugs),
+  cardFan(_cardFan),
+  hiddenCard(_hiddenCard),
+  lightsOut(_lightsOut),
+  twoCircles(_twoCircles),
+  twoChairs(_twoChairs),
+  warmTowels(_warmTowels),
+  keepsakes(_keepsakes),
+  dayMarked(_dayMarked);
 
   const ArtScene(this._paint);
   final void Function(_Paper paper) _paint;

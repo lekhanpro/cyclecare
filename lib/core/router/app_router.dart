@@ -45,6 +45,7 @@ import '../../features/splash/splash_screen.dart';
 import '../../features/relax/feature_routes.dart';
 import '../../features/stages/stage_routes.dart';
 import '../../features/system/presentation/breathe_entry.dart';
+import '../../features/together/together.dart';
 import '../../features/system/presentation/discreet_screen.dart';
 import '../../features/system/presentation/widgets_screen.dart';
 import '../../features/tracking/application/cycle_tracker_controller.dart';
@@ -146,8 +147,10 @@ class _RouterNotifier extends ChangeNotifier {
     }
 
     final onboarded = data.preferences.onboardingCompleted;
+    // These work without tracking, on a partner's phone as well.
     if (loc == AppRoutes.partnerDashboard ||
-        loc == AppRoutes.partnerSafety) {
+        loc == AppRoutes.partnerSafety ||
+        TogetherPaths.owns(loc)) {
       return null;
     }
     // Onboarding stays reachable: a supporter may start tracking too.
@@ -389,6 +392,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...relaxAndCourseRoutes,
       ...patternRoutes,
       ...stageRoutes,
+      ...togetherRoutes,
       GoRoute(path: AppRoutes.periodProducts, pageBuilder: (_, __) => pushPage(child: const PeriodProductsScreen())),
       GoRoute(path: AppRoutes.painMap, pageBuilder: (_, __) => pushPage(child: const PainMapScreen())),
       GoRoute(path: AppRoutes.discreet, pageBuilder: (_, __) => pushPage(child: const DiscreetScreen())),
