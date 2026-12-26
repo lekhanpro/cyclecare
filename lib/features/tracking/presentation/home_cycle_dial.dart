@@ -630,8 +630,8 @@ class _PhaseLine extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(phaseIcon(phase), size: 15, color: swatch.text),
-        const SizedBox(width: 5),
+        AppSymbol(phaseSymbol(phase), size: 28),
+        const SizedBox(width: 7),
         Flexible(
           child: Text(
             text,

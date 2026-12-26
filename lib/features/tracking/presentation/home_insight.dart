@@ -55,7 +55,7 @@ class HomeInsight extends ConsumerWidget {
       final count = data.merges.merges.length;
       return _Note(
         key: const ValueKey('home-merge-note'),
-        icon: AppIcons.period,
+        symbol: 'period',
         title: count == 1
             ? 'Two period starts were joined'
             : '$count pairs of period starts were joined',
@@ -74,7 +74,7 @@ class HomeInsight extends ConsumerWidget {
       final format = DateFormat.yMMMd();
       return _Note(
         key: const ValueKey('home-missed-note'),
-        icon: AppIcons.calendar,
+        symbol: 'goal_track_cycle',
         title: 'Did you miss logging a period?',
         message:
             'There are ${gap.days} days between ${format.format(gap.from)} '
@@ -110,7 +110,7 @@ class HomeInsight extends ConsumerWidget {
         );
         return _Note(
           key: const ValueKey('home-gap-alert'),
-          icon: AppIcons.medicalInfo,
+          symbol: 'late_period',
           title: '$days days since your last recorded period',
           message:
               'If one is missing, add it. If not, a pregnancy test or a talk '
@@ -129,13 +129,13 @@ class HomeInsight extends ConsumerWidget {
 class _Note extends StatelessWidget {
   const _Note({
     super.key,
-    required this.icon,
+    required this.symbol,
     required this.title,
     required this.message,
     required this.actions,
   });
 
-  final IconData icon;
+  final String symbol;
   final String title;
   final String message;
   final List<(String, Future<void> Function())> actions;
@@ -151,9 +151,7 @@ class _Note extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExcludeSemantics(
-          child: Icon(icon, size: 22, color: context.accent.text),
-        ),
+        AppSymbol(symbol, size: 40),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(

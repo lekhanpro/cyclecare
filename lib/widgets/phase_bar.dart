@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_accents.dart';
-import '../core/theme/app_icons.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_text_styles.dart';
 import '../core/theme/phase_colors.dart';
@@ -32,12 +31,12 @@ String shortDateLabel(DateTime date) => '${_monthsShort[date.month - 1]} ${date.
 bool phaseModelIsPastCycleEnd(CyclePhaseModel model) =>
     dateOnly(model.today).isAfter(model.cycleEnd);
 
-/// Icon used for each phase across the bar tabs, the dial and the chart.
-IconData phaseIcon(CyclePhase phase) => switch (phase) {
-      CyclePhase.menstrual => AppIcons.period,
-      CyclePhase.follicular => AppIcons.basics,
-      CyclePhase.ovulation => AppIcons.ovulation,
-      CyclePhase.luteal => AppIcons.luteal,
+/// The `AppSymbol` of a phase.
+String phaseSymbol(CyclePhase phase) => switch (phase) {
+      CyclePhase.menstrual => 'phase_menstrual',
+      CyclePhase.follicular => 'phase_follicular',
+      CyclePhase.ovulation => 'phase_ovulation',
+      CyclePhase.luteal => 'phase_luteal',
     };
 
 /// Band colour of [phase] on the bar.
@@ -109,6 +108,17 @@ class PhaseBar extends StatelessWidget {
         final pinX = (pinFraction * width).clamp(1.0, width - 1.0);
         final textScale = MediaQuery.textScalerOf(context).scale(11) / 11;
         final labelZone = pinZone + (textScale - 1) * 13;
+
+        // Beside the dates there is no room for it once the words are large.
+        final large = textScale > 1.3;
+        final callout = !model.showsOvulation
+            ? null
+            : Text(
+                'Ovulation est. ${shortDateLabel(model.segmentOf(CyclePhase.ovulation).start)}',
+                key: const ValueKey('phase-bar-ovulation-callout'),
+                style: scaleStyle,
+                textAlign: TextAlign.center,
+              );
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,28 +216,20 @@ class PhaseBar extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Flexible(child: Text(shortDateLabel(model.cycleStart), style: scaleStyle)),
-                if (model.showsOvulation)
-                  Flexible(
-                    flex: 3,
-                    child: Text(
-                      'Ovulation est. ${shortDateLabel(model.segmentOf(CyclePhase.ovulation).start)}',
-                      key: const ValueKey('phase-bar-ovulation-callout'),
-                      style: scaleStyle,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                Flexible(
-                  child: Text(
-                    shortDateLabel(model.cycleEnd),
-                    style: scaleStyle,
-                    textAlign: TextAlign.end,
-                  ),
+                Text(shortDateLabel(model.cycleStart), style: scaleStyle),
+                Expanded(
+                  child: callout == null || large
+                      ? const SizedBox.shrink()
+                      : callout,
                 ),
+                Text(shortDateLabel(model.cycleEnd), style: scaleStyle),
               ],
             ),
+            if (callout != null && large) ...[
+              const SizedBox(height: 4),
+              callout,
+            ],
           ],
         );
       }),

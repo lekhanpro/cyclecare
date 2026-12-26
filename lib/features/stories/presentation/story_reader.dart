@@ -146,11 +146,9 @@ class _StoryReaderState extends ConsumerState<StoryReader>
         ),
       );
     } else if (story.route case final route?) {
-      _tabs.contains(route) ? router?.go(route) : router?.push<void>(route);
+      router?.push<void>(route);
     }
   }
-
-  static const _tabs = {'/insights', '/calendar', '/pet'};
 
   @override
   Widget build(BuildContext context) {
@@ -345,7 +343,6 @@ class _StoryReaderState extends ConsumerState<StoryReader>
     if (story.articleId != null) return 'Read the article';
     return switch (story.route) {
       null => null,
-      '/insights' => 'See your patterns',
       '/pregnancy-help' => 'When to get help',
       _ => 'Open',
     };
@@ -493,7 +490,7 @@ class _Words extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(AppIcons.medicalInfo, size: 24, color: roles.ink),
+                  const AppSymbol('help_now', size: 40),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(child: lines),
                 ],
@@ -508,7 +505,6 @@ class _Words extends StatelessWidget {
               child: GlassButton(
                 key: const ValueKey('story-more'),
                 label: more!,
-                icon: AppIcons.article,
                 kind: GlassButtonKind.tonal,
                 onPressed: onMore,
               ),

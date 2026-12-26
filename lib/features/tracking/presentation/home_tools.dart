@@ -7,8 +7,6 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../partner/application/partner_live_controller.dart';
 import '../../partner/domain/partner_link.dart';
-import '../../stories/domain/story.dart' show StoryArt;
-import '../../stories/presentation/story_art.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/life_stage.dart';
 
@@ -29,7 +27,8 @@ class HomePartnerCard extends ConsumerWidget {
                 : link.paused
                 ? 'Sharing is paused'
                 : 'Sees only what you share',
-            icon: AppIcons.partnerPair,
+            leading: const AppSymbol('partner', size: 44),
+            showChevron: true,
             onTap: () => context.push(AppRoutes.partner),
           ),
       for (final link in live?.received ?? const <PartnerLink>[])
@@ -37,7 +36,8 @@ class HomePartnerCard extends ConsumerWidget {
           ListRow(
             title: 'Shared with you',
             subtitle: 'Open your partner’s day',
-            icon: AppIcons.partner,
+            leading: const AppSymbol('partner', size: 44),
+            showChevron: true,
             onTap: () => context.push(AppRoutes.partnerDashboard),
           ),
     ];
@@ -54,27 +54,23 @@ class HomePartnerCard extends ConsumerWidget {
 }
 
 enum _Tool {
-  partner('Partner', AppTone.peach, StoryArt.cups, AppRoutes.partner),
-  health('Health', AppTone.clay, StoryArt.heart, AppRoutes.health),
-  library('Library', AppTone.blue, StoryArt.book, AppRoutes.education),
-  reminders('Reminders', AppTone.honey, StoryArt.bell, AppRoutes.reminders),
-  contraception(
-    'Birth control',
-    AppTone.magenta,
-    StoryArt.pack,
-    AppRoutes.birthControl,
-  ),
-  selfCare('Self-care', AppTone.sage, StoryArt.candle, AppRoutes.selfCare),
-  journal('Journal', AppTone.violet, StoryArt.journal, AppRoutes.journal),
-  report('Report', AppTone.teal, StoryArt.report, AppRoutes.healthReport),
-  review('Cycle review', AppTone.rose, StoryArt.ring, AppRoutes.cycleReview),
-  pregnancy('Pregnancy', AppTone.peach, StoryArt.booties, AppRoutes.pregnancy);
+  partner('Partner', 'partner', AppRoutes.partner),
+  health('Health', 'health', AppRoutes.health),
+  library('Library', 'library', AppRoutes.education),
+  reminders('Reminders', 'reminders', AppRoutes.reminders),
+  contraception('Birth control', 'contraception', AppRoutes.birthControl),
+  selfCare('Self-care', 'self_care', AppRoutes.selfCare),
+  journal('Journal', 'journal', AppRoutes.journal),
+  report('Report', 'report_for_doctor', AppRoutes.healthReport),
+  review('Cycle review', 'year_review', AppRoutes.cycleReview),
+  pregnancy('Pregnancy', 'goal_pregnancy', AppRoutes.pregnancy);
 
-  const _Tool(this.label, this.tone, this.art, this.route);
+  const _Tool(this.label, this.symbol, this.route);
 
   final String label;
-  final AppTone tone;
-  final StoryArt art;
+
+  /// An `AppSymbol` name.
+  final String symbol;
   final String route;
 
   /// The likeliest first for the stage of life. After a loss nothing here is
@@ -102,13 +98,14 @@ enum _Tool {
   }
 }
 
-/// Every other part of the app, each with its picture.
+/// Every other part of the app, each with its symbol.
 class HomeTools extends ConsumerWidget {
   const HomeTools({super.key, required this.bleed});
 
   final double bleed;
 
-  static const double _side = 104;
+  static const double _width = 102;
+  static const double _symbol = 56;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,17 +118,21 @@ class HomeTools extends ConsumerWidget {
       loss: stage == LifeStage.postpartum && !birth,
     );
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    // One line of words, two once they are large.
+    final words = 14 * scale * 1.25 * (scale > 1.1 ? 2 : 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionHeader(title: 'Tools'),
         Rail(
           key: const ValueKey('home-tools'),
-          height: _side + 8 + 14 * scale * 1.3 * (scale > 1.1 ? 2 : 1) + 4,
+          height: 14 + _symbol + 8 + words.ceil() + 14,
           bleed: bleed,
+          gap: 10,
           semanticLabel: 'Tools',
           itemCount: tools.length,
-          itemBuilder: (context, i) => _ToolTile(tools[i]),
+          itemBuilder: (context, i) =>
+              _ToolTile(tools[i], width: _width * scale.clamp(1.0, 1.6)),
         ),
       ],
     );
@@ -139,38 +140,26 @@ class HomeTools extends ConsumerWidget {
 }
 
 class _ToolTile extends StatelessWidget {
-  const _ToolTile(this.tool);
+  const _ToolTile(this.tool, {required this.width});
 
   final _Tool tool;
+  final double width;
 
   @override
-  Widget build(BuildContext context) {
-    final roles = tool.tone.of(context);
-    final radius = BorderRadius.circular(22);
-    return SpringPressable(
-      key: ValueKey('tool-${tool.name}'),
-      onTap: () => context.push(tool.route),
-      growth: -4,
-      semanticLabel: tool.label,
-      excludeChildSemantics: true,
-      borderRadius: radius,
-      child: SizedBox(
-        width: HomeTools._side,
+  Widget build(BuildContext context) => SpringPressable(
+    key: ValueKey('tool-${tool.name}'),
+    onTap: () => context.push(tool.route),
+    growth: -4,
+    semanticLabel: tool.label,
+    excludeChildSemantics: true,
+    borderRadius: BorderRadius.circular(AppRadii.card),
+    child: SizedBox(
+      width: width,
+      child: AppCard(
+        padding: const EdgeInsets.fromLTRB(6, 14, 6, 0),
         child: Column(
           children: [
-            Container(
-              height: HomeTools._side,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: roles.wash,
-                ),
-              ),
-              child: StoryPicture(art: tool.art, tone: tool.tone),
-            ),
+            AppSymbol(tool.symbol, size: HomeTools._symbol),
             const SizedBox(height: AppSpacing.sm),
             Flexible(
               child: Text(
@@ -180,7 +169,7 @@ class _ToolTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.body(
                   fontSize: 14,
-                  height: 1.3,
+                  height: 1.25,
                   fontWeight: FontWeight.w500,
                 ).copyWith(color: context.inkColor),
               ),
@@ -188,6 +177,6 @@ class _ToolTile extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }

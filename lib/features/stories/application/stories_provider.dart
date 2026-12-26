@@ -88,7 +88,6 @@ final storiesProvider = Provider<List<Story>>((ref) {
       pregnancyWeek: ref.watch(pregnancyProvider).valueOrNull?.weeksPregnant,
       todayLog: data.logFor(data.today),
       yesterdayLog: data.logFor(addCalendarDays(data.today, -1)),
-      outlook: ref.watch(symptomOutlookProvider),
       picks: ref.watch(articlePicksProvider),
       hormonal: policy.pause == EstimatePause.hormonal,
       age: born == null ? null : data.today.year - born,

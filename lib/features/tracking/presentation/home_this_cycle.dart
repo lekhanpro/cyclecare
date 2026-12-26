@@ -17,8 +17,8 @@ import '../domain/cycle_phase_model.dart';
 import 'home_hormone_chart.dart';
 import 'home_status.dart';
 
-/// The cycle laid out: the phase bar, and under it every phase and window with
-/// its dates and what it is.
+/// The cycle laid out: the phase bar and the periods after it, then every phase
+/// and window with its dates and what it is.
 class HomeThisCycle extends StatefulWidget {
   const HomeThisCycle({
     super.key,
@@ -63,7 +63,16 @@ class _HomeThisCycleState extends State<HomeThisCycle> {
         const SectionHeader(title: 'This cycle'),
         AppCard(
           padding: const EdgeInsets.all(AppSpacing.lg),
-          child: PhaseBar(model: widget.model),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PhaseBar(model: widget.model),
+              if (LaterPeriods.has(widget.prediction)) ...[
+                const Divider(height: AppSpacing.xxl + 1),
+                LaterPeriods(prediction: widget.prediction),
+              ],
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
         if (large)
@@ -115,7 +124,7 @@ class _Window {
     required this.start,
     required this.end,
     required this.tone,
-    required this.icon,
+    required this.symbol,
     required this.state,
     required this.detail,
     required this.story,
@@ -127,7 +136,9 @@ class _Window {
   final DateTime start;
   final DateTime end;
   final AppTone tone;
-  final IconData icon;
+
+  /// An `AppSymbol` name.
+  final String symbol;
   final String state;
   final bool isCurrent;
   final String detail;
@@ -164,7 +175,7 @@ List<_Window> _windowsOf(
       start: segment.start,
       end: segment.end,
       tone: tone,
-      icon: phaseIcon(phase),
+      symbol: phaseSymbol(phase),
       state: current
           ? 'Now'
           : recorded
@@ -189,7 +200,7 @@ List<_Window> _windowsOf(
       start: overlay.start,
       end: overlay.end,
       tone: fertile ? AppTone.sage : AppTone.peach,
-      icon: fertile ? AppIcons.fertile : AppIcons.pms,
+      symbol: fertile ? 'fertile_window' : 'premenstrual_days',
       state: _when(overlay.start, overlay.end, today),
       detail: detail,
       story: () =>
@@ -201,7 +212,7 @@ List<_Window> _windowsOf(
     phase(
       CyclePhase.menstrual,
       AppTone.rose,
-      'Days you logged are recorded. The rest are estimated.',
+      'Days you logged are recorded, the rest estimated.',
     ),
     phase(
       CyclePhase.follicular,
@@ -230,11 +241,7 @@ List<_Window> _windowsOf(
       'From estimated ovulation to your next period.',
     ),
     if (model.pms case final pms?)
-      window(
-        pms,
-        'pms-pmdd',
-        'Some people notice changes in these days. Others notice none.',
-      ),
+      window(pms, 'pms-pmdd', 'Some people notice changes in these days.'),
   ];
 }
 
@@ -245,7 +252,7 @@ class _WindowCard extends ConsumerWidget {
   final _Window window;
   final bool wide;
 
-  static const double width = 196;
+  static const double width = 224;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -272,48 +279,39 @@ class _WindowCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: window.isCurrent ? roles.solid : roles.surface,
-                      shape: BoxShape.circle,
-                    ),
-                    child: SizedBox.square(
-                      dimension: 36,
-                      child: Icon(
-                        window.icon,
-                        size: 19,
-                        color: window.isCurrent ? roles.onSolid : roles.ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
+                  AppSymbol(window.symbol, size: 44),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
-                    child: Text(
-                      window.state,
-                      textAlign: TextAlign.end,
-                      style: muted.copyWith(
-                        color: window.isCurrent ? roles.ink : null,
-                        fontWeight: window.isCurrent
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          window.name,
+                          style: AppTextStyles.body(
+                            fontSize: 16,
+                            height: 1.3,
+                            fontWeight: FontWeight.w700,
+                          ).copyWith(color: context.inkColor),
+                        ),
+                        Text(
+                          window.state,
+                          style: muted.copyWith(
+                            color: window.isCurrent ? roles.ink : null,
+                            fontWeight: window.isCurrent
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
               Text(
-                window.name,
-                style: AppTextStyles.body(
-                  fontSize: 16,
-                  height: 1.3,
-                  fontWeight: FontWeight.w700,
-                ).copyWith(color: context.inkColor),
-              ),
-              Text(
                 range[0].toUpperCase() + range.substring(1),
                 style: AppTextStyles.body(
-                  fontSize: 14,
+                  fontSize: 15,
                   height: 1.4,
                   fontWeight: FontWeight.w600,
                 ).copyWith(color: context.inkColor),
@@ -326,7 +324,7 @@ class _WindowCard extends ConsumerWidget {
                     height: 1.4,
                   ).copyWith(color: context.inkColor),
                 ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.xs),
               Text(window.detail, style: muted),
             ],
           ),
@@ -337,70 +335,75 @@ class _WindowCard extends ConsumerWidget {
 }
 
 /// The periods after the next one. The next one is what the ring says.
-class HomeLaterPeriods extends StatelessWidget {
-  const HomeLaterPeriods({super.key, required this.prediction});
+class LaterPeriods extends StatelessWidget {
+  const LaterPeriods({super.key, required this.prediction});
+
+  static bool has(CyclePrediction prediction) =>
+      prediction.upcomingCycles.length > 1;
 
   final CyclePrediction prediction;
 
   @override
   Widget build(BuildContext context) {
     final later = prediction.upcomingCycles.skip(1).take(2).toList();
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              'Later periods',
-              style: AppTextStyles.headline.copyWith(color: context.inkColor),
-            ),
+    final dates = [for (final cycle in later) _date(context, cycle)];
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    return Column(
+      key: const ValueKey('home-later-periods'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'Later periods, estimated',
+            style: AppTextStyles.body(
+              fontSize: 14,
+              height: 1.3,
+              fontWeight: FontWeight.w600,
+            ).copyWith(color: context.mutedColor),
           ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            'Estimated starts. Further ahead is less certain.',
-            style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
-          ),
-          for (final cycle in later)
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        if (large)
+          for (final (i, date) in dates.indexed)
             Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.md),
-              child: Row(
-                children: [
-                  ExcludeSemantics(
-                    child: CustomPaint(
-                      size: Size(12.0 + cycle.rangeDays * 6, 14),
-                      painter: _SpreadPainter(
-                        PhaseColors.of(context).period.fill,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      estimatedRange(
-                        cycle.periodStartEarliest,
-                        cycle.periodStartLatest,
-                      ),
-                      style: AppTextStyles.body(
-                        fontSize: 15,
-                        height: 1.35,
-                        fontWeight: FontWeight.w600,
-                      ).copyWith(color: context.inkColor),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+              padding: EdgeInsets.only(top: i == 0 ? 0 : AppSpacing.md),
+              child: date,
+            )
+        else
+          Row(
+            children: [
+              for (final (i, date) in dates.indexed) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.md),
+                Expanded(child: date),
+              ],
+            ],
+          ),
+      ],
     );
   }
+
+  /// The dates, and under them how wide the guess is: longer is less certain.
+  Widget _date(BuildContext context, CycleForecast cycle) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        estimatedRange(cycle.periodStartEarliest, cycle.periodStartLatest),
+        style: AppTextStyles.body(
+          fontSize: 16,
+          height: 1.35,
+          fontWeight: FontWeight.w600,
+        ).copyWith(color: context.inkColor),
+      ),
+      const SizedBox(height: 6),
+      ExcludeSemantics(
+        child: CustomPaint(
+          size: Size(12.0 + cycle.rangeDays * 6, 10),
+          painter: _SpreadPainter(PhaseColors.of(context).period.fill),
+        ),
+      ),
+    ],
+  );
 }
 
 /// How wide a range is, as an outlined capsule: longer means less certain.
@@ -446,10 +449,7 @@ class HomeHormones extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const SectionHeader(
-        title: 'How hormones usually change',
-        subtitle: 'A general picture, not your levels',
-      ),
+      const SectionHeader(title: 'How hormones usually change'),
       HormoneChart(model: model, selectedDay: day, onDayChanged: onDayChanged),
     ],
   );

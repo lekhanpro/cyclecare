@@ -140,185 +140,93 @@ class _HormoneChartState extends State<HormoneChart> {
   Widget build(BuildContext context) {
     final model = widget.model;
     final day = _day;
-    final muted = context.mutedColor;
-    final ink = context.inkColor;
-    final accent = context.accent;
     final colors = PhaseColors.of(context);
     final phase = model.segmentOnDay(day).phase;
     final ill = HormoneIllustration(
       cycleLength: _length,
       ovulationDay: model.segmentOf(CyclePhase.ovulation).startDay,
     );
-    final small = AppTextStyles.body(
-      fontSize: 11,
-      height: 1.45,
-    ).copyWith(color: muted);
-
     return Semantics(
       container: true,
       label: 'Interactive educational hormone chart',
       child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.lg,
+          AppSpacing.xs,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Large type needs the complete chart width for both range labels.
-            if (MediaQuery.textScalerOf(context).scale(14) > 18) ...[
-              _rangeControl(),
-              const SizedBox(height: AppSpacing.sm),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _AllButton(
-                  selected: _focus == null,
-                  onTap: () => setState(() => _focus = null),
-                ),
-              ),
-            ] else
-              Row(
-                children: [
-                  Expanded(child: _rangeControl()),
-                  const SizedBox(width: AppSpacing.sm),
-                  _AllButton(
-                    selected: _focus == null,
-                    onTap: () => setState(() => _focus = null),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 4,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Text('Relative pattern · each curve normalized', style: small),
-                Text('Cycle day', style: small),
-              ],
-            ),
-            const SizedBox(height: 11),
+            _rangeControl(),
+            const SizedBox(height: AppSpacing.lg),
             _stage(context, ill, day),
-            const SizedBox(height: 5),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Day $day · ${phase.label}',
-                    key: const ValueKey('hormone-selected-day'),
-                    style: AppTextStyles.body(
-                      fontSize: 12,
-                      height: 1.3,
-                      letterSpacing: -0.2,
-                      fontWeight: FontWeight.w700,
-                    ).copyWith(color: ink),
-                  ),
-                ),
-                _ChartTodayButton(
-                  enabled: day != model.cycleDay,
-                  onTap: () => _select(model.cycleDay),
-                ),
-              ],
-            ),
-            GlassSlider(
-              key: const ValueKey('hormone-slider'),
-              min: 1,
-              max: _length.toDouble(),
-              divisions: math.max(1, _length - 1),
-              value: day.toDouble(),
-              semanticLabel: 'Explore hormone pattern by cycle day',
-              semanticValue: (v) => cycleDayValueText(model, v.round()),
-              onChanged: (v) => _select(v.round()),
-            ),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.md),
+            _line(context, phase, exploring: day != model.cycleDay),
+            const SizedBox(height: AppSpacing.md),
             _readouts(context, ill, day, colors),
-            // Pattern note.
-            Padding(
-              padding: const EdgeInsets.only(top: 13, bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    margin: const EdgeInsets.only(top: 5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _focus != null
-                          ? hormoneColor(colors, _focus!)
-                          : colors.phase(phase).fill,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _focus != null
-                              ? '${_focus!.label} pattern'
-                              : '${phase.label} phase',
-                          key: const ValueKey('hormone-pattern-title'),
-                          style: AppTextStyles.body(
-                            fontSize: 11,
-                            height: 1.3,
-                            fontWeight: FontWeight.w600,
-                          ).copyWith(color: ink),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _focus != null
-                              ? _focus!.patternCopy
-                              : hormonePhaseCopy(phase),
-                          style: AppTextStyles.body(
-                            fontSize: 11,
-                            height: 1.55,
-                          ).copyWith(color: muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.only(top: 6),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: context.lineColor)),
-              ),
-              child: Text(
-                'Drag the chart to explore. Tap a hormone to focus.',
-                style: small,
-              ),
-            ),
-            const SizedBox(height: 8),
-            // Always-visible educational disclosure.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Icon(AppIcons.info, size: 13, color: muted),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Educational illustration, not your measured hormone levels.',
-                        key: const ValueKey('hormone-footnote'),
-                        style: small,
-                      ),
-                      _SourceLink(color: accent.text),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            const SizedBox(height: AppSpacing.xs),
+            const _Note(),
           ],
         ),
       ),
     );
   }
+
+  /// What the picture shows here, in one line, and the way back to today.
+  Widget _line(
+    BuildContext context,
+    CyclePhase phase, {
+    required bool exploring,
+  }) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _focus?.label ?? '${phase.label} phase',
+              key: const ValueKey('hormone-pattern-title'),
+              style: AppTextStyles.body(
+                fontSize: 15,
+                height: 1.3,
+                fontWeight: FontWeight.w700,
+              ).copyWith(color: context.inkColor),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              _focus?.patternCopy ?? hormonePhaseCopy(phase),
+              style: AppTextStyles.body(
+                fontSize: 14,
+                height: 1.4,
+              ).copyWith(color: context.mutedColor),
+            ),
+          ],
+        ),
+      ),
+      // Its place is kept, so the words do not move under a finger.
+      Visibility(
+        visible: exploring,
+        maintainSize: true,
+        maintainAnimation: true,
+        maintainState: true,
+        child: Pressable(
+          key: const ValueKey('hormone-today'),
+          onTap: () => _select(widget.model.cycleDay),
+          semanticLabel: 'Back to today',
+          excludeChildSemantics: true,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          child: SizedBox.square(
+            dimension: AppLayout.minTouchTarget,
+            child: Icon(AppIcons.undo, size: 20, color: context.accent.text),
+          ),
+        ),
+      ),
+    ],
+  );
 
   Widget _stage(BuildContext context, HormoneIllustration ill, int day) {
     final model = widget.model;
@@ -331,13 +239,24 @@ class _HormoneChartState extends State<HormoneChart> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final s = width / HormoneChartPainter.viewWidth;
-        const bottom = 205.0;
+        const bottom = 172.0;
         final height = (bottom + 45) * s + (textScale - 1) * 22;
         final cursorX =
             s *
             (HormoneChartPainter.left +
                 (day - from) / math.max(1, to - from) * 280);
         final tipX = cursorX.clamp(width * 0.18, width * 0.82);
+        // Clear of the name on the highest curve, however large the words are.
+        final tipScale = MediaQuery.textScalerOf(
+          context,
+        ).clamp(maxScaleFactor: 1.4).scale(1);
+        final tipTop = math.min(
+          -2.0,
+          (bottom - 0.94 * (bottom - 35)) * s -
+              3 -
+              12.1 * textScale -
+              (13.2 * tipScale + 8),
+        );
 
         return Semantics(
           slider: true,
@@ -422,7 +341,7 @@ class _HormoneChartState extends State<HormoneChart> {
                         ),
                         // Tooltip follows the crosshair with no transition.
                         Positioned(
-                          top: -2,
+                          top: tipTop,
                           left: tipX,
                           child: FractionalTranslation(
                             translation: const Offset(-0.5, 0),
@@ -476,42 +395,22 @@ class _HormoneChartState extends State<HormoneChart> {
       text: hormoneTextColor(colors, k),
       onTap: () => setState(() => _focus = _focus == k ? null : k),
     );
-    if (MediaQuery.textScalerOf(context).scale(14) > 18) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final kind in HormoneKind.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 7),
-              child: cell(kind),
-            ),
-        ],
-      );
-    }
-    return Column(
-      children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: cell(HormoneKind.estrogen)),
-              const SizedBox(width: 7),
-              Expanded(child: cell(HormoneKind.progesterone)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 7),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: cell(HormoneKind.lh)),
-              const SizedBox(width: 7),
-              Expanded(child: cell(HormoneKind.fsh)),
-            ],
-          ),
-        ),
-      ],
+    final single = MediaQuery.textScalerOf(context).scale(14) > 18;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = AppSpacing.sm;
+        final width = single
+            ? constraints.maxWidth
+            : (constraints.maxWidth - gap) / 2;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final kind in HormoneKind.values)
+              SizedBox(width: width, child: cell(kind)),
+          ],
+        );
+      },
     );
   }
 }
@@ -696,12 +595,15 @@ class HormoneChartPainter extends CustomPainter {
       );
       _text(
         canvas,
-        k.shortLabel,
+        k.label,
         pos,
         anchor,
-        fontSize: 11,
+        // The tiles under the chart say them at the person's own size; larger
+        // here they run into each other.
+        fontSize: 11 / textScale,
         color: curveColors[k]!,
         weight: FontWeight.w600,
+        within: (plotLeft, plotRight),
       );
     }
 
@@ -775,6 +677,7 @@ class HormoneChartPainter extends CustomPainter {
     required double fontSize,
     required Color color,
     FontWeight weight = FontWeight.w400,
+    (double, double)? within,
   }) {
     final tp = TextPainter(
       text: TextSpan(
@@ -787,13 +690,16 @@ class HormoneChartPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    final o = switch (anchor) {
+    var o = switch (anchor) {
       _Anchor.rightMiddle => at - Offset(tp.width, tp.height / 2),
       _Anchor.topCenter => at - Offset(tp.width / 2, 0),
       _Anchor.bottomCenter => at - Offset(tp.width / 2, tp.height),
       _Anchor.bottomLeft => at - Offset(0, tp.height),
       _Anchor.bottomRight => at - Offset(tp.width, tp.height),
     };
+    if (within case (final from, final to)) {
+      o = Offset(o.dx.clamp(from, math.max(from, to - tp.width)), o.dy);
+    }
     tp.paint(canvas, o);
     return tp.height;
   }
@@ -857,50 +763,6 @@ class _Tooltip extends StatelessWidget {
   }
 }
 
-class _AllButton extends StatelessWidget {
-  const _AllButton({required this.selected, required this.onTap});
-
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.accent;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: 'All hormones',
-      excludeSemantics: true,
-      child: InkWell(
-        key: const ValueKey('hormone-all'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        child: AnimatedContainer(
-          duration: Motion.of(context)(AppDurations.micro),
-          constraints: const BoxConstraints(
-            minHeight: AppLayout.minTouchTarget,
-          ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            border: Border.all(
-              color: selected ? context.lineColor : Colors.transparent,
-            ),
-          ),
-          child: Text(
-            'All hormones',
-            style: AppTextStyles.body(
-              fontSize: 11,
-              height: 1.2,
-            ).copyWith(color: selected ? accent.text : context.mutedColor),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _Readout extends StatelessWidget {
   const _Readout({
     super.key,
@@ -922,147 +784,68 @@ class _Readout extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final muted = context.mutedColor;
-    final turn = switch (trend.direction) {
-      HormoneDirection.rising => -math.pi / 4,
-      HormoneDirection.falling => math.pi / 4,
-      HormoneDirection.steady => 0.0,
-    };
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${kind.label}, ${trend.direction.label}, ${trend.levelText}',
-      hint: selected ? 'Tap to show all hormones' : 'Tap to focus this hormone',
-      excludeSemantics: true,
-      child: InkWell(
-        focusNode: focusNode,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: AnimatedContainer(
-          duration: Motion.of(context)(AppDurations.micro),
-          constraints: const BoxConstraints(minHeight: 80),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? context.cardColor : context.canvasColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? dot : context.lineColor,
-              width: selected ? AppStrokes.selected : AppStrokes.hairline,
-            ),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: '${kind.label}, ${trend.direction.label}, ${trend.levelText}',
+    hint: selected ? 'Tap to show all hormones' : 'Tap to focus this hormone',
+    excludeSemantics: true,
+    child: InkWell(
+      focusNode: focusNode,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadii.field),
+      child: AnimatedContainer(
+        duration: Motion.of(context)(AppDurations.micro),
+        constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? dot.withValues(alpha: 0.12)
+              : GlassTokens.well(Theme.of(context).brightness),
+          borderRadius: BorderRadius.circular(AppRadii.field),
+          border: Border.all(
+            color: selected ? dot : Colors.transparent,
+            width: AppStrokes.selected,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: dot,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Text(
-                      kind.label,
-                      style: AppTextStyles.body(
-                        fontSize: 11,
-                        height: 1.2,
-                      ).copyWith(color: muted),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              Row(
-                children: [
-                  Transform.rotate(
-                    angle: turn,
-                    child: Icon(AppIcons.arrowForward, size: 13, color: text),
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      trend.direction.label,
-                      style: AppTextStyles.body(
-                        fontSize: 12,
-                        height: 1.1,
-                        fontWeight: FontWeight.w600,
-                      ).copyWith(color: text),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 7),
-              Text(
-                trend.levelText,
+        ),
+        child: Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(shape: BoxShape.circle, color: dot),
+              child: const SizedBox.square(dimension: 8),
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Text(
+                kind.label,
                 style: AppTextStyles.body(
-                  fontSize: 11,
-                  height: 1.35,
-                ).copyWith(color: muted),
+                  fontSize: 14,
+                  height: 1.25,
+                  fontWeight: FontWeight.w600,
+                ).copyWith(color: context.inkColor),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChartTodayButton extends StatelessWidget {
-  const _ChartTodayButton({required this.enabled, required this.onTap});
-
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = enabled ? context.accent.text : context.mutedColor;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: 'Back to today',
-      excludeSemantics: true,
-      child: InkWell(
-        key: const ValueKey('hormone-today'),
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(AppRadii.compact),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppLayout.minTouchTarget,
-            minWidth: AppLayout.minTouchTarget,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.only(left: 10, right: 2),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Today',
-                  style: AppTextStyles.body(
-                    fontSize: 11,
-                    height: 1.2,
-                  ).copyWith(color: color),
-                ),
-                const SizedBox(width: 5),
-                Icon(AppIcons.undo, size: 12, color: color),
-              ],
             ),
-          ),
+            Transform.rotate(
+              angle: switch (trend.direction) {
+                HormoneDirection.rising => -math.pi / 4,
+                HormoneDirection.falling => math.pi / 4,
+                HormoneDirection.steady => 0.0,
+              },
+              child: Icon(AppIcons.arrowForward, size: 16, color: text),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-class _SourceLink extends StatelessWidget {
-  const _SourceLink({required this.color});
-
-  final Color color;
+/// Always in sight: this is a drawing. Opens where the pattern comes from.
+class _Note extends StatelessWidget {
+  const _Note();
 
   Future<void> _open(BuildContext context) async {
     final ok = await launchUrl(
@@ -1079,32 +862,42 @@ class _SourceLink extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      link: true,
-      label: 'About these patterns, opens UCSF in your browser',
-      excludeSemantics: true,
-      child: InkWell(
-        key: const ValueKey('hormone-source-link'),
-        onTap: () => _open(context),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: AppLayout.minTouchTarget,
-          ),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            widthFactor: 1,
-            child: Text(
-              'About these patterns',
-              style: AppTextStyles.body(fontSize: 11, height: 1.3).copyWith(
-                color: color,
-                decoration: TextDecoration.underline,
-                decorationColor: color,
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: AppSpacing.md,
+    children: [
+      Text(
+        'A general picture, not your levels',
+        key: const ValueKey('hormone-footnote'),
+        style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
+      ),
+      Semantics(
+        link: true,
+        label: 'About these patterns, opens UCSF in your browser',
+        excludeSemantics: true,
+        child: InkWell(
+          key: const ValueKey('hormone-source-link'),
+          onTap: () => _open(context),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppLayout.minTouchTarget,
+              minWidth: AppLayout.minTouchTarget,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              widthFactor: 1,
+              child: Text(
+                'Source',
+                style: AppTextStyles.footnote.copyWith(
+                  color: context.accent.text,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ],
+  );
 }

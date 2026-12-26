@@ -444,11 +444,14 @@ void main() {
       AppRoutes.home,
     );
     // Home builds the companion's card only when it is scrolled to, so nothing
-    // may have asked for these yet: let them load.
-    final companion = container.read(companionEnabledProvider.future);
-    final tips = container.read(contextualTipsProvider.future);
-    await tester.pump(const Duration(milliseconds: 50));
-    expect(await companion, isTrue);
-    expect((await tips).on, isFalse);
+    // may have asked for these yet. They load as time is pumped: waiting for a
+    // provider's future here would stop the clock it needs.
+    final companion = container.listen(companionEnabledProvider, (_, _) {});
+    final tips = container.listen(contextualTipsProvider, (_, _) {});
+    for (var i = 0; i < 20 && (!companion.read().hasValue || !tips.read().hasValue); i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(companion.read().requireValue, isTrue);
+    expect(tips.read().requireValue.on, isFalse);
   });
 }
