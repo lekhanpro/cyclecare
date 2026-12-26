@@ -45,12 +45,16 @@ class LogNumberCells extends StatelessWidget {
     required this.log,
     required this.units,
     required this.onOpen,
+    this.sources = const {},
   });
 
   final List<LogField> fields;
   final DailyLog log;
   final Units units;
   final ValueChanged<LogField> onOpen;
+
+  /// The app a value was read from, by field. Nothing for one that was typed.
+  final Map<String, String> sources;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -76,6 +80,7 @@ class LogNumberCells extends StatelessWidget {
                               field: fields[j],
                               log: log,
                               units: units,
+                              source: sources[fields[j].id],
                               onTap: () => onOpen(fields[j]),
                             )
                           : const SizedBox.shrink(),
@@ -98,12 +103,14 @@ class _Cell extends StatelessWidget {
     required this.log,
     required this.units,
     required this.onTap,
+    this.source,
   });
 
   final LogField field;
   final DailyLog log;
   final Units units;
   final VoidCallback onTap;
+  final String? source;
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +124,9 @@ class _Cell extends StatelessWidget {
       growth: -3,
       borderRadius: radius,
       semanticLabel: logFieldLabel(field),
-      semanticValue: value == null ? 'Not logged' : spec.withUnit(value),
+      semanticValue: value == null
+          ? 'Not logged'
+          : '${spec.withUnit(value)}${source == null ? '' : ', from $source'}',
       semanticHint: 'Tap to change',
       excludeChildSemantics: true,
       child: AnimatedContainer(
@@ -170,6 +179,17 @@ class _Cell extends StatelessWidget {
                 letterSpacing: -0.1,
               ).copyWith(color: context.mutedColor),
             ),
+            if (source case final source? when value != null)
+              Text(
+                source,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.body(
+                  fontSize: 12,
+                  height: 1.25,
+                  fontWeight: FontWeight.w500,
+                ).copyWith(color: roles.ink),
+              ),
           ],
         ),
       ),

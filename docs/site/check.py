@@ -126,6 +126,8 @@ known = {"INTERNET", "USE_BIOMETRIC", "USE_FINGERPRINT", "POST_NOTIFICATIONS", "
 extra = set(re.findall(r'uses-permission[^>]*permission\.(\w+)"(?![^>]*remove)', manifest)) - known
 if extra:
     problems.append(f"permissions missing from the privacy policy: {', '.join(sorted(extra))}")
+if "permission.health." in manifest and "Health Connect" not in (DOCS / "privacy/index.html").read_text():
+    problems.append("the app asks for Health Connect permissions, the privacy policy does not say so")
 packages = (REPO / "pubspec.yaml").read_text() + (REPO / "android/app/build.gradle").read_text()
 if re.search(r"^\s*(implementation.*)?(firebase|sentry|google_mobile_ads|amplitude|mixpanel)", packages, re.M):
     problems.append("the page says no analytics, but an analytics or Firebase package is declared")

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,9 +102,16 @@ class ChannelPhoneBridge implements PhoneBridge {
     }
   }
 
+  /// A service that never answers must not hold up every reading after it.
+  static const _patience = Duration(seconds: 30);
+
   Future<T> _call<T extends Object>(String method, [Object? arguments]) async {
     try {
-      return (await _channel.invokeMethod<T>(method, arguments))!;
+      final call = _channel.invokeMethod<T>(method, arguments);
+      // A question waits for the person.
+      return (await (method == 'request' ? call : call.timeout(_patience)))!;
+    } on TimeoutException {
+      throw const PhoneException(PhoneProblem.unavailable);
     } on PlatformException catch (error) {
       throw PhoneException(
         error.code == 'permission'

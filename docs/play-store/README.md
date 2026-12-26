@@ -60,6 +60,7 @@ control" or "safe days". They are untested or not allowed.
 | --- | --- |
 | Privacy policy | https://cyclecare.lekhanhr.online/privacy/ (must be live first) |
 | Health apps | Period tracking; Reproductive and sexual health. Review Medication and Stress management. Not a medical device app |
+| Health Connect | A reason for each data type: [health-connect.md](health-connect.md) |
 | Ads | None |
 | Account creation | None. Partner data deletion: https://cyclecare.lekhanhr.online/delete-data/ |
 | Target audience | 18 and over, unless you review the rules for younger people |

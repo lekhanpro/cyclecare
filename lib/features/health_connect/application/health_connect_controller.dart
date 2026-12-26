@@ -667,6 +667,18 @@ final phoneDaysProvider = Provider<PhoneDays>((ref) {
       : PhoneDays.of(records.values);
 });
 
+/// The app each number of the log was read from, by field.
+final phoneSourcesProvider = Provider.family<Map<String, String>, DateTime>((
+  ref,
+  day,
+) {
+  final read = ref.watch(phoneDayProvider(calendarDay(day))).read;
+  return {
+    for (final MapEntry(:key, :value) in read.entries)
+      key == 'exercise' ? 'exerciseMinutes' : key: value.source,
+  };
+});
+
 final phoneDayProvider = Provider.family<PhoneDay, DateTime>((ref, day) {
   final phone = ref.watch(healthConnectProvider).valueOrNull;
   if (phone == null || !phone.hasRead) return const PhoneDay();

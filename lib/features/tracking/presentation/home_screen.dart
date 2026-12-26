@@ -8,6 +8,8 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
+import '../../health_connect/application/health_connect_controller.dart';
+import '../../health_connect/presentation/phone_cards.dart';
 import '../../modes/application/conceive_controller.dart';
 import '../../modes/domain/conceive_guidance.dart';
 import '../../modes/mode_screens.dart' show PregnancyModeView;
@@ -75,6 +77,7 @@ class HomeScreen extends ConsumerWidget {
 /// Re-reads the tracker for pull-to-refresh and the retry action. The failure
 /// is swallowed: the provider already carries it into the error branch.
 Future<void> _reloadTracker(WidgetRef ref) async {
+  await ref.read(healthConnectProvider.notifier).refresh();
   ref.invalidate(cycleTrackerControllerProvider);
   try {
     await ref.read(cycleTrackerControllerProvider.future);
@@ -279,6 +282,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
       ),
       const SizedBox(height: AppSpacing.lg),
       const HomeCareCard(),
+      const StepsCard(gap: AppSpacing.lg),
     ],
   );
 
@@ -394,6 +398,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
       _onDay((day) => HomeLogged(data: data, day: day, bleed: gutter)),
       const SizedBox(height: AppSpacing.lg),
       const HomeCareCard(),
+      const StepsCard(gap: AppSpacing.lg),
       _gap,
       HomeTools(bleed: gutter),
       _gap,

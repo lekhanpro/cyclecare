@@ -44,8 +44,16 @@ if grep -aqE 'com/google/firebase|com/google/android/gms/measurement|com/google/
 else ok "dex has no Firebase, measurement or ads classes"; fi
 
 # 3. Permission allowlist.
-ALLOWED="ACCESS_NETWORK_STATE INTERNET POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED SCHEDULE_EXACT_ALARM USE_BIOMETRIC USE_FINGERPRINT VIBRATE WAKE_LOCK ${EXTRA_PERMISSIONS:-}"
-PERMS=$(grep -oE 'name\(0x01010003\)="[^"]+"' "$TMP/manifest.txt" | grep -oE '"android\.permission\.[A-Z_]+"|"[a-z.]+\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"' | tr -d '"' | sort -u)
+# Health Connect, asked for one at a time. Each needs its reason in
+# docs/play-store/health-connect.md.
+HEALTH=""
+for h in READ_MENSTRUATION READ_BASAL_BODY_TEMPERATURE READ_CERVICAL_MUCUS READ_OVULATION_TEST \
+  READ_SEXUAL_ACTIVITY READ_SLEEP READ_STEPS READ_EXERCISE READ_HYDRATION READ_WEIGHT \
+  READ_BODY_TEMPERATURE WRITE_MENSTRUATION WRITE_BASAL_BODY_TEMPERATURE WRITE_HYDRATION; do
+  HEALTH="$HEALTH health.$h"
+done
+ALLOWED="ACCESS_NETWORK_STATE INTERNET POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED SCHEDULE_EXACT_ALARM USE_BIOMETRIC USE_FINGERPRINT VIBRATE WAKE_LOCK $HEALTH ${EXTRA_PERMISSIONS:-}"
+PERMS=$(grep -oE 'name\(0x01010003\)="[^"]+"' "$TMP/manifest.txt" | grep -oE '"android\.permission\.[A-Za-z_.]+"|"[a-z.]+\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"' | tr -d '"' | sort -u)
 echo "permissions:"; echo "$PERMS" | sed 's/^/  /'
 for p in $PERMS; do
   s=${p#android.permission.}

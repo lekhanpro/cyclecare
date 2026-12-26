@@ -15,6 +15,8 @@ import '../../health/application/medicine_controller.dart';
 import '../../health/application/premenstrual_controller.dart';
 import '../../health/domain/condition_packs.dart';
 import '../../health/domain/premenstrual_checkin.dart';
+import '../../health_connect/application/health_connect_controller.dart';
+import '../../health_connect/domain/phone_report.dart';
 import '../application/cycle_report_pdf.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
@@ -138,15 +140,21 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
       final prediction = ref.read(estimatePolicyProvider).period
           ? data.prediction
           : null;
-      final report = buildCycleReport(
-        periods: data.periods,
-        logs: data.logs,
-        painEntries: entries,
-        checkIns: checkIns,
-        medicineDoses: doses,
-        prediction: prediction,
-        options: options,
-        today: ref.read(todayProvider),
+      final phone = await ref.read(healthConnectProvider.future);
+      final report = withPhoneSources(
+        buildCycleReport(
+          periods: data.periods,
+          logs: data.logs,
+          painEntries: entries,
+          checkIns: checkIns,
+          medicineDoses: doses,
+          prediction: prediction,
+          options: options,
+          today: ref.read(todayProvider),
+        ),
+        phone.marks,
+        data.periods,
+        tests: _tests,
       );
       final text = buildCycleHealthReport(
         periods: data.periods,
@@ -157,7 +165,7 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
         prediction: prediction,
         options: options,
         referenceDate: ref.read(todayProvider),
-      );
+      ) + phoneSourcesText(report);
       if (mounted) {
         setState(() {
           _report = report;
