@@ -17,11 +17,16 @@ double fittingTextScale(
   final size = style.fontSize ?? 14;
   final wanted = MediaQuery.textScalerOf(context).scale(size) / size;
   if (wanted <= 1) return wanted;
+  // Letter spacing does not grow with the text, so tight spacing would make the
+  // word measure narrower here than it is once scaled.
+  final loose = style.copyWith(
+    letterSpacing: math.max(0, style.letterSpacing ?? 0),
+  );
   var widest = 1.0;
   for (final label in labels) {
     for (final word in label.split(' ')) {
       final painter = TextPainter(
-        text: TextSpan(text: word, style: style),
+        text: TextSpan(text: word, style: loose),
         textDirection: Directionality.of(context),
         textScaler: TextScaler.noScaling,
       )..layout();
