@@ -1,5 +1,4 @@
 import 'package:cyclecare/core/theme/app_theme.dart';
-import 'package:cyclecare/features/app/main_shell.dart';
 import 'package:cyclecare/features/pet/presentation/pet_actor.dart';
 import 'package:cyclecare/features/pet/pet_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/calendar_screen.dart';
@@ -7,7 +6,6 @@ import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
 import 'package:cyclecare/features/tracking/presentation/home_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/insights_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/log_header.dart';
-import 'package:cyclecare/features/tracking/presentation/log_screen.dart';
 import 'package:cyclecare/widgets/app_feedback.dart';
 import 'package:cyclecare/widgets/cycle_calendar.dart';
 import 'package:cyclecare/widgets/primary_button.dart';
@@ -21,7 +19,6 @@ const pageTypes = <String, Type>{
   'home': HomeScreen,
   'calendar': CalendarScreen,
   'insights': InsightsScreen,
-  'log': LogScreen,
   'pet': PetScreen,
 };
 
@@ -37,7 +34,7 @@ void main() {
     (844, 390, 2),
   ];
   for (final config in configurations) {
-    for (final route in ['home', 'calendar', 'insights', 'log', 'pet']) {
+    for (final route in ['home', 'calendar', 'insights', 'pet']) {
       testWidgets('$route centers within safe width at $config', (
         tester,
       ) async {
@@ -84,17 +81,16 @@ void main() {
           tester.element(find.byType(pageTypes[route]!)),
         ).bottom;
         expect(config.$2 - told, lessThanOrEqualTo(dock.top));
-        for (var i = 0; i < 5; i++) {
+        // Log is a round button beside the bar, named for screen readers.
+        final log = tester.getRect(find.byKey(const ValueKey('main-nav-log')));
+        expect(log.width, greaterThanOrEqualTo(48));
+        expect(log.width, closeTo(log.height, 0.01));
+        expect(log.right, lessThan(viewport.right));
+        for (var i = 0; i < 4; i++) {
           final item = find.byKey(ValueKey('main-nav-$i'));
           final bounds = tester.getRect(item);
           expect(bounds.width, greaterThanOrEqualTo(48));
           expect(bounds.height, greaterThanOrEqualTo(48));
-          // Log is a round button beside the bar, named for screen readers.
-          if (i == 2) {
-            expect(bounds.width, closeTo(bounds.height, 0.01));
-            expect(bounds.right, lessThan(viewport.right));
-            continue;
-          }
           final label = find.descendant(of: item, matching: find.byType(Text));
           final text = tester.renderObject<RenderParagraph>(label);
           expect(text.didExceedMaxLines, isFalse);
@@ -129,11 +125,6 @@ void main() {
                 .dx,
             closeTo(viewport.center.dx, 0.1),
           );
-        } else if (route == 'log') {
-          expect(
-            tester.getRect(find.byType(LogHeader)).center.dx,
-            closeTo(viewport.center.dx, 0.1),
-          );
         } else if (route == 'pet') {
           expect(
             tester.getRect(find.byType(PetActor)).center.dx,
@@ -145,6 +136,49 @@ void main() {
         await tester.pump(const Duration(seconds: 2));
       });
     }
+  }
+
+  for (final (width, height, scale) in configurations) {
+    testWidgets('the log fits and is centred at ($width, $height, $scale)', (
+      tester,
+    ) async {
+      await tester.runAsync(loadShotFonts);
+      await pumpShotApp(
+        tester,
+        route: '/log',
+        width: width,
+        height: height,
+        textScale: scale,
+      );
+      tester.view.padding = const FakeViewPadding(
+        left: 56,
+        right: 16,
+        top: 48,
+        bottom: 48,
+      );
+      tester.view.viewPadding = tester.view.padding;
+      await settleShot(tester);
+      final viewport = tester.getRect(
+        find.byKey(const ValueKey('app-safe-viewport')),
+      );
+      expect(
+        tester.getRect(find.byType(LogHeader)).center.dx,
+        closeTo(viewport.center.dx, 0.1),
+      );
+      for (final id in ['close', 'search', 'day-before', 'day-after']) {
+        final box = tester.getRect(find.byKey(ValueKey('log-$id')));
+        expect(box.left, greaterThanOrEqualTo(viewport.left));
+        expect(box.right, lessThanOrEqualTo(viewport.right));
+      }
+      // Room is left for the page itself.
+      expect(
+        tester.getSize(find.byKey(const ValueKey('log-days'))).height,
+        greaterThan(height * 0.4),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 2));
+    });
   }
 
   for (final route in pageTypes.keys) {
@@ -219,7 +253,7 @@ void main() {
     await tester.runAsync(loadShotFonts);
     await pumpShotApp(tester, route: '/home', width: 390, height: 844);
     final from = tester.getCenter(find.byKey(const ValueKey('main-nav-0')));
-    final to = tester.getCenter(find.byKey(const ValueKey('main-nav-3')));
+    final to = tester.getCenter(find.byKey(const ValueKey('main-nav-2')));
     final gesture = await tester.startGesture(from);
     await gesture.moveBy(const Offset(24, 0));
     await tester.pump(const Duration(milliseconds: 30));
@@ -275,7 +309,7 @@ void main() {
     await tester.showKeyboard(note);
     tester.view.viewInsets = const FakeViewPadding(bottom: 520);
     await settleShot(tester);
-    expect(find.byType(CycleNavigationBar), findsNothing);
+    expect(find.byKey(const ValueKey('log-done')).hitTestable(), findsNothing);
     expect(tester.getRect(note).top, greaterThan(0));
     expect(tester.getRect(note).bottom, lessThanOrEqualTo(800 - 260));
     // What was typed so far is saved without a button to reach for.

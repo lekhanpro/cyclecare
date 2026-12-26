@@ -142,7 +142,7 @@ class _CustomiseRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = logToneFor(context, group.tone);
+    final tone = logGroupTone(group.id).of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         border: showDivider
@@ -185,13 +185,13 @@ class _CustomiseRow extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: tone.background,
+                  color: tone.surface,
                   borderRadius: BorderRadius.circular(AppRadii.compact),
                 ),
                 child: Icon(
                   AppIcons.named(group.icon),
                   size: 18,
-                  color: tone.foreground,
+                  color: tone.ink,
                 ),
               ),
             ),

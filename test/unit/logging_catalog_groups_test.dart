@@ -67,22 +67,83 @@ void main() {
       ],
       ['Tired', 'Calm'],
     );
-    final first = firstMoods(logs, _day);
-    expect(first, hasLength(8));
-    expect(first.first.option.label, 'Tired');
   });
 
-  test('conditions bring their symptoms into the first tiles', () {
-    final labels = [
-      for (final pick in firstSymptoms(
-        const [],
-        _day,
-        suggested: {'Hot flashes', 'Night sweats'},
-      ))
-        pick.option.label,
+  group('likely picks', () {
+    List<String> labels(LikelyPicks likely) => [
+      for (final pick in likely.picks) pick.option.label,
     ];
-    expect(labels.take(2), ['Hot flashes', 'Night sweats']);
-    expect(labels, contains('Cramps'));
+
+    test('without a history they are four common ones, and say so', () {
+      final likely = likelyPicks(const [], day: _day, cycleDay: 3);
+      expect(likely.picks, hasLength(4));
+      expect(likely.reason, LikelyReason.common);
+    });
+
+    test('what was recorded around this cycle day before comes first', () {
+      // Cycles of 28 days; cramps on day 2 and 3, tired most other days.
+      final starts = [for (var i = 0; i < 4; i++) _ago(2 + 28 * i)];
+      final logs = [
+        for (var ago = 1; ago < 86; ago++)
+          DailyLog(
+            date: _ago(ago),
+            symptoms: [
+              if ((ago - 2) % 28 == 26 || (ago - 2) % 28 == 27) 'Cramps',
+              if ((ago - 2) % 28 < 20) 'Bloating',
+            ],
+          ),
+      ];
+      final likely = likelyPicks(
+        logs,
+        day: _day,
+        cycleDay: 3,
+        starts: starts,
+      );
+      expect(likely.reason, LikelyReason.pattern);
+      expect(labels(likely).first, 'Cramps');
+      // The same history far from a period leads with something else, and
+      // without a cycle there is no pattern at all.
+      expect(
+        likelyPicks(logs, day: _day, starts: starts).reason,
+        LikelyReason.usual,
+      );
+    });
+
+    test('one cycle is not a pattern, and today never counts itself', () {
+      final logs = [
+        DailyLog(date: _day, symptoms: const ['Acne', 'Nausea']),
+        DailyLog(date: _ago(28), symptoms: const ['Nausea']),
+      ];
+      final likely = likelyPicks(
+        logs,
+        day: _day,
+        cycleDay: 3,
+        starts: [_ago(2), _ago(30), _ago(58)],
+      );
+      expect(likely.reason, LikelyReason.common);
+      expect(labels(likely), isNot(contains('Nausea')));
+    });
+
+    test('conditions bring their symptoms, and nothing private is offered', () {
+      final likely = likelyPicks(
+        [
+          for (var ago = 1; ago < 9; ago++)
+            DailyLog(
+              date: _ago(ago),
+              intimacy: 'Partnered',
+              discharge: 'Creamy',
+              flow: FlowIntensity.light,
+            ),
+        ],
+        day: _day,
+        suggested: {'Hot flashes', 'Night sweats'},
+      );
+      expect(labels(likely).take(2), ['Hot flashes', 'Night sweats']);
+      expect(
+        likely.picks.map((pick) => logGroupOf(pick.field.id)!.id),
+        everyElement(isNot(anyOf('intimacy', 'fertility', 'flow'))),
+      );
+    });
   });
 
   test('same as yesterday fills gaps and never copies measurements', () {

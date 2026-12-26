@@ -70,6 +70,8 @@ The owner's rule from 3.1, and how the leading iOS trackers work.
   counts as not answered.
 - Log opens over the current screen from the round button beside the tab bar and
   closes back to the same place. It is not a tab. Open it with `openLog`.
+- Another task that rises over a page uses `risingScreenPage`: the page behind
+  steps back, and a pull on the header or on a list at its top closes it.
 - Tones group; they do not state facts, and the accent stays the colour of
   actions.
 
@@ -146,7 +148,7 @@ a page scrolls, three on the painted tier.
   or a clip in something a page repeats.
 - A pane's face is one gradient fill and one rim stroke.
 - No `ShaderMask`, `ColorFiltered`, `ImageFiltered` or `saveLayer` in `lib/`.
-- The four other tabs are built ahead in quiet moments (`TabGate`).
+- The three other tabs are built ahead in quiet moments (`TabGate`).
 
 Measure with `tool/dev/frame_timeline.dart` on a profile build.
 
@@ -185,7 +187,7 @@ Anything a finger starts, holds or can interrupt runs on a spring from
 # Page layout under the tab bar
 
 The shell extends pages under the floating tab bar and passes its height down as
-bottom padding. Every scroll view on the five tabs ends with it:
+bottom padding. Every scroll view on the four tabs ends with it:
 
 ```dart
 ListView(

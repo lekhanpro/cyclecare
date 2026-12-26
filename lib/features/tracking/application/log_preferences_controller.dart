@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,7 +17,10 @@ abstract final class LogPreferenceKeys {
   /// Whether the private sections are hidden.
   static const hidePrivate = 'cc.log.hide_private.v1';
 
-  static const all = [favourites, hidePrivate];
+  /// Whether it was explained that a symptom can say how strong it was.
+  static const strengthTaught = 'cc.log.strength_taught.v1';
+
+  static const all = [favourites, hidePrivate, strengthTaught];
 }
 
 /// Options the person pinned, in the order they pinned them.
@@ -87,6 +92,32 @@ class LogPrivacyNotifier extends Notifier<bool> {
 final logPrivacyProvider = NotifierProvider<LogPrivacyNotifier, bool>(
   LogPrivacyNotifier.new,
 );
+
+/// Whether the one hint about how strong a symptom was has been shown.
+class LogStrengthTaughtNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    unawaited(_load());
+    // Until this is known, nothing is explained twice.
+    return true;
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    state = prefs.getBool(LogPreferenceKeys.strengthTaught) ?? false;
+  }
+
+  Future<void> done() async {
+    state = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(LogPreferenceKeys.strengthTaught, true);
+  }
+}
+
+final logStrengthTaughtProvider =
+    NotifierProvider<LogStrengthTaughtNotifier, bool>(
+      LogStrengthTaughtNotifier.new,
+    );
 
 /// The groups in the order this person's goal and conditions suggest. Their
 /// own order, when they set one, still wins.

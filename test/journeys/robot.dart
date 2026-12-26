@@ -14,9 +14,9 @@ import 'package:cyclecare/features/pet/pet_models.dart';
 import 'package:cyclecare/features/pet/pet_provider.dart';
 import 'package:cyclecare/features/pet/presentation/pet_actor.dart';
 import 'package:cyclecare/features/pregnancy/pregnancy_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/log_screen.dart';
 import 'package:cyclecare/widgets/cycle_calendar.dart';
 import 'package:cyclecare/widgets/glass_sheet.dart';
-import 'package:cyclecare/widgets/widgets.dart' show Pressable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,12 +114,8 @@ class Robot {
   CycleTrackerState get stored =>
       _container.read(cycleTrackerControllerProvider).requireValue;
 
-  String get location => _container
-      .read(appRouterProvider)
-      .routerDelegate
-      .currentConfiguration
-      .uri
-      .path;
+  /// The page in view, whether it was gone to or opened over another.
+  String get location => topPathOf(_container.read(appRouterProvider));
 
   bool get pregnancyOn =>
       _container.read(pregnancyProvider).valueOrNull?.isActive ?? false;
@@ -163,7 +159,8 @@ class Robot {
   Finder get lateAlert => find.text('later than expected');
   Finder get homeTab => find.text('Today');
   Finder get calendarTab => find.text('Calendar');
-  Finder get logTab => find.text('Log');
+  Finder get logButton => find.byKey(const ValueKey('main-nav-log'));
+  Finder get closeLogButton => find.byKey(const ValueKey('log-close'));
   Finder get anyScrollable => find.byType(Scrollable);
   Finder get careTab => find.text('Care');
   Finder get noCompanionOption => find.text('No companion, thanks');
@@ -210,10 +207,15 @@ class Robot {
 
   Future<void> tapText(String label) => tap(find.text(label));
 
-  /// The page's main list: the outermost vertical scrollable.
-  Finder get mainScrollable => find
-      .byWidgetPredicate((w) => w is Scrollable && w.axis == Axis.vertical)
-      .first;
+  /// The main list of the page in view: the outermost vertical scrollable, of
+  /// the log when that is open over another page.
+  Finder get mainScrollable {
+    final lists = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axis == Axis.vertical,
+    );
+    final log = find.descendant(of: find.byType(LogScreen), matching: lists);
+    return (log.evaluate().isEmpty ? lists : log).first;
+  }
 
   /// Scrolls the main list down (then back up) until [target] is built, then
   /// brings it fully into view.
@@ -323,18 +325,18 @@ class Robot {
 
   Finder logSection(String group) => find.byKey(ValueKey('log-group-$group'));
 
-  /// Picks [label], opening its Log section or browsing further when it is not
-  /// already on screen.
+  /// Picks [label]. Every option is on the page, so it only has to be scrolled
+  /// to: first by its category on the rail, then by hand.
   Future<void> chooseLogOption(String group, String field, String label) async {
     final option = logOption(field, label);
-    await scrollTo(logSection(group));
-    if (option.evaluate().isEmpty) {
-      await tester.tap(
-        find.descendant(of: logSection(group), matching: find.byType(Pressable)).first,
-      );
-      await settle();
-    }
+    await scrollTo(option);
     await tap(option);
+  }
+
+  Future<void> openLog() => tap(logButton);
+  Future<void> closeLog() async {
+    await tester.tap(closeLogButton);
+    await settle();
   }
 
   /// There is no save button: the Log saves a moment after the last tap.

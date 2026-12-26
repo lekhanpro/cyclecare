@@ -135,7 +135,11 @@ String buildCycleHealthReport({
     'Symptoms selected for this report: ${options.symptoms.isEmpty ? 'none' : options.symptoms.join(', ')}',
   );
   for (final l in entries) {
-    final selected = l.symptoms.where(options.symptoms.contains).toList();
+    final selected = [
+      for (final symptom in l.symptoms)
+        if (options.symptoms.contains(symptom))
+          symptomWithLevel(symptom, l.symptomLevels[symptom]),
+    ];
     report.writeln(
       '${day(l.date)} | bleeding: ${l.flow?.label ?? 'not logged'} | '
       'pain: ${l.painLevel == null ? 'not logged' : '${l.painLevel}/10'} | '

@@ -12,9 +12,10 @@ import '../domain/log_edit.dart';
 import '../domain/logging_catalog.dart';
 import '../domain/logging_catalog_groups.dart';
 import 'log_fields.dart';
+import 'log_tiles.dart';
 
 /// Finds anything the Log can record. Options are recorded right here; the
-/// id of a group is returned when a whole field was chosen instead.
+/// id of a field is returned when a whole field was chosen instead.
 Future<String?> showLogSearchSheet(BuildContext context, DateTime day) =>
     showAppSheet<String>(
       context: context,
@@ -39,10 +40,10 @@ class _LogSearchPanelState extends ConsumerState<LogSearchPanel> {
     super.dispose();
   }
 
-  void _record(LogEdit edit) {
-    final issue = ref.read(logAutosaveProvider.notifier).edit(widget.day, [
-      edit,
-    ]);
+  void _record(List<LogEdit> edits) {
+    final issue = ref
+        .read(logAutosaveProvider.notifier)
+        .edit(widget.day, edits);
     if (issue != null) showLogIssue(context, issue);
   }
 
@@ -51,9 +52,9 @@ class _LogSearchPanelState extends ConsumerState<LogSearchPanel> {
     if (!mounted) return;
     if (result == CustomTagAddResult.added ||
         result == CustomTagAddResult.existing) {
-      _record(
+      _record([
         LogEdit.toggle(LoggingCatalog.field('customTags')!, tag, on: true),
-      );
+      ]);
       setState(_query.clear);
     } else {
       showAppToast(
@@ -135,7 +136,7 @@ class _LogSearchPanelState extends ConsumerState<LogSearchPanel> {
                 verticalPadding: AppSpacing.sm,
                 title: logFieldLabel(hit.field),
                 subtitle: 'In ${logGroupTitle(hit.group)}',
-                onTap: () => Navigator.of(context).pop(hit.group.id),
+                onTap: () => Navigator.of(context).pop(hit.field.id),
               ),
           for (final tag in tags)
             _Result(
@@ -143,9 +144,9 @@ class _LogSearchPanelState extends ConsumerState<LogSearchPanel> {
               subtitle: 'Your tag',
               icon: AppIcons.tag,
               on: log.symptoms.contains(tag),
-              onTap: () => _record(
+              onTap: () => _record([
                 LogEdit.toggle(tagField, tag, on: !log.symptoms.contains(tag)),
-              ),
+              ]),
             ),
           if (!known && text.length > 1 && !hidden.contains('personal'))
             ListRow(
@@ -173,13 +174,19 @@ class _LogSearchPanelState extends ConsumerState<LogSearchPanel> {
 
   Widget _optionRow(LogPick pick, DailyLog log) {
     final favourite = ref.watch(logFavouritesProvider).contains(pick);
+    final on = logOptionSelected(pick.field, pick.option, log);
     return _Result(
       key: ValueKey('log-hit-${pick.id}'),
       title: pick.option.label,
       subtitle: _where(pick),
-      icon: AppIcons.named(pick.option.icon),
-      on: logOptionSelected(pick.field, pick.option, log),
-      onTap: () => _record(logOptionEdit(pick.field, pick.option, log)),
+      icon: logOptionIcon(pick.field, pick.option),
+      on: on,
+      // A list of ticks: on or off, and nothing in between.
+      onTap: () => _record(
+        pick.field.kind == LogFieldKind.multi
+            ? logSwitchEdits(pick, on: !on)
+            : [logOptionEdit(pick.field, pick.option, log)],
+      ),
       favourite: favourite,
       onFavourite: () => ref.read(logFavouritesProvider.notifier).toggle(pick),
     );

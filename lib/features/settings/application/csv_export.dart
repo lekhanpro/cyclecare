@@ -68,6 +68,7 @@ const List<String> csvLogColumns = [
   'mood',
   'moods',
   'symptoms',
+  'symptomLevels',
   'painLevel',
   'painLocation',
   'painInterference',
@@ -268,6 +269,12 @@ String _value(
       if (flow.name == value) return flow.label;
     }
     return value;
+  }
+  if (column == 'symptomLevels' && value is Map) {
+    return [
+      for (final MapEntry(:key, value: level) in value.entries)
+        '$key: ${symptomLevelLabel(level as int).toLowerCase()}',
+    ].join('; ');
   }
   return _format(value);
 }

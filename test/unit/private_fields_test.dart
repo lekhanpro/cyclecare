@@ -85,6 +85,7 @@ void main() {
     flow: FlowIntensity.light,
     mood: 'Calm',
     symptoms: const ['Cramps'],
+    symptomLevels: const {'Cramps': 3},
     painLevel: 4,
     sleepHours: 7,
     intimacy: 'Partnered',
@@ -146,6 +147,12 @@ void main() {
     expect(snapshot.mood, 'Calm');
     expect(snapshot.symptoms, ['Cramps']);
     expect(snapshot.painLevel, 4);
+
+    // How strong a symptom was is for the person alone.
+    final sent = jsonEncode(snapshot.toJson()).toLowerCase();
+    expect(sent, isNot(contains('level":3')));
+    expect(sent, isNot(contains('symptomlevel')));
+    expect(sent, isNot(contains('strong')));
 
     final payload = jsonEncode(snapshot.toJson());
     expectNoPrivateData(payload, where: 'the share code payload');

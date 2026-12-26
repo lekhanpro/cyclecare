@@ -50,12 +50,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  journey('the Log tab opens on today whatever day was looked at', (tester) async {
+  journey('the Log button opens on today whatever day was looked at', (tester) async {
     final robot = await Robot.launch(tester, route: '/home', prefs: ShotSeed.typical());
     await robot.openLogFor(robot.today.subtract(const Duration(days: 2)));
     expect(robot.stored.selectedDate, isNot(robot.today));
-    await robot.tap(robot.calendarTab);
-    await robot.tap(robot.logTab);
+    await robot.closeLog();
+    expect(robot.location, '/calendar');
+    await robot.openLog();
+    expect(robot.location, '/log');
     expect(robot.stored.selectedDate, robot.today);
   });
 }

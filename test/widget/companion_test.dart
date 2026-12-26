@@ -629,7 +629,7 @@ void main() {
     await settleShot(tester);
     expect(find.byType(GardenScreen), findsNothing);
     expect(
-      c.read(appRouterProvider).routerDelegate.currentConfiguration.uri.path,
+      topPathOf(c.read(appRouterProvider)),
       '/log',
     );
     c.read(appRouterProvider).go('/pet');

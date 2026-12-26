@@ -115,6 +115,9 @@ class LogAutosaveController extends Notifier<LogAutosaveState> {
   DailyLog? _stored(DateTime day) =>
       ref.read(cycleTrackerControllerProvider).valueOrNull?.logFor(day);
 
+  /// The steps back there are, by day.
+  Map<DateTime, List<List<LogEdit>>> get stepsBack => state.undo;
+
   /// Queues [edits] as one step, which [undo] takes back together. Returns
   /// the reason when the result is not a valid day; nothing is queued then.
   DailyLogIssue? edit(DateTime date, List<LogEdit> edits) {
@@ -195,6 +198,8 @@ class LogAutosaveController extends Notifier<LogAutosaveState> {
   /// Writes everything waiting. True when nothing is left.
   Future<bool> flush() {
     _timer?.cancel();
+    // The screen flushes as it closes, which may be the app closing.
+    if (_disposed) return Future.value(true);
     // Runs after a write already under way, never beside it.
     final previous = _running;
     final run = () async {

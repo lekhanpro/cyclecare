@@ -48,8 +48,8 @@ class LogFamily {
   final List<LogPick> picks;
 }
 
-/// Every catalogue mood in exactly one family, so 54 of them are never one
-/// wall of tiles.
+/// Every catalogue mood in exactly one family, each a card of its own on the
+/// log, so 54 of them are never one wall.
 const Map<String, List<String>> _moodFamilies = {
   'Good': [
     'Happy',
@@ -134,26 +134,16 @@ final List<LogFamily> symptomFamilies = [
     ]),
 ];
 
-const List<String> _firstMoods = [
-  'Happy',
-  'Calm',
-  'Energetic',
-  'Tired',
-  'Sad',
-  'Anxious',
-  'Irritable',
-  'Mood swings',
-];
-
-const List<String> _firstSymptoms = [
-  'Cramps',
-  'Headache',
-  'Bloating',
-  'Fatigue',
-  'Tender breasts',
-  'Back pain',
-  'Acne',
-  'Cravings',
+/// Offered to someone with no history of their own yet.
+const List<(String, String)> _common = [
+  ('symptomsBody', 'Cramps'),
+  ('symptomsBody', 'Headache'),
+  ('symptomsRest', 'Fatigue'),
+  ('symptomsDigestion', 'Bloating'),
+  ('mood', 'Calm'),
+  ('mood', 'Irritable'),
+  ('symptomsBody', 'Tender breasts'),
+  ('mood', 'Tired'),
 ];
 
 LogPick? symptomPick(String label) {
@@ -285,33 +275,133 @@ List<LogPick> usualPicks(
   return picks;
 }
 
-/// The first moods to show: the person's usual ones, then common ones.
-List<LogPick> firstMoods(List<DailyLog> logs, DateTime day, {int count = 8}) =>
-    {
-      ...usualPicks(
-        logs,
-        day: day,
-        fields: [LoggingCatalog.field('mood')!],
-      ).take(count),
-      for (final label in _firstMoods) LogPick.of('mood', label)!,
-    }.take(count).toList();
+/// Why [LikelyPicks] offers what it does.
+enum LikelyReason {
+  /// Recorded around this day of earlier cycles.
+  pattern,
 
-/// The first symptoms to show: usual ones, then what the person's conditions
-/// suggest, then common ones.
-List<LogPick> firstSymptoms(
-  List<DailyLog> logs,
-  DateTime day, {
+  /// Recorded often lately.
+  usual,
+
+  /// Common, or suggested by a condition. Says nothing about the person.
+  common,
+}
+
+class LikelyPicks {
+  const LikelyPicks(this.picks, this.reason);
+  final List<LogPick> picks;
+
+  /// The strongest reason among them.
+  final LikelyReason reason;
+}
+
+/// What is offered as likely: how someone feels and what they do, never flow,
+/// measurements or anything private.
+const List<String> _likelyFields = [
+  'symptomsBody',
+  'symptomsDigestion',
+  'symptomsRest',
+  'symptomsSkin',
+  'mood',
+  'energy',
+  'exerciseType',
+  'careActions',
+];
+
+/// The few things most likely wanted on [day], four or eight of them.
+///
+/// First what was recorded within a day of the same [cycleDay] in at least two
+/// of the last six cycles, then what is recorded often, then what conditions
+/// [suggested], then common ones. The day itself is left out, so nothing moves
+/// under a finger. [starts] are period starts in any order; without a
+/// [cycleDay] (a pregnancy, no period yet) there is no pattern to use.
+///
+/// [logs] must be newest first, which is how the tracker keeps them.
+LikelyPicks likelyPicks(
+  List<DailyLog> logs, {
+  required DateTime day,
+  int? cycleDay,
+  Iterable<DateTime> starts = const [],
   Set<String> suggested = const {},
-  int count = 8,
-}) => {
-  ...usualPicks(
-    logs,
-    day: day,
-    fields: [for (final id in _symptomFamilies.keys) LoggingCatalog.field(id)!],
-  ).take(suggested.isEmpty ? count : count - 3),
-  for (final label in suggested) ?symptomPick(label),
-  for (final label in _firstSymptoms) symptomPick(label)!,
-}.take(count).toList();
+  bool Function(LogField field)? allowed,
+}) {
+  final fields = [
+    for (final id in _likelyFields)
+      if (LoggingCatalog.field(id) case final field?
+          when allowed?.call(field) ?? true)
+        field,
+  ];
+  final picks = <LogPick>{};
+  void add(LogPick pick) {
+    if (picks.length >= 8 || !fields.contains(pick.field)) return;
+    // Of answers that exclude each other, only the likeliest.
+    if (pick.field.kind != LogFieldKind.multi &&
+        picks.any((other) => other.field == pick.field)) {
+      return;
+    }
+    picks.add(pick);
+  }
+
+  if (cycleDay != null) {
+    final past = [
+      for (final start in {for (final s in starts) calendarDay(s)})
+        if (calendarDaysBetween(start, day) >= cycleDay) start,
+    ]..sort((a, b) => b.compareTo(a));
+    final cycles = <LogPick, Set<DateTime>>{};
+    for (final start in past.take(6)) {
+      final middle = addCalendarDays(start, cycleDay - 1);
+      for (final log in logs) {
+        final off = calendarDaysBetween(middle, log.date);
+        if (off > 1 || calendarDaysBetween(log.date, day) <= 0) continue;
+        if (off < -1) break;
+        for (final pick in _recorded(log, fields)) {
+          (cycles[pick] ??= {}).add(start);
+        }
+      }
+    }
+    final often = [
+      for (final MapEntry(:key, :value) in cycles.entries)
+        if (value.length >= 2) key,
+    ];
+    final order = {for (final (i, pick) in often.indexed) pick: i};
+    // How someone feels, before what they do nearly every day.
+    int kind(LogPick pick) =>
+        pick.field.id == 'mood' || pick.field.jsonKey == 'symptoms' ? 0 : 1;
+    often.sort((a, b) {
+      if (kind(a) != kind(b)) return kind(a).compareTo(kind(b));
+      final byCount = cycles[b]!.length.compareTo(cycles[a]!.length);
+      return byCount != 0 ? byCount : order[a]!.compareTo(order[b]!);
+    });
+    often.forEach(add);
+  }
+  var reason = picks.isEmpty ? LikelyReason.common : LikelyReason.pattern;
+  usualPicks(logs, day: day, fields: fields, atLeast: 3).forEach(add);
+  if (picks.isNotEmpty && reason == LikelyReason.common) {
+    reason = LikelyReason.usual;
+  }
+  final own = picks.length;
+  for (final label in suggested) {
+    if (symptomPick(label) case final pick?) add(pick);
+  }
+  for (final (field, label) in _common) {
+    add(LogPick.of(field, label)!);
+  }
+  return LikelyPicks(
+    picks.take(own > 4 || suggested.length > 2 ? 8 : 4).toList(),
+    reason,
+  );
+}
+
+Iterable<LogPick> _recorded(DailyLog log, List<LogField> fields) sync* {
+  for (final field in fields) {
+    final value = field.binding.read(log);
+    for (final item in value is List ? value : [value]) {
+      if (item is! String) continue;
+      final pick = LogPick.of(field.id, canonicalOption(field.jsonKey, item));
+      if (pick != null) yield pick;
+    }
+  }
+}
 
 /// Fields "Same as yesterday" copies: how someone feels, which often lasts.
 /// Never measurements, tests, sex, medicine or notes, which are about one day.

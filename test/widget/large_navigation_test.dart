@@ -6,7 +6,7 @@ import '../shots/shot_harness.dart';
 
 void main() {
   testWidgets(
-    'five full navigation names remain readable and usable at 200 percent',
+    'four full navigation names remain readable and usable at 200 percent',
     (tester) async {
       await tester.runAsync(loadShotFonts);
       await pumpShotApp(
@@ -16,7 +16,7 @@ void main() {
         height: 1000,
         textScale: 2,
       );
-      for (final label in ['Today', 'Calendar', 'Log', 'Insights', 'Care']) {
+      for (final label in ['Today', 'Calendar', 'Insights', 'Care']) {
         final text = find.text(label).last;
         expect(text, findsOneWidget);
         expect(

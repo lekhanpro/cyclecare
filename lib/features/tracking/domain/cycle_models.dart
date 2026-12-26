@@ -14,6 +14,18 @@ class CycleBackupFormat {
   static const int currentVersion = 1;
 }
 
+/// The word for a symptom strength in [DailyLog.symptomLevels].
+String symptomLevelLabel(int level) => switch (level) {
+  1 => 'Light',
+  2 => 'Medium',
+  _ => 'Strong',
+};
+
+/// "Cramps (strong)", or the name alone when no strength was given.
+String symptomWithLevel(String symptom, int? level) => level == null
+    ? symptom
+    : '$symptom (${symptomLevelLabel(level).toLowerCase()})';
+
 /// Menstrual flow. Persisted by [name], so new values must only ever be
 /// appended — never reordered or renamed — to keep [intensity] stable.
 enum FlowIntensity {
@@ -277,7 +289,9 @@ T? _pick<T>(Object? value, T? current) =>
 /// Keys are the logging catalogue field ids. Two multi-select fields have
 /// plural Dart names: `painLocation` -> [painLocations] and
 /// `exerciseType` -> [exerciseTypes]. The catalogue's four symptom fields and
-/// custom tags all share the `symptoms` key. Records carry `'schema': 2`; a
+/// custom tags all share the `symptoms` key. `symptomLevels` is an optional map
+/// from a symptom to its strength, added in 3.1; older versions ignore it.
+/// Records carry `'schema': 2`; a
 /// record without `schema` (or with `schema: 1`) is a legacy record and is
 /// migrated on read, see [DailyLog.fromJson].
 ///
@@ -298,6 +312,7 @@ class DailyLog {
     this.painLevel,
     this.painLocations = const [],
     this.painInterference,
+    Map<String, int> symptomLevels = const {},
     this.discharge,
     this.cervicalMucus,
     this.cervicalPosition,
@@ -336,7 +351,8 @@ class DailyLog {
     this.painContexts = const [],
     this.notes = '',
   }) : _mood = mood,
-       _moods = moods;
+       _moods = moods,
+       _symptomLevels = symptomLevels;
 
   /// Schema version written by [toJson].
   static const int schemaVersion = 2;
@@ -392,6 +408,23 @@ class DailyLog {
 
   /// Built-in and custom symptom labels, all four catalogue symptom groups.
   final List<String> symptoms;
+
+  final Map<String, int> _symptomLevels;
+
+  /// How strong a symptom was, for those the person said it about: 1 light,
+  /// 2 medium, 3 strong, by the label in [symptoms]. A symptom that is not
+  /// here was recorded without a strength, which is never read as light.
+  ///
+  /// Only ever holds symptoms of this day, so taking a symptom out takes its
+  /// strength with it.
+  Map<String, int> get symptomLevels => _symptomLevels.isEmpty
+      ? const {}
+      : Map<String, int>.unmodifiable({
+          for (final symptom in symptoms)
+            if (_symptomLevels[symptom] case final level?
+                when level >= 1 && level <= 3)
+              symptom: level,
+        });
 
   /// 0–10. 0 = explicitly no pain, null = not logged.
   final int? painLevel;
@@ -528,6 +561,7 @@ class DailyLog {
     Object? mood = _keep,
     List<String>? moods,
     List<String>? symptoms,
+    Map<String, int>? symptomLevels,
     Object? painLevel = _keep,
     List<String>? painLocations,
     Object? painInterference = _keep,
@@ -587,6 +621,7 @@ class DailyLog {
       mood: nextMood,
       moods: nextMoods,
       symptoms: symptoms ?? this.symptoms,
+      symptomLevels: symptomLevels ?? this.symptomLevels,
       painLevel: _pick<int>(painLevel, this.painLevel),
       painLocations: painLocations ?? this.painLocations,
       painInterference: _pick<String>(painInterference, this.painInterference),
@@ -700,6 +735,7 @@ class DailyLog {
       'mood': mood,
       'moods': moods,
       'symptoms': symptoms,
+      'symptomLevels': symptomLevels,
       'painLevel': painLevel,
       'painLocation': painLocations,
       'painInterference': painInterference,
@@ -798,6 +834,7 @@ class DailyLog {
       mood: _readString(json, 'mood'),
       moods: _readStrings(json, 'moods'),
       symptoms: _readStrings(json, 'symptoms'),
+      symptomLevels: _readLevels(json, 'symptomLevels'),
       painLevel: painLevel,
       painLocations: _readStrings(json, 'painLocation'),
       painInterference: _readString(json, 'painInterference'),
@@ -877,6 +914,17 @@ class DailyLog {
       return List<String>.unmodifiable(value.cast<String>());
     }
     throw FormatException('DailyLog.$key must be a list of text', value);
+  }
+
+  static Map<String, int> _readLevels(Map<String, Object?> json, String key) {
+    final value = json[key];
+    if (value == null) return const {};
+    if (value is Map &&
+        value.keys.every((name) => name is String) &&
+        value.values.every((level) => level is int)) {
+      return Map<String, int>.unmodifiable(value.cast<String, int>());
+    }
+    throw FormatException('DailyLog.$key must be whole numbers by name', value);
   }
 }
 
