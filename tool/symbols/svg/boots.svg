@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="blue">
+<path class="yellow" d="M22 8H33V29C36 30 40 31.500 40 36V38H22Z"/><rect class="orange" x="21" y="37" width="20" height="3.2" rx="1"/><rect class="orange" x="21.5" y="8" width="12" height="3.2" rx="1"/><path class="yellow" d="M9 10H20V31C23 32 27 33.500 27 38V40H9Z"/><rect class="orange" x="8" y="39" width="20" height="3.2" rx="1"/><rect class="orange" x="8.5" y="10" width="12" height="3.2" rx="1"/><ellipse class="sky" cx="35" cy="42.5" rx="5" ry="1.3"/>
+</svg>

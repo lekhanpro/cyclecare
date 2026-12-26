@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="teal">
+<circle class="sky" cx="16" cy="27" r="11.5"/><circle class="orange" cx="32" cy="27" r="11.5"/><circle class="white" cx="16" cy="27" r="8"/><circle class="cream" cx="32" cy="27" r="8"/><path class="skin" d="M12.500 48V28C12.500 23 19.500 23 19.500 28V48Z"/><path class="brown" d="M28.500 48V28C28.500 23 35.500 23 35.500 28V48Z"/><path class="pink" d="M14 27.500C14 25 18 25 18 27.500V29.500H14Z"/><path class="orange" d="M30 27.500C30 25 34 25 34 27.500V29.500H30Z"/><path class="red" d="M24 14.42C17.88 10.64 20.58 6.14 24 9.38C27.42 6.14 30.12 10.64 24 14.42Z"/>
+</svg>

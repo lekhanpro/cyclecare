@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="peach">
+<path class="brown" d="M9 14C17 8.500 31 8.500 39 14L37 18.500H11Z"/><path class="yellow" d="M11.500 17.500C19 14 29 14 36.500 17.500L25 40C24.500 41 23.500 41 23 40Z"/><path class="cream" d="M19 22C21 20 26 21 25.500 24C25 27 20 27 19 25C18.500 24 18.500 22.700 19 22Z"/><ellipse class="cream" cx="29.5" cy="21.5" rx="2.6" ry="1.8"/><ellipse class="cream" cx="24.5" cy="31.5" rx="2" ry="2.6"/><path class="l-yellow" stroke-width="2.4" d="M16 25V29.500"/>
+</svg>
