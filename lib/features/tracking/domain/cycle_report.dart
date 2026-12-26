@@ -511,8 +511,15 @@ CycleReport buildCycleReport({
     sections.add(
       ReportSection('Estimate', [
         ReportLines([
+          // As the app says it: no date when none can be estimated, and a
+          // late period called late rather than given a new date.
           prediction == null
               ? 'No estimate available.'
+              : prediction.isTimingUnknown
+              ? 'No date can be estimated from the recorded cycles.'
+              : prediction.isLate
+              ? 'The next period is ${prediction.daysLate == 1 ? '1 day' : '${prediction.daysLate} days'} later than '
+                    'estimated from past dates.'
               : 'Next period, estimated from past dates: '
                     '${reportDay(prediction.periodRangeStart)} to '
                     '${reportDay(prediction.periodRangeEnd)}. '
