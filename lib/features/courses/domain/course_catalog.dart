@@ -414,7 +414,7 @@ const eatingAndIron = Course(
       title: 'Your plate, your way',
       pages: [
         CoursePage(
-          'A varied diet gives most people all the iron they need. At least 5 '
+          'Varied meals give most people all the iron they need. At least 5 '
           'portions of fruit and vegetables a day is a good base.',
           scene: ArtScene.bowl,
         ),
