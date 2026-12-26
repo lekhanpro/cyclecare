@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import '../../../core/utils/calendar_day.dart';
 import '../../health/domain/pain_history.dart';
 import 'cycle_analytics.dart';
+import 'cycle_deviations.dart';
 import 'cycle_models.dart';
 import 'cycle_samples.dart';
 import 'insights_extras.dart';
+import 'ovulation_signals.dart';
 import 'tracking_options.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -43,6 +45,9 @@ class InsightCycle {
     required this.dayNow,
     required this.loggedDays,
     required this.symptoms,
+    this.flow = const {},
+    this.symptomDays = const {},
+    this.ovulationSign,
   });
 
   final CycleEvent event;
@@ -59,6 +64,27 @@ class InsightCycle {
 
   /// Symptoms with the number of days each was recorded, most days first.
   final List<(String, int)> symptoms;
+
+  /// Bleeding logged on each day of the cycle. A period day that is not here
+  /// was recorded without saying how heavy it was.
+  final Map<int, FlowIntensity> flow;
+
+  /// Days of the cycle each symptom was logged on.
+  final Map<String, List<int>> symptomDays;
+
+  /// The day a positive test or a lasting temperature rise points to.
+  final int? ovulationSign;
+
+  /// The day ovulation probably came, for a finished cycle: from what was
+  /// recorded, or else counted back from the period that followed. Always an
+  /// estimate. Null where a count back would mean nothing.
+  int? estimatedOvulation(int lutealLength) {
+    final length = this.length;
+    // A gap this long probably hides a period.
+    if (length == null || !counts || length > 45) return null;
+    final day = ovulationSign ?? length - lutealLength + 1;
+    return day < 6 ? null : day;
+  }
 
   bool get isCurrent => next == null;
 
@@ -221,6 +247,7 @@ class InsightsSummary {
     required this.weights,
     required this.finding,
     required this.chartDays,
+    this.temperatureDays = const {},
   });
 
   /// Newest first. The first one is still going.
@@ -236,6 +263,9 @@ class InsightsSummary {
 
   /// Cycles with a temperature reading, newest first, by cycle start.
   final List<(DateTime, TemperatureAnalysis)> temperatures;
+
+  /// What else was logged in each of those cycles, by cycle start.
+  final Map<DateTime, List<LaneDay>> temperatureDays;
   final PainSummary pain;
   final List<ReliefSummary> relief;
   final List<PainByCycleDay> painByDay;
@@ -248,6 +278,130 @@ class InsightsSummary {
   final int chartDays;
 
   int get completed => cycles.where((cycle) => cycle.counts).length;
+
+  /// Average length of the last [kRecentCycles] cycles that count, in whole
+  /// days. Null without one.
+  int? get usualCycle => _average([
+    for (final cycle in cycles)
+      if (cycle.counts) cycle.length!,
+  ]);
+
+  /// The same for periods whose end was recorded.
+  int? get usualPeriod => _average([
+    for (final cycle in cycles)
+      if (cycle.periodEnded && !cycle.excluded) cycle.periodDays,
+  ]);
+
+  static int? _average(List<int> newestFirst) {
+    final recent = newestFirst.take(kRecentCycles).toList();
+    return recent.isEmpty
+        ? null
+        : (recent.reduce((a, b) => a + b) / recent.length).round();
+  }
+}
+
+/// What was logged on one day of a cycle besides the temperature.
+class LaneDay {
+  const LaneDay({
+    required this.day,
+    this.ovulationTest,
+    this.mucus,
+    this.intimacy = false,
+    this.flow,
+  });
+
+  /// Null when none of it was logged.
+  static LaneDay? of(PlacedLog entry) {
+    final log = entry.log;
+    final lane = LaneDay(
+      day: entry.day,
+      ovulationTest: log.ovulationTest,
+      mucus: log.cervicalMucus,
+      // "None" and "Prefer not to say" are answers, not something to draw.
+      intimacy: const {'Partnered', 'Solo', 'Kissing'}.contains(log.intimacy),
+      flow: log.flow == FlowIntensity.none ? null : log.flow,
+    );
+    return lane.ovulationTest == null &&
+            lane.mucus == null &&
+            !lane.intimacy &&
+            lane.flow == null
+        ? null
+        : lane;
+  }
+
+  /// Day of the cycle, from 1.
+  final int day;
+  final String? ovulationTest;
+  final String? mucus;
+  final bool intimacy;
+  final FlowIntensity? flow;
+
+  bool get positiveTest => ovulationTest?.trim().toLowerCase() == 'positive';
+
+  /// The clear, slippery kinds.
+  bool get wetMucus =>
+      const {'Watery', 'Egg-white', 'Egg white'}.contains(mucus);
+}
+
+/// How a number compares, in the calmest words that are true.
+enum Standing {
+  usual('Usual range'),
+  worthNoting('Worth noting'),
+  notYet('Not enough yet');
+
+  const Standing(this.label);
+  final String label;
+}
+
+/// Cycle lengths usually described, by age. 21 is the lower limit the NHS gives
+/// adults and ACOG gives teenagers; 38 is FIGO's upper limit for adults and 45
+/// is ACOG's for the first years. See the sources in cycle_deviations.dart.
+(int, int) usualCycleRange(int? age) => (
+  DeviationThresholds.shortCycleDays,
+  age != null && age < DeviationThresholds.teenAge ? 45 : 38,
+);
+
+/// Where cycles stand, from the record checks. Null while those are paused.
+Standing? cycleStanding(
+  CycleDeviationReport report, {
+  required int? usualCycle,
+  int? age,
+}) {
+  if (report.isSuppressed) return null;
+  final (low, high) = usualCycleRange(age);
+  return _standing(
+    report,
+    needs: CycleDeviationKind.irregularCycles,
+    also: const [
+      CycleDeviationKind.infrequentPeriods,
+      CycleDeviationKind.frequentCycles,
+      CycleDeviationKind.longGap,
+    ],
+    // Steady cycles can still all be long, which no single check looks at.
+    outside: usualCycle != null && (usualCycle < low || usualCycle > high),
+  );
+}
+
+/// The same for how long periods last.
+Standing? periodStanding(CycleDeviationReport report) => report.isSuppressed
+    ? null
+    : _standing(report, needs: CycleDeviationKind.prolongedPeriods);
+
+Standing _standing(
+  CycleDeviationReport report, {
+  required CycleDeviationKind needs,
+  List<CycleDeviationKind> also = const [],
+  bool outside = false,
+}) {
+  final noted = [needs, ...also].any((kind) {
+    final result = report.of(kind);
+    return result.isDetected || result.isWorthNoting;
+  });
+  if (noted) return Standing.worthNoting;
+  if (report.of(needs).status == DeviationStatus.insufficientData) {
+    return Standing.notYet;
+  }
+  return outside ? Standing.worthNoting : Standing.usual;
 }
 
 /// Everything about the cycles themselves. Newest first.
@@ -260,14 +414,26 @@ List<InsightCycle> buildInsightCycles(
   if (ordered.isEmpty) return const [];
   final placed = placeLogs(ordered, logs, today);
   final days = List.filled(ordered.length, 0);
-  final symptoms = [for (final _ in ordered) <String, int>{}];
+  final symptoms = [for (final _ in ordered) <String, List<int>>{}];
+  final flow = [for (final _ in ordered) <int, FlowIntensity>{}];
   for (final entry in placed) {
     days[entry.cycle]++;
+    if (entry.log.flow case final level? when level != FlowIntensity.none) {
+      flow[entry.cycle][entry.day] = level;
+    }
     for (final symptom in _symptomsOf(entry.log)) {
-      symptoms[entry.cycle][symptom] =
-          (symptoms[entry.cycle][symptom] ?? 0) + 1;
+      (symptoms[entry.cycle][symptom] ??= []).add(entry.day);
     }
   }
+  final signs = {
+    for (final estimate in estimateOvulations(
+      periods: periods,
+      logs: logs,
+      through: today,
+    ))
+      estimate.cycleStart:
+          calendarDaysBetween(estimate.cycleStart, estimate.date) + 1,
+  };
   return [
     for (final (i, event) in ordered.indexed)
       () {
@@ -279,7 +445,13 @@ List<InsightCycle> buildInsightCycles(
           next: i == 0 ? null : calendarDay(ordered[i - 1].startDate),
           dayNow: i == 0 ? calendarDaysBetween(start, today) + 1 : null,
           loggedDays: days[old],
-          symptoms: _ranked(symptoms[old]),
+          symptoms: _ranked({
+            for (final MapEntry(:key, :value) in symptoms[old].entries)
+              key: value.length,
+          }),
+          flow: flow[old],
+          symptomDays: symptoms[old],
+          ovulationSign: signs[start],
         );
       }(),
   ];
@@ -606,6 +778,13 @@ Future<InsightsSummary> buildInsightsSummary({
         );
       }(),
   ];
+  final temperatureDays = {
+    for (final index in withReadings.take(kRecentCycles))
+      cycles[cycles.length - 1 - index].start: [
+        for (final entry in placed)
+          if (entry.cycle == index) ?LaneDay.of(entry),
+      ],
+  };
   await rest();
 
   final yearAgo = addCalendarDays(today, -365);
@@ -626,6 +805,7 @@ Future<InsightsSummary> buildInsightsSummary({
     parts: parts,
     accuracy: accuracy,
     temperatures: temperatures,
+    temperatureDays: temperatureDays,
     pain: PainSummary(pain),
     relief: relief,
     painByDay: painByCycleDay(pain, periods, lastDay: chartDays),

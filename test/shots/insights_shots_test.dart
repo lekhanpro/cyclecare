@@ -37,7 +37,7 @@ void main() {
   );
   testShot(
     'six cycles',
-    (t) => insights(t, 'six', prefs: cyclesSeed(regular), height: 4600),
+    (t) => insights(t, 'six', prefs: cyclesSeed(regular), height: 5600),
   );
   testShot(
     'irregular',
@@ -45,7 +45,7 @@ void main() {
       t,
       'irregular',
       prefs: cyclesSeed(irregular, logEvery: 3),
-      height: 2600,
+      height: 3400,
     ),
   );
   testShot(
@@ -55,7 +55,7 @@ void main() {
       'ten-dark',
       prefs: cyclesSeed(tenYearsOfCycles),
       dark: true,
-      height: 4400,
+      height: 5400,
     ),
   );
   testShot(
@@ -65,10 +65,60 @@ void main() {
       '320',
       prefs: cyclesSeed(regular),
       width: 320,
-      height: 9000,
+      height: 11000,
       textScale: 2,
     ),
   );
+  testShot('top of the page, both looks', (t) async {
+    for (final dark in [false, true]) {
+      final theme = dark ? 'dark' : 'light';
+      await insights(t, 'top-$theme', prefs: cyclesSeed(regular), dark: dark);
+      final chip = find.byKey(const ValueKey('insights-part-Temperature'));
+      await t.ensureVisible(chip);
+      await t.pump();
+      await t.tap(chip);
+      await settleShot(t);
+      await captureShot(t, 'insights-temperature-$theme');
+      await t.pumpWidget(const SizedBox.shrink());
+    }
+  });
+  testShot(
+    'all cycles',
+    (t) => insights(
+      t,
+      'all',
+      prefs: cyclesSeed(tenYearsOfCycles),
+      act: () async {
+        final link = find.byKey(const ValueKey('insights-all-cycles'));
+        await t.tap(find.byKey(const ValueKey('insights-part-Trend')));
+        await settleShot(t);
+        await captureShot(t, 'insights-trend');
+        await Scrollable.ensureVisible(t.element(link), alignment: 0.5);
+        await t.pump();
+        await t.tap(link);
+        await settleShot(t);
+      },
+    ),
+  );
+  testShot('review and report', (t) async {
+    for (final (route, name, height) in [
+      ('/cycle-review', 'review', 1700.0),
+      ('/health-report', 'report', 1500.0),
+    ]) {
+      for (final dark in [false, true]) {
+        await pumpShotApp(
+          t,
+          route: route,
+          prefs: cyclesSeed(irregular),
+          dark: dark,
+          height: height,
+        );
+        await captureShot(t, 'insights-$name-${dark ? 'dark' : 'light'}');
+        await t.pumpWidget(const SizedBox.shrink());
+      }
+    }
+    expect(t.takeException(), isNull);
+  });
   testShot(
     'cycle details',
     (t) => insights(
@@ -76,6 +126,11 @@ void main() {
       'details',
       prefs: cyclesSeed(regular),
       act: () async {
+        await Scrollable.ensureVisible(
+          t.element(find.byKey(const ValueKey('insights-cycle-p2'))),
+          alignment: 0.5,
+        );
+        await t.pump();
         await t.tap(find.byKey(const ValueKey('insights-cycle-p2')));
         await settleShot(t);
       },

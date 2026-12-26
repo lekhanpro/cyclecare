@@ -82,8 +82,6 @@ void main() {
           find.text('This cycle is left out of estimates.'),
           findsOneWidget,
         );
-        await tester.tapAt(const Offset(200, 20));
-        await tester.pumpAndSettle();
         await _openDetails(tester);
         await tester.tap(find.text('Exclude this cycle from estimates'));
         await tester.pumpAndSettle();

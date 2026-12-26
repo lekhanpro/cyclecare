@@ -1,4 +1,6 @@
 import 'package:cyclecare/core/utils/calendar_day.dart';
+import 'package:cyclecare/features/tracking/domain/cycle_deviations.dart'
+    hide addCalendarDays, calendarDaysBetween;
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/insights_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -188,4 +190,117 @@ void main() {
     // Guards against going quadratic, not against a busy machine.
     expect(clock.elapsedMilliseconds, lessThan(3000));
   });
+
+  test('a cycle keeps its flow and the days of each symptom', () {
+    final h = history([28]);
+    final start = h.starts.first;
+    final cycle = buildInsightCycles(h.periods, [
+      DailyLog(date: start, flow: FlowIntensity.heavy),
+      DailyLog(
+        date: addCalendarDays(start, 1),
+        flow: FlowIntensity.none,
+        symptoms: const ['Cramps'],
+      ),
+      DailyLog(date: addCalendarDays(start, 4), symptoms: const ['Cramps']),
+    ], h.today).last;
+    // "None" is not bleeding, and a day not logged is not in there at all.
+    expect(cycle.flow, {1: FlowIntensity.heavy});
+    expect(cycle.symptomDays, {
+      'Cramps': [2, 5],
+    });
+  });
+
+  test('ovulation is counted back, or taken from a recorded sign', () {
+    final h = history([28, 28, 60]);
+    final cycles = buildInsightCycles(h.periods, [
+      DailyLog(
+        date: addCalendarDays(h.starts[1], 16),
+        ovulationTest: 'Positive',
+      ),
+    ], h.today);
+    final [current, long, signed, plain] = cycles;
+    expect(plain.estimatedOvulation(14), 15);
+    // The day after the positive test on day 17.
+    expect(signed.estimatedOvulation(14), 18);
+    expect(long.estimatedOvulation(14), isNull, reason: 'may hide a period');
+    expect(current.estimatedOvulation(14), isNull, reason: 'not over yet');
+  });
+
+  group('where the numbers stand', () {
+    Standing? cycle(List<int> lengths, {int? age}) {
+      final h = history(lengths);
+      final report = detectCycleDeviations(
+        periods: h.periods,
+        referenceDate: h.today,
+        age: age,
+      );
+      return cycleStanding(
+        report,
+        usualCycle: lengths.reduce((a, b) => a + b) ~/ lengths.length,
+        age: age,
+      );
+    }
+
+    test('steady cycles are in the usual range', () {
+      expect(cycle([28, 27, 29, 28, 28, 28, 28]), Standing.usual);
+    });
+    test('too few cycles is not a finding', () {
+      expect(cycle([28, 29]), Standing.notYet);
+    });
+    test('cycles that vary a lot, or are all long, are worth noting', () {
+      expect(cycle([24, 41, 26, 40, 25, 39, 28]), Standing.worthNoting);
+      expect(cycle([43, 44, 43, 44, 43, 44, 43]), Standing.worthNoting);
+      // In the first years, 45 days is usual.
+      expect(cycle([43, 44, 43, 44, 43, 44, 43], age: 15), Standing.usual);
+    });
+    test('nothing is said while the checks are paused', () {
+      final h = history([28, 28, 28, 28, 28, 28]);
+      final report = detectCycleDeviations(
+        periods: h.periods,
+        referenceDate: h.today,
+        suppression: DeviationSuppression.pregnancy,
+      );
+      expect(cycleStanding(report, usualCycle: 28), isNull);
+      expect(periodStanding(report), isNull);
+    });
+  });
+
+  test('the usual numbers leave out what does not count', () async {
+    final h = history([28, 30, 120, 29]);
+    final s = await summarise(
+      [
+        for (final p in h.periods)
+          p.id == 'p0' ? p.copyWith(excludeFromPredictions: true) : p,
+      ],
+      const [],
+      h.today,
+    );
+    expect(s.usualCycle, 30); // 30 and 29, not 28 or 120.
+    expect(s.usualPeriod, 5);
+  });
+
+  test(
+    'a temperature cycle carries what else was logged on its days',
+    () async {
+      final h = history([28]);
+      DateTime day(int n) => addCalendarDays(h.starts.first, n - 1);
+      final s = await summarise(h.periods, [
+        DailyLog(date: day(1), flow: FlowIntensity.light),
+        DailyLog(date: day(10), temperatureCelsius: 36.5),
+        DailyLog(
+          date: day(13),
+          ovulationTest: 'Positive',
+          cervicalMucus: 'Egg-white',
+          intimacy: 'None',
+        ),
+        DailyLog(date: day(14), intimacy: 'Partnered'),
+      ], h.today);
+      final lanes = s.temperatureDays[h.starts.first]!;
+      expect(lanes.map((lane) => lane.day), [1, 13, 14]);
+      expect(lanes[1].positiveTest, isTrue);
+      expect(lanes[1].wetMucus, isTrue);
+      expect(lanes[1].intimacy, isFalse, reason: '"None" is not a mark');
+      expect(lanes[2].intimacy, isTrue);
+    },
+  );
 }

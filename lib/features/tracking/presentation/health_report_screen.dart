@@ -20,6 +20,7 @@ import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/cycle_health_report.dart';
 import '../domain/cycle_report.dart';
+import '../domain/logging_catalog_groups.dart' show symptomPick;
 import 'cycle_report_preview.dart';
 
 /// Hands a finished file to the share sheet. Replaceable in tests.
@@ -379,13 +380,18 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
           runSpacing: AppSpacing.sm,
           children: [
             for (final symptom in logged)
-              SelectableChip(
+              ItemPill(
                 label: symptom,
+                icon: switch (symptomPick(symptom)) {
+                  final pick? => AppIcons.named(pick.option.icon),
+                  null => AppIcons.tag,
+                },
+                tone: AppTone.violet,
                 selected: _symptoms.contains(symptom),
-                onSelected: (selected) => setState(
-                  () => selected
-                      ? _symptoms.add(symptom)
-                      : _symptoms.remove(symptom),
+                onTap: () => setState(
+                  () => _symptoms.contains(symptom)
+                      ? _symptoms.remove(symptom)
+                      : _symptoms.add(symptom),
                 ),
               ),
           ],

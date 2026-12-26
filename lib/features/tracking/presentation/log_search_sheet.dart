@@ -224,6 +224,7 @@ class _Result extends StatelessWidget {
           child: Semantics(
             selected: on,
             child: ListRow(
+              leading: symbol == null ? null : AppSymbol(symbol!, size: 38),
               icon: icon,
               iconTileSize: 36,
               verticalPadding: AppSpacing.sm,

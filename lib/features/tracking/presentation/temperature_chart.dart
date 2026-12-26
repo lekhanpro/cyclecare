@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/units.dart';
 import '../domain/cycle_analytics.dart';
+import '../domain/cycle_models.dart';
+import '../domain/insights_summary.dart';
 
 /// Temperature chart with the fertility-awareness coverline drawn across it.
 class TemperatureChart extends StatelessWidget {
@@ -15,10 +17,18 @@ class TemperatureChart extends StatelessWidget {
     required this.unit,
     required this.readingTone,
     required this.aboveTone,
+    this.days,
   });
+
+  /// Room for the numbers at the left, and for the names of the lanes under
+  /// the chart, so a day is in one place in both.
+  static const double axis = 64;
 
   final TemperatureAnalysis analysis;
   final TemperatureUnit unit;
+
+  /// First and last cycle day shown. The readings' own when null.
+  final (int, int)? days;
 
   /// Readings under usual conditions below any descriptive coverline.
   final Color readingTone;
@@ -54,12 +64,14 @@ class TemperatureChart extends StatelessWidget {
     final highest =
         max(values.reduce(max), coverline ?? values.reduce(max)) + 0.2;
 
+    final (first, last) = days ?? (points.first.cycleDay, points.last.cycleDay);
+
     return LineChart(
       duration: motion(AppDurations.normal),
       curve: AppCurves.out,
       LineChartData(
-        minX: points.first.cycleDay.toDouble() - (points.length == 1 ? 0.5 : 0),
-        maxX: points.last.cycleDay.toDouble() + (points.length == 1 ? 0.5 : 0),
+        minX: first.toDouble() - (first == last ? 0.5 : 0),
+        maxX: last.toDouble() + (first == last ? 0.5 : 0),
         minY: lowest,
         maxY: highest,
         borderData: FlBorderData(show: false),
@@ -80,7 +92,7 @@ class TemperatureChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 40,
+              reservedSize: axis,
               getTitlesWidget: (value, meta) {
                 if (value != meta.min && value != meta.max) {
                   return const SizedBox.shrink();
@@ -93,10 +105,7 @@ class TemperatureChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 26,
-              interval: max(
-                1.0,
-                (points.last.cycleDay - points.first.cycleDay) / 5,
-              ).ceilToDouble(),
+              interval: max(1.0, (last - first) / 5).ceilToDouble(),
               getTitlesWidget: (value, _) {
                 final day = value.toInt();
                 if (value != day.toDouble()) {
@@ -204,6 +213,196 @@ class TemperatureChart extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One line of marks under the temperature chart, on the same days.
+@immutable
+class TemperatureLane {
+  const TemperatureLane({
+    required this.name,
+    required this.tone,
+    required this.marks,
+    required this.spoken,
+  });
+
+  /// Short enough for the space beside the chart.
+  final String name;
+  final AppTone tone;
+
+  /// How strongly each day is filled, 0 to 1. 0 is an open ring: something was
+  /// logged, and it was not the thing the lane looks for.
+  final Map<int, double> marks;
+
+  /// Everything the lane shows, for a screen reader.
+  final String spoken;
+
+  int get lastDay => marks.keys.reduce(max);
+  bool get hasOpenMarks => marks.values.contains(0);
+
+  /// The lanes with anything in them, top to bottom.
+  static List<TemperatureLane> of(
+    List<LaneDay> days, {
+    required bool showPrivate,
+  }) {
+    TemperatureLane? lane(
+      String name,
+      AppTone tone,
+      double? Function(LaneDay day) fill,
+      String Function(LaneDay day) say,
+    ) {
+      final marks = <int, double>{};
+      final said = <String>[];
+      for (final day in days) {
+        final value = fill(day);
+        if (value == null) continue;
+        marks[day.day] = value;
+        said.add('day ${day.day}${say(day)}');
+      }
+      return marks.isEmpty
+          ? null
+          : TemperatureLane(
+              name: name,
+              tone: tone,
+              marks: marks,
+              spoken: '$name: ${said.join(', ')}',
+            );
+    }
+
+    return [
+      if (showPrivate) ...[
+        ?lane(
+          'Test',
+          AppTone.teal,
+          (d) => d.ovulationTest == null ? null : (d.positiveTest ? 1 : 0),
+          (d) => ' ${d.ovulationTest!.toLowerCase()}',
+        ),
+        ?lane(
+          'Mucus',
+          AppTone.blue,
+          (d) => d.mucus == null ? null : (d.wetMucus ? 1 : 0),
+          (d) => ' ${d.mucus!.toLowerCase()}',
+        ),
+        ?lane(
+          'Intimacy',
+          AppTone.magenta,
+          (d) => d.intimacy ? 1 : null,
+          (_) => '',
+        ),
+      ],
+      ?lane(
+        'Flow',
+        AppTone.rose,
+        (d) => switch (d.flow) {
+          null || FlowIntensity.none => null,
+          FlowIntensity.spotting || FlowIntensity.light => 0.4,
+          FlowIntensity.medium => 0.7,
+          FlowIntensity.heavy || FlowIntensity.veryHeavy => 1,
+        },
+        (d) => ' ${d.flow!.label.toLowerCase()}',
+      ),
+    ];
+  }
+}
+
+class TemperatureLaneRow extends StatelessWidget {
+  const TemperatureLaneRow({super.key, required this.lane, required this.days});
+
+  final TemperatureLane lane;
+
+  /// The first and last day of the chart above.
+  final (int, int) days;
+
+  @override
+  Widget build(BuildContext context) {
+    final roles = lane.tone.of(context);
+    return Semantics(
+      container: true,
+      label: lane.spoken,
+      excludeSemantics: true,
+      child: Container(
+        height: 26,
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.lineColor)),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: TemperatureChart.axis,
+              child: Text(
+                lane.name,
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.3),
+                maxLines: 1,
+                style: AppTextStyles.body(
+                  fontSize: 12,
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                ).copyWith(color: context.mutedColor),
+              ),
+            ),
+            Expanded(
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _LanePainter(
+                  marks: lane.marks,
+                  days: days,
+                  color: roles.solid,
+                  edge: roles.border,
+                  card: context.cardColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LanePainter extends CustomPainter {
+  const _LanePainter({
+    required this.marks,
+    required this.days,
+    required this.color,
+    required this.edge,
+    required this.card,
+  });
+
+  final Map<int, double> marks;
+  final (int, int) days;
+  final Color color;
+  final Color edge;
+  final Color card;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final (first, last) = days;
+    // The chart puts its first day on the axis and its last on the far edge.
+    final from = first - (first == last ? 0.5 : 0);
+    final span = first == last ? 1.0 : (last - first).toDouble();
+    final r = (size.width / span * 0.42).clamp(3.2, 6.0);
+    for (final MapEntry(key: day, value: fill) in marks.entries) {
+      final center = Offset(size.width * (day - from) / span, size.height / 2);
+      canvas.drawCircle(
+        center,
+        r - 0.7,
+        Paint()..color = Color.lerp(card, color, fill)!,
+      );
+      canvas.drawCircle(
+        center,
+        r - 0.7,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = edge,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LanePainter old) =>
+      old.marks != marks || old.days != days || old.color != color;
 }
 
 enum LegendMark { line, dash, dot, square, hollowDot, hollowSquare }

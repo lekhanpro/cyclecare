@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,24 +14,33 @@ import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/cycle_models.dart';
 import '../domain/life_stage.dart';
-import '../domain/month_summary.dart';
 import 'calendar_day_sheet.dart';
+import 'calendar_list_view.dart';
+import 'calendar_months.dart';
 import 'calendar_year_view.dart';
 import 'period_start_prompt.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Calendar
 //
-// The month comes first, and everything else gives way to it. A tap opens the
-// day. "Edit period days" turns the same grid into something to paint on: tap a
-// day, or draw across several, then save. That one gesture covers a forgotten
-// period, a wrong start, a missing end and years of history.
+// Month, Year and List are the same records three ways. In Month the months run
+// down the page over the day being looked at, and both stay live: tap a day and
+// only the panel changes.
 //
-// The key under the grid is drawn by the same painter as the grid.
+// "Edit period dates" turns that same grid into something to fill in: tap a
+// day, or draw across several, then save. That covers a forgotten period, a
+// wrong start, a missing end and years of history.
+//
+// The key is drawn by the same painter as the grid.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Set to a day to open the calendar there with period days ready to edit.
 final calendarEditRequestProvider = StateProvider<DateTime?>((_) => null);
+
+/// Set to a day to open the calendar on it.
+final calendarDayRequestProvider = StateProvider<DateTime?>((_) => null);
+
+enum _View { month, year, list }
 
 class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
@@ -40,110 +50,118 @@ class CalendarScreen extends ConsumerStatefulWidget {
 }
 
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
-  /// The page showing the current month, a hundred years from either end.
-  static const _originPage = 1200;
+  final _months = GlobalKey<CalendarMonthsState>();
+  _View _view = _View.month;
 
-  late final PageController _pages = PageController(initialPage: _originPage);
-  late final DateTime _origin = () {
-    final today = ref.read(todayProvider);
-    return DateTime(today.year, today.month);
-  }();
-  late DateTime _month = _origin;
-  bool _yearMode = false;
-  late int _year = _origin.year;
+  /// The day in the panel. Null follows today.
+  DateTime? _day;
 
-  /// The day whose sheet is open.
-  DateTime? _open;
+  /// The month looked at, where one is shown at a time.
+  late DateTime _month = _monthOf(ref.read(todayProvider));
+  late int _year = _month.year;
 
+  /// The day to open the list of months on when it is next shown.
+  late DateTime _openOn = ref.read(todayProvider);
+
+  final _todayInView = ValueNotifier(true);
   _PaintSession? _painting;
+
+  /// The first and last month on screen.
+  (DateTime, DateTime)? _inView;
+
+  static DateTime _monthOf(DateTime day) => DateTime(day.year, day.month);
 
   @override
   void initState() {
     super.initState();
-    ref.listenManual(calendarEditRequestProvider, (_, day) {
+    void onRequest(
+      StateProvider<DateTime?> provider,
+      void Function(DateTime day, CycleTrackerState data) open,
+    ) => ref.listenManual(provider, (_, day) {
       if (day == null) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        ref.read(calendarEditRequestProvider.notifier).state = null;
+        ref.read(provider.notifier).state = null;
         final data = ref.read(cycleTrackerControllerProvider).valueOrNull;
-        if (data == null) return;
-        _openMonth(day);
-        _startPainting(data);
+        if (data != null) open(day, data);
       });
     }, fireImmediately: true);
+    onRequest(calendarEditRequestProvider, (day, data) {
+      _open(day);
+      _startPainting(data);
+    });
+    onRequest(calendarDayRequestProvider, (day, _) {
+      _open(day);
+      setState(() => _day = day);
+    });
   }
 
   @override
   void dispose() {
-    _pages.dispose();
+    _todayInView.dispose();
     _painting?.dispose();
     super.dispose();
   }
 
-  // ── Months ────────────────────────────────────────────────────────────────
+  // ── Moving about ──────────────────────────────────────────────────────────
 
-  DateTime _monthOf(int page) =>
-      DateTime(_origin.year, _origin.month + (page - _originPage));
-
-  int _pageOf(DateTime month) =>
-      _originPage +
-      (month.year - _origin.year) * 12 +
-      (month.month - _origin.month);
-
-  void _goToMonth(DateTime month) {
-    if (Motion.of(context).reduced) {
-      _pages.jumpToPage(_pageOf(month));
-    } else {
-      _pages.animateToPage(
-        _pageOf(month),
-        duration: AppDurations.modal,
-        curve: AppCurves.out,
-      );
-    }
-  }
-
-  /// The pager may not be on screen yet when this is called from the year view
-  /// or from another tab, so it is moved once it has been laid out.
-  void _openMonth(DateTime day) {
+  /// Shows the month view with [day] in the middle.
+  void _open(DateTime day, {bool animate = false}) {
     setState(() {
-      _yearMode = false;
-      _month = DateTime(day.year, day.month);
+      _view = _View.month;
+      _month = _monthOf(day);
+      _openOn = day;
+      _inView = null;
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_pages.hasClients) _pages.jumpToPage(_pageOf(_month));
+    _months.currentState?.show(day, animate: animate);
+  }
+
+  void _setView(_View view) {
+    setState(() {
+      if (view == _View.year) _year = _month.year;
+      if (view == _View.month && _view != _View.month) {
+        final DateTime today = ref.read(todayProvider);
+        final day = _day ?? today;
+        // Back to where the months were, on the day if it is in there.
+        _openOn = _monthOf(day) == _month
+            ? day
+            : DateTime(_month.year, _month.month, 15);
+      }
+      _view = view;
     });
   }
 
-  void _pageChanged(int page) {
-    setState(() => _month = _monthOf(page));
-    _painting?.see(_month);
+  void _seeMonths(MonthsInView seen) {
+    _todayInView.value = seen.today;
+    _month = seen.focus;
+    _inView = (seen.first, seen.last);
+    _painting
+      ?..see(seen.first)
+      ..see(seen.last);
   }
 
-  void _toggleYear() {
+  void _turnTo(DateTime month) {
+    setState(() => _month = month);
+    _inView = null;
+    _painting?.see(month);
+  }
+
+  void _toToday() {
     Haptics.selection();
-    if (_yearMode) {
-      _openMonth(_month);
-    } else {
-      setState(() {
-        _yearMode = true;
-        _year = _month.year;
-      });
-    }
+    final today = ref.read(todayProvider);
+    if (_painting == null) setState(() => _day = null);
+    _open(today, animate: true);
   }
 
-  // ── Days ──────────────────────────────────────────────────────────────────
-
-  Future<void> _openDay(DateTime day) async {
-    setState(() => _open = day);
-    await showDaySheet(context, ref, day);
-    if (mounted) setState(() => _open = null);
-  }
+  // ── Editing period days ───────────────────────────────────────────────────
 
   void _startPainting(CycleTrackerState data) {
     if (_painting != null) return;
     setState(() {
-      _yearMode = false;
-      _painting = _PaintSession(data.periods, today: data.today)..see(_month);
+      _view = _View.month;
+      _painting = _PaintSession(data.periods, today: data.today)
+        ..see(_inView?.$1 ?? _month)
+        ..see(_inView?.$2 ?? _month);
     });
   }
 
@@ -169,47 +187,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(cycleTrackerControllerProvider);
-    final weekStart = ref.watch(
-      appSettingsSyncProvider.select((s) => s.weekStart),
-    );
-    final today = ref.watch(todayProvider);
     final painting = _painting != null;
-    final onToday =
-        !_yearMode && _month.year == today.year && _month.month == today.month;
-
     return PopScope(
-      canPop: !painting && !_yearMode,
+      canPop: !painting && _view == _View.month,
       onPopInvokedWithResult: (popped, _) {
         if (popped) return;
-        painting ? _stopPainting() : _toggleYear();
+        painting ? _stopPainting() : _setView(_View.month);
       },
       child: Scaffold(
         extendBody: true,
-        appBar: GlassAppBar(
-          title: Text(painting ? 'Edit period days' : 'Calendar'),
-          actions: [
-            if (!painting) ...[
-              if (!onToday)
-                IconButton(
-                  tooltip: 'Back to today',
-                  onPressed: () {
-                    Haptics.selection();
-                    _yearMode ? _openMonth(today) : _goToMonth(today);
-                  },
-                  icon: const Icon(AppIcons.today),
-                ),
-              IconButton(
-                key: const ValueKey('calendar-year-toggle'),
-                tooltip: _yearMode ? 'Month view' : 'Year view',
-                onPressed: state.hasValue ? _toggleYear : null,
-                icon: Icon(
-                  _yearMode ? AppIcons.calendarMonth : AppIcons.grid,
-                ),
-              ),
-            ],
-            const SizedBox(width: AppSpacing.xs),
-          ],
-        ),
         bottomNavigationBar: painting
             ? _PaintBar(
                 session: _painting!,
@@ -217,156 +203,376 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 onSave: _savePainting,
               )
             : null,
-        body: state.when(
-          skipLoadingOnReload: true,
-          loading: () => const _CalendarLoading(),
-          error: (_, __) => _CalendarError(
-            onRetry: () => ref.invalidate(cycleTrackerControllerProvider),
+        body: SafeArea(
+          bottom: false,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final gutter = constraints.maxWidth < 420
+                  ? AppSpacing.md
+                  : AppSpacing.xxl;
+              final width = math.min(constraints.maxWidth, 560 + gutter * 2);
+              return Center(
+                child: SizedBox(
+                  width: width,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          gutter,
+                          AppSpacing.sm,
+                          gutter,
+                          AppSpacing.sm,
+                        ),
+                        child: painting
+                            ? const _EditHeading()
+                            : SegmentedTabs<_View>(
+                                semanticLabel: 'Calendar view',
+                                segments: const [
+                                  SegmentOption(
+                                    value: _View.month,
+                                    label: 'Month',
+                                  ),
+                                  SegmentOption(
+                                    value: _View.year,
+                                    label: 'Year',
+                                  ),
+                                  SegmentOption(
+                                    value: _View.list,
+                                    label: 'List',
+                                  ),
+                                ],
+                                value: _view,
+                                onChanged: state.hasValue ? _setView : null,
+                              ),
+                      ),
+                      Expanded(
+                        child: state.when(
+                          skipLoadingOnReload: true,
+                          loading: () => const _CalendarLoading(),
+                          error: (_, __) => _CalendarError(
+                            onRetry: () =>
+                                ref.invalidate(cycleTrackerControllerProvider),
+                          ),
+                          data: (data) => switch (_view) {
+                            _View.month => _monthView(data, gutter),
+                            _View.year => _yearView(data, gutter),
+                            _View.list => Padding(
+                              padding: EdgeInsets.symmetric(horizontal: gutter),
+                              child: CalendarListView(data: data),
+                            ),
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
-          data: (data) => _content(data, weekStart, today),
         ),
       ),
     );
   }
 
-  /// Room for the month card's shadow, which the pager would otherwise cut off
-  /// along a hard line.
-  static const double _shadowRoom = AppSpacing.xl;
+  double _pageEnd(BuildContext context) =>
+      AppSpacing.xxl + MediaQuery.paddingOf(context).bottom;
 
-  Widget _content(CycleTrackerState data, WeekStart weekStart, DateTime today) {
-    return SafeArea(
-      bottom: false,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final gutter = constraints.maxWidth < 420
-              ? AppSpacing.md
-              : AppSpacing.xxl;
-          final width = math.min(constraints.maxWidth - gutter * 2, 560.0);
-          Widget inset(Widget child) =>
-              Center(child: SizedBox(width: width, child: child));
-          final statusFor = ref.watch(markedStatusProvider);
-          final painting = _painting != null;
-          return SingleChildScrollView(
-            padding: EdgeInsets.only(
-              top: AppSpacing.sm,
-              bottom: AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+  Widget _yearView(CycleTrackerState data, double gutter) =>
+      SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          gutter,
+          AppSpacing.xs,
+          gutter,
+          _pageEnd(context),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CalendarYearView(
+              year: _year,
+              today: data.today,
+              statusFor: ref.watch(markedStatusProvider),
+              weekStart: ref.watch(
+                appSettingsSyncProvider.select((s) => s.weekStart),
+              ),
+              onOpenMonth: (month) {
+                Haptics.selection();
+                _open(
+                  month == _monthOf(data.today)
+                      ? data.today
+                      : DateTime(month.year, month.month, 15),
+                );
+              },
+              onYearChanged: (year) => setState(() => _year = year),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_yearMode)
-                  inset(
-                    CalendarYearView(
-                      year: _year,
-                      today: today,
-                      statusFor: statusFor,
-                      weekStart: weekStart,
-                      onOpenMonth: (month) {
-                        Haptics.selection();
-                        _openMonth(month);
-                      },
-                      onYearChanged: (year) => setState(() => _year = year),
-                    ),
-                  )
-                else
-                  _pager(
-                    data,
-                    weekStart,
-                    today,
-                    statusFor,
-                    width,
-                    constraints.maxWidth,
-                  ),
-                if (painting)
-                  inset(
-                    Text(
-                      'Tap a day, or draw across several. Tap again to take '
-                      'one away.',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.body(
-                        fontSize: 15,
-                        height: 1.4,
-                      ).copyWith(color: context.mutedColor),
-                    ),
-                  )
-                else ...[
-                  if (!_yearMode)
-                    inset(
-                      _UnderGrid(
-                        summary: MonthSummary.of(
-                          _month,
-                          statusFor: ref.watch(dayStatusProvider),
-                          hasLogFor: data.hasLogFor,
-                        ),
-                        empty: data.periods.isEmpty,
-                        onEdit: () {
-                          Haptics.selection();
-                          _startPainting(data);
-                        },
-                      ),
-                    ),
-                  const SizedBox(height: AppSpacing.lg),
-                  inset(
-                    CalendarKey(
-                      policy: ref.watch(estimatePolicyProvider),
-                      year: _yearMode,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
+            const SizedBox(height: AppSpacing.lg),
+            CalendarKey(policy: ref.watch(estimatePolicyProvider), year: true),
+          ],
+        ),
+      );
+
+  Widget _monthView(CycleTrackerState data, double gutter) => LayoutBuilder(
+    builder: (context, constraints) {
+      // A short screen or large text has no room for two things that scroll:
+      // one month at a time, then the day, down a single page.
+      final roomy =
+          constraints.maxHeight >= 560 &&
+          MediaQuery.textScalerOf(context).scale(10) <= 13;
+      return roomy
+          ? _twoParts(data, gutter, constraints.maxHeight)
+          : _onePage(data, gutter);
+    },
+  );
+
+  /// The grid over the day, each scrolling by itself.
+  Widget _twoParts(CycleTrackerState data, double gutter, double height) {
+    final weekStart = ref.watch(
+      appSettingsSyncProvider.select((s) => s.weekStart),
     );
-  }
-
-  Widget _pager(
-    CycleTrackerState data,
-    WeekStart weekStart,
-    DateTime today,
-    DayStatus Function(DateTime) statusFor,
-    double width,
-    double fullWidth,
-  ) {
-    final side = (fullWidth - width) / 2;
     final session = _painting;
+    final statusFor = ref.watch(markedStatusProvider);
     final likelihoodFor = ref.watch(periodLikelihoodProvider);
-    Widget grid(DateTime month, Set<DateTime>? painted) => CycleCalendar(
-      month: month,
-      today: today,
-      selectedDate: _open,
+    Widget months(Set<DateTime>? painted) => CalendarMonths(
+      key: _months,
+      today: data.today,
+      openOn: _openOn,
+      selected: painted == null ? _day ?? data.today : null,
       weekStart: weekStart,
-      statusFor: painted == null
-          ? statusFor
-          : (day) => painted.contains(day)
-                ? DayStatus.period
-                : DayStatus.normal,
+      statusFor: painted == null ? statusFor : _paintedStatus(painted),
       likelihoodFor: painted == null ? likelihoodFor : null,
       hasLogFor: painted == null ? data.hasLogFor : null,
-      onSelected: _openDay,
-      onMonthChanged: _goToMonth,
-      onTitleTap: session == null ? _toggleYear : null,
+      onSelected: (day) => setState(() => _day = day),
+      onVisible: _seeMonths,
       onPaint: session?.paint,
+      gutter: gutter,
+      bottomInset: session == null
+          ? AppLayout.minTouchTarget + AppSpacing.md
+          : MediaQuery.paddingOf(context).bottom,
     );
-    return SizedBox(
-      height: CycleCalendar.pageHeight(context, width) + _shadowRoom,
-      child: PageView.builder(
-        controller: _pages,
-        physics: session == null
-            ? const SpringPagePhysics()
-            : const NeverScrollableScrollPhysics(),
-        onPageChanged: _pageChanged,
-        itemBuilder: (context, page) => Padding(
-          padding: EdgeInsets.fromLTRB(side, 0, side, _shadowRoom),
-          child: session == null
-              ? grid(_monthOf(page), null)
-              : ValueListenableBuilder<Set<DateTime>>(
-                  valueListenable: session.days,
-                  builder: (_, days, __) => grid(_monthOf(page), days),
-                ),
+    final grid = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: gutter),
+          child: CalendarWeekdays(weekStart: weekStart),
         ),
+        Divider(height: 7, thickness: 1, color: context.lineColor),
+        Expanded(
+          child: Stack(
+            children: [
+              ValueListenableBuilder<Set<DateTime>?>(
+                valueListenable: session?.days ?? _nothingPainted,
+                builder: (_, painted, __) => months(painted),
+              ),
+              Positioned(
+                left: gutter,
+                right: gutter,
+                bottom: session == null
+                    ? AppSpacing.sm
+                    : MediaQuery.paddingOf(context).bottom + AppSpacing.sm,
+                child: Row(
+                  children: [
+                    const Spacer(),
+                    if (session == null)
+                      _EditButton(
+                        empty: data.periods.isEmpty,
+                        onPressed: () => _startPainting(data),
+                      ),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: _TodayButton(
+                          inView: _todayInView,
+                          onTap: _toToday,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(flex: 54, child: grid),
+        if (session == null)
+          Expanded(
+            flex: 46,
+            child: _DaySurface(
+              child: BlurSwap(
+                key: const ValueKey('calendar-day-panel'),
+                child: ListView(
+                  key: ValueKey(_day ?? data.today),
+                  primary: false,
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    AppSpacing.lg,
+                    AppSpacing.xl,
+                    _pageEnd(context),
+                  ),
+                  children: _dayParts(data),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  static final _nothingPainted = ValueNotifier<Set<DateTime>?>(null);
+
+  static DayStatus Function(DateTime) _paintedStatus(Set<DateTime> painted) =>
+      (day) => painted.contains(day) ? DayStatus.period : DayStatus.normal;
+
+  List<Widget> _dayParts(CycleTrackerState data) {
+    final day = _day ?? data.today;
+    return [
+      DayPanel(
+        day: day,
+        onAction: (action) => carryOutDayAction(context, ref, day, action),
       ),
+      const SizedBox(height: AppSpacing.xl),
+      CalendarKey(policy: ref.watch(estimatePolicyProvider)),
+    ];
+  }
+
+  Widget _onePage(CycleTrackerState data, double gutter) {
+    final session = _painting;
+    final weekStart = ref.watch(
+      appSettingsSyncProvider.select((s) => s.weekStart),
+    );
+    final statusFor = ref.watch(markedStatusProvider);
+    final likelihoodFor = ref.watch(periodLikelihoodProvider);
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        gutter,
+        AppSpacing.xs,
+        gutter,
+        _pageEnd(context),
+      ),
+      children: [
+        ValueListenableBuilder<Set<DateTime>?>(
+          valueListenable: session?.days ?? _nothingPainted,
+          builder: (_, painted, __) => CycleCalendar(
+            month: _month,
+            today: data.today,
+            selectedDate: painted == null ? _day ?? data.today : null,
+            weekStart: weekStart,
+            statusFor: painted == null ? statusFor : _paintedStatus(painted),
+            likelihoodFor: painted == null ? likelihoodFor : null,
+            hasLogFor: painted == null ? data.hasLogFor : null,
+            onSelected: (day) => setState(() => _day = day),
+            onMonthChanged: _turnTo,
+            onPaint: session?.paint,
+          ),
+        ),
+        if (session == null) ...[
+          const SizedBox(height: AppSpacing.md),
+          Center(
+            child: _EditButton(
+              empty: data.periods.isEmpty,
+              onPressed: () => _startPainting(data),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          ..._dayParts(data),
+        ],
+      ],
+    );
+  }
+}
+
+class _EditHeading extends StatelessWidget {
+  const _EditHeading();
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'Edit period dates',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.headline.copyWith(color: context.inkColor),
+          ),
+        ),
+        Text(
+          'Tap a day, or draw across several.',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
+        ),
+      ],
+    ),
+  );
+}
+
+class _EditButton extends StatelessWidget {
+  const _EditButton({required this.empty, required this.onPressed});
+
+  final bool empty;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => GlassButton(
+    key: const ValueKey('calendar-edit-periods'),
+    label: empty ? 'Add period dates' : 'Edit period dates',
+    compact: true,
+    onPressed: () {
+      Haptics.selection();
+      onPressed();
+    },
+  );
+}
+
+/// Takes the months back to today. Only there while today is out of sight.
+class _TodayButton extends StatelessWidget {
+  const _TodayButton({required this.inView, required this.onTap});
+
+  final ValueListenable<bool> inView;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: inView,
+    builder: (context, inView, button) => AnimatedSwitcher(
+      duration: Motion.of(context)(AppDurations.fast),
+      child: inView ? const SizedBox.shrink() : button,
+    ),
+    child: GlassIconButton(
+      key: const ValueKey('calendar-today'),
+      icon: AppIcons.today,
+      semanticLabel: 'Back to today',
+      material: GlassMaterial.thick,
+      color: context.accent.text,
+      onTap: onTap,
+    ),
+  );
+}
+
+/// The sheet of the page the day sits on, under the grid.
+class _DaySurface extends StatelessWidget {
+  const _DaySurface({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const radius = BorderRadius.vertical(top: Radius.circular(AppRadii.hero));
+    return DecoratedBox(
+      decoration: GlassDecoration.of(
+        context,
+        material: GlassMaterial.thick,
+        elevation: GlassElevation.raised,
+        borderRadius: radius,
+      ),
+      child: ClipRRect(borderRadius: radius, child: child),
     );
   }
 }
@@ -420,6 +626,7 @@ class _PaintSession {
     final a = _anchor!.isBefore(day) ? _anchor! : day;
     final b = _anchor!.isBefore(day) ? day : _anchor!;
     final run = calendarDayRange(a, b).where((d) => !d.isAfter(today));
+    see(DateTime(day.year, day.month));
     days.value = _adding ? {..._base, ...run} : _base.difference(run.toSet());
   }
 
@@ -453,74 +660,37 @@ class _PaintBar extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.sm),
             child: ValueListenableBuilder<Set<DateTime>>(
               valueListenable: session.days,
-              builder: (context, _, __) => Row(
-                children: [
-                  Expanded(
-                    child: GlassButton(
-                      label: 'Cancel',
-                      kind: GlassButtonKind.quiet,
-                      expand: true,
-                      onPressed: onCancel,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: GlassButton(
-                      label: 'Save',
-                      expand: true,
-                      onPressed: session.changed ? onSave : null,
-                    ),
-                  ),
-                ],
-              ),
+              builder: (context, _, __) {
+                final cancel = GlassButton(
+                  label: 'Cancel',
+                  kind: GlassButtonKind.quiet,
+                  expand: true,
+                  onPressed: onCancel,
+                );
+                final save = GlassButton(
+                  label: 'Save',
+                  expand: true,
+                  onPressed: session.changed ? onSave : null,
+                );
+                // Side by side, large text would break inside a word.
+                return MediaQuery.textScalerOf(context).scale(10) > 15
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [save, cancel],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(child: cancel),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(child: save),
+                        ],
+                      );
+              },
             ),
           ),
         ),
       ),
     ),
-  );
-}
-
-class _UnderGrid extends StatelessWidget {
-  const _UnderGrid({
-    required this.summary,
-    required this.empty,
-    required this.onEdit,
-  });
-
-  final MonthSummary summary;
-  final bool empty;
-  final VoidCallback onEdit;
-
-  static String _days(int count, String what) =>
-      '$count $what ${count == 1 ? 'day' : 'days'}';
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      GlassButton(
-        key: const ValueKey('calendar-edit-periods'),
-        label: empty ? 'Add period days' : 'Edit period days',
-        icon: AppIcons.edit,
-        kind: empty ? GlassButtonKind.primary : GlassButtonKind.tonal,
-        expand: true,
-        onPressed: onEdit,
-      ),
-      if (summary.periodDays + summary.loggedDays > 0)
-        Padding(
-          padding: const EdgeInsets.only(top: AppSpacing.md),
-          child: Text(
-            [
-              if (summary.periodDays > 0)
-                _days(summary.periodDays, 'recorded period'),
-              if (summary.loggedDays > 0) _days(summary.loggedDays, 'logged'),
-            ].join(', '),
-            textAlign: TextAlign.center,
-            style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
-          ),
-        ),
-    ],
   );
 }
 
@@ -544,7 +714,7 @@ class CalendarKey extends StatelessWidget {
     final estimated = <(String, List<(DayStatus, double?)>, bool)>[
       if (policy.period)
         (
-          'Period: fuller is likelier',
+          'Period: darker is likelier',
           const [
             (DayStatus.predictedPeriod, 0.25),
             (DayStatus.predictedPeriod, 0.9),
@@ -589,7 +759,7 @@ class CalendarKey extends StatelessWidget {
                       painter: _KeyPainter(
                         marks: marks,
                         colors: PhaseColors.of(context),
-                        dot: dot ? context.inkColor : null,
+                        dot: dot ? context.mutedColor : null,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -644,10 +814,6 @@ class _KeyPainter extends CustomPainter {
         status,
         colors,
         likelihood: chance,
-        before: i > 0 ? marks[i - 1].$2 : null,
-        after: i < marks.length - 1 ? marks[i + 1].$2 : null,
-        left: i > 0,
-        right: i < marks.length - 1,
       );
     }
     if (dot != null) {

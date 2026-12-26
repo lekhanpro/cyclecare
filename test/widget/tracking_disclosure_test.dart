@@ -22,7 +22,10 @@ void main() {
     expect(find.byKey(const ValueKey('hormone-range')), findsOneWidget);
     await tester.tap(find.text('Phases and dates'));
     await settleShot(tester);
-    expect(find.byKey(const ValueKey('home-window-PMS window')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('home-window-PMS window')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -36,10 +39,11 @@ void main() {
       'Across your cycle',
       'Basal temperature',
       'Pain',
-      'Cycle review',
+      'Your year in review',
       'Report for an appointment',
     ]) {
-      expect(find.text(title), findsOneWidget, reason: title);
+      // Some names are also in the row on top.
+      expect(find.text(title), findsWidgets, reason: title);
     }
     expect(tester.takeException(), isNull);
   });

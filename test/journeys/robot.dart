@@ -147,8 +147,8 @@ class Robot {
       find.byKey(ValueKey('log-option-$field-$label'));
   Finder text(String value) => find.text(value);
   Finder textContaining(String part) => find.textContaining(part);
-  Finder get editLogButton => find.text('Edit log');
-  Finder get addLogButton => find.text('Add log');
+  /// The round button on a calendar day.
+  Finder get dayLogButton => find.byKey(const ValueKey('day-log'));
   Finder get homeHeadline => find.byKey(const ValueKey('home-date'));
   Finder get allCycleToolsLink => find.text('All cycle tools');
   Finder get pregnancyRowInSettings => find.text('Pregnancy');
@@ -319,8 +319,7 @@ class Robot {
   /// Opens the Log tab for [day] by way of the calendar, as a person would.
   Future<void> openLogFor(DateTime day) async {
     await openCalendarDay(day);
-    final existing = stored.logFor(day) != null;
-    await tap(existing ? editLogButton : addLogButton);
+    await tap(dayLogButton);
   }
 
   Finder logSection(String group) => find.byKey(ValueKey('log-group-$group'));

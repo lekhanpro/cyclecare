@@ -78,6 +78,17 @@ Map<String, Object> cyclesSeed(
               : (day < 16 ? 'High' : 'Steady'),
           weightKg: day % 7 == 1 ? 62 + (day % 3) * 0.3 : null,
           waterMl: 1500,
+          ovulationTest: day >= 11 && day <= 15
+              ? (day == 14 ? 'Positive' : 'Negative')
+              : null,
+          cervicalMucus: switch (day) {
+            8 || 9 => 'Sticky',
+            10 || 11 => 'Creamy',
+            12 || 13 => 'Watery',
+            14 => 'Egg-white',
+            _ => null,
+          },
+          intimacy: day == 9 || day == 13 || day == 20 ? 'Partnered' : null,
           exerciseTypes: day % 2 == 0 ? const ['Walking'] : const [],
         ),
       );

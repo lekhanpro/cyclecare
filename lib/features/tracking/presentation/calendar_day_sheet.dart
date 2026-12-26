@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/router/app_router.dart';
+import '../../../core/providers/app_settings_provider.dart';
+import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../../health/presentation/urgent_advice_card.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
+import '../application/log_preferences_controller.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_phase_model.dart';
 import '../domain/day_probabilities.dart';
 import '../domain/life_stage.dart';
-import '../domain/logging_catalog.dart';
+import 'calendar_entries.dart';
 import 'calendar_period_editor.dart';
-import 'log_fields.dart';
+import 'open_log.dart';
 import 'period_start_prompt.dart';
 
 /// The chance of period bleeding on a day, or null where none may be shown.
@@ -141,52 +142,83 @@ class DayPlace {
   }
 }
 
-enum _DayAction { log, periodOn, periodOff, details, remove }
+/// What can be done about a day.
+enum DayAction { log, periodOn, periodOff, details, remove }
 
-/// Everything known about one day, and the ways to change it.
+String dayTitle(DateTime day, DateTime today) => day == today
+    ? 'Today, ${DateFormat.MMMd().format(day)}'
+    : DateFormat(
+        day.year == today.year ? 'EEEE, MMM d' : 'EEE, MMM d, y',
+      ).format(day);
+
+/// Everything known about one day, over another page.
 ///
 /// A choice closes the sheet first and is carried out from the page, so the
-/// change is seen on the calendar and its undo can be reached.
+/// change is seen there and its undo can be reached.
 Future<void> showDaySheet(
   BuildContext context,
   WidgetRef ref,
   DateTime date,
 ) async {
   final day = calendarDay(date);
-  final action = await showAppSheet<_DayAction>(
+  final action = await showAppSheet<DayAction>(
     context: context,
-    title: DateFormat('EEEE, MMM d').format(day),
-    child: _DaySheet(day: day),
+    title: dayTitle(day, ref.read(todayProvider)),
+    child: Builder(
+      builder: (sheet) => DayPanel(
+        day: day,
+        showTitle: false,
+        onAction: (action) => Navigator.of(sheet).pop(action),
+      ),
+    ),
   );
   if (action == null || !context.mounted) return;
-  final controller = ref.read(cycleTrackerControllerProvider.notifier);
+  await carryOutDayAction(context, ref, day, action);
+}
+
+/// Does [action] at once. Everything that changes a record offers an undo.
+Future<void> carryOutDayAction(
+  BuildContext context,
+  WidgetRef ref,
+  DateTime day,
+  DayAction action,
+) async {
   switch (action) {
-    case _DayAction.log:
-      await controller.selectDate(day);
-      if (context.mounted) context.go(AppRoutes.log);
-    case _DayAction.periodOn:
+    case DayAction.log:
+      openLog(context, ref, day: day);
+    case DayAction.periodOn:
       await recordPeriodDay(context, ref, day, on: true);
-    case _DayAction.periodOff:
+    case DayAction.periodOff:
       await recordPeriodDay(context, ref, day, on: false);
-    case _DayAction.details || _DayAction.remove:
+    case DayAction.details || DayAction.remove:
       final period = ref
           .read(cycleTrackerControllerProvider)
           .valueOrNull
           ?.periodFor(day);
       if (period == null) return;
-      if (action == _DayAction.details) {
+      if (action == DayAction.details) {
         await openPeriodEditor(context, ref, period);
         return;
       }
+      final controller = ref.read(cycleTrackerControllerProvider.notifier);
       final change = await controller.deletePeriod(period.id);
       if (context.mounted) showPeriodChangeToast(context, controller, change);
   }
 }
 
-class _DaySheet extends ConsumerWidget {
-  const _DaySheet({required this.day});
+/// One day: where it is in the cycle, everything logged, and the ways to
+/// change it. The calendar shows it under the grid, other pages in a sheet.
+class DayPanel extends ConsumerWidget {
+  const DayPanel({
+    super.key,
+    required this.day,
+    required this.onAction,
+    this.showTitle = true,
+  });
 
   final DateTime day;
+  final ValueChanged<DayAction> onAction;
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -199,58 +231,79 @@ class _DaySheet extends ConsumerWidget {
     final log = data.logFor(day);
     final period = data.periodFor(day);
     final place = DayPlace.of(data, day, policy);
-    void close(_DayAction action) => Navigator.of(context).pop(action);
 
     final muted = AppTextStyles.body(
       fontSize: 15,
       height: 1.4,
     ).copyWith(color: context.mutedColor);
     final facts = _facts(status, chance, period);
-    final notes = [
-      if (log != null)
-        for (final group in LoggingCatalog.groups)
-          if (logGroupCount(group, log) > 0)
-            (group.title, logGroupSummary(group, log)),
-    ];
 
-    return Column(
+    final parts = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (place != null)
-          Text(
-            place.phase == null
-                ? 'Cycle day ${place.cycleDay}'
-                : 'Cycle day ${place.cycleDay}, '
-                      '${place.phase!.label.toLowerCase()} phase (estimated)',
-            style: muted.copyWith(
-              color: context.inkColor,
-              fontWeight: FontWeight.w600,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (showTitle)
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        dayTitle(day, data.today),
+                        style: AppTextStyles.heading(
+                          fontSize: 22,
+                          height: 1.25,
+                        ).copyWith(color: context.inkColor),
+                      ),
+                    ),
+                  if (place != null)
+                    Text(
+                      place.phase == null
+                          ? 'Cycle day ${place.cycleDay}'
+                          : 'Cycle day ${place.cycleDay}, '
+                                '${place.phase!.label.toLowerCase()} (estimated)',
+                      style: muted.copyWith(
+                        color: context.inkColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  for (final fact in facts) Text(fact, style: muted),
+                  if (place == null && facts.isEmpty && future)
+                    Text('Nothing estimated for this day.', style: muted),
+                ],
+              ),
             ),
-          ),
-        for (final fact in facts)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xxs),
-            child: Text(fact, style: muted),
-          ),
-        if (place == null && facts.isEmpty && future)
-          Text('Nothing estimated for this day.', style: muted),
-        if (log != null) ...[
-          const SizedBox(height: AppSpacing.lg),
+            if (!future) ...[
+              const SizedBox(width: AppSpacing.md),
+              _LogButton(
+                editing: log?.hasObservations ?? false,
+                onTap: () => onAction(DayAction.log),
+              ),
+            ],
+          ],
+        ),
+        if (log != null)
           UrgentAdviceSlot(
             log: log,
             pregnant: policy.stage == LifeStage.pregnant,
           ),
-        ],
-        if (!future) ...[
-          const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.md),
+        if (future)
+          Text('You can log this day once it comes.', style: muted)
+        else ...[
+          _Logged(log: log, onLog: () => onAction(DayAction.log)),
+          const SizedBox(height: AppSpacing.sm),
           SwitchRow(
             key: const ValueKey('day-period-switch'),
             title: 'Period day',
             value: period != null,
             showDivider: false,
             onChanged: (on) =>
-                close(on ? _DayAction.periodOn : _DayAction.periodOff),
+                onAction(on ? DayAction.periodOn : DayAction.periodOff),
           ),
         ],
         if (period != null)
@@ -259,7 +312,7 @@ class _DaySheet extends ConsumerWidget {
             children: [
               TextButton(
                 style: _link,
-                onPressed: () => close(_DayAction.details),
+                onPressed: () => onAction(DayAction.details),
                 child: const Text('Period details'),
               ),
               TextButton(
@@ -268,51 +321,15 @@ class _DaySheet extends ConsumerWidget {
                     AccentRoles.dangerText(Theme.of(context).brightness),
                   ),
                 ),
-                onPressed: () => close(_DayAction.remove),
+                onPressed: () => onAction(DayAction.remove),
                 child: const Text('Remove this period'),
               ),
             ],
           ),
-        if (notes.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          for (final (title, summary) in notes)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: MergeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.footnote.copyWith(
-                        color: context.mutedColor,
-                      ),
-                    ),
-                    Text(
-                      summary,
-                      style: AppTextStyles.body(
-                        fontSize: 16,
-                        height: 1.4,
-                      ).copyWith(color: context.inkColor),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-        const SizedBox(height: AppSpacing.md),
-        if (future)
-          Text('You can log this day once it comes.', style: muted)
-        else
-          GlassButton(
-            key: const ValueKey('day-log'),
-            label: notes.isEmpty ? 'Add log' : 'Edit log',
-            icon: AppIcons.notes,
-            expand: true,
-            onPressed: () => close(_DayAction.log),
-          ),
       ],
     );
+    // Without this the only button would swallow the day's words into its name.
+    return Semantics(container: true, explicitChildNodes: true, child: parts);
   }
 
   static final _link = TextButton.styleFrom(
@@ -340,9 +357,91 @@ class _DaySheet extends ConsumerWidget {
       ],
       DayStatus.fertile => ['One of your most likely fertile days, estimated'],
       DayStatus.fertilePossible => ['Could be fertile, estimated'],
-      DayStatus.ovulation => ['Estimated ovulation day, not confirmed', 'Most likely fertile'],
+      DayStatus.ovulation => [
+        'Estimated ovulation day, not confirmed',
+        'Most likely fertile',
+      ],
       DayStatus.pms => ['Premenstrual days, estimated'],
       DayStatus.normal => const [],
     };
   }
+}
+
+/// Everything logged that day as pills. Each one opens the log on that day.
+class _Logged extends ConsumerWidget {
+  const _Logged({required this.log, required this.onLog});
+
+  final DailyLog? log;
+  final VoidCallback onLog;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hidePrivate = ref.watch(logPrivacyProvider);
+    final units = ref.watch(appSettingsSyncProvider.select((s) => s.units));
+    final entries = log == null
+        ? const <DayEntry>[]
+        : dayEntries(log!, units: units, hidePrivate: hidePrivate);
+    final note = dayNote(log, hidePrivate: hidePrivate);
+    final words = AppTextStyles.body(fontSize: 15, height: 1.45);
+    if (entries.isEmpty && note == null) {
+      return Text(
+        'Nothing logged',
+        style: words.copyWith(color: context.mutedColor),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            for (final entry in entries)
+              ItemPill(
+                label: entry.label,
+                icon: entry.icon,
+                tone: entry.tone,
+                semanticHint: 'Opens the log',
+                onTap: onLog,
+              ),
+          ],
+        ),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(
+              '“$note”',
+              style: words.copyWith(color: context.inkColor),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LogButton extends StatelessWidget {
+  const _LogButton({required this.editing, required this.onTap});
+
+  final bool editing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SpringPressable(
+    key: const ValueKey('day-log'),
+    onTap: onTap,
+    growth: 6,
+    semanticLabel: editing ? 'Edit log' : 'Add log',
+    excludeChildSemantics: true,
+    borderRadius: BorderRadius.circular(AppRadii.pill),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.accent.surface,
+        shape: BoxShape.circle,
+      ),
+      child: SizedBox.square(
+        dimension: 52,
+        child: Icon(AppIcons.plus, size: 24, color: context.accent.onSurface),
+      ),
+    ),
+  );
 }

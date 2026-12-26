@@ -74,26 +74,17 @@ class _WeekStripState extends State<WeekStrip> {
             (page - _origin) * 7 - 3,
           );
           final days = [for (var i = 0; i < 7; i++) addCalendarDays(first, i)];
-          final statuses = [for (final day in days) widget.statusFor(day)];
-          final chances = [
-            for (final day in days) widget.likelihoodFor?.call(day),
-          ];
           return Row(
             children: [
-              for (final (i, day) in days.indexed)
+              for (final day in days)
                 Expanded(
                   child: _StripDay(
                     day: day,
-                    status: statuses[i],
+                    status: widget.statusFor(day),
                     today: isSameDate(day, widget.today),
                     hasLog: widget.hasLogFor?.call(day) ?? false,
-                    likelihood: chances[i],
-                    before: i > 0 ? chances[i - 1] : null,
-                    after: i < 6 ? chances[i + 1] : null,
+                    likelihood: widget.likelihoodFor?.call(day),
                     letterHeight: letter,
-                    left: i > 0 && DayMarks.connects(statuses[i - 1], statuses[i]),
-                    right:
-                        i < 6 && DayMarks.connects(statuses[i], statuses[i + 1]),
                     onTap: () {
                       Haptics.selection();
                       widget.onSelected(day);
@@ -127,11 +118,7 @@ class _StripDay extends StatelessWidget {
     required this.today,
     required this.hasLog,
     required this.likelihood,
-    required this.before,
-    required this.after,
     required this.letterHeight,
-    required this.left,
-    required this.right,
     required this.onTap,
   });
 
@@ -140,11 +127,7 @@ class _StripDay extends StatelessWidget {
   final bool today;
   final bool hasLog;
   final double? likelihood;
-  final double? before;
-  final double? after;
   final double letterHeight;
-  final bool left;
-  final bool right;
   final VoidCallback onTap;
 
   @override
@@ -187,12 +170,8 @@ class _StripDay extends StatelessWidget {
               painter: _StripPainter(
                 status: status,
                 likelihood: likelihood,
-                before: before,
-                after: after,
                 colors: colors,
-                left: left,
-                right: right,
-                ring: today ? ink : null,
+                ring: today ? accent.text : null,
                 dot: hasLog ? ink : null,
               ),
               child: Center(
@@ -223,22 +202,14 @@ class _StripPainter extends CustomPainter {
   const _StripPainter({
     required this.status,
     required this.likelihood,
-    required this.before,
-    required this.after,
     required this.colors,
-    required this.left,
-    required this.right,
     required this.ring,
     required this.dot,
   });
 
   final DayStatus status;
   final double? likelihood;
-  final double? before;
-  final double? after;
   final PhaseColors colors;
-  final bool left;
-  final bool right;
   final Color? ring;
   final Color? dot;
 
@@ -251,17 +222,11 @@ class _StripPainter extends CustomPainter {
       status,
       colors,
       likelihood: likelihood,
-      before: before,
-      after: after,
-      left: left,
-      right: right,
     );
     if (ring != null) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          cell.deflate(4.5),
-          const Radius.circular(AppRadii.compact + 1),
-        ),
+      canvas.drawCircle(
+        cell.center,
+        DayMarks.diameterIn(size) / 2 + 3,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
@@ -281,10 +246,6 @@ class _StripPainter extends CustomPainter {
   bool shouldRepaint(_StripPainter old) =>
       old.status != status ||
       old.likelihood != likelihood ||
-      old.before != before ||
-      old.after != after ||
-      old.left != left ||
-      old.right != right ||
       old.ring != ring ||
       old.dot != dot ||
       old.colors.brightness != colors.brightness;

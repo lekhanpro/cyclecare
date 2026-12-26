@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -7,11 +8,13 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../core/providers/app_settings_provider.dart';
 import '../core/services/haptics.dart';
 import '../core/theme/app_accents.dart';
+import '../core/theme/app_contrast.dart';
 import '../core/theme/app_icons.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_springs.dart';
 import '../core/theme/app_text_styles.dart';
 import '../core/theme/app_tokens.dart';
+import '../core/theme/app_tones.dart';
 import '../core/theme/phase_colors.dart';
 import '../core/utils/date_helpers.dart';
 import '../features/tracking/domain/cycle_models.dart';
@@ -55,140 +58,94 @@ String cycleDateSemanticLabel({
 // never explain a mark the grid does not draw. Each mark has its own shape, so
 // none of them depends on telling two colours apart:
 //
-//   period recorded     solid
+//   period recorded     a solid disc
 //   spotting recorded   a solid bar under the number
-//   period estimated    an outline, filled higher the likelier the day
-//   most likely fertile a soft fill in a dashed outline
-//   possibly fertile    a faint dashed outline, not filled
-//   ovulation, est.     the same as most likely fertile, with a dot
+//   period estimated    a dotted ring, its inside darker the likelier the day
+//   most likely fertile a soft disc in a dashed ring
+//   possibly fertile    a faint dashed ring
+//   ovulation, est.     the same as most likely fertile, with a dot on it
 //   premenstrual, est.  a dashed bar under the number
 //
-// Solid means recorded; an open outline or a dashed line means estimated.
+// Solid means recorded; a broken line means estimated. Something logged is a
+// small dot under the day.
 // ─────────────────────────────────────────────────────────────────────────────
 
 abstract final class DayMarks {
-  static bool connects(DayStatus a, DayStatus b) {
-    // Ovulation sits inside the fertile days and must not break their run.
-    DayStatus run(DayStatus s) =>
-        s == DayStatus.ovulation ? DayStatus.fertile : s;
-    return run(a) == run(b) && a != DayStatus.normal;
-  }
+  static const double _largest = 38;
+
+  /// Width of the disc in a [cell]. A selection ring fits around it.
+  static double diameterIn(Size cell) =>
+      math.min(_largest, math.min(cell.width - 6, cell.height - 4));
+
+  /// A recorded day. Deep enough for the number on it to be white.
+  static Color recorded(PhaseColors colors) =>
+      colors.brightness == Brightness.dark
+      ? colors.period.fillStrong
+      : _recordedLight;
+  static final Color _recordedLight = AppContrast.adjust(
+    AppTone.rose.seed,
+    toward: Colors.black,
+    against: Colors.white,
+  );
 
   /// The colour of the number on a day.
   static Color ink(DayStatus status, PhaseColors colors, Color page) =>
-      status == DayStatus.period ? colors.period.onFill : page;
+      status == DayStatus.period ? colors.period.onFillStrong : page;
 
+  /// Draws the mark of [status] centred in [cell].
   static void paint(
     Canvas canvas,
     Rect cell,
     DayStatus status,
     PhaseColors colors, {
     double? likelihood,
-    double? before,
-    double? after,
-    bool left = false,
-    bool right = false,
   }) {
     if (status == DayStatus.normal) return;
-    const inset = 2.0;
-    final rect = Rect.fromLTRB(
-      cell.left + (left ? 0 : inset),
-      cell.top + inset,
-      cell.right - (right ? 0 : inset),
-      cell.bottom - inset,
-    );
-    final r = Radius.circular(
-      math.min(AppRadii.calendarDay, rect.shortestSide / 2),
-    );
-    final shape = RRect.fromRectAndCorners(
-      rect,
-      topLeft: left ? Radius.zero : r,
-      bottomLeft: left ? Radius.zero : r,
-      topRight: right ? Radius.zero : r,
-      bottomRight: right ? Radius.zero : r,
-    );
+    final center = cell.center;
+    final r = diameterIn(cell.size) / 2;
+    final rose = colors.period.fill;
     switch (status) {
       case DayStatus.period:
-        // A hair of overlap, or neighbouring cells show a seam.
-        canvas.drawRRect(
-          right
-              ? RRect.fromRectAndCorners(
-                  Rect.fromLTRB(
-                    rect.left,
-                    rect.top,
-                    rect.right + 0.5,
-                    rect.bottom,
-                  ),
-                  topLeft: left ? Radius.zero : r,
-                  bottomLeft: left ? Radius.zero : r,
-                )
-              : shape,
-          Paint()..color = colors.period.fill,
+        canvas.drawCircle(
+          center,
+          r,
+          Paint()..color = DayMarks.recorded(colors),
         );
       case DayStatus.predictedPeriod:
-        // The level runs on into the neighbouring days, so a run reads as one
-        // rise and fall instead of steps.
-        double y(double? chance) =>
-            rect.bottom - rect.height * (chance ?? 0.5).clamp(0.12, 1.0);
-        double between(double? other) => y(
-          ((likelihood ?? 0.5) + (other ?? likelihood ?? 0.5)) / 2,
-        );
-        canvas
-          ..save()
-          ..clipRRect(shape)
-          ..drawPath(
-            Path()
-              ..moveTo(rect.left, rect.bottom)
-              ..lineTo(rect.left, left ? between(before) : y(likelihood))
-              ..lineTo(rect.center.dx, y(likelihood))
-              ..lineTo(rect.right, right ? between(after) : y(likelihood))
-              ..lineTo(rect.right, rect.bottom)
-              ..close(),
-            Paint()
-              ..color = colors.period.fill.withValues(
-                alpha: colors.brightness == Brightness.dark ? 0.34 : 0.26,
-              ),
-          )
-          ..restore();
-        _outline(canvas, rect, r, left, right, colors.period.fill, 1.5);
-      case DayStatus.fertile || DayStatus.ovulation:
-        canvas.drawRRect(
-          shape,
-          // Told from the possible days by the fill, not by a second colour.
-          Paint()..color = colors.fertile.fill.withValues(alpha: 0.24),
-        );
-        _outline(
-          canvas,
-          rect,
+        final dark = colors.brightness == Brightness.dark;
+        canvas.drawCircle(
+          center,
           r,
-          left,
-          right,
-          colors.fertile.text,
-          1.4,
-          dashed: true,
+          Paint()
+            ..color = rose.withValues(
+              alpha:
+                  (dark ? 0.10 : 0.06) +
+                  (dark ? 0.34 : 0.28) * (likelihood ?? 0.5).clamp(0.0, 1.0),
+            ),
         );
+        _ring(canvas, center, r, colors.period.text, 2, dots: true);
+      case DayStatus.fertile || DayStatus.ovulation:
+        canvas.drawCircle(center, r, Paint()..color = colors.fertile.surface);
+        _ring(canvas, center, r, colors.fertile.text, 1.3);
         if (status == DayStatus.ovulation) {
           canvas.drawCircle(
-            Offset(rect.center.dx, rect.top + rect.height * 0.16),
-            math.max(2.4, rect.height * 0.07),
+            Offset(center.dx, center.dy - r),
+            math.max(2.6, r * 0.2),
             Paint()..color = colors.ovulation.fill,
           );
         }
       case DayStatus.fertilePossible:
-        _outline(
+        _ring(
           canvas,
-          rect,
+          center,
           r,
-          left,
-          right,
-          colors.fertile.text.withValues(alpha: 0.5),
+          colors.fertile.text.withValues(alpha: 0.42),
           1,
-          dashed: true,
         );
       case DayStatus.spotting:
-        _bar(canvas, rect, false, false, colors.period.fill, dashed: false);
+        _bar(canvas, center, r, rose, dashed: false);
       case DayStatus.pms:
-        _bar(canvas, rect, left, right, colors.luteal().text, dashed: true);
+        _bar(canvas, center, r, colors.luteal().text, dashed: true);
       case DayStatus.normal:
         break;
     }
@@ -196,97 +153,60 @@ abstract final class DayMarks {
 
   static void _bar(
     Canvas canvas,
-    Rect rect,
-    bool left,
-    bool right,
+    Offset center,
+    double r,
     Color color, {
     required bool dashed,
   }) {
-    final y = rect.bottom - 2;
-    final pad = rect.width * 0.18;
-    final from = rect.left + (left ? 0 : pad);
-    final to = rect.right - (right ? 0 : pad);
+    final y = center.dy + r - 3;
+    final half = r * 0.42;
     final paint = Paint()
       ..color = color
-      ..strokeWidth = dashed ? 2 : 4
+      ..strokeWidth = dashed ? 2 : 3.6
       ..strokeCap = StrokeCap.round;
     if (!dashed) {
-      canvas.drawLine(Offset(from, y), Offset(to, y), paint);
-      return;
-    }
-    for (var x = from + 2; x < to; x += 6) {
       canvas.drawLine(
-        Offset(x, y),
-        Offset(math.min(x + 1.5, to), y),
+        Offset(center.dx - half, y),
+        Offset(center.dx + half, y),
         paint,
       );
+      return;
+    }
+    for (final x in const [-1.0, 0.0, 1.0]) {
+      final at = center.dx + x * half;
+      canvas.drawLine(Offset(at - 0.8, y), Offset(at + 0.8, y), paint);
     }
   }
 
-  /// An outline left open where the next day carries on.
-  static void _outline(
+  /// A broken ring: round dots, or short dashes.
+  static void _ring(
     Canvas canvas,
-    Rect rect,
-    Radius radius,
-    bool left,
-    bool right,
+    Offset center,
+    double radius,
     Color color,
     double width, {
-    bool dashed = false,
+    bool dots = false,
   }) {
-    final box = rect.deflate(width / 2);
-    final r = radius.x - width / 2;
-    final l = left ? rect.left : box.left;
-    final e = right ? rect.right : box.right;
-    final path = Path();
-    if (left && right) {
-      path
-        ..moveTo(l, box.top)
-        ..lineTo(e, box.top)
-        ..moveTo(l, box.bottom)
-        ..lineTo(e, box.bottom);
-    } else if (left) {
-      path
-        ..moveTo(l, box.top)
-        ..lineTo(e - r, box.top)
-        ..arcToPoint(Offset(e, box.top + r), radius: Radius.circular(r))
-        ..lineTo(e, box.bottom - r)
-        ..arcToPoint(Offset(e - r, box.bottom), radius: Radius.circular(r))
-        ..lineTo(l, box.bottom);
-    } else if (right) {
-      path
-        ..moveTo(e, box.top)
-        ..lineTo(l + r, box.top)
-        ..arcToPoint(
-          Offset(l, box.top + r),
-          radius: Radius.circular(r),
-          clockwise: false,
-        )
-        ..lineTo(l, box.bottom - r)
-        ..arcToPoint(
-          Offset(l + r, box.bottom),
-          radius: Radius.circular(r),
-          clockwise: false,
-        )
-        ..lineTo(e, box.bottom);
-    } else {
-      path.addRRect(RRect.fromRectAndRadius(box, Radius.circular(r)));
-    }
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width;
-    if (!dashed) {
-      canvas.drawPath(path, paint);
+    final r = radius - width / 2;
+    final count = (2 * math.pi * r / (dots ? 4.6 : 7)).round();
+    final step = 2 * math.pi / count;
+    final paint = Paint()..color = color;
+    if (dots) {
+      paint
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPoints(PointMode.points, [
+        for (var i = 0; i < count; i++)
+          center + Offset.fromDirection(i * step, r),
+      ], paint);
       return;
     }
-    for (final metric in path.computeMetrics()) {
-      for (var d = 1.0; d < metric.length; d += 6.5) {
-        canvas.drawPath(
-          metric.extractPath(d, math.min(d + 3.5, metric.length)),
-          paint,
-        );
-      }
+    paint
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    final box = Rect.fromCircle(center: center, radius: r);
+    for (var i = 0; i < count; i++) {
+      canvas.drawArc(box, i * step, step * 0.55, false, paint);
     }
   }
 }
@@ -295,9 +215,13 @@ abstract final class DayMarks {
 // Month grid
 //
 // Painted, not built: a month is one picture with a light semantic node per
-// day, so two of them can slide past each other without a frame dropped. Only
-// the days of the month are shown. The neighbours' days said the same thing
-// twice and could be tapped by mistake.
+// day, so months can run past each other without a frame dropped. Only the days
+// of the month are shown. The neighbours' days said the same thing twice and
+// could be tapped by mistake.
+//
+// It comes in two shapes. [CycleCalendar] is a card with arrows, for a page
+// that shows one month at a time. [CycleCalendar.page] is a bare month, one of
+// many running down a page.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class CycleCalendar extends StatefulWidget {
@@ -306,21 +230,36 @@ class CycleCalendar extends StatefulWidget {
     required this.selectedDate,
     required this.statusFor,
     required this.onSelected,
-    required this.onMonthChanged,
+    required ValueChanged<DateTime> this.onMonthChanged,
     this.hasLogFor,
     this.likelihoodFor,
     this.today,
     this.weekStart = WeekStart.monday,
-    this.onTitleTap,
     this.onPaint,
     super.key,
   });
+
+  /// A bare month under its own name, exactly [heightOf] tall.
+  const CycleCalendar.page({
+    required this.month,
+    required this.selectedDate,
+    required this.statusFor,
+    required this.onSelected,
+    required DateTime this.today,
+    this.hasLogFor,
+    this.likelihoodFor,
+    this.weekStart = WeekStart.monday,
+    this.onPaint,
+    super.key,
+  }) : onMonthChanged = null;
 
   final DateTime month;
   final DateTime? selectedDate;
   final DayStatus Function(DateTime day) statusFor;
   final ValueChanged<DateTime> onSelected;
-  final ValueChanged<DateTime> onMonthChanged;
+
+  /// Null for a bare month.
+  final ValueChanged<DateTime>? onMonthChanged;
   final bool Function(DateTime day)? hasLogFor;
 
   /// The chance of an estimated period day, 0 to 1, or null when unknown.
@@ -328,37 +267,47 @@ class CycleCalendar extends StatefulWidget {
   final DateTime? today;
   final WeekStart weekStart;
 
-  /// Tapping the month's name.
-  final VoidCallback? onTitleTap;
-
-  /// Set while days are being painted: called for the day a finger lands on
-  /// ([start] true) and for each new day it reaches. The grid then owns every
-  /// drag that starts on it, and days after today are dimmed.
+  /// Set while period days are being edited: called for the day a finger lands
+  /// on ([start] true) and for each new day it reaches. Every day up to today
+  /// then has a ring to fill. A sideways drag draws; up and down still scrolls.
   final void Function(DateTime day, {required bool start})? onPaint;
 
-  /// Always six rows, so nothing below the grid moves from month to month.
+  /// Rows in the card, so nothing below it moves from month to month.
   static const int weekRows = 6;
+  static const double rowHeight = 54;
 
   static const double _titleSize = 21;
   static const double _weekdaySize = 12;
-  static const double _maxCell = 60;
 
   static double _headerHeight(BuildContext context) => math.max(
     AppLayout.minTouchTarget,
     MediaQuery.textScalerOf(context).scale(_titleSize) * 1.3,
   );
 
-  static double _cellHeight(double width) =>
-      math.min(_maxCell, (width - AppSpacing.sm * 2) / 7 / 0.9);
+  /// Rows [month] needs.
+  static int rowsOf(DateTime month, WeekStart weekStart) {
+    final lead =
+        (DateTime.utc(month.year, month.month).weekday -
+            weekStart.weekday +
+            7) %
+        7;
+    return (lead + DateTime.utc(month.year, month.month + 1, 0).day + 6) ~/ 7;
+  }
 
-  /// Exact height of one month at [width], for a pager that has to be given it.
-  static double pageHeight(BuildContext context, double width) =>
-      AppSpacing.md * 2 +
-      _headerHeight(context) +
-      AppSpacing.sm +
-      MediaQuery.textScalerOf(context).scale(_weekdaySize) * 1.5 +
-      AppSpacing.xs +
-      _cellHeight(width) * weekRows;
+  /// The row [day] is in, from 0.
+  static int rowOf(DateTime day, WeekStart weekStart) {
+    final lead =
+        (DateTime.utc(day.year, day.month).weekday - weekStart.weekday + 7) % 7;
+    return (lead + day.day - 1) ~/ 7;
+  }
+
+  /// Height of a bare month's name.
+  static double nameHeight(BuildContext context) =>
+      math.max(46, MediaQuery.textScalerOf(context).scale(18) * 1.3 + 22);
+
+  /// Height of a bare month with [rows] rows.
+  static double heightOf(BuildContext context, int rows) =>
+      nameHeight(context) + rows * rowHeight;
 
   /// Six complete weeks around [month].
   static List<DateTime> visibleDays(DateTime month, WeekStart weekStart) {
@@ -405,9 +354,15 @@ class _CycleCalendarState extends State<CycleCalendar>
   @override
   Widget build(BuildContext context) {
     final today = widget.today ?? calendarDay(DateTime.now());
-    final days = CycleCalendar.visibleDays(widget.month, widget.weekStart);
+    final onMonthChanged = widget.onMonthChanged;
+    final rows = onMonthChanged == null
+        ? CycleCalendar.rowsOf(widget.month, widget.weekStart)
+        : CycleCalendar.weekRows;
     final cells = [
-      for (final day in days)
+      for (final day in CycleCalendar.visibleDays(
+        widget.month,
+        widget.weekStart,
+      ).take(rows * 7))
         day.month != widget.month.month
             ? null
             : _Cell(
@@ -422,6 +377,25 @@ class _CycleCalendarState extends State<CycleCalendar>
                 dim: widget.onPaint != null && day.isAfter(today),
               ),
     ];
+    final grid = LayoutBuilder(
+      builder: (context, constraints) => _grid(
+        context,
+        cells,
+        Size(constraints.maxWidth / 7, CycleCalendar.rowHeight),
+      ),
+    );
+    if (onMonthChanged == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: CycleCalendar.nameHeight(context),
+            child: _MonthName(month: widget.month, thisYear: today.year),
+          ),
+          grid,
+        ],
+      );
+    }
     return AppCard(
       emphasis: CardEmphasis.floating,
       padding: const EdgeInsets.symmetric(
@@ -434,30 +408,18 @@ class _CycleCalendarState extends State<CycleCalendar>
             height: CycleCalendar._headerHeight(context),
             child: _MonthHeader(
               month: widget.month,
-              onTap: widget.onTitleTap,
-              onPrevious: () => widget.onMonthChanged(
+              onPrevious: () => onMonthChanged(
                 DateTime(widget.month.year, widget.month.month - 1),
               ),
-              onNext: () => widget.onMonthChanged(
+              onNext: () => onMonthChanged(
                 DateTime(widget.month.year, widget.month.month + 1),
               ),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _WeekHeader(weekStart: widget.weekStart),
+          CalendarWeekdays(weekStart: widget.weekStart),
           const SizedBox(height: AppSpacing.xs),
-          LayoutBuilder(
-            builder: (context, constraints) => _grid(
-              context,
-              cells,
-              Size(
-                constraints.maxWidth / 7,
-                CycleCalendar._cellHeight(
-                  constraints.maxWidth + AppSpacing.sm * 2,
-                ),
-              ),
-            ),
-          ),
+          grid,
         ],
       ),
     );
@@ -468,8 +430,8 @@ class _CycleCalendarState extends State<CycleCalendar>
       if (p.dx < 0 || p.dy < 0) return null;
       final column = p.dx ~/ cell.width;
       final row = p.dy ~/ cell.height;
-      if (column > 6 || row >= CycleCalendar.weekRows) return null;
       final index = row * 7 + column;
+      if (column > 6 || index >= cells.length) return null;
       return cells[index] == null ? null : index;
     }
 
@@ -493,32 +455,36 @@ class _CycleCalendarState extends State<CycleCalendar>
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
       gestures: {
+        // Sideways draws a run of days; up and down is left to the page.
         if (painting)
-          _PaintRecognizer:
-              GestureRecognizerFactoryWithHandlers<_PaintRecognizer>(
-                _PaintRecognizer.new,
+          _DrawRecognizer:
+              GestureRecognizerFactoryWithHandlers<_DrawRecognizer>(
+                _DrawRecognizer.new,
                 (r) => r
-                  ..onDown = ((d) {
+                  // From where the finger landed, not where it was recognised.
+                  ..dragStartBehavior = DragStartBehavior.down
+                  ..onStart = ((d) {
                     Haptics.selection();
                     paintAt(d.localPosition, start: true);
                   })
                   ..onUpdate = (d) => paintAt(d.localPosition, start: false),
-              )
-        else
-          TapGestureRecognizer:
-              GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-                TapGestureRecognizer.new,
-                (r) => r
-                  ..onTapDown = ((d) => _down(indexAt(d.localPosition)))
-                  ..onTapCancel = _up
-                  ..onTapUp = (d) {
-                    _up();
-                    final index = indexAt(d.localPosition);
-                    if (index == null) return;
-                    Haptics.selection();
-                    widget.onSelected(cells[index]!.day);
-                  },
               ),
+        TapGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+              TapGestureRecognizer.new,
+              (r) => r
+                ..onTapDown = ((d) => _down(indexAt(d.localPosition)))
+                ..onTapCancel = _up
+                ..onTapUp = (d) {
+                  _up();
+                  final index = indexAt(d.localPosition);
+                  if (index == null) return;
+                  Haptics.selection();
+                  painting
+                      ? paintAt(d.localPosition, start: true)
+                      : widget.onSelected(cells[index]!.day);
+                },
+            ),
       },
       child: RepaintBoundary(
         child: CustomPaint(
@@ -530,11 +496,13 @@ class _CycleCalendarState extends State<CycleCalendar>
             accent: context.accent,
             scaler: MediaQuery.textScalerOf(context),
             style: text,
+            muted: context.mutedColor,
+            editing: painting,
             pressed: _pressed,
             press: _press,
           ),
           child: SizedBox(
-            height: cell.height * CycleCalendar.weekRows,
+            height: cell.height * (cells.length ~/ 7),
             child: Stack(
               children: [
                 for (final (i, day) in cells.indexed)
@@ -578,13 +546,33 @@ class _CycleCalendarState extends State<CycleCalendar>
   }
 }
 
-/// Owns a touch from the moment it lands, so painting never turns into a
-/// scroll or a page swipe.
-class _PaintRecognizer extends PanGestureRecognizer {
+/// Takes a drag that starts out more sideways than up or down, and then follows
+/// it anywhere. The page keeps the rest, so months still scroll while editing.
+class _DrawRecognizer extends PanGestureRecognizer {
+  Offset _from = Offset.zero;
+  Offset _at = Offset.zero;
+
   @override
   void addAllowedPointer(PointerDownEvent event) {
+    _from = _at = event.position;
     super.addAllowedPointer(event);
-    resolve(GestureDisposition.accepted);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    _at = event.position;
+    super.handleEvent(event);
+  }
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) {
+    final moved = _at - _from;
+    return moved.dx.abs() >
+            computeHitSlop(pointerDeviceKind, gestureSettings) &&
+        moved.dx.abs() * 1.5 > moved.dy.abs();
   }
 }
 
@@ -630,9 +618,11 @@ class _MonthPainter extends CustomPainter {
     required this.cell,
     required this.colors,
     required this.page,
+    required this.muted,
     required this.accent,
     required this.scaler,
     required this.style,
+    required this.editing,
     required this.pressed,
     required this.press,
   }) : super(repaint: press);
@@ -641,112 +631,166 @@ class _MonthPainter extends CustomPainter {
   final Size cell;
   final PhaseColors colors;
   final Color page;
+  final Color muted;
   final AccentRoles accent;
   final TextScaler scaler;
   final TextStyle style;
+
+  /// Period days are being changed: a ring to fill under every number.
+  final bool editing;
   final int? pressed;
   final SpringValue press;
+
+  /// Radius of the ring under a number while editing.
+  static const double _tickRadius = 11;
 
   @override
   void paint(Canvas canvas, Size size) {
     for (final (i, day) in cells.indexed) {
       if (day == null) continue;
-      final column = i % 7;
       final rect = Rect.fromLTWH(
-        column * cell.width,
+        i % 7 * cell.width,
         i ~/ 7 * cell.height,
         cell.width,
         cell.height,
       );
-      bool joins(int other) =>
-          cells[other] != null &&
-          DayMarks.connects(day.status, cells[other]!.status);
-      final left = column > 0 && joins(i - 1);
-      final right = column < 6 && joins(i + 1);
-      DayMarks.paint(
-        canvas,
-        rect,
-        day.status,
-        colors,
-        likelihood: day.likelihood,
-        before: left ? cells[i - 1]!.likelihood : null,
-        after: right ? cells[i + 1]!.likelihood : null,
-        left: left,
-        right: right,
+      // The mark sits a little high, with the logged dot under it.
+      final mark = Rect.fromLTRB(
+        rect.left,
+        rect.top,
+        rect.right,
+        rect.bottom - 10,
       );
-      if (i == pressed && press.value > 0.001) {
+      final held = i == pressed ? press.value.clamp(0.0, 1.0) : 0.0;
+      if (held > 0.001 && !day.dim) {
         canvas.drawCircle(
-          rect.center,
-          cell.width * (0.42 + 0.10 * press.value),
-          Paint()
-            ..color = page.withValues(
-              alpha: 0.10 * press.value.clamp(0.0, 1.0),
-            ),
+          (editing ? rect : mark).center,
+          DayMarks.diameterIn(mark.size) * (0.56 + 0.08 * held),
+          Paint()..color = page.withValues(alpha: 0.10 * held),
         );
       }
-      final ink = DayMarks.ink(day.status, colors, page);
-      if (day.selected || day.today) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            rect.deflate(4.5),
-            const Radius.circular(AppRadii.compact + 1),
-          ),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = day.selected ? 2.4 : 2
-            ..color = day.status == DayStatus.period
-                ? ink
-                : day.selected
-                ? page
-                : accent.text,
-        );
-      }
-      _number(canvas, rect, day, ink);
+      editing ? _choice(canvas, rect, day) : _day(canvas, mark, day);
     }
   }
 
-  void _number(Canvas canvas, Rect rect, _Cell day, Color ink) {
-    final color = day.dim
-        ? ink.withValues(alpha: 0.32)
-        : day.today && day.status != DayStatus.period
-        ? accent.text
-        : ink;
-    final text = TextPainter(
-      text: TextSpan(
-        text: '${day.day.day}',
-        style: style.copyWith(
-          color: color,
-          fontWeight: day.today ? FontWeight.w800 : FontWeight.w500,
-        ),
+  void _day(Canvas canvas, Rect mark, _Cell day) {
+    DayMarks.paint(
+      canvas,
+      mark,
+      day.status,
+      colors,
+      likelihood: day.likelihood,
+    );
+    final ink = DayMarks.ink(day.status, colors, page);
+    if (day.selected || day.today) {
+      canvas.drawCircle(
+        mark.center,
+        DayMarks.diameterIn(mark.size) / 2 + 3,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = day.selected ? 2.2 : 1.6
+          ..color = day.selected ? page : accent.text,
+      );
+    }
+    _number(
+      canvas,
+      mark.center,
+      Size(DayMarks.diameterIn(mark.size) - 6, mark.height - 14),
+      day,
+      day.today && day.status != DayStatus.period ? accent.text : ink,
+    );
+    if (day.hasLog) {
+      canvas.drawCircle(
+        Offset(mark.center.dx, mark.bottom + 4.5),
+        2.3,
+        Paint()..color = muted,
+      );
+    }
+  }
+
+  /// A number over a ring: empty, or filled and ticked.
+  void _choice(Canvas canvas, Rect rect, _Cell day) {
+    final center = Offset(rect.center.dx, rect.bottom - _tickRadius - 4);
+    _number(
+      canvas,
+      Offset(rect.center.dx, rect.top + 13),
+      Size(rect.width - 12, 21),
+      day,
+      day.dim
+          ? page.withValues(alpha: 0.38)
+          : day.today
+          ? accent.text
+          : page,
+    );
+    if (day.dim) return;
+    if (day.status != DayStatus.period) {
+      canvas.drawCircle(
+        center,
+        _tickRadius - 0.8,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = muted.withValues(alpha: 0.7),
+      );
+      return;
+    }
+    canvas
+      ..drawCircle(
+        center,
+        _tickRadius,
+        Paint()..color = DayMarks.recorded(colors),
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(center.dx - 4.4, center.dy + 0.2)
+          ..lineTo(center.dx - 1.3, center.dy + 3.4)
+          ..lineTo(center.dx + 4.6, center.dy - 3.4),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = colors.period.onFillStrong,
+      );
+  }
+
+  /// The widest date, so every number is drawn at one size.
+  late final Size _widest = () {
+    final text = _text('30', style.copyWith(fontWeight: FontWeight.w800));
+    final size = text.size;
+    text.dispose();
+    return size;
+  }();
+
+  TextPainter _text(String text, TextStyle style) => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  )..layout();
+
+  /// A two-digit date stays on one line in [room] at any text size.
+  void _number(Canvas canvas, Offset center, Size room, _Cell day, Color ink) {
+    final text = _text(
+      '${day.day.day}',
+      style.copyWith(
+        color: ink,
+        fontWeight: day.today ? FontWeight.w800 : FontWeight.w500,
       ),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-    )..layout();
-    // A two-digit date stays on one line in its own cell at any text size.
+    );
     final fit = math.min(
       1.0,
-      math.min(
-        (rect.width - 12) / text.width,
-        (rect.height - 18) / text.height,
-      ),
+      math.min(room.width / _widest.width, room.height / _widest.height),
     );
     canvas
       ..save()
       ..translate(
-        rect.center.dx - text.width * fit / 2,
-        rect.center.dy - text.height * fit / 2 - (day.hasLog ? 1.5 : 0),
+        center.dx - text.width * fit / 2,
+        center.dy - text.height * fit / 2,
       )
       ..scale(fit);
     text.paint(canvas, Offset.zero);
     canvas.restore();
     text.dispose();
-    if (day.hasLog) {
-      canvas.drawCircle(
-        Offset(rect.center.dx, rect.bottom - rect.height * 0.2),
-        2.2,
-        Paint()..color = color,
-      );
-    }
   }
 
   @override
@@ -756,6 +800,8 @@ class _MonthPainter extends CustomPainter {
         old.accent != accent ||
         old.page != page ||
         old.scaler != scaler ||
+        old.editing != editing ||
+        old.cells.length != cells.length ||
         old.pressed != pressed) {
       return true;
     }
@@ -766,16 +812,50 @@ class _MonthPainter extends CustomPainter {
   }
 }
 
+class _MonthName extends StatelessWidget {
+  const _MonthName({required this.month, required this.thisYear});
+  final DateTime month;
+  final int thisYear;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    label: monthLabel(month),
+    excludeSemantics: true,
+    child: Align(
+      alignment: const Alignment(0, 0.4),
+      child: Text.rich(
+        TextSpan(
+          text: DateFormat.MMMM().format(month),
+          children: [
+            if (month.year != thisYear)
+              TextSpan(
+                text: ' ${month.year}',
+                style: TextStyle(
+                  color: context.mutedColor,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+          ],
+        ),
+        maxLines: 1,
+        style: AppTextStyles.heading(
+          fontSize: 18,
+          letterSpacing: -0.3,
+        ).copyWith(color: context.inkColor),
+      ),
+    ),
+  );
+}
+
 class _MonthHeader extends StatelessWidget {
   const _MonthHeader({
     required this.month,
-    required this.onTap,
     required this.onPrevious,
     required this.onNext,
   });
 
   final DateTime month;
-  final VoidCallback? onTap;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
 
@@ -785,60 +865,42 @@ class _MonthHeader extends StatelessWidget {
       fontSize: CycleCalendar._titleSize,
       letterSpacing: -0.4,
     );
-    final title = Padding(
-      padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
-      // One line, scaled down if needed: "December 2026" at 200% on a small
-      // phone otherwise breaks inside the word.
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: AlignmentDirectional.centerStart,
-        child: Row(
-          children: [
-            Text.rich(
-              TextSpan(
-                text: DateFormat.MMMM().format(month),
-                children: [
-                  TextSpan(
-                    text: ' ${DateFormat.y().format(month)}',
-                    style: TextStyle(
-                      color: context.mutedColor,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              maxLines: 1,
-              softWrap: false,
-              style: style.copyWith(color: context.inkColor),
-            ),
-            if (onTap != null) ...[
-              const SizedBox(width: AppSpacing.xs),
-              Icon(AppIcons.down, size: 18, color: context.mutedColor),
-            ],
-          ],
-        ),
-      ),
-    );
     final previous = DateTime(month.year, month.month - 1);
     final next = DateTime(month.year, month.month + 1);
     return Row(
       children: [
         Expanded(
-          child: onTap == null
-              ? Semantics(
-                  header: true,
-                  label: monthLabel(month),
-                  excludeSemantics: true,
-                  child: SizedBox.expand(child: title),
-                )
-              : Pressable(
-                  onTap: onTap,
-                  scale: 0.98,
-                  semanticLabel: monthLabel(month),
-                  semanticHint: 'Shows the whole year',
-                  excludeChildSemantics: true,
-                  child: SizedBox.expand(child: title),
+          child: Semantics(
+            header: true,
+            label: monthLabel(month),
+            excludeSemantics: true,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+              // One line, scaled down if needed: "December 2026" at 200% on a
+              // small phone otherwise breaks inside the word.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text.rich(
+                  TextSpan(
+                    text: DateFormat.MMMM().format(month),
+                    children: [
+                      TextSpan(
+                        text: ' ${DateFormat.y().format(month)}',
+                        style: TextStyle(
+                          color: context.mutedColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: style.copyWith(color: context.inkColor),
                 ),
+              ),
+            ),
+          ),
         ),
         _NavButton(
           icon: AppIcons.back,
@@ -883,8 +945,9 @@ class _NavButton extends StatelessWidget {
   );
 }
 
-class _WeekHeader extends StatelessWidget {
-  const _WeekHeader({required this.weekStart});
+/// The letters over the columns.
+class CalendarWeekdays extends StatelessWidget {
+  const CalendarWeekdays({super.key, required this.weekStart});
 
   final WeekStart weekStart;
 
