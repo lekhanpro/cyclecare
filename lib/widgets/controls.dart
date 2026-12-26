@@ -124,6 +124,7 @@ class _GlassSliderState extends State<GlassSlider>
   }
 
   void _held(bool held) {
+    if (!mounted) return;
     if (held) {
       _lens.raise(animate: !_reduced);
     } else {
@@ -171,8 +172,9 @@ class _GlassSliderState extends State<GlassSlider>
   void _end() {
     if (!_dragging) return;
     _dragging = false;
-    _held(false);
+    // The thumb sets off first, so the lens lands once it is there.
     _moveTo(_fraction(_valueAt(_finger)));
+    _held(false);
     widget.onChangeEnd?.call(_valueAt(_finger));
   }
 
