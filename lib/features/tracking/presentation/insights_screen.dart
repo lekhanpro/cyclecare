@@ -375,6 +375,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               for (final cycle in summary.cycles)
                 if (cycle.counts) cycle,
             ],
+            report: report,
             age: age,
           ),
           name: 'Trend',
