@@ -252,6 +252,21 @@ class _EntryRow extends StatelessWidget {
         ? log!.notes.trim()
         : (entry.isPeriodStart ? entry.period?.notes.trim() ?? '' : '');
     final day = entry.date;
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final weekday = Text(
+      DateFormat.E().format(day).toUpperCase(),
+      style: AppTextStyles.body(
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.6,
+      ).copyWith(color: context.mutedColor),
+    );
+    final number = Text(
+      '${day.day}',
+      style: AppTextStyles.heading(fontSize: 24).copyWith(
+        color: entry.isPeriodDay ? AppColors.period : context.inkColor,
+      ),
+    );
     return Pressable(
       onTap: onTap,
       semanticLabel:
@@ -265,34 +280,28 @@ class _EntryRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(
-              width: 44,
-              child: Column(
-                children: [
-                  Text(
-                    DateFormat.E().format(day).toUpperCase(),
-                    style: AppTextStyles.body(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.6,
-                    ).copyWith(color: context.mutedColor),
-                  ),
-                  Text(
-                    '${day.day}',
-                    style: AppTextStyles.heading(fontSize: 24).copyWith(
-                      color: entry.isPeriodDay
-                          ? AppColors.period
-                          : context.inkColor,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
+            if (!large) ...[
+              SizedBox(width: 44, child: Column(children: [weekday, number])),
+              const SizedBox(width: AppSpacing.md),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Large text needs the width, so the date goes on top.
+                  if (large)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          number,
+                          const SizedBox(width: AppSpacing.sm),
+                          weekday,
+                        ],
+                      ),
+                    ),
                   if (chips.isNotEmpty)
                     Wrap(
                       spacing: AppSpacing.md,

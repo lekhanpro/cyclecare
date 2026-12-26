@@ -16,6 +16,7 @@ import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/presentation/period_import_screen.dart';
 import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -198,6 +199,28 @@ void main() {
     await _finish(tester);
   });
 
+  testWidgets('medicines have a way in before there is one', (tester) async {
+    await pumpShotApp(
+      tester,
+      route: AppRoutes.home,
+      prefs: ShotSeed.empty(),
+      height: 5000,
+    );
+    await _tap(tester, find.byKey(const ValueKey('home-medicines')));
+    expect(find.text('What do you take?'), findsOneWidget);
+    await _finish(tester);
+
+    await pumpShotApp(
+      tester,
+      route: AppRoutes.pet,
+      prefs: ShotSeed.empty(),
+      height: 5000,
+    );
+    await _tap(tester, find.byKey(const ValueKey('care-medicines')));
+    expect(find.text('What do you take?'), findsOneWidget);
+    await _finish(tester);
+  });
+
   test('its reminder opens it', () {
     expect(
       parseLaunchRouteString(
@@ -306,6 +329,19 @@ void main() {
         dark: true,
       );
       if (screen is HealthScreen) {
+        // A whole word on one line in each tab.
+        for (final tab in ['Overview', 'Pain', 'Checks']) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.byType(SegmentedTabs<HealthTab>),
+              matching: find.text(tab),
+            ),
+          );
+          final line = paragraph.getFullHeightForCaret(
+            const TextPosition(offset: 0),
+          );
+          expect(paragraph.size.height, lessThan(line * 1.6), reason: tab);
+        }
         for (final tab in ['Pain', 'Checks']) {
           await tester.tap(find.text(tab));
           await settleShot(tester, frames: 6);

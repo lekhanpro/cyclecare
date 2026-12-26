@@ -61,6 +61,10 @@ Future<void> openTodayLog(BuildContext context, WidgetRef ref) async {
   if (context.mounted) context.push(AppRoutes.log);
 }
 
+/// Text so large that a picture beside it would break words.
+bool careLargeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 13;
+
 TextStyle careTitle(BuildContext context, {double size = 17}) =>
     AppTextStyles.body(
       fontSize: size,
@@ -135,33 +139,44 @@ class CareCard extends StatelessWidget {
   final IconData? icon;
   final AppTone? tone;
 
+  Widget _heading(BuildContext context) {
+    final picture = symbol != null
+        ? AppSymbol(symbol!, size: 44)
+        : icon != null
+        ? ToneDisc(icon: icon!, tone: tone ?? AppTone.neutral, diameter: 44)
+        : null;
+    final words = Semantics(
+      header: true,
+      child: WholeWords(title, style: careTitle(context)),
+    );
+    if (picture == null) return words;
+    // Large text gets the whole width, with the picture over it.
+    if (careLargeText(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          picture,
+          const SizedBox(height: AppSpacing.sm),
+          words,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        picture,
+        const SizedBox(width: AppSpacing.md),
+        Expanded(child: words),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AppCard(
     emphasis: emphasis,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            if (symbol != null) ...[
-              AppSymbol(symbol!, size: 44),
-              const SizedBox(width: AppSpacing.md),
-            ] else if (icon != null) ...[
-              ToneDisc(
-                icon: icon!,
-                tone: tone ?? AppTone.neutral,
-                diameter: 44,
-              ),
-              const SizedBox(width: AppSpacing.md),
-            ],
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(title, style: careTitle(context)),
-              ),
-            ),
-          ],
-        ),
+        _heading(context),
         for (final line in lines)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),

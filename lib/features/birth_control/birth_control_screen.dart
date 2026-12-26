@@ -260,16 +260,18 @@ class _TodayCard extends ConsumerWidget {
                     Text(
                       position == null
                           ? 'Add your pack below to see which day you are on.'
-                          : 'Day $position of ${pack.layout.totalDays}, week '
-                                '${pack.weekOfPack(today)}. '
-                                '${onBreak ? 'No active pill today.' : 'An active pill day.'}',
+                          : 'Day $position of ${pack.layout.totalDays}, week\u00a0'
+                                '${pack.weekOfPack(today)}\n'
+                                '${onBreak ? 'No active pill today' : 'An active pill day'}',
                       style: careBody(context),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
-              AppSymbol(taken ? 'medicine_taken' : 'pill_pack', size: 64),
+              if (!careLargeText(context)) ...[
+                const SizedBox(width: AppSpacing.md),
+                AppSymbol(taken ? 'medicine_taken' : 'pill_pack', size: 64),
+              ],
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -324,7 +326,8 @@ class _PackCard extends ConsumerWidget {
               SegmentedSelector<PillPackLayout>(
                 segments: {
                   for (final layout in PillPackLayout.values)
-                    layout: layout.label,
+                    // Never broken at its spaces.
+                    layout: layout.label.replaceAll(' ', '\u00a0'),
                 },
                 value: pack.layout,
                 onChanged: (layout) =>
@@ -433,7 +436,10 @@ class _ScheduleCard extends ConsumerWidget {
                         Semantics(
                           header: true,
                           child: Text(
-                            DateFormat.yMMMEd().format(next.date),
+                            (next.date.year == today.year
+                                    ? DateFormat.MMMEd()
+                                    : DateFormat.yMMMEd())
+                                .format(next.date),
                             style: AppTextStyles.heading(
                               fontSize: 28,
                               height: 1.15,
@@ -445,8 +451,10 @@ class _ScheduleCard extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  AppSymbol(method.symbol, size: 64),
+                  if (!careLargeText(context)) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    AppSymbol(method.symbol, size: 64),
+                  ],
                 ],
               ),
               if (days < 0) ...[

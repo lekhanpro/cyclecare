@@ -409,7 +409,7 @@ class _DailyLogCard extends ConsumerWidget {
               SymbolFact(
                 symbol: symptomSymbol(key),
                 label: key,
-                detail: '$value ${value == 1 ? 'day' : 'days'}',
+                detail: '$value\u00a0${value == 1 ? 'day' : 'days'}',
               ),
             if (weight != null)
               SymbolFact(
