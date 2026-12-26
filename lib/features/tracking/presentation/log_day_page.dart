@@ -243,7 +243,10 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
   void initState() {
     super.initState();
     if (widget.openAt case final section?) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => jumpTo(section));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        // The log may have closed, or swiped this page away, by then.
+        if (mounted) jumpTo(section);
+      });
     }
   }
 

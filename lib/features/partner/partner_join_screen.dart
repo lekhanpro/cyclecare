@@ -45,6 +45,8 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
   }
 
   void _pasted(String text) {
+    // Called a frame after the paste, when the screen may have gone.
+    if (!mounted) return;
     final found = findPartnerCode(text);
     setState(() => _error = null);
     switch (found?.kind) {
