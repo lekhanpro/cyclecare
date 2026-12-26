@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcut: a flag, for the plain "Mark today". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/shortcut_icon_fill"
+        android:pathData="M2,24 A22,22 0 1 1 46,24 A22,22 0 1 1 2,24 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M18,34V14.5M18,15.5C22,13 25.5,18 31.5,15.5V25C25.5,27.5 22,22.5 18,25"
+        android:strokeWidth="2.2"
+        android:strokeColor="@color/shortcut_icon_stroke"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

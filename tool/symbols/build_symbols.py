@@ -240,4 +240,5 @@ def main():
     print(len(done), 'symbols,', len(text) // 1024, 'KB')
 
 
-main()
+if __name__ == '__main__':
+    main()

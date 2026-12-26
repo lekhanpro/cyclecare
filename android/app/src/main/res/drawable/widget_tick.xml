@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chosen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="18"
+    android:viewportHeight="18">
+    <path
+        android:fillColor="@color/widget_tick_fill"
+        android:pathData="M0,9a9,9 0 1,0 18,0a9,9 0 1,0 -18,0Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M5,9.4L7.9,12.2L13,6.4"
+        android:strokeWidth="2"
+        android:strokeColor="@color/widget_button_text"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

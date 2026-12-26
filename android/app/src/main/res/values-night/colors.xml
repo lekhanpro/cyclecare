@@ -4,21 +4,38 @@
     <color name="launch_background">#1C1118</color>
     <color name="splash_ring">#F27A9A</color>
     <color name="splash_heart">#FF9DB8</color>
-    <!-- Home screen widgets, dark appearance. -->
-    <color name="widget_glass_top">#F02A2430</color>
-    <color name="widget_glass_center">#EB221D28</color>
-    <color name="widget_glass_bottom">#EB1C1722</color>
-    <color name="widget_glass_rim">#40FFFFFF</color>
-    <color name="widget_glass_sheen">#1FFFFFFF</color>
+    <!-- Home screen widgets, dark. The glass lets about a fifth of the
+         wallpaper through; the text was measured over it on black and on white
+         and keeps 4.5 to 1. -->
+    <color name="widget_glass_top">#CC322B3A</color>
+    <color name="widget_glass_center">#CC241F2B</color>
+    <color name="widget_glass_bottom">#CC1B1622</color>
+    <color name="widget_glass_glow">#24FFFFFF</color>
+    <color name="widget_glass_glow_end">#00FFFFFF</color>
+    <color name="widget_glass_blush">#33C77BA0</color>
+    <color name="widget_glass_blush_end">#00C77BA0</color>
+    <color name="widget_glass_rim">#4DFFFFFF</color>
+    <color name="widget_glass_edge">#40000000</color>
+    <color name="widget_glass_sheen">#40FFFFFF</color>
     <color name="widget_text_primary">#F8EEF3</color>
-    <color name="widget_text_secondary">#CFC2CA</color>
-    <color name="widget_button_fill">#F2A7BF</color>
+    <color name="widget_text_secondary">#DDD1D9</color>
+    <color name="widget_button_fill">#E2A7BF</color>
     <color name="widget_button_rim">#33FFFFFF</color>
-    <color name="widget_button_text">#2A0E1A</color>
-
-    <color name="widget_phase_menstrual">#F27A9A</color>
-    <color name="widget_phase_follicular">#5CC8B6</color>
-    <color name="widget_phase_ovulation">#A895FF</color>
-    <color name="widget_phase_luteal">#F0A955</color>
+    <color name="widget_button_text">#32212A</color>
+    <color name="widget_phase_menstrual">#D88DA6</color>
+    <color name="widget_phase_follicular">#ACD1B9</color>
+    <color name="widget_phase_ovulation">#BAACDF</color>
+    <color name="widget_phase_luteal">#E2A7BF</color>
     <color name="widget_phase_neutral">#A89AA3</color>
+    <color name="widget_mark_period">#D88DA6</color>
+    <color name="widget_on_period">#32212A</color>
+    <color name="widget_mark_fertile">#86B79C</color>
+    <color name="widget_mark_fertile_soft">#73466A58</color>
+    <color name="widget_mark_ovulation">#BAACDF</color>
+    <color name="widget_ring_track">#33FFFFFF</color>
+    <color name="widget_ring_marker">#FFF6FA</color>
+    <color name="widget_ring_marker_edge">#2A2230</color>
+    <color name="widget_choice_fill">#1FFFFFFF</color>
+    <color name="widget_choice_on">#80613C4C</color>
+    <color name="widget_tick_fill">#E2A7BF</color>
 </resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The brand mark in one colour, for themed icons. Geometry from
+     tool/brand/brand.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1000"
+    android:viewportHeight="1000">
+    <group
+        android:translateX="244"
+        android:translateY="244">
+    <path
+        android:pathData="M 400.168 346.086 A 170 170 0 1 1 400.168 165.914"
+        android:strokeWidth="54"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M 399 256 a 27 27 0 1 0 54 0 a 27 27 0 1 0 -54 0 Z"
+        android:fillColor="#FFFFFFFF" />
+    <group
+        android:pivotX="256"
+        android:pivotY="254"
+        android:scaleX="1.18"
+        android:scaleY="1.18">
+        <path
+            android:pathData="M 256 324 C 214 292, 176 262, 176 226 C 176 200, 196 184, 218 184 C 236 184, 250 196, 256 210 C 262 196, 276 184, 294 184 C 316 184, 336 200, 336 226 C 336 262, 298 292, 256 324 Z"
+            android:fillColor="#FFFFFFFF" />
+    </group>
+    </group>
+</vector>

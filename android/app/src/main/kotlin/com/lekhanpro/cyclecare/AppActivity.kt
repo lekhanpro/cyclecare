@@ -1,25 +1,28 @@
 package com.lekhanpro.cyclecare
 
+import android.app.ActivityManager
 import android.app.UiModeManager
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
-import com.lekhanpro.cyclecare.widget.CountdownWidgetProvider
+import com.lekhanpro.cyclecare.system.AppShortcuts
+import com.lekhanpro.cyclecare.system.LauncherLooks
+import com.lekhanpro.cyclecare.system.SystemChannel
 import com.lekhanpro.cyclecare.widget.HomeWidgetRenderer
 import com.lekhanpro.cyclecare.widget.HomeWidgetStore
-import com.lekhanpro.cyclecare.widget.OverviewWidgetProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Hosts Flutter and three small platform channels:
+ * Hosts Flutter and its small platform channels. It is opened through one of
+ * the activity-aliases in the manifest; see [LauncherLooks].
  *
  *  - home_widget: stores the widget snapshot written by Dart and redraws the
- *    home screen widgets; asks the launcher to pin one.
+ *    home screen widgets.
+ *  - system: the app's icon and name, pinning widgets, and what was tapped on
+ *    them ([SystemChannel]).
  *  - launch: hands the route of a widget or shortcut tap to Dart. Dart checks
  *    it against an allow-list and opens it only after the app lock.
  *  - privacy: sets or clears FLAG_SECURE for the app lock and "Hide in recent
@@ -31,7 +34,7 @@ import io.flutter.plugin.common.MethodChannel
  * reaches the router.
  */
 // local_auth shows its prompt through a FragmentActivity.
-class MainActivity : FlutterFragmentActivity() {
+class AppActivity : FlutterFragmentActivity() {
     private var launchChannel: MethodChannel? = null
 
     /** The launch intent's route is handed over at most once. */
@@ -42,6 +45,13 @@ class MainActivity : FlutterFragmentActivity() {
         if (savedInstanceState != null) initialRouteConsumed = true
         super.onCreate(savedInstanceState)
         useFastestRefreshRate()
+        LauncherLooks.dress(this)
+        AppShortcuts.publish(applicationContext)
+    }
+
+    /** Flutter sets this too, with the app's own name. */
+    override fun setTaskDescription(description: ActivityManager.TaskDescription?) {
+        super.setTaskDescription(LauncherLooks.describe(this, description))
     }
 
     /**
@@ -69,6 +79,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        SystemChannel(this, messenger)
 
         MethodChannel(messenger, HOME_WIDGET_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
@@ -83,7 +94,6 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                 }
                 "isSupported" -> result.success(true)
-                "requestPin" -> result.success(requestPin(call.arguments as? String))
                 else -> result.notImplemented()
             }
         }
@@ -163,22 +173,6 @@ class MainActivity : FlutterFragmentActivity() {
         val data = intent.data ?: return null
         if (data.scheme != "cyclecare") return null
         return data.toString()
-    }
-
-    private fun requestPin(kind: String?): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
-        return try {
-            val manager = getSystemService(AppWidgetManager::class.java) ?: return false
-            if (!manager.isRequestPinAppWidgetSupported) return false
-            val provider = if (kind == "medium") {
-                OverviewWidgetProvider::class.java
-            } else {
-                CountdownWidgetProvider::class.java
-            }
-            manager.requestPinAppWidget(ComponentName(this, provider), null, null)
-        } catch (e: Exception) {
-            false
-        }
     }
 
     companion object {
