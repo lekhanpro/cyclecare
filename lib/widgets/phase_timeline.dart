@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../core/theme/app_icons.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
 import '../features/tracking/domain/cycle_models.dart';

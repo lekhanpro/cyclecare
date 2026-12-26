@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_tones.dart';
 
+part 'paper_home.dart';
 part 'paper_scenes.dart';
 part 'paper_figures.dart';
 
@@ -44,6 +45,11 @@ enum ArtScene {
 
   /// A page being filled in: records and questions.
   notebook(_notebook),
+
+  // Around the house, for two people who live in it.
+  twoCups(_twoCups),
+  sofa(_sofa),
+  laundry(_laundry),
 
   // A person, at ease. Faceless, and dressed in the tone.
   kneesToChest(_kneesToChest),

@@ -380,12 +380,14 @@ class _UsTab extends ConsumerWidget {
     if (s.fertileStart != null) PartnerCategory.fertileWindow,
     if (s.ovulation != null) PartnerCategory.ovulation,
     if (s.pmsStart != null) PartnerCategory.pms,
+    if (s.about != null) PartnerCategory.about,
     if (s.note != null) PartnerCategory.note,
   ];
 
   static String _label(PartnerCategory c) => switch (c) {
     PartnerCategory.help => 'What helps them',
     PartnerCategory.note => 'A message to you',
+    PartnerCategory.about => 'About them',
     _ => c.label,
   };
 

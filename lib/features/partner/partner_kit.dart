@@ -23,6 +23,7 @@ String partnerCategorySymbol(PartnerCategory c) => switch (c) {
   PartnerCategory.pain => 'pain_diary',
   PartnerCategory.name => 'profile',
   PartnerCategory.note => 'a_message',
+  PartnerCategory.about => 'care_other',
 };
 
 String helpIdeaSymbol(HelpIdea idea) => switch (idea) {

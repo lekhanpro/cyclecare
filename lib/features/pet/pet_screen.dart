@@ -542,18 +542,28 @@ class _NoteCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final note = ref.watch(companionNoteProvider);
     if (note == null) return const SizedBox(height: 30);
+    // Always room for two lines: the note changes with the first thing logged,
+    // and the check-in below must not move under the finger.
     return _Slip(
-      child: BlurSwap(
-        child: Text(
-          note.text,
-          key: ValueKey(note.text),
-          textAlign: TextAlign.center,
-          style: AppTextStyles.heading(fontSize: 18).copyWith(
-            fontFamily: AppFonts.serif,
-            fontWeight: FontWeight.w400,
-            height: 1.4,
-            letterSpacing: 0,
-            color: context.inkColor,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: MediaQuery.textScalerOf(context).scale(18) * 1.4 * 2,
+        ),
+        child: Center(
+          heightFactor: 1,
+          child: BlurSwap(
+            child: Text(
+              note.text,
+              key: ValueKey(note.text),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.heading(fontSize: 18).copyWith(
+                fontFamily: AppFonts.serif,
+                fontWeight: FontWeight.w400,
+                height: 1.4,
+                letterSpacing: 0,
+                color: context.inkColor,
+              ),
+            ),
           ),
         ),
       ),

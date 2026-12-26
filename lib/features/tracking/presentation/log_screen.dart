@@ -18,7 +18,6 @@ import '../application/log_autosave_controller.dart';
 import '../application/log_preferences_controller.dart';
 import '../domain/log_edit.dart';
 import '../domain/logging_catalog.dart';
-import '../domain/period_editing.dart';
 import 'calendar_day_sheet.dart' show markedStatusProvider;
 import 'log_day_page.dart';
 import 'log_fields.dart';

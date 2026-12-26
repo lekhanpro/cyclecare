@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../core/utils/calendar_day.dart';
 import '../../tracking/domain/life_stage.dart';
+import 'partner_about.dart';
 import 'partner_help.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -63,7 +64,8 @@ enum PartnerCategory {
   symptoms('symptoms', 'Symptoms', 'Only on the day you log them.'),
   pain('pain', 'Pain level', 'Only on the day you log it.'),
   name('name', 'Your name', 'So they know whose update it is.'),
-  note('note', 'A message from you', 'A line you write yourself.');
+  note('note', 'A message from you', 'A line you write yourself.'),
+  about('about', 'About me', 'Small things you write down for them.');
 
   const PartnerCategory(this.wire, this.label, this.description);
 
@@ -131,6 +133,7 @@ class PartnerShareSettings {
     this.note = '',
     this.noteAt,
     this.helps = const {},
+    this.about = const {},
     this.reactions = true,
     this.paused = false,
     this.consentedAt,
@@ -170,6 +173,9 @@ class PartnerShareSettings {
 
   /// What the owner says helps them (sent only with [PartnerCategory.help]).
   final Set<HelpIdea> helps;
+
+  /// Small things the owner wrote (sent only with [PartnerCategory.about]).
+  final Map<AboutLine, String> about;
 
   /// Whether a partner may send one of the fixed phrases back.
   final bool reactions;
@@ -289,6 +295,7 @@ class PartnerShareSettings {
     String? note,
     Object? noteAt = _keep,
     Set<HelpIdea>? helps,
+    Map<AboutLine, String>? about,
     bool? reactions,
     bool? paused,
     Object? consentedAt = _keep,
@@ -303,6 +310,7 @@ class PartnerShareSettings {
     note: note ?? this.note,
     noteAt: identical(noteAt, _keep) ? this.noteAt : noteAt as DateTime?,
     helps: helps ?? this.helps,
+    about: about ?? this.about,
     reactions: reactions ?? this.reactions,
     paused: paused ?? this.paused,
     consentedStage: consentedStage ?? this.consentedStage,
@@ -326,6 +334,7 @@ class PartnerShareSettings {
     'note': note,
     'note_at': noteAt?.toUtc().toIso8601String(),
     'helps': [for (final h in helps) h.name],
+    if (about.isNotEmpty) 'about': AboutLine.write(about),
     'reactions': reactions,
     'paused': paused,
     'consented_stage': consentedStage,
@@ -360,6 +369,7 @@ class PartnerShareSettings {
         if (json['helps'] case final List<Object?> ids)
           for (final id in ids) ?HelpIdea.fromId(id),
       },
+      about: AboutLine.read(json['about']),
       reactions: json['reactions'] != false,
       consentedStage: json['consented_stage'] as String?,
       stageHeld: json['stage_held'] == true,

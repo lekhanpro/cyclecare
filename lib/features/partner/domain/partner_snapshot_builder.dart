@@ -172,6 +172,7 @@ PartnerSnapshot buildPartnerSnapshot({
             for (final idea in HelpIdea.values)
               if (options.helps.contains(idea)) idea,
           ],
+    about: options.about.isEmpty ? null : options.about,
   );
 }
 

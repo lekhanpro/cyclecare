@@ -43,7 +43,6 @@ class SelectableChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final motion = Motion.of(context);
     final roles = context.accent;
     final custom = accent;
     // Selected: the design's `.chip.selected` — accent surface, accent border,

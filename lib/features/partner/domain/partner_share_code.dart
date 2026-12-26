@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../../core/utils/calendar_day.dart';
 import '../../tracking/domain/cycle_models.dart';
+import 'partner_about.dart';
 import 'partner_help.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -151,6 +152,7 @@ class PartnerSnapshot {
     this.part,
     this.partStarts,
     this.noEstimate = false,
+    this.about,
   }) : _dayOverride = day;
 
   final DateTime createdAt;
@@ -236,9 +238,12 @@ class PartnerSnapshot {
       noteDay: noteDay,
       day: day,
       helps: helps,
+      about: about,
       noEstimate: true,
     );
   }
+  /// Small things the owner wrote down. Null when not shared.
+  final Map<AboutLine, String>? about;
 
   bool isExpiredAt(DateTime now) => !now.isBefore(expiresAt);
 
@@ -273,6 +278,7 @@ class PartnerSnapshot {
       if (part != null) 'cp': part!.name,
       if (partStarts != null) 'cb': [for (final p in partStarts!) p.encode()],
       if (noEstimate) 'q': 1,
+      if (about != null) 'am': AboutLine.write(about!),
     };
   }
 
@@ -324,6 +330,10 @@ class PartnerSnapshot {
       part: PartnerPart.fromId(j['cp']),
       partStarts: list('cb', PartStart.decode),
       noEstimate: j['q'] == 1,
+      about: switch (AboutLine.read(j['am'])) {
+        final lines when lines.isNotEmpty => lines,
+        _ => null,
+      },
     );
   }
 }

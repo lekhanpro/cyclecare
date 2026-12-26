@@ -15,6 +15,9 @@ abstract final class PartnerKeys {
   static const reminder = 'cc.partner.reminder.v1';
   static const inbox = 'cc.partner.inbox.v1';
 
+  /// What a partner wrote down about the other by asking.
+  static const aboutNotes = 'cc.partner.about_notes.v1';
+
   /// Secure storage.
   static const session = 'cc.partner.session.v2';
   static const secrets = 'cc.partner.secrets.v1';
@@ -41,6 +44,7 @@ abstract final class PartnerKeys {
     pending,
     reminder,
     inbox,
+    aboutNotes,
     ...legacyPreferences,
     // Left in place by the move to v2. If they stayed behind after an erase,
     // they would be read as consent again.

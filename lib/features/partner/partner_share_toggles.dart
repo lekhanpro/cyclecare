@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import 'domain/partner_about.dart';
 import 'domain/partner_help.dart';
 import 'domain/partner_share_settings.dart';
+import 'partner_about_editor.dart';
 import 'partner_kit.dart';
 
 const List<(String, List<PartnerCategory>)> _groups = [
@@ -15,7 +17,10 @@ const List<(String, List<PartnerCategory>)> _groups = [
       PartnerCategory.history,
     ],
   ),
-  ('Being supportive', [PartnerCategory.help, PartnerCategory.tips]),
+  (
+    'Being supportive',
+    [PartnerCategory.help, PartnerCategory.about, PartnerCategory.tips],
+  ),
   (
     'How you are today',
     [PartnerCategory.mood, PartnerCategory.symptoms, PartnerCategory.pain],
@@ -70,6 +75,25 @@ class PartnerShareToggles extends StatelessWidget {
     ),
   );
 
+  /// Written first and shared then. Emptying every line switches it off again.
+  Future<void> _writeAbout(BuildContext context) async {
+    final lines = await AboutEditorScreen.open(
+      context,
+      lines: settings.about,
+      owner: true,
+    );
+    if (lines == null || !context.mounted) return;
+    onChanged(
+      settings.copyWith(
+        about: lines,
+        categories: {
+          ...settings.categories.difference({PartnerCategory.about}),
+          if (lines.isNotEmpty) PartnerCategory.about,
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -88,9 +112,12 @@ class PartnerShareToggles extends StatelessWidget {
                 description: c.description,
                 value: settings.categories.contains(c),
                 showDivider: false,
-                onChanged: (on) => _toggle(c, on),
+                onChanged: (on) =>
+                    c == PartnerCategory.about && on && settings.about.isEmpty
+                    ? _writeAbout(context)
+                    : _toggle(c, on),
               ),
-              if (settings.categories.contains(c)) ?_detail(c),
+              if (settings.categories.contains(c)) ?_detail(context, c),
             ],
           ],
         ),
@@ -98,7 +125,7 @@ class PartnerShareToggles extends StatelessWidget {
     ],
   );
 
-  Widget? _detail(PartnerCategory c) => switch (c) {
+  Widget? _detail(BuildContext context, PartnerCategory c) => switch (c) {
     PartnerCategory.history => Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: SegmentedTabs<PartnerHistoryWindow>(
@@ -135,6 +162,19 @@ class PartnerShareToggles extends StatelessWidget {
             ),
         ],
       ),
+    ),
+    PartnerCategory.about => ListRow(
+      key: const ValueKey('partner-edit-about'),
+      icon: AppIcons.edit,
+      iconTileSize: 40,
+      title: 'What you wrote',
+      subtitle: [
+        for (final line in AboutLine.values)
+          if (settings.about.containsKey(line)) line.label,
+      ].join(', '),
+      showDivider: false,
+      showChevron: true,
+      onTap: () => _writeAbout(context),
     ),
     PartnerCategory.note => Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
