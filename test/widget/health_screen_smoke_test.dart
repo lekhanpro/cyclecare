@@ -1,11 +1,20 @@
+import 'package:cyclecare/core/platform/launch_routes.dart';
+import 'package:cyclecare/core/router/app_router.dart';
+import 'package:cyclecare/core/services/notification_service.dart';
 import 'package:cyclecare/features/health/application/health_controller.dart';
+import 'package:cyclecare/features/health/domain/breast_check.dart';
+import 'package:cyclecare/features/health/domain/self_checks.dart';
 import 'package:cyclecare/features/health/health_screen.dart';
 import 'package:cyclecare/features/health/presentation/bleeding_detail_sheet.dart';
+import 'package:cyclecare/features/health/presentation/breast_check_screen.dart';
 import 'package:cyclecare/features/health/presentation/get_help_sheet.dart';
 import 'package:cyclecare/features/health/presentation/premenstrual_screen.dart';
+import 'package:cyclecare/features/health/presentation/self_check_screen.dart';
+import 'package:cyclecare/features/reminders/domain/reminder.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/presentation/period_import_screen.dart';
+import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,15 +52,11 @@ void main() {
       'Heavy bleeding',
       'Absent periods',
     ]) {
-      expect(find.text(name), findsOneWidget);
+      expect(find.widgetWithText(ItemPill, name), findsOneWidget);
     }
     final container = _container(tester, HealthScreen);
-    await _tap(tester, find.text('Heavy bleeding'));
-    expect(find.text('When to see someone'), findsOneWidget);
-    await _tap(
-      tester,
-      find.bySemanticsLabel(RegExp('This applies to me')).last,
-    );
+    // One tap on the pill, with nothing to open first.
+    await _tap(tester, find.byKey(const ValueKey('condition-heavy_bleeding')));
     expect(container.read(myConditionsProvider), ['heavy_bleeding']);
     expect(container.read(conditionSuggestionsProvider).bleedingDetail, isTrue);
     expect(
@@ -60,6 +65,17 @@ void main() {
       ),
       ['heavy_bleeding'],
     );
+    // Its page says when to see someone, and can take the choice back.
+    await _tap(
+      tester,
+      find.byKey(const ValueKey('condition-card-heavy_bleeding')),
+    );
+    expect(find.text('When to see someone'), findsOneWidget);
+    await _tap(
+      tester,
+      find.bySemanticsLabel(RegExp('This applies to me')).last,
+    );
+    expect(container.read(myConditionsProvider), isEmpty);
     await _finish(tester);
   });
 
@@ -102,29 +118,93 @@ void main() {
   ) async {
     await pumpShotScreen(tester, const HealthScreen(), height: 3000);
     await _tap(tester, find.text('Self checks'));
-    expect(
-      find.text('These questions cannot diagnose anything'),
-      findsOneWidget,
-    );
-    await _tap(tester, find.text('Premenstrual mood patterns'));
+    for (final check in selfChecks) {
+      expect(find.text(check.title), findsOneWidget);
+    }
+    final before = (await SharedPreferences.getInstance()).getKeys();
+    final pmdd = selfChecks.last;
+    await _tap(tester, find.text(pmdd.title));
+    expect(find.textContaining('cannot diagnose anything'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('self-check-start')));
+
+    final yes = find.byKey(const ValueKey('answer-true'));
+    final no = find.byKey(const ValueKey('answer-false'));
+    // One question at a time.
+    expect(find.text(pmdd.questions[0]), findsOneWidget);
+    expect(find.text(pmdd.questions[1]), findsNothing);
+    await _tap(tester, yes);
     expect(find.text('Please talk to someone now'), findsNothing);
-    await _tap(tester, find.text('Yes').at(1));
+    await _tap(tester, yes);
+    // It stays on this question, with somebody to talk to.
+    expect(find.text(pmdd.questions[1]), findsOneWidget);
     expect(find.text('Please talk to someone now'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('self-check-next')));
 
     // Five "yes" answers without the timing questions is not the pattern.
-    for (final i in [0, 2, 3, 4]) {
-      await _tap(tester, find.text('Yes').at(i));
+    for (var i = 2; i < 5; i++) {
+      await _tap(tester, yes);
     }
-    for (final i in [5, 6]) {
-      await _tap(tester, find.text('No').at(i));
-    }
+    await _tap(tester, no);
+    await _tap(tester, no);
     expect(find.text('Not a close match'), findsOneWidget);
-    for (final i in [5, 6]) {
-      await _tap(tester, find.text('Yes').at(i));
+    expect(find.text('Please talk to someone now'), findsOneWidget);
+
+    // The phone's Back walks back through the questions.
+    for (var i = 0; i < 2; i++) {
+      await tester.binding.handlePopRoute();
+      await settleShot(tester, frames: 6);
     }
+    expect(find.text(pmdd.questions[5]), findsOneWidget);
+    await _tap(tester, yes);
+    await _tap(tester, yes);
     expect(find.text('Worth raising with a doctor'), findsOneWidget);
     expect(find.textContaining('not a diagnosis'), findsOneWidget);
+
+    // Nothing was written, and it starts blank the next time.
+    expect((await SharedPreferences.getInstance()).getKeys(), before);
+    await _tap(tester, find.byKey(const ValueKey('self-check-done')));
+    await _tap(tester, find.text(pmdd.title));
+    await _tap(tester, find.byKey(const ValueKey('self-check-start')));
+    expect(find.byKey(const ValueKey('self-check-next')), findsNothing);
     await _finish(tester);
+  });
+
+  testWidgets('breast and chest check: three steps, and never "all is well"', (
+    tester,
+  ) async {
+    await pumpShotApp(tester, route: AppRoutes.breastCheck, height: 1600);
+    expect(find.textContaining('about once a month'), findsOneWidget);
+    for (final sign in breastCheckSigns) {
+      expect(find.text(sign), findsOneWidget);
+    }
+    await _tap(tester, find.byKey(const ValueKey('breast-check-start')));
+    final next = find.byKey(const ValueKey('breast-check-next'));
+    for (final step in BreastCheckStep.values) {
+      expect(find.text(step.title), findsOneWidget);
+      if (step != BreastCheckStep.nipples) await _tap(tester, next);
+    }
+    await _tap(tester, find.byKey(const ValueKey('breast-check-nothing')));
+    expect(find.textContaining('cannot rule anything out'), findsOneWidget);
+    for (final word in ['healthy', 'normal', 'all clear', 'nothing to worry']) {
+      expect(
+        find.textContaining(RegExp(word, caseSensitive: false)),
+        findsNothing,
+      );
+    }
+    await _tap(tester, find.byKey(const ValueKey('breast-check-back')));
+    await _tap(tester, find.byKey(const ValueKey('breast-check-changed')));
+    expect(find.text('See a doctor'), findsOneWidget);
+    expect(find.text(breastCheckSeeDoctor), findsOneWidget);
+    await _finish(tester);
+  });
+
+  test('its reminder opens it', () {
+    expect(
+      parseLaunchRouteString(
+        NotificationService.launchUriForType(ReminderType.breastCheckReminder),
+      ),
+      AppRoutes.breastCheck,
+    );
   });
 
   testWidgets('bleeding detail keeps the rest of the day and gives advice', (
@@ -205,6 +285,10 @@ void main() {
 
   for (final (name, screen) in <(String, Widget)>[
     ('health hub', const HealthScreen()),
+    ('conditions', const ConditionsScreen()),
+    for (final check in selfChecks)
+      ('self check ${check.id}', SelfCheckScreen(check: check)),
+    ('breast check', const BreastCheckScreen()),
     ('check-in', const PremenstrualScreen()),
     (
       'help sheet',
@@ -227,6 +311,22 @@ void main() {
           await settleShot(tester, frames: 6);
           expect(tester.takeException(), isNull, reason: tab);
         }
+      }
+      if (screen is SelfCheckScreen) {
+        await _tap(tester, find.byKey(const ValueKey('self-check-start')));
+        for (var i = 0; i < screen.check.questions.length; i++) {
+          await _tap(tester, find.byKey(const ValueKey('answer-true')));
+          final next = find.byKey(const ValueKey('self-check-next'));
+          if (i == screen.check.supportQuestion) await _tap(tester, next);
+        }
+        expect(find.text('Worth raising with a doctor'), findsOneWidget);
+      }
+      if (screen is BreastCheckScreen) {
+        await _tap(tester, find.byKey(const ValueKey('breast-check-start')));
+        for (var i = 0; i < 2; i++) {
+          await _tap(tester, find.byKey(const ValueKey('breast-check-next')));
+        }
+        await _tap(tester, find.byKey(const ValueKey('breast-check-changed')));
       }
       await _finish(tester);
     });

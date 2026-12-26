@@ -123,7 +123,11 @@ class PictureCard extends StatelessWidget {
           children: [
             if (picture != null)
               Positioned.fill(
-                top: height * 0.42,
+                // Larger words get more of the card and the picture less.
+                top:
+                    height *
+                    scale.clamp(1.0, 1.7) *
+                    (0.42 + 0.2 * (scale.clamp(1.0, 1.7) - 1)),
                 child: ExcludeSemantics(child: picture!),
               )
             else if (symbol != null || icon != null)
@@ -154,6 +158,10 @@ class PictureCard extends StatelessWidget {
                     title,
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,
+                    // As far as the card itself grows, or long words break.
+                    textScaler: MediaQuery.textScalerOf(
+                      context,
+                    ).clamp(maxScaleFactor: 1.7),
                     style: AppTextStyles.body(
                       fontSize: 15,
                       height: 1.25,
@@ -168,7 +176,17 @@ class PictureCard extends StatelessWidget {
               PositionedDirectional(
                 start: AppSpacing.md,
                 bottom: AppSpacing.md,
-                child: Icon(AppIcons.check, size: 18, color: roles.ink),
+                // On a disc of its own: a picture may be any strength.
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: context.cardColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(AppIcons.check, size: 15, color: roles.ink),
+                  ),
+                ),
               ),
           ],
         ),

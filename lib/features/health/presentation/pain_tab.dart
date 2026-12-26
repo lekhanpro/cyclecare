@@ -24,8 +24,8 @@ class PainTab extends ConsumerStatefulWidget {
 }
 
 class _PainTabState extends ConsumerState<PainTab> {
-  static const _pageSize = 30;
-  int _shown = _pageSize;
+  /// Enough to see the last few weeks. The rest have a page of their own.
+  static const _shown = 10;
 
   /// Set when the entry just saved needs more than "saved".
   UrgentAdvice? _advice;
@@ -35,39 +35,13 @@ class _PainTabState extends ConsumerState<PainTab> {
     if (entry == null || !mounted) return;
     showAppToast(context, message: 'Pain entry saved');
     // The same rules as the daily log, so pregnancy lowers the threshold.
-    final pregnant =
-        ref.read(pregnancyProvider).valueOrNull?.isActive ?? false;
+    final pregnant = ref.read(pregnancyProvider).valueOrNull?.isActive ?? false;
     setState(
       () => _advice = urgentAdviceFor(
         DailyLog(date: entry.date, painLevel: entry.severity),
         pregnant: pregnant,
       ),
     );
-  }
-
-  Future<void> _delete(PainEntry entry) async {
-    final confirmed = await confirmAction(
-      context,
-      title: 'Delete this diary entry?',
-      message:
-          'The entry for ${DateFormat.yMMMMd().format(entry.date)} will be '
-          'removed. The daily log for that day stays.',
-    );
-    if (!confirmed || !mounted) return;
-    try {
-      await ref.read(painEntriesProvider.notifier).remove(entry.id);
-      if (mounted) {
-        showAppToast(context, message: 'Entry deleted', kind: ToastKind.info);
-      }
-    } catch (_) {
-      if (mounted) {
-        showAppToast(
-          context,
-          message: 'Could not delete the entry. It is still in your diary.',
-          kind: ToastKind.error,
-        );
-      }
-    }
   }
 
   @override
@@ -117,22 +91,61 @@ class _PainTabState extends ConsumerState<PainTab> {
         _Relief(summaries: relief),
         if (painful.isNotEmpty) ...[
           const SectionGap(),
-          const SectionHeader(
+          SectionHeader(
             title: 'By day',
-            subtitle: 'Days with pain, newest first',
-          ),
-          for (final day in painful.take(_shown))
-            _PainDayCard(day: day, onDelete: _delete),
-          if (painful.length > _shown)
-            PrimaryButton(
-              label: 'Show earlier days',
-              outlined: true,
-              onPressed: () => setState(() => _shown += _pageSize),
+            actionLabel: painful.length > _shown ? 'See all' : null,
+            onAction: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PainDaysScreen()),
             ),
+          ),
+          for (final day in painful.take(_shown)) _PainDayCard(day: day),
         ],
       ],
     );
   }
+}
+
+Future<void> _deletePain(
+  BuildContext context,
+  WidgetRef ref,
+  PainEntry entry,
+) async {
+  final confirmed = await confirmAction(
+    context,
+    title: 'Delete this diary entry?',
+    message:
+        'The entry for ${DateFormat.yMMMMd().format(entry.date)} will be '
+        'removed. The daily log for that day stays.',
+  );
+  if (!confirmed || !context.mounted) return;
+  try {
+    await ref.read(painEntriesProvider.notifier).remove(entry.id);
+    if (context.mounted) {
+      showAppToast(context, message: 'Entry deleted', kind: ToastKind.info);
+    }
+  } catch (_) {
+    if (context.mounted) {
+      showAppToast(
+        context,
+        message: 'Could not delete the entry. It is still in your diary.',
+        kind: ToastKind.error,
+      );
+    }
+  }
+}
+
+/// Every day with pain, newest first.
+class PainDaysScreen extends ConsumerWidget {
+  const PainDaysScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => GlassPageScaffold(
+    title: 'Days with pain',
+    children: [
+      for (final day in ref.watch(painHistoryProvider))
+        if (day.level != 0) _PainDayCard(day: day),
+    ],
+  );
 }
 
 class _Summary extends StatelessWidget {
@@ -292,13 +305,12 @@ class _Relief extends StatelessWidget {
   }
 }
 
-class _PainDayCard extends StatelessWidget {
-  const _PainDayCard({required this.day, required this.onDelete});
+class _PainDayCard extends ConsumerWidget {
+  const _PainDayCard({required this.day});
   final PainDay day;
-  final ValueChanged<PainEntry> onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final level = day.level;
     final details = [
       if (day.locations.isNotEmpty) day.locations.join(', '),
@@ -352,7 +364,7 @@ class _PainDayCard extends StatelessWidget {
                       ),
                     ),
                   TextButton.icon(
-                    onPressed: () => onDelete(entry),
+                    onPressed: () => _deletePain(context, ref, entry),
                     icon: const Icon(AppIcons.trash, size: 18),
                     label: Text('Delete ${entry.severity}/10 entry'),
                   ),

@@ -540,8 +540,8 @@ class NotificationService {
       ReminderType.patchReminder ||
       ReminderType.ringReminder ||
       ReminderType.injectionReminder => 'birth-control',
+      ReminderType.breastCheckReminder => 'breast-check',
       ReminderType.medicationReminder ||
-      ReminderType.breastCheckReminder ||
       ReminderType.customReminder => 'reminders',
       _ => 'home',
     },

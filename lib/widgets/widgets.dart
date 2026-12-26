@@ -12,6 +12,8 @@ export 'app_symbol.dart';
 export 'app_toggle.dart';
 export 'content_states.dart';
 export 'controls.dart';
+export 'art/paper_art.dart' show ArtScene, PaperArt;
+export 'art/picture_shelf.dart';
 export 'cycle_calendar.dart';
 export 'cycle_ring.dart';
 export 'fitting_text.dart';

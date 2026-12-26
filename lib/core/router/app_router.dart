@@ -32,6 +32,7 @@ import '../../features/partner/partner_shell.dart';
 import '../../features/partner/application/partner_start.dart';
 import '../../features/partner/data/partner_storage.dart';
 import '../../features/health/health_screen.dart';
+import '../../features/health/presentation/breast_check_screen.dart';
 import '../../features/education/education_screen.dart';
 import '../../features/health/presentation/medicines_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
@@ -74,6 +75,7 @@ class AppRoutes {
   static const contractions = '/contractions';
   static const cycleReview = '/cycle-review';
   static const csvExport = '/export-csv';
+  static const breastCheck = '/breast-check';
 }
 
 final _partnerRoleStoreProvider = FutureProvider<SharedPreferences>(
@@ -288,6 +290,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.csvExport,
         pageBuilder: (_, __) => pushPage(child: const CsvExportScreen()),
       ),
+      GoRoute(path: AppRoutes.breastCheck, pageBuilder: (_, __) => pushPage(child: const BreastCheckScreen())),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(

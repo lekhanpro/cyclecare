@@ -11,19 +11,23 @@ import '../../core/providers/today_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../education/education_screen.dart';
+import '../education/presentation/article_shelf.dart';
 import '../settings/presentation/companion_settings_page.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'application/companion_providers.dart';
+import 'domain/care_shelves.dart';
 import 'domain/companion_day.dart';
 import 'domain/companion_notes.dart';
 import 'domain/found_things.dart';
+import 'domain/garden.dart' show PlantKind;
 import 'domain/sky.dart';
 import 'domain/temper.dart';
 import 'pet_models.dart';
 import 'pet_provider.dart';
-import 'presentation/baked_scenery.dart';
 import 'presentation/breathe_screen.dart';
-import 'presentation/check_in_sheet.dart';
+import 'presentation/care_shelves.dart';
+import 'presentation/check_in_card.dart';
 import 'presentation/companion_picker.dart';
 import 'presentation/found_things.dart';
 import 'presentation/garden_art.dart';
@@ -32,18 +36,17 @@ import 'presentation/garden_screen.dart';
 import 'presentation/pet_actor.dart';
 import 'presentation/pet_controller.dart';
 import 'presentation/scene_palette.dart';
-import 'presentation/scenery_painter.dart';
 import 'rig/pet_rig_engine.dart' show PetMood;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Care
 //
-// The garden, the companion that lives in it, and one thing to do: say how
-// today is. The garden is a view of the records, so nothing here is a score,
-// nothing runs out, and nothing is missing on a day without one.
+// The companion in its garden, how today is, and shelves to browse: comfort,
+// articles, conditions, checks. The garden is a view of the records, so nothing
+// here is a score, nothing runs out, and nothing is missing on a day without one.
 //
-// With the companion hidden the same tab holds the check-in, breathing and
-// comfort, with no character and no garden.
+// With the companion hidden it is the same page, with no character and no
+// garden.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class PetScreen extends ConsumerWidget {
@@ -63,29 +66,6 @@ class PetScreen extends ConsumerWidget {
       },
     );
   }
-}
-
-/// Opens the check-in, and what follows from it.
-Future<void> _checkIn(BuildContext context, WidgetRef ref) async {
-  final result = await showCheckIn(context);
-  if (!context.mounted || result == null) return;
-  switch (result) {
-    case CheckInResult.saved:
-      showAppToast(context, message: 'Saved to today.');
-    case CheckInResult.openLog:
-      await _openLog(context, ref);
-  }
-}
-
-Future<void> _openLog(BuildContext context, WidgetRef ref) async {
-  try {
-    await ref
-        .read(cycleTrackerControllerProvider.notifier)
-        .selectDate(ref.read(todayProvider));
-  } catch (_) {
-    // The log opens on the day it was last on.
-  }
-  if (context.mounted) context.go(AppRoutes.log);
 }
 
 Future<void> _save(BuildContext context, Future<void> Function() change) async {
@@ -185,79 +165,6 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
     });
   }
 
-  void _openMenu(CompanionState state) {
-    showAppSheet<void>(
-      context: context,
-      title: state.name,
-      child: Builder(
-        builder: (sheet) => GlassGroup(
-          dividerInset: 56,
-          children: [
-            ListRow(
-              key: const ValueKey('care-change'),
-              icon: AppIcons.paw,
-              title: 'Change companion',
-              onTap: () {
-                Navigator.pop(sheet);
-                _change(state);
-              },
-            ),
-            ListRow(
-              icon: AppIcons.edit,
-              title: 'Rename',
-              onTap: () async {
-                Navigator.pop(sheet);
-                final name = await askCompanionName(context, state.name);
-                if (name == null || !mounted) return;
-                await _save(
-                  context,
-                  () => ref.read(petProvider.notifier).setPetName(name),
-                );
-              },
-            ),
-            ListRow(
-              key: const ValueKey('care-found'),
-              icon: AppIcons.box,
-              title: 'Found things',
-              onTap: () {
-                Navigator.pop(sheet);
-                Navigator.of(context, rootNavigator: true).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const FoundThingsScreen(),
-                  ),
-                );
-              },
-            ),
-            ListRow(
-              key: const ValueKey('care-options'),
-              icon: AppIcons.sliders,
-              title: 'Companion settings',
-              onTap: () {
-                Navigator.pop(sheet);
-                CompanionSettingsPage.open(context);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _change(CompanionState state) async {
-    final type = await showAppSheet<PetType>(
-      context: context,
-      title: 'Change companion',
-      child: Builder(
-        builder: (sheet) => CompanionPortraits(
-          selected: state.type,
-          onChanged: (type) => Navigator.pop(sheet, type),
-        ),
-      ),
-    );
-    if (type == null || !mounted) return;
-    await _save(context, () => ref.read(petProvider.notifier).setPetType(type));
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = widget.state;
@@ -288,7 +195,7 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
     final large = media.textScaler.scale(14) / 14 >= 1.5;
     final inset = media.padding.top;
     final sceneHeight =
-        (large ? 300.0 : (media.size.height * .52).clamp(360.0, 520.0)) +
+        (large ? 280.0 : (media.size.height * .34).clamp(264.0, 400.0)) +
         inset * .6;
     const overlap = 30.0;
     final phase = day?.phase;
@@ -299,7 +206,7 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
       child: ListView(
         padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
         children: [
-          SizedBox(
+          _KeepAlive(
             height: sceneHeight - (large ? 0 : overlap),
             child: _SceneBars(
               palette: palette,
@@ -325,8 +232,10 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
                       today: day?.today,
                       growth: _growth,
                       placed: state.placed,
-                      // Beside the companion, clear of a large name.
-                      sun: large ? const Offset(.80, .46) : null,
+                      // Clear of the name, which a low scene brings closer.
+                      sun: large
+                          ? const Offset(.80, .46)
+                          : const Offset(.62, .17),
                       held: find?.id,
                       semanticLabel: _spoken(state, day, mood),
                       semanticActions: {
@@ -359,7 +268,7 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
                                     : CompanionMotion.pause,
                               ),
                         ),
-                        onMenu: () => _openMenu(state),
+                        onMenu: () => CompanionSettingsPage.open(context),
                       ),
                     ),
                   ),
@@ -389,44 +298,16 @@ class _CareWithCompanionState extends ConsumerState<_CareWithCompanion>
               ],
               if (day != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                _DayLine(day: day),
-                const SizedBox(height: AppSpacing.xs),
-                ..._actions(state, day),
+                if (day.label case final label?) _DayLabel(label),
+                _Keepsakes(day: day, state: state),
               ],
             ],
           ),
+          if (day != null) ..._sections(day, state, companion: state.name),
         ],
       ),
     );
   }
-
-  List<Widget> _actions(CompanionState state, CompanionDay day) => [
-    _CheckInButton(logged: day.loggedToday),
-    const SizedBox(height: AppSpacing.md),
-    // On a hard day or a period, comfort comes before anything else.
-    if (day.gentle) ...[
-      GlassButton(
-        key: const ValueKey('care-comfort-first'),
-        label: 'Comfort ideas',
-        icon: AppIcons.hotFlash,
-        kind: GlassButtonKind.tonal,
-        expand: true,
-        onPressed: () => context.push(AppRoutes.selfCare),
-      ),
-      const SizedBox(height: AppSpacing.md),
-    ],
-    GlassButton(
-      key: const ValueKey('care-breathe'),
-      label: 'Breathe with ${state.name}',
-      icon: AppIcons.breath,
-      kind: GlassButtonKind.tonal,
-      expand: true,
-      onPressed: () => BreatheScreen.open(context),
-    ),
-    _SmallThingCard(day: day, state: state),
-    const SectionGap(large: true),
-    _CareLinks(comfort: !day.gentle),
-  ];
 
   static String _spoken(CompanionState state, CompanionDay? day, PetMood mood) {
     final doing = switch (mood) {
@@ -472,9 +353,82 @@ class _OwnNode extends StatelessWidget {
       Semantics(container: true, child: child);
 }
 
+/// What the tab holds with a companion and without one: today's check-in, then
+/// shelves to browse. One child of the list each, so a shelf is built when it is
+/// reached.
+List<Widget> _sections(
+  CompanionDay day,
+  CompanionState state, {
+  String? companion,
+}) {
+  final shelves = careShelves(
+    stage: day.policy.stage,
+    loss: day.loss,
+    fertility: day.policy.fertility,
+    gentle: day.gentle,
+  );
+  const gap = SizedBox(height: AppSpacing.xl);
+  return [
+    const _Page(children: [gap, CheckInCard(), gap, _Search(), gap]),
+    for (final (i, shelf) in shelves.indexed) ...[
+      _Page(
+        key: ValueKey('care-shelf-${shelf.name}'),
+        children: [
+          CareShelfView(
+            shelf: shelf,
+            stage: day.policy.stage,
+            loss: day.loss,
+            companion: companion,
+          ),
+          gap,
+        ],
+      ),
+      if (i == 0)
+        _Page(
+          children: [_SmallThingCard(day: day, state: state)],
+        ),
+    ],
+    _Page(children: [_CareLinks(cycles: !day.calendarOnly)]),
+  ];
+}
+
+class _Search extends StatelessWidget {
+  const _Search();
+
+  @override
+  Widget build(BuildContext context) => SearchPill(
+    key: const ValueKey('care-search'),
+    hint: 'Search articles',
+    onTap: () => EducationScreen.open(context, search: true),
+  );
+}
+
+/// Holds on to the scene while the page is scrolled past it. Painting the
+/// garden again on the way back would be seen.
+class _KeepAlive extends StatefulWidget {
+  const _KeepAlive({required this.height, required this.child});
+  final double height;
+  final Widget child;
+
+  @override
+  State<_KeepAlive> createState() => _KeepAliveState();
+}
+
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return SizedBox(height: widget.height, child: widget.child);
+  }
+}
+
 /// The reading column under the scene.
 class _Page extends StatelessWidget {
-  const _Page({required this.children});
+  const _Page({super.key, required this.children});
   final List<Widget> children;
 
   @override
@@ -738,43 +692,111 @@ class _Intro extends ConsumerWidget {
   }
 }
 
-class _DayLine extends StatelessWidget {
-  const _DayLine({required this.day});
-  final CompanionDay day;
+class _DayLabel extends StatelessWidget {
+  const _DayLabel(this.text);
+  final String text;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      if (day.label case final label?)
-        Text(
-          label,
-          style: AppTextStyles.subheadline.copyWith(color: context.mutedColor),
-        )
-      else
-        const SizedBox.shrink(),
-      GlassButton(
-        key: const ValueKey('care-garden'),
-        label: 'Your garden',
-        kind: GlassButtonKind.quiet,
-        compact: true,
-        onPressed: () => GardenScreen.open(context),
-      ),
-    ],
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: AppTextStyles.subheadline.copyWith(color: context.mutedColor),
+    ),
   );
 }
 
-class _CheckInButton extends ConsumerWidget {
-  const _CheckInButton({required this.logged});
-  final bool logged;
+/// The garden and the shelf of found things, side by side.
+class _Keepsakes extends StatelessWidget {
+  const _Keepsakes({required this.day, required this.state});
+  final CompanionDay day;
+  final CompanionState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => GlassButton(
-    key: const ValueKey('care-check-in'),
-    label: logged ? 'Add to today' : 'How are you today?',
-    expand: true,
-    onPressed: () => _checkIn(context, ref),
+  Widget build(BuildContext context) {
+    final garden = _Keepsake(
+      key: const ValueKey('care-garden'),
+      label: 'Your garden',
+      picture: const GardenPicture.plant(PlantKind.daisy, size: 44),
+      onTap: () => GardenScreen.open(context),
+    );
+    // Nothing is found or brought up after a loss.
+    if (day.loss) return garden;
+    final found = _Keepsake(
+      key: const ValueKey('care-found'),
+      label: 'Found things',
+      picture: state.found.isEmpty
+          ? Icon(AppIcons.box, size: 26, color: context.mutedColor)
+          : GardenPicture.thing(state.found.last, size: 44),
+      onTap: () => Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(builder: (_) => const FoundThingsScreen()),
+      ),
+    );
+    if (MediaQuery.textScalerOf(context).scale(14) > 14 * 1.4) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          garden,
+          const SizedBox(height: AppSpacing.md),
+          found,
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: garden),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: found),
+        ],
+      ),
+    );
+  }
+}
+
+class _Keepsake extends StatelessWidget {
+  const _Keepsake({
+    super.key,
+    required this.label,
+    required this.picture,
+    required this.onTap,
+  });
+
+  final String label;
+  final Widget picture;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      child: Row(
+        children: [
+          SizedBox.square(dimension: 44, child: Center(child: picture)),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              label,
+              style: AppTextStyles.body(
+                fontSize: 15,
+                height: 1.2,
+                fontWeight: FontWeight.w600,
+              ).copyWith(color: context.inkColor),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -792,7 +814,7 @@ class _SmallThingCard extends ConsumerWidget {
     if (day.highPain || day.loss) return const SizedBox.shrink();
     final pet = ref.read(petProvider.notifier);
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -842,149 +864,82 @@ class _SmallThingCard extends ConsumerWidget {
 }
 
 class _CareLinks extends StatelessWidget {
-  const _CareLinks({this.comfort = true});
-  final bool comfort;
+  const _CareLinks({required this.cycles});
+  final bool cycles;
 
   @override
   Widget build(BuildContext context) => GlassGroup(
     children: [
-      if (comfort)
-        ListRow(
-          key: const ValueKey('care-comfort'),
-          icon: AppIcons.hotFlash,
-          title: 'Comfort ideas',
-          showChevron: true,
-          onTap: () => context.push(AppRoutes.selfCare),
-        ),
       ListRow(
         icon: AppIcons.journal,
         title: 'Journal',
-        showChevron: true,
         onTap: () => context.push(AppRoutes.journal),
       ),
-      ListRow(
-        icon: AppIcons.story,
-        title: 'Past cycles',
-        showChevron: true,
-        onTap: () => context.push(AppRoutes.cycleReview),
-      ),
+      if (cycles)
+        ListRow(
+          icon: AppIcons.story,
+          title: 'Past cycles',
+          onTap: () => context.push(AppRoutes.cycleReview),
+        ),
     ],
   );
 }
 
-/// The tab without a companion: a view, the check-in, breathing and comfort.
-class _CareAlone extends ConsumerStatefulWidget {
+/// The same page without a companion, a garden or a word about either.
+class _CareAlone extends ConsumerWidget {
   const _CareAlone();
 
   @override
-  ConsumerState<_CareAlone> createState() => _CareAloneState();
-}
-
-class _CareAloneState extends ConsumerState<_CareAlone> {
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(companionDayProvider);
     final state = ref.watch(petProvider).valueOrNull ?? const CompanionState();
     final media = MediaQuery.of(context);
-    final palette = ScenePalette.of(
-      SkyBand.at(ref.read(clockProvider)()),
-      dark: context.isDark,
-      gentle: day?.gentle ?? false,
-    );
-    final height = 190.0 + media.padding.top;
-    return ListView(
-      padding: EdgeInsets.only(bottom: AppSpacing.xxl + media.padding.bottom),
-      children: [
-        SizedBox(
-          height: height,
-          child: _SceneBars(
-            palette: palette,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: ExcludeSemantics(
-                    child: BakedScenery(
-                      painter: SceneryPainter(
-                        palette: palette,
-                        art: GardenArt.drawn,
-                        horizon: .62,
-                        sun: const Offset(.56, .40),
+    return StatusBarScrim(
+      child: ListView(
+        padding: EdgeInsets.only(
+          top: media.padding.top + AppSpacing.xs,
+          bottom: AppSpacing.xxl + media.padding.bottom,
+        ),
+        children: [
+          _Page(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      container: true,
+                      header: true,
+                      child: Text(
+                        'Care',
+                        textScaler: media.textScaler.clamp(maxScaleFactor: 1.3),
+                        style: AppTextStyles.heading(
+                          fontSize: 32,
+                        ).copyWith(color: context.inkColor),
                       ),
                     ),
                   ),
-                ),
-                SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppLayout.pageGutterFor(media.size.width),
-                      AppSpacing.xs,
-                      AppSpacing.md,
-                      0,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Semantics(
-                            container: true,
-                            header: true,
-                            child: Text(
-                              'Care',
-                              textScaler: MediaQuery.textScalerOf(
-                                context,
-                              ).clamp(maxScaleFactor: 1.3),
-                              style: AppTextStyles.heading(fontSize: 32)
-                                  .copyWith(
-                                    fontFamily: AppFonts.serif,
-                                    color: palette.ink,
-                                  ),
-                            ),
-                          ),
-                        ),
-                        _OwnNode(
-                          child: GlassIconButton(
-                            key: const ValueKey('care-options'),
-                            icon: AppIcons.sliders,
-                            semanticLabel: 'Care options',
-                            material: GlassMaterial.thick,
-                            onTap: () => CompanionSettingsPage.open(context),
-                          ),
-                        ),
-                      ],
+                  _OwnNode(
+                    child: GlassIconButton(
+                      key: const ValueKey('care-options'),
+                      icon: AppIcons.sliders,
+                      semanticLabel: 'Care options',
+                      onTap: () => CompanionSettingsPage.open(context),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        _Page(
-          children: [
-            const SizedBox(height: AppSpacing.lg),
-            if (day?.label case final label?) ...[
-              Text(
-                label,
-                style: AppTextStyles.subheadline.copyWith(
-                  color: context.mutedColor,
-                ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.md),
+              if (day?.label case final label?)
+                Text(
+                  label,
+                  style: AppTextStyles.subheadline.copyWith(
+                    color: context.mutedColor,
+                  ),
+                ),
             ],
-            _CheckInButton(logged: day?.loggedToday ?? false),
-            const SizedBox(height: AppSpacing.md),
-            GlassButton(
-              label: 'Breathing and comfort',
-              icon: AppIcons.breath,
-              kind: GlassButtonKind.tonal,
-              expand: true,
-              onPressed: () => context.push(AppRoutes.selfCare),
-            ),
-            if (day != null) _SmallThingCard(day: day, state: state),
-            const SectionGap(large: true),
-            const _CareLinks(comfort: false),
-          ],
-        ),
-      ],
+          ),
+          if (day != null) ..._sections(day, state),
+        ],
+      ),
     );
   }
 }

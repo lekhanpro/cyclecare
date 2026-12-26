@@ -44,6 +44,7 @@ const List<String> allRoutes = [
   '/cycle-review',
   '/export-csv',
   '/contractions',
+  '/breast-check',
   '/mode',
   '/ai-connection',
 ];

@@ -1,5 +1,16 @@
 import '../../tracking/domain/cycle_models.dart';
 
+/// The moods the check-in asks about. The log has the rest.
+const List<String> checkInMoods = [
+  'Happy',
+  'Calm',
+  'Sad',
+  'Energetic',
+  'Sensitive',
+  'Anxious',
+  'Irritable',
+];
+
 /// The four symptoms the check-in asks about.
 const List<String> checkInSymptoms = [
   'Cramps',

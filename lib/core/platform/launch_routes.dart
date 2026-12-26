@@ -33,6 +33,7 @@ const Map<String, String> kLaunchRoutes = {
   'period-start': '/home?action=period-start',
   'birth-control': '/birth-control',
   'pregnancy': '/pregnancy',
+  'breast-check': '/breast-check',
 };
 
 /// Builds the launch URI for [key]. Throws if [key] is not allow-listed, so a
