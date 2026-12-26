@@ -390,7 +390,9 @@ class RecordedCounts extends StatelessWidget {
                     ).copyWith(fontWeight: FontWeight.w600),
                     children: [
                       TextSpan(
-                        text: '  ${countOf(days, 'day')}',
+                        // The number and its word stay on one line.
+                        text:
+                            '  ${countOf(days, 'day').replaceAll(' ', '\u00A0')}',
                         style: insightNote(
                           context,
                         ).copyWith(fontWeight: FontWeight.w400),

@@ -33,14 +33,16 @@ class CycleReviewScreen extends ConsumerWidget {
     final report = ref.watch(cycleDeviationReportProvider);
     final showChecks = ref.watch(appSettingsSyncProvider).showDeviationNotices;
     final year = [
-      Text(
-        'Only what you recorded. No estimates.',
-        style: AppTextStyles.body(
-          fontSize: 15,
-          height: 1.45,
-        ).copyWith(color: context.mutedColor),
-      ),
-      const SectionGap(),
+      if (story?.hasData ?? true) ...[
+        Text(
+          'Only what you recorded. No estimates.',
+          style: AppTextStyles.body(
+            fontSize: 15,
+            height: 1.45,
+          ).copyWith(color: context.mutedColor),
+        ),
+        const SectionGap(),
+      ],
       if (story == null)
         const SkeletonListRows()
       else
