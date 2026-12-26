@@ -172,7 +172,13 @@ void main() {
           }),
         },
       ),
-      1300,
+      1750,
+    ),
+    (
+      'birth-control-none',
+      AppRoutes.birthControl,
+      mode(TrackingGoal.trackPeriods),
+      1000,
     ),
     (
       'birth-control-patch',
