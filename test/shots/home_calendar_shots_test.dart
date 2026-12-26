@@ -8,7 +8,6 @@ import 'dart:math' as math;
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/health/application/medicine_controller.dart';
-import 'package:cyclecare/features/health/domain/medicine.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/widgets/week_strip.dart';
 import 'package:flutter/material.dart';
