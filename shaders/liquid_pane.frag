@@ -73,8 +73,10 @@ void main() {
       texture(u_sharp, clamp(look / u_page, 0.002, 0.998)).g,
       texture(u_sharp, clamp((look - part) / u_page, 0.002, 0.998)).b);
   vec3 c = mix(soft, bent, smoothstep(0.0, 0.5, t));
-  // The glass is thinner toward its rim, so the bend is seen there.
-  c = mix(c, fill.rgb, fill.a * mix(1.0, 0.42, smoothstep(0.25, 1.0, t)));
+  // The glass is thinner toward its rim, so the bend is seen there. A solid
+  // button keeps its colour to the edge.
+  float thin = mix(0.42, 0.94, smoothstep(0.88, 0.98, fill.a));
+  c = mix(c, fill.rgb, fill.a * mix(1.0, thin, smoothstep(0.25, 1.0, t)));
 
   // A lamp above and to the left of the page, and its faint return.
   vec2 lamp = normalize(vec2(u_page.x * 0.22, -u_page.y * 0.16) - here);
