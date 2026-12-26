@@ -423,7 +423,11 @@ class _PeriodImportScreenState extends ConsumerState<PeriodImportScreen> {
       if (plan.newValues.isNotEmpty) ...[
         Text(
           'Also to add: ${[for (final id in historyImportFields)
-            if (plan.newValues.any((v) => v.field == id)) '${plan.newValues.where((v) => v.field == id).length} ${field(id)}'].join(', ')} on days with nothing recorded for it.',
+            if (plan.newValues.any((v) => v.field == id)) switch (id) {
+                'flow' => _plural(plan.newValues.where((v) => v.field == id).length, 'day', 'of flow'),
+                'temperatureCelsius' => _plural(plan.newValues.where((v) => v.field == id).length, 'temperature'),
+                _ => _plural(plan.newValues.where((v) => v.field == id).length, 'day', 'of mucus'),
+              }].join(', ')}, on days with nothing recorded for it.',
         ),
         const SizedBox(height: AppSpacing.md),
       ],

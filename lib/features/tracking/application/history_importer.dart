@@ -150,7 +150,8 @@ class HistoryImporter {
     required bool useTheirs,
     void Function(double progress)? onProgress,
   }) async {
-    final before = {for (final p in await _periods()) p.id};
+    final beforeEvents = {for (final p in await _periods()) p.id: p};
+    final before = beforeEvents.keys.toSet();
     final batch =
         '$historyImportedPrefix${DateTime.now().millisecondsSinceEpoch}';
     final replaced = <({String id, DateTime start, DateTime? end})>[];
@@ -223,6 +224,20 @@ class HistoryImporter {
       onProgress?.call((i + 1) / days.length);
     }
 
+    // Bleeding days written can stretch a recorded period; that is part of
+    // this import too.
+    for (final now in await _periods()) {
+      final was = beforeEvents[now.id];
+      if (was == null || replaced.any((r) => r.id == now.id)) continue;
+      if (calendarDay(was.startDate) != calendarDay(now.startDate) ||
+          was.endDate != now.endDate) {
+        replaced.add((
+          id: was.id,
+          start: calendarDay(was.startDate),
+          end: was.endDate == null ? null : calendarDay(was.endDate!),
+        ));
+      }
+    }
     final replacedIds = {for (final r in replaced) r.id};
     final record = HistoryImportRecord(
       at: DateTime.now(),
@@ -273,15 +288,15 @@ class HistoryImporter {
       if (existing.containsKey(id)) await _tracker.deletePeriod(id);
     }
     for (final r in record.replaced) {
+      // Put back even when taking a bleeding day back removed it.
       final now = existing[r.id];
-      if (now == null) continue;
       await _tracker.upsertPeriod(
         existingId: r.id,
         startDate: r.start,
         endDate: r.end,
-        flow: now.flow,
-        symptoms: now.symptoms,
-        notes: now.notes,
+        flow: now?.flow ?? FlowIntensity.medium,
+        symptoms: now?.symptoms ?? const [],
+        notes: now?.notes ?? '',
       );
     }
     await (await SharedPreferences.getInstance()).remove(historyImportUndoKey);
