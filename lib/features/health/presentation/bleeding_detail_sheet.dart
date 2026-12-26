@@ -33,6 +33,16 @@ class _BleedingDetail extends ConsumerStatefulWidget {
 class _BleedingDetailState extends ConsumerState<_BleedingDetail> {
   late DateTime _day = calendarDay(widget.day ?? ref.read(todayProvider));
   late DailyLog _draft = _stored(_day);
+
+  /// The day as the sheet last read or saved it. Only what differs from it is
+  /// written, over the latest record: another screen may have saved since.
+  late DailyLog _base;
+
+  @override
+  void initState() {
+    super.initState();
+    _base = _draft;
+  }
   bool _saving = false;
   String? _error;
 
@@ -59,7 +69,7 @@ class _BleedingDetailState extends ConsumerState<_BleedingDetail> {
     if (picked == null || !mounted) return;
     setState(() {
       _day = calendarDay(picked);
-      _draft = _stored(_day);
+      _draft = _base = _stored(_day);
       _saved = false;
     });
   }
@@ -70,22 +80,13 @@ class _BleedingDetailState extends ConsumerState<_BleedingDetail> {
       _error = null;
     });
     try {
-      // Merged onto the latest record: another screen may have saved since.
-      final d = _draft;
-      final log = _stored(_day).copyWith(
-        flow: d.flow,
-        padCount: d.padCount,
-        tamponCount: d.tamponCount,
-        cupEmpties: d.cupEmpties,
-        cupMl: d.cupMl,
-        changeRate: d.changeRate,
-        largeClots: d.largeClots,
-        leaks: d.leaks,
-        nightChanges: d.nightChanges,
-        bleedingMissed: d.bleedingMissed,
-      );
-      await ref.read(cycleTrackerControllerProvider.notifier).saveLog(log);
+      // Only the fields changed here, merged onto the latest record.
+      final draft = _draft;
+      await ref
+          .read(cycleTrackerControllerProvider.notifier)
+          .saveLog(draft, base: _base);
       if (!mounted) return;
+      _base = draft;
       setState(() {
         _saving = false;
         _saved = true;
