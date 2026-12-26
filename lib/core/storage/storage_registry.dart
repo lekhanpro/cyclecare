@@ -207,6 +207,13 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.courses.progress.v1', StorageKind.backup,
       label: 'Courses', merge: MergeRule.mapEntries, json: true),
 
+  // Together, for two people on this phone (lib/features/together)
+  StorageKey('cc.us.v1', StorageKind.backup,
+      label: 'Together',
+      merge: MergeRule.nestedRowsById,
+      json: true,
+      rowsField: 'rows'),
+
   // Read from Health Connect, and where each value came from
   StorageKey('cc.health_connect.records.v1', StorageKind.backup,
       label: 'Read from Health Connect',

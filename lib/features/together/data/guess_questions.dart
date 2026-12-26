@@ -1,0 +1,186 @@
+import '../domain/guess_round.dart';
+
+// The questions of Guess me. Every pick has a picture of its own.
+
+const List<GuessQuestion> guessQuestions = [
+  GuessQuestion('sunday', 'A perfect Sunday morning?', [
+    GuessPick('pillow', 'Sleeping in'),
+    GuessPick('pancakes', 'Pancakes'),
+    GuessPick('boots', 'Out early'),
+    GuessPick('coffee', 'Coffee and quiet'),
+  ]),
+  GuessQuestion('wet-afternoon', 'A wet afternoon?', [
+    GuessPick('dice', 'A board game'),
+    GuessPick('film', 'A film'),
+    GuessPick('open_book', 'A book each'),
+    GuessPick('bread', 'Baking'),
+  ]),
+  GuessQuestion('evening-out', 'Out for the evening?', [
+    GuessPick('guitar', 'Live music'),
+    GuessPick('noodles', 'Noodles somewhere'),
+    GuessPick('ticket', 'The cinema'),
+    GuessPick('waves', 'A walk by water'),
+  ]),
+  GuessQuestion('window', 'The view from the window?', [
+    GuessPick('sailboat', 'The sea'),
+    GuessPick('mountain', 'Mountains'),
+    GuessPick('city_lights', 'City lights'),
+    GuessPick('forest', 'Trees'),
+  ]),
+  GuessQuestion('breakfast', 'What is for breakfast?', [
+    GuessPick('egg_breakfast', 'Eggs'),
+    GuessPick('toast', 'Toast'),
+    GuessPick('fruit', 'Fruit'),
+    GuessPick('cereal', 'Cereal'),
+  ]),
+  GuessQuestion('midnight', 'Something small at midnight?', [
+    GuessPick('cheese', 'Cheese'),
+    GuessPick('chocolate', 'Chocolate'),
+    GuessPick('crisps', 'Crisps'),
+    GuessPick('leftovers', 'Leftovers'),
+  ]),
+  GuessQuestion('power', 'Which power?', [
+    GuessPick('cape', 'Flying'),
+    GuessPick('ghost', 'Being invisible'),
+    GuessPick('dog', 'Talking to animals'),
+    GuessPick('hourglass', 'Stopping time'),
+  ]),
+  GuessQuestion('by-morning', 'Suddenly good at it by morning?', [
+    GuessPick('piano', 'The piano'),
+    GuessPick('chef_hat', 'Cooking'),
+    GuessPick('paint_palette', 'Painting'),
+    GuessPick('globe', 'Every language'),
+  ]),
+  GuessQuestion('bag', 'What has to be in the bag?', [
+    GuessPick('relax_sounds', 'Headphones'),
+    GuessPick('journal', 'A notebook'),
+    GuessPick('crisps', 'Snacks'),
+    GuessPick('umbrella', 'An umbrella'),
+  ]),
+  GuessQuestion('monday', 'Which animal, on a Monday?', [
+    GuessPick('cat', 'Cat'),
+    GuessPick('owl', 'Owl'),
+    GuessPick('tortoise', 'Tortoise'),
+    GuessPick('fox', 'Fox'),
+  ]),
+  GuessQuestion('ice-cream', 'Which ice cream?', [
+    GuessPick('ice_cream_chocolate', 'Chocolate'),
+    GuessPick('ice_cream_berry', 'Berry'),
+    GuessPick('ice_cream_lemon', 'Lemon'),
+    GuessPick('ice_cream_mint', 'Mint'),
+  ]),
+  GuessQuestion('day-out', 'A day out?', [
+    GuessPick('museum', 'A museum'),
+    GuessPick('beach', 'The beach'),
+    GuessPick('market', 'A market'),
+    GuessPick('train', 'A train to anywhere'),
+  ]),
+  GuessQuestion('best-seat', 'The best seat in the house?', [
+    GuessPick('armchair', 'The big chair'),
+    GuessPick('cushion', 'The floor, one cushion'),
+    GuessPick('stool', 'The kitchen stool'),
+    GuessPick('bed', 'Still in bed'),
+  ]),
+  GuessQuestion('sound', 'The best sound?', [
+    GuessPick('rain', 'Rain on a roof'),
+    GuessPick('waves', 'The sea'),
+    GuessPick('birdsong', 'Birds'),
+    GuessPick('campfire', 'A fire'),
+  ]),
+  GuessQuestion('pizza', 'On the pizza?', [
+    GuessPick('mushroom', 'Mushrooms'),
+    GuessPick('pineapple', 'Pineapple'),
+    GuessPick('olives', 'Olives'),
+    GuessPick('pizza_cheese', 'Only cheese'),
+  ]),
+  GuessQuestion('season', 'Which season?', [
+    GuessPick('blossom', 'Spring'),
+    GuessPick('sunshine', 'Summer'),
+    GuessPick('autumn_leaf', 'Autumn'),
+    GuessPick('snowflake', 'Winter'),
+  ]),
+  GuessQuestion('warm-drink', 'Something warm?', [
+    GuessPick('tea', 'Tea'),
+    GuessPick('coffee', 'Coffee'),
+    GuessPick('cocoa', 'Hot chocolate'),
+    GuessPick('soup', 'Soup, actually'),
+  ]),
+  GuessQuestion('lights-go-out', 'The lights go out. What now?', [
+    GuessPick('candle', 'Candles'),
+    GuessPick('torch', 'Shadow puppets'),
+    GuessPick('telescope', 'Outside, for the stars'),
+    GuessPick('bed', 'Straight to bed'),
+  ]),
+  GuessQuestion('one-day-job', 'A job for one day?', [
+    GuessPick('bread', 'Baker'),
+    GuessPick('lighthouse', 'Lighthouse keeper'),
+    GuessPick('watering_can', 'Gardener'),
+    GuessPick('rocket', 'Astronaut'),
+  ]),
+  GuessQuestion('game-night', 'Game night?', [
+    GuessPick('playing_cards', 'Cards'),
+    GuessPick('jigsaw', 'A jigsaw'),
+    GuessPick('masks', 'Charades'),
+    GuessPick('crossword', 'A crossword'),
+  ]),
+  GuessQuestion('lost-property', 'Rescued from lost property?', [
+    GuessPick('sun_hat', 'The big hat'),
+    GuessPick('scarf', 'A long scarf'),
+    GuessPick('glove', 'One glove'),
+    GuessPick('socks', 'Loud socks'),
+  ]),
+  GuessQuestion('small-present', 'A small present that lands well?', [
+    GuessPick('flowers', 'Flowers'),
+    GuessPick('postcard', 'A letter'),
+    GuessPick('biscuits', 'Something baked'),
+    GuessPick('map', 'A plan, already made'),
+  ]),
+  GuessQuestion('at-a-party', 'Where at the party?', [
+    GuessPick('dog', 'With the dog'),
+    GuessPick('crisps', 'Guarding the snacks'),
+    GuessPick('mirror_ball', 'Dancing'),
+    GuessPick('pot', 'Hiding in the kitchen'),
+  ]),
+  GuessQuestion('time-machine', 'One afternoon in a time machine?', [
+    GuessPick('dinosaur', 'Dinosaurs'),
+    GuessPick('castle', 'Castles'),
+    GuessPick('mirror_ball', 'The first disco'),
+    GuessPick('rocket', 'The far future'),
+  ]),
+  GuessQuestion('watching-a-film', 'How is a film watched?', [
+    GuessPick('popcorn', 'With popcorn'),
+    GuessPick('blanket', 'Under a blanket'),
+    GuessPick('two_voices', 'With comments'),
+    GuessPick('pillow', 'Asleep by the middle'),
+  ]),
+  GuessQuestion('new-town', 'First thing in a new town?', [
+    GuessPick('signpost', 'Straight to the sights'),
+    GuessPick('noodles', 'Food'),
+    GuessPick('compass', 'Getting lost on purpose'),
+    GuessPick('suitcase', 'Unpacking properly'),
+  ]),
+  GuessQuestion('windowsill', 'What goes on the windowsill?', [
+    GuessPick('pot_plant', 'A plant'),
+    GuessPick('flowers', 'Cut flowers'),
+    GuessPick('cat', 'A cat'),
+    GuessPick('candle', 'A candle'),
+  ]),
+  GuessQuestion('weekend-skill', 'Learned in one weekend?', [
+    GuessPick('origami', 'Paper folding'),
+    GuessPick('microphone', 'Singing'),
+    GuessPick('kite', 'Flying a kite'),
+    GuessPick('bowling', 'Bowling'),
+  ]),
+  GuessQuestion('grey-day', 'What rescues a grey day?', [
+    GuessPick('cake', 'Cake'),
+    GuessPick('dancing', 'A dance in the kitchen'),
+    GuessPick('walking', 'A walk'),
+    GuessPick('comfort', 'A hot water bottle'),
+  ]),
+  GuessQuestion('fort', 'The blanket fort is up. What goes in first?', [
+    GuessPick('cushion', 'Cushions'),
+    GuessPick('torch', 'A torch'),
+    GuessPick('biscuits', 'Biscuits'),
+    GuessPick('radio', 'Music'),
+  ]),
+];
