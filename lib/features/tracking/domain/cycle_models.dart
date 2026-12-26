@@ -39,13 +39,13 @@ enum FlowIntensity {
   veryHeavy;
 
   String get label => switch (this) {
-        FlowIntensity.none => 'None',
-        FlowIntensity.spotting => 'Spotting',
-        FlowIntensity.light => 'Light',
-        FlowIntensity.medium => 'Medium',
-        FlowIntensity.heavy => 'Heavy',
-        FlowIntensity.veryHeavy => 'Very heavy',
-      };
+    FlowIntensity.none => 'None',
+    FlowIntensity.spotting => 'Spotting',
+    FlowIntensity.light => 'Light',
+    FlowIntensity.medium => 'Medium',
+    FlowIntensity.heavy => 'Heavy',
+    FlowIntensity.veryHeavy => 'Very heavy',
+  };
 
   /// 0–5 weight (none = 0 … very heavy = 5), for charting and averaging.
   int get intensity => index;
@@ -85,27 +85,29 @@ enum CyclePhase {
   luteal;
 
   String get label => switch (this) {
-        CyclePhase.menstrual => 'Menstrual',
-        CyclePhase.follicular => 'Follicular',
-        CyclePhase.ovulation => 'Ovulation',
-        CyclePhase.luteal => 'Luteal',
-      };
+    CyclePhase.menstrual => 'Menstrual',
+    CyclePhase.follicular => 'Follicular',
+    CyclePhase.ovulation => 'Ovulation',
+    CyclePhase.luteal => 'Luteal',
+  };
 
   /// Short, non-clinical summary shown beneath the phase name.
   String get summary => switch (this) {
-        CyclePhase.menstrual => 'Bleeding days. Some people feel tired or crampy, others do not.',
-        CyclePhase.follicular => 'The days after a period. Its length varies the most.',
-        CyclePhase.ovulation => 'Estimated fertile days. This is an estimate.',
-        CyclePhase.luteal => 'The days before a period. Some people notice PMS.',
-      };
+    CyclePhase.menstrual =>
+      'Bleeding days. Some people feel tired or crampy, others do not.',
+    CyclePhase.follicular =>
+      'The days after a period. Its length varies the most.',
+    CyclePhase.ovulation => 'Estimated fertile days. This is an estimate.',
+    CyclePhase.luteal => 'The days before a period. Some people notice PMS.',
+  };
 
   static CyclePhase fromLabel(String? value) => switch (value?.toLowerCase()) {
-        'menstrual' => CyclePhase.menstrual,
-        'follicular' => CyclePhase.follicular,
-        'ovulation' => CyclePhase.ovulation,
-        'luteal' => CyclePhase.luteal,
-        _ => CyclePhase.follicular,
-      };
+    'menstrual' => CyclePhase.menstrual,
+    'follicular' => CyclePhase.follicular,
+    'ovulation' => CyclePhase.ovulation,
+    'luteal' => CyclePhase.luteal,
+    _ => CyclePhase.follicular,
+  };
 }
 
 /// The phase of one cycle day. Every screen, chart and shared summary asks
@@ -165,6 +167,7 @@ class CycleEvent {
   final FlowIntensity flow;
   final List<String> symptoms;
   final String notes;
+
   /// Excludes the cycle beginning here, retaining this start as a boundary.
   final bool excludeFromPredictions;
   final String? predictionExclusionReason;
@@ -213,9 +216,14 @@ class CycleEvent {
       notes: notes ?? this.notes,
       excludeFromPredictions:
           excludeFromPredictions ?? this.excludeFromPredictions,
-      predictionExclusionReason:
-          _pick<String>(predictionExclusionReason, this.predictionExclusionReason),
-      confirmedThrough: _pick<DateTime>(confirmedThrough, this.confirmedThrough),
+      predictionExclusionReason: _pick<String>(
+        predictionExclusionReason,
+        this.predictionExclusionReason,
+      ),
+      confirmedThrough: _pick<DateTime>(
+        confirmedThrough,
+        this.confirmedThrough,
+      ),
       lengthConfirmed: lengthConfirmed ?? this.lengthConfirmed,
     );
   }
@@ -630,8 +638,10 @@ class DailyLog {
       cervicalPosition: _pick<String>(cervicalPosition, this.cervicalPosition),
       cervicalFirmness: _pick<String>(cervicalFirmness, this.cervicalFirmness),
       cervicalOpening: _pick<String>(cervicalOpening, this.cervicalOpening),
-      temperatureCelsius:
-          _pick<double>(temperatureCelsius, this.temperatureCelsius),
+      temperatureCelsius: _pick<double>(
+        temperatureCelsius,
+        this.temperatureCelsius,
+      ),
       temperatureContext: temperatureContext ?? this.temperatureContext,
       weightKg: _pick<double>(weightKg, this.weightKg),
       heightCm: _pick<double>(heightCm, this.heightCm),
@@ -675,7 +685,9 @@ class DailyLog {
   /// unknown answers count, because they were recorded. Each of [moods]
   /// counts once; the primary [mood] is one of them and is not counted again.
   int get observationCount {
-    var count = temperatureContext.length + symptoms.length +
+    var count =
+        temperatureContext.length +
+        symptoms.length +
         moods.length +
         painLocations.length +
         exerciseTypes.length +
@@ -949,6 +961,7 @@ class CyclePreferences {
 
   final int averageCycleLength;
   final int averagePeriodLength;
+
   /// Days from ovulation to the next period used by forecasts until the
   /// person's own LH tests or temperature rises say otherwise. 13 by default:
   /// published luteal means are 12.4-12.8 days, and a fixed 14 is not
@@ -992,7 +1005,8 @@ class CyclePreferences {
       averagePeriodLength: averagePeriodLength ?? this.averagePeriodLength,
       lutealPhaseLength: lutealPhaseLength ?? this.lutealPhaseLength,
       // Setting a luteal length is a choice; carrying it over is not.
-      lutealPhaseLengthChosen: lutealPhaseLengthChosen ??
+      lutealPhaseLengthChosen:
+          lutealPhaseLengthChosen ??
           (lutealPhaseLength != null || this.lutealPhaseLengthChosen),
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
       periodReminderEnabled:
@@ -1261,24 +1275,25 @@ class CyclePrediction {
 
   /// Plain words for where the ovulation estimate came from.
   String get ovulationBasis => switch (ovulationSource) {
-        OvulationSource.calendar => lutealSource == LutealSource.learned
-            ? 'Estimated from your next period and your own luteal length '
+    OvulationSource.calendar =>
+      lutealSource == LutealSource.learned
+          ? 'Estimated from your next period and your own luteal length '
                 '($lutealLength days, from $lutealObservations '
                 '${lutealObservations == 1 ? 'cycle' : 'cycles'} with an '
                 'LH test or temperature rise).'
-            : lutealSource == LutealSource.yourSetting
-                ? 'Estimated from your next period and the $lutealLength-day '
-                    'luteal length you set.'
-                : 'Estimated from your next period minus a typical '
-                    '$lutealLength-day luteal phase. Logging LH tests or '
-                    'basal temperature lets CycleCare learn yours.',
-        OvulationSource.lhTest =>
-          'Estimated as the day after your first positive LH test this cycle. '
-              'A positive test does not confirm ovulation.',
-        OvulationSource.temperatureRise =>
-          'Estimated as the day before your sustained temperature rise this '
-              'cycle. A temperature pattern does not confirm ovulation.',
-      };
+          : lutealSource == LutealSource.yourSetting
+          ? 'Estimated from your next period and the $lutealLength-day '
+                'luteal length you set.'
+          : 'Estimated from your next period minus a typical '
+                '$lutealLength-day luteal phase. Logging LH tests or '
+                'basal temperature lets CycleCare learn yours.',
+    OvulationSource.lhTest =>
+      'Estimated as the day after your first positive LH test this cycle. '
+          'A positive test does not confirm ovulation.',
+    OvulationSource.temperatureRise =>
+      'Estimated as the day before your sustained temperature rise this '
+          'cycle. A temperature pattern does not confirm ovulation.',
+  };
 
   final DateTime nextPeriodStart;
   final DateTime nextPeriodEnd;
@@ -1314,33 +1329,33 @@ class CyclePrediction {
   String get estimateBasis => cyclesTracked == 0
       ? 'Based on the cycle length in your settings. No completed cycles yet.'
       : 'Based on $cyclesTracked completed '
-          '${cyclesTracked == 1 ? 'cycle' : 'cycles'} you recorded.';
+            '${cyclesTracked == 1 ? 'cycle' : 'cycles'} you recorded.';
 
   String get variationSummary => cyclesTracked < 2
       ? 'Two completed cycles are needed to see how much yours vary.'
       : 'Your cycles ranged from $shortestCycle to $longestCycle days.';
 
   String get estimateExplanation => [
-        estimateBasis,
-        variationSummary,
-        if (excludedCycles > 0)
-          '$excludedCycles excluded '
-              '${excludedCycles == 1 ? 'cycle was' : 'cycles were'} not used.',
-        if (outlierCycles > 0)
-          '$outlierCycles unusually long '
-              '${outlierCycles == 1 ? 'gap was' : 'gaps were'} set aside, '
-              'because a period may not have been logged.',
-        if (isTimingUnknown)
-          timingUnknownReason!
-        else if (hasRange)
-          'About four in five periods should start between '
-              '${shortDate(periodRangeStart)} and '
-              '${shortDate(periodRangeEnd)}.',
-        if (ovulationSource != OvulationSource.calendar)
-          'This cycle\'s ${ovulationSource.label} also informs the date.',
-        'These are estimates, not a clinically validated probability, and '
-            'never a contraceptive guide.',
-      ].join(' ');
+    estimateBasis,
+    variationSummary,
+    if (excludedCycles > 0)
+      '$excludedCycles excluded '
+          '${excludedCycles == 1 ? 'cycle was' : 'cycles were'} not used.',
+    if (outlierCycles > 0)
+      '$outlierCycles unusually long '
+          '${outlierCycles == 1 ? 'gap was' : 'gaps were'} set aside, '
+          'because a period may not have been logged.',
+    if (isTimingUnknown)
+      timingUnknownReason!
+    else if (hasRange)
+      'About four in five periods should start between '
+          '${shortDate(periodRangeStart)} and '
+          '${shortDate(periodRangeEnd)}.',
+    if (ovulationSource != OvulationSource.calendar)
+      'This cycle\'s ${ovulationSource.label} also informs the date.',
+    'These are estimates, not a clinically validated probability, and '
+        'never a contraceptive guide.',
+  ].join(' ');
 
   final int? shortestCycle;
   final int? longestCycle;

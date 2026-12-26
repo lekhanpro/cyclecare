@@ -155,7 +155,8 @@ class EstimateChange {
     }
     final moved = calendarDaysBetween(from.expected, to.expected);
     if (moved == 0) {
-      int width(EstimateSnapshot s) => calendarDaysBetween(s.earliest, s.latest);
+      int width(EstimateSnapshot s) =>
+          calendarDaysBetween(s.earliest, s.latest);
       final change = width(to) - width(from);
       final range = '${shortDate(to.earliest)} to ${shortDate(to.latest)}';
       if (change < 0) return 'The range is narrower: $range.';

@@ -250,11 +250,14 @@ class PeriodBook {
       .where((p) => calendarDaysBetween(day, p.startDate) > 0)
       .firstOrNull;
 
-  PeriodEdit _none(PeriodOutcome outcome, {CycleEvent? period, CycleEvent? nearby}) =>
-      PeriodEdit(
-        _periods.reversed.toList(),
-        PeriodChange(outcome: outcome, period: period, nearby: nearby),
-      );
+  PeriodEdit _none(
+    PeriodOutcome outcome, {
+    CycleEvent? period,
+    CycleEvent? nearby,
+  }) => PeriodEdit(
+    _periods.reversed.toList(),
+    PeriodChange(outcome: outcome, period: period, nearby: nearby),
+  );
 
   PeriodEdit _apply(
     PeriodOutcome outcome, {
@@ -297,14 +300,13 @@ class PeriodBook {
       final previous = _lastBefore(day);
       if (previous != null) {
         final sinceStart = calendarDaysBetween(previous.startDate, day);
-        final missed =
-            calendarDaysBetween(previous.lastRecordedDay, day) - 1;
-        final near = missed <= kPeriodGapDays ||
-            sinceStart < kMinDaysBetweenStarts;
-        final clearlySame = missed <= kPeriodGapDays ||
+        final missed = calendarDaysBetween(previous.lastRecordedDay, day) - 1;
+        final near =
+            missed <= kPeriodGapDays || sinceStart < kMinDaysBetweenStarts;
+        final clearlySame =
+            missed <= kPeriodGapDays ||
             (previous.endDate == null && sinceStart <= kOpenPeriodDays);
-        if (near &&
-            (clearlySame || decision == PeriodDecision.samePeriod)) {
+        if (near && (clearlySame || decision == PeriodDecision.samePeriod)) {
           return _reach(previous, day, PeriodOutcome.continued);
         }
         if (near) return _none(PeriodOutcome.needsDecision, nearby: previous);
@@ -316,7 +318,11 @@ class PeriodBook {
             (before < kMinDaysBetweenStarts &&
                 decision == PeriodDecision.samePeriod)) {
           final moved = next.copyWith(startDate: day);
-          return _apply(PeriodOutcome.movedEarlier, remove: [next], add: [moved]);
+          return _apply(
+            PeriodOutcome.movedEarlier,
+            remove: [next],
+            add: [moved],
+          );
         }
         if (before < kMinDaysBetweenStarts) {
           return _none(PeriodOutcome.needsDecision, nearby: next);
@@ -393,6 +399,26 @@ class PeriodBook {
     return _apply(PeriodOutcome.updated, remove: [period], add: [next]);
   }
 
+  /// Applies a painting session to the periods recorded now: [added] days
+  /// become period days and [removed] days stop being ones, between [from]
+  /// and [to]. Every other day stays as it is stored, so a period recorded
+  /// elsewhere while the session was open is kept.
+  PeriodEdit paintDays({
+    required Set<DateTime> added,
+    required Set<DateTime> removed,
+    DateTime? from,
+    DateTime? to,
+    PeriodDecision? decision,
+  }) {
+    final recorded = {
+      for (final period in _periods)
+        ...calendarDayRange(period.startDate, period.lastRecordedDay),
+    };
+    final target = {...recorded, for (final day in added) calendarDay(day)}
+      ..removeAll({for (final day in removed) calendarDay(day)});
+    return replaceDays(target, from: from, to: to, decision: decision);
+  }
+
   /// Makes the recorded period days between [from] and [to] exactly [days],
   /// for painting on the calendar. Without bounds, [days] is the whole
   /// history. Runs of days become one period each, and a period keeps its
@@ -466,8 +492,7 @@ class PeriodBook {
       // were already recorded that close.
       final starts = [
         for (final (first, _) in runs) (first, true),
-        for (final period in untouched)
-          (calendarDay(period.startDate), false),
+        for (final period in untouched) (calendarDay(period.startDate), false),
       ]..sort((a, b) => a.$1.compareTo(b.$1));
       for (var i = 1; i < starts.length; i++) {
         final apart = calendarDaysBetween(starts[i - 1].$1, starts[i].$1);
@@ -533,7 +558,8 @@ class PeriodBook {
     if (end != null && end.isBefore(start)) end = start;
     final keptEnd =
         previous?.endDate != null && calendarDay(previous!.endDate!) == end;
-    if (start.isAfter(today) || (end != null && end.isAfter(today) && !keptEnd)) {
+    if (start.isAfter(today) ||
+        (end != null && end.isAfter(today) && !keptEnd)) {
       return _none(PeriodOutcome.inFuture);
     }
     final through = event.confirmedThrough;
@@ -548,10 +574,12 @@ class PeriodBook {
     final joined = <CycleEvent>[];
     for (final other in _periods) {
       if (other.id == event.id) continue;
-      final overlaps = !calendarDay(other.startDate).isAfter(saved.lastRecordedDay) &&
+      final overlaps =
+          !calendarDay(other.startDate).isAfter(saved.lastRecordedDay) &&
           !other.lastRecordedDay.isBefore(start);
       final sinceOther = calendarDaysBetween(other.startDate, start);
-      final continues = previous == null &&
+      final continues =
+          previous == null &&
           sinceOther > 0 &&
           (calendarDaysBetween(other.lastRecordedDay, start) <= 1 ||
               (other.endDate == null && sinceOther <= kOpenPeriodDays));
@@ -626,7 +654,8 @@ class PeriodBook {
     final edit = start(day, flow: flow);
     final previous = _lastBefore(day);
     final next = _firstAfter(day);
-    final near = edit.change.outcome == PeriodOutcome.needsDecision ||
+    final near =
+        edit.change.outcome == PeriodOutcome.needsDecision ||
         (edit.change.outcome == PeriodOutcome.started &&
             ((previous != null &&
                     calendarDaysBetween(previous.startDate, day) <

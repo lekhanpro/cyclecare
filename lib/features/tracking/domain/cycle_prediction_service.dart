@@ -125,7 +125,8 @@ class CyclePredictionService {
             (until != null && !sample.event.startDate.isBefore(until)))
           sample,
     ];
-    final settling = until != null &&
+    final settling =
+        until != null &&
         ordered.where((e) => !e.startDate.isBefore(until)).length <= 9;
     final posterior = CycleLengthModel.instance.learn(
       [
@@ -162,8 +163,9 @@ class CyclePredictionService {
     final expectedRange = shortestRange(unconditioned, 0.8);
 
     final notYet = context.notYetOn;
-    final saidNotYet =
-        notYet == null ? -1 : calendarDaysBetween(lastStart, notYet);
+    final saidNotYet = notYet == null
+        ? -1
+        : calendarDaysBetween(lastStart, notYet);
     // Today still counts until the person says it has not come.
     final earliest = math.max(elapsed, saidNotYet + 1);
     final next = Float64List.fromList(unconditioned);
@@ -174,7 +176,8 @@ class CyclePredictionService {
     // Either the period is late, or it came and was not logged.
     final missed = saidNotYet >= 0 && elapsed - saidNotYet <= 3
         ? 0.0
-        : posterior.skipRate * (1 - stillPossible) /
+        : posterior.skipRate *
+              (1 - stillPossible) /
               (posterior.skipRate * (1 - stillPossible) + stillPossible);
     final outOfReach = stillPossible < 1e-6;
 
@@ -260,8 +263,10 @@ class CyclePredictionService {
       }
     }
     final current = ordered.first;
-    final recordedDays =
-        calendarDaysBetween(lastStart, current.lastRecordedDay);
+    final recordedDays = calendarDaysBetween(
+      lastStart,
+      current.lastRecordedDay,
+    );
     final stillGoing = bleeding.longerThan(recordedDays);
     for (var j = 0; j < horizon && j <= PeriodLengths.maxDays; j++) {
       bleedingChance[j] += j <= recordedDays
@@ -476,8 +481,9 @@ class CyclePredictionService {
     final periods = ordered;
 
     // Newest first.
-    final cycleLengths =
-        samples.included.map((sample) => sample.length).toList();
+    final cycleLengths = samples.included
+        .map((sample) => sample.length)
+        .toList();
 
     final estimate = method == PredictionMethod.legacyWeightedMean
         ? _legacyEstimate(cycleLengths, preferences.averageCycleLength)
@@ -525,11 +531,13 @@ class CyclePredictionService {
       if (current.isNotEmpty) {
         final signal = current.first;
         final signalLength =
-            calendarDaysBetween(lastStart, signal.date) + luteal.days.toDouble();
+            calendarDaysBetween(lastStart, signal.date) +
+            luteal.days.toDouble();
         // A signal dates ovulation to about ±1 day; the luteal length adds
         // its own spread. Both are far steadier than the follicular phase.
-        final signalSigma =
-            math.sqrt(luteal.spreadDays * luteal.spreadDays + 1.0);
+        final signalSigma = math.sqrt(
+          luteal.spreadDays * luteal.spreadDays + 1.0,
+        );
         if (signalLength >= 15 && signalLength <= 90) {
           final wCal = 1 / (sigma * sigma);
           final wSig = 1 / (signalSigma * signalSigma);
@@ -545,13 +553,15 @@ class CyclePredictionService {
     final currentCycleLength = currentLength.round().clamp(15, 90);
     final rangeDays = legacy
         ? 0
-        : math.max(
-            ovulationSource == OvulationSource.calendar &&
-                    estimate.cyclesUsed < 6
-                ? 2
-                : 1,
-            (_z80 * sigma).ceil(),
-          ).clamp(1, 10);
+        : math
+              .max(
+                ovulationSource == OvulationSource.calendar &&
+                        estimate.cyclesUsed < 6
+                    ? 2
+                    : 1,
+                (_z80 * sigma).ceil(),
+              )
+              .clamp(1, 10);
 
     final expectedPeriodStart = _addDays(lastStart, currentCycleLength);
     final nextPeriodStart = expectedPeriodStart;
@@ -568,8 +578,9 @@ class CyclePredictionService {
     final ovulationSigma = signalOvulation != null
         ? 1.0
         : math.sqrt(sigma * sigma + luteal.spreadDays * luteal.spreadDays);
-    final widen =
-        legacy ? 0 : ((_z80 * ovulationSigma).round() - 2).clamp(0, 3);
+    final widen = legacy
+        ? 0
+        : ((_z80 * ovulationSigma).round() - 2).clamp(0, 3);
     final fertileStart = _addDays(ovulationDate, -5 - widen);
     final fertileEnd = legacy
         ? _addDays(ovulationDate, 1)
@@ -585,7 +596,9 @@ class CyclePredictionService {
     final stdDev = _standardDeviation(cycleLengths);
     final variabilityScore = (1 - (stdDev / 12)).clamp(0.05, 1).toDouble();
     final sampleScore = (cycleLengths.length / 6).clamp(0.25, 1).toDouble();
-    final daysLate = isLate ? calendarDaysBetween(expectedPeriodStart, today) : 0;
+    final daysLate = isLate
+        ? calendarDaysBetween(expectedPeriodStart, today)
+        : 0;
 
     // The premenstrual window: the days immediately before bleeding starts,
     // when symptoms cluster. Five days is the common clinical framing for
@@ -633,8 +646,7 @@ class CyclePredictionService {
         widenFertile: !legacy,
         lutealSpread: luteal.spreadDays,
       ),
-      nextPeriodEarliest:
-          legacy ? null : _addDays(nextPeriodStart, -rangeDays),
+      nextPeriodEarliest: legacy ? null : _addDays(nextPeriodStart, -rangeDays),
       nextPeriodLatest: legacy ? null : _addDays(nextPeriodStart, rangeDays),
       periodRangeDays: rangeDays,
       lutealLength: luteal.days,
@@ -677,17 +689,23 @@ class CyclePredictionService {
       final range = i == 0
           ? firstRangeDays
           : widenFertile
-              ? math.max(
+          ? math
+                .max(
                   firstRangeDays,
                   (_z80 * cycleSigma * math.sqrt(i + 1.0)).ceil(),
-                ).clamp(1, 14)
-              : 0;
+                )
+                .clamp(1, 14)
+          : 0;
       final sigmaNext = cycleSigma * math.sqrt(i + 2.0);
       final widen = widenFertile
-          ? ((_z80 * math.sqrt(sigmaNext * sigmaNext + lutealSpread * lutealSpread))
-                      .round() -
-                  2)
-              .clamp(0, 3)
+          ? ((_z80 *
+                            math.sqrt(
+                              sigmaNext * sigmaNext +
+                                  lutealSpread * lutealSpread,
+                            ))
+                        .round() -
+                    2)
+                .clamp(0, 3)
           : 0;
 
       forecasts.add(
@@ -697,8 +715,7 @@ class CyclePredictionService {
           periodEnd: _addDays(start, periodLength - 1),
           ovulationDate: ovulation,
           fertileWindowStart: _addDays(ovulation, -5 - widen),
-          fertileWindowEnd:
-              _addDays(ovulation, widenFertile ? widen : 1),
+          fertileWindowEnd: _addDays(ovulation, widenFertile ? widen : 1),
           pmsWindowStart: _addDays(nextStart, -_pmsWindowDays),
           pmsWindowEnd: _addDays(nextStart, -1),
           rangeDays: range,
@@ -739,8 +756,10 @@ class CyclePredictionService {
     var spread = n == 0 ? 2.0 : 1.5;
     if (n >= 3) {
       final mean = sum / n;
-      final squares =
-          observed.fold<double>(0, (a, b) => a + (b - mean) * (b - mean));
+      final squares = observed.fold<double>(
+        0,
+        (a, b) => a + (b - mean) * (b - mean),
+      );
       spread = math.sqrt(squares / (n - 1)).clamp(1.0, 2.5);
     }
     return LutealEstimate(
@@ -791,8 +810,7 @@ class CyclePredictionService {
         .where((period) => period.endDate != null)
         .map(
           (period) =>
-              calendarDaysBetween(period.startDate, period.endDate!) +
-              1,
+              calendarDaysBetween(period.startDate, period.endDate!) + 1,
         )
         .where((length) => length >= 1 && length <= 14)
         .toList();
@@ -811,7 +829,9 @@ class CyclePredictionService {
     }
     final mean = values.reduce((a, b) => a + b) / values.length;
     final variance =
-        values.map((value) => math.pow(value - mean, 2)).reduce((a, b) => a + b) /
+        values
+            .map((value) => math.pow(value - mean, 2))
+            .reduce((a, b) => a + b) /
         values.length;
     return math.sqrt(variance);
   }
@@ -875,8 +895,7 @@ CycleLengthEstimate estimateCycleLength(List<int> lengths, int fallback) {
   var kept = recent;
   if (recent.length >= 4) {
     final m = _median(recent.map((v) => v.toDouble()).toList());
-    final mad =
-        _median(recent.map((v) => (v - m).abs().toDouble()).toList());
+    final mad = _median(recent.map((v) => (v - m).abs().toDouble()).toList());
     final threshold = math.max(6.0, 3 * 1.4826 * mad);
     kept = [
       for (final v in recent)

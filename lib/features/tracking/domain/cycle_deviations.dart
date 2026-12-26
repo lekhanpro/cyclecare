@@ -46,13 +46,13 @@ enum CycleDeviationKind {
   longGap;
 
   String get label => switch (this) {
-        CycleDeviationKind.irregularCycles => 'Irregular cycles',
-        CycleDeviationKind.infrequentPeriods => 'Infrequent periods',
-        CycleDeviationKind.prolongedPeriods => 'Prolonged periods',
-        CycleDeviationKind.persistentSpotting => 'Persistent spotting',
-        CycleDeviationKind.frequentCycles => 'Frequent periods',
-        CycleDeviationKind.longGap => 'Time since last period',
-      };
+    CycleDeviationKind.irregularCycles => 'Irregular cycles',
+    CycleDeviationKind.infrequentPeriods => 'Infrequent periods',
+    CycleDeviationKind.prolongedPeriods => 'Prolonged periods',
+    CycleDeviationKind.persistentSpotting => 'Persistent spotting',
+    CycleDeviationKind.frequentCycles => 'Frequent periods',
+    CycleDeviationKind.longGap => 'Time since last period',
+  };
 }
 
 enum DeviationStatus {
@@ -84,17 +84,17 @@ enum DeviationSuppression {
 
   /// Plain-language reason shown instead of a result.
   String get explanation => switch (this) {
-        DeviationSuppression.none => '',
-        DeviationSuppression.pregnancy =>
-          'Cycle checks are paused while pregnancy mode is on.',
-        DeviationSuppression.breastfeeding =>
-          'Cycle checks are paused while you are breastfeeding.',
-        DeviationSuppression.postpartum =>
-          'Cycle checks are paused until your periods return.',
-        DeviationSuppression.hormonalContraception =>
-          'Cycle checks are paused while a hormonal contraception method is '
-              'selected, because it can change bleeding patterns.',
-      };
+    DeviationSuppression.none => '',
+    DeviationSuppression.pregnancy =>
+      'Cycle checks are paused while pregnancy mode is on.',
+    DeviationSuppression.breastfeeding =>
+      'Cycle checks are paused while you are breastfeeding.',
+    DeviationSuppression.postpartum =>
+      'Cycle checks are paused until your periods return.',
+    DeviationSuppression.hormonalContraception =>
+      'Cycle checks are paused while a hormonal contraception method is '
+          'selected, because it can change bleeding patterns.',
+  };
 }
 
 /// Thresholds, exposed so screens and tests can quote the same numbers.
@@ -184,7 +184,8 @@ final class IrregularCyclesEvidence extends DeviationEvidence {
       : cycleLengths.reduce((a, b) => a > b ? a : b);
 
   /// Longest minus shortest, in days.
-  int? get spreadDays => cycleLengths.isEmpty ? null : longestDays! - shortestDays!;
+  int? get spreadDays =>
+      cycleLengths.isEmpty ? null : longestDays! - shortestDays!;
 }
 
 final class InfrequentPeriodsEvidence extends DeviationEvidence {
@@ -405,7 +406,6 @@ CycleDeviationReport detectCycleDeviations({
   );
 }
 
-
 /// The date [months] calendar months before [day], clamped to month end.
 DateTime monthsBefore(DateTime day, int months) {
   var year = day.year;
@@ -447,7 +447,8 @@ CycleDeviationResult checkIrregularCycles(CycleSamples samples, {int? age}) {
       kind: kind,
       status: DeviationStatus.insufficientData,
       title: 'Not enough cycles yet',
-      body: 'Checking cycle variation needs $needed completed cycles. '
+      body:
+          'Checking cycle variation needs $needed completed cycles. '
           'You have ${recent.length} that can be used so far.',
       evidence: evidence,
     );
@@ -461,11 +462,14 @@ CycleDeviationResult checkIrregularCycles(CycleSamples samples, {int? age}) {
     final outside = recent.any((days) => days < 21 || days > 45);
     return CycleDeviationResult(
       kind: kind,
-      status: outside ? DeviationStatus.worthNoting : DeviationStatus.notDetected,
+      status: outside
+          ? DeviationStatus.worthNoting
+          : DeviationStatus.notDetected,
       title: outside
           ? 'Some cycles were outside 21 to 45 days'
           : 'Within the usual range for your age',
-      body: 'Your last $needed recorded cycles ranged from $range. In the '
+      body:
+          'Your last $needed recorded cycles ranged from $range. In the '
           'first years of periods, 21 to 45 days is usual.'
           '${outside ? ' $deviationNoteCare' : ''}',
       evidence: evidence,
@@ -476,7 +480,8 @@ CycleDeviationResult checkIrregularCycles(CycleSamples samples, {int? age}) {
       kind: kind,
       status: DeviationStatus.detected,
       title: 'Your cycle lengths varied a lot',
-      body: 'Your last $needed recorded cycles ranged from '
+      body:
+          'Your last $needed recorded cycles ranged from '
           '${evidence.shortestDays} to ${evidence.longestDays} days, a '
           'difference of $spread days. Cycle length can vary for many '
           'reasons. $deviationCareNote',
@@ -489,7 +494,8 @@ CycleDeviationResult checkIrregularCycles(CycleSamples samples, {int? age}) {
       kind: kind,
       status: DeviationStatus.worthNoting,
       title: 'Your cycle lengths varied',
-      body: 'Your last $needed recorded cycles ranged from $range, a '
+      body:
+          'Your last $needed recorded cycles ranged from $range, a '
           'difference of $spread days. Up to $usual days is usually described '
           'as regular'
           '${age != null && age >= 42 ? ', and more variation is common in the years before menopause' : ''}. '
@@ -501,7 +507,8 @@ CycleDeviationResult checkIrregularCycles(CycleSamples samples, {int? age}) {
     kind: kind,
     status: DeviationStatus.notDetected,
     title: 'Within the usual range',
-    body: 'Your last $needed recorded cycles ranged from $range. A difference '
+    body:
+        'Your last $needed recorded cycles ranged from $range. A difference '
         'of up to $usual days is usually described as regular.',
     evidence: evidence,
   );
@@ -522,8 +529,9 @@ CycleDeviationResult checkInfrequentPeriods(
       !dateOnly(day).isBefore(windowStart) && !dateOnly(day).isAfter(today);
 
   final starts = ordered.where((e) => inWindow(e.startDate)).length;
-  final historyStart =
-      ordered.isEmpty ? null : dateOnly(ordered.last.startDate);
+  final historyStart = ordered.isEmpty
+      ? null
+      : dateOnly(ordered.last.startDate);
   final logDays = {
     for (final log in logs)
       if (inWindow(log.date)) dateOnly(log.date),
@@ -534,8 +542,9 @@ CycleDeviationResult checkInfrequentPeriods(
   var excludedInWindow = false;
   for (var i = 0; i < ordered.length; i++) {
     final start = dateOnly(ordered[i].startDate);
-    final end =
-        i == 0 ? today : addCalendarDays(dateOnly(ordered[i - 1].startDate), -1);
+    final end = i == 0
+        ? today
+        : addCalendarDays(dateOnly(ordered[i - 1].startDate), -1);
     final overlaps = !start.isAfter(today) && !end.isBefore(windowStart);
     if (overlaps && ordered[i].excludeFromPredictions) {
       excludedInWindow = true;
@@ -552,12 +561,12 @@ CycleDeviationResult checkInfrequentPeriods(
     excludedCycleInWindow: excludedInWindow,
   );
   CycleDeviationResult insufficient(String body) => CycleDeviationResult(
-        kind: kind,
-        status: DeviationStatus.insufficientData,
-        title: 'Not enough history yet',
-        body: body,
-        evidence: evidence,
-      );
+    kind: kind,
+    status: DeviationStatus.insufficientData,
+    title: 'Not enough history yet',
+    body: body,
+    evidence: evidence,
+  );
 
   if (historyStart == null || historyStart.isAfter(windowStart)) {
     return insufficient(
@@ -583,7 +592,8 @@ CycleDeviationResult checkInfrequentPeriods(
       kind: kind,
       status: DeviationStatus.detected,
       title: 'Fewer periods recorded',
-      body: 'You have recorded ${_plural(starts, 'period start')} in the last '
+      body:
+          'You have recorded ${_plural(starts, 'period start')} in the last '
           '$months months. If some periods were not logged, adding them will '
           'update this. Periods can come less often for many reasons. '
           '$deviationCareNote',
@@ -648,7 +658,8 @@ CycleDeviationResult checkProlongedPeriods(
       kind: kind,
       status: DeviationStatus.detected,
       title: 'Some periods lasted $longDays days or more',
-      body: '$prolonged of your recorded periods in the last $months months '
+      body:
+          '$prolonged of your recorded periods in the last $months months '
           'lasted $longDays days or longer (longest: $longest days). '
           '$deviationCareNote',
       evidence: evidence,
@@ -659,7 +670,8 @@ CycleDeviationResult checkProlongedPeriods(
       kind: kind,
       status: DeviationStatus.worthNoting,
       title: 'A period lasted $longest days',
-      body: 'The longest period you recorded in the last $months months lasted '
+      body:
+          'The longest period you recorded in the last $months months lasted '
           '$longest days. Up to ${DeviationThresholds.notablePeriodDays} days '
           'is usual. $deviationNoteCare',
       evidence: evidence,
@@ -670,7 +682,8 @@ CycleDeviationResult checkProlongedPeriods(
       kind: kind,
       status: DeviationStatus.insufficientData,
       title: 'Not enough period end dates',
-      body: 'Checking period length needs at least '
+      body:
+          'Checking period length needs at least '
           '${DeviationThresholds.prolongedPeriodsNeeded} periods with an end '
           'date in the last $months months. You have $measured.',
       evidence: evidence,
@@ -680,7 +693,8 @@ CycleDeviationResult checkProlongedPeriods(
     kind: kind,
     status: DeviationStatus.notDetected,
     title: 'No prolonged periods found',
-    body: 'None of your $measured measured periods in the last $months months '
+    body:
+        'None of your $measured measured periods in the last $months months '
         'lasted $longDays days or more.',
     evidence: evidence,
   );
@@ -722,15 +736,18 @@ CycleDeviationResult checkPersistentSpotting(
     }
     checked++;
     final start = dateOnly(event.startDate);
-    final cycleEnd =
-        i == 0 ? today : addCalendarDays(dateOnly(ordered[i - 1].startDate), -1);
+    final cycleEnd = i == 0
+        ? today
+        : addCalendarDays(dateOnly(ordered[i - 1].startDate), -1);
     final periodEnd = _periodEndFor(event, start, cycleEnd, byDay);
 
     var sawLog = false;
     var sawSpotting = false;
-    for (var day = addCalendarDays(periodEnd, 1);
-        !day.isAfter(cycleEnd);
-        day = addCalendarDays(day, 1)) {
+    for (
+      var day = addCalendarDays(periodEnd, 1);
+      !day.isAfter(cycleEnd);
+      day = addCalendarDays(day, 1)
+    ) {
       final dayLogs = byDay[day];
       if (dayLogs == null || dayLogs.isEmpty) continue;
       sawLog = true;
@@ -755,7 +772,8 @@ CycleDeviationResult checkPersistentSpotting(
       kind: kind,
       status: DeviationStatus.detected,
       title: 'Spotting between periods',
-      body: 'You logged spotting outside your recorded period in '
+      body:
+          'You logged spotting outside your recorded period in '
           '$withSpotting of your last ${checked + excluded} cycles. Spotting '
           'can happen for many reasons. $deviationCareNote',
       evidence: evidence,
@@ -766,7 +784,8 @@ CycleDeviationResult checkPersistentSpotting(
       kind: kind,
       status: DeviationStatus.insufficientData,
       title: 'Not enough daily logs yet',
-      body: 'Checking for spotting between periods needs daily logs outside '
+      body:
+          'Checking for spotting between periods needs daily logs outside '
           'your period in at least $needed cycles.',
       evidence: evidence,
     );
@@ -775,7 +794,8 @@ CycleDeviationResult checkPersistentSpotting(
     kind: kind,
     status: DeviationStatus.notDetected,
     title: 'No repeated spotting found',
-    body: 'No spotting was logged outside your period in at least $needed of '
+    body:
+        'No spotting was logged outside your period in at least $needed of '
         'your last ${checked + excluded} cycles.',
     evidence: evidence,
   );
@@ -822,7 +842,10 @@ CycleDeviationResult checkFrequentCycles(CycleSamples samples) {
     for (final sample in samples.completed)
       if (!sample.event.excludeFromPredictions) sample.length,
   ].take(DeviationThresholds.irregularCycles).toList();
-  final short = [for (final days in recent) if (days < limit) days];
+  final short = [
+    for (final days in recent)
+      if (days < limit) days,
+  ];
   final evidence = FrequentCyclesEvidence(
     cyclesChecked: recent.length,
     shortCycles: List.unmodifiable(short),
@@ -841,7 +864,8 @@ CycleDeviationResult checkFrequentCycles(CycleSamples samples) {
       kind: kind,
       status: DeviationStatus.worthNoting,
       title: 'Periods close together',
-      body: '${short.length} of your last ${recent.length} recorded cycles '
+      body:
+          '${short.length} of your last ${recent.length} recorded cycles '
           'were shorter than $limit days. If some of that bleeding was not a '
           'period, you can change it in the calendar. $deviationNoteCare',
       evidence: evidence,
@@ -897,7 +921,8 @@ CycleDeviationResult checkLongGap(CycleSamples samples, DateTime today) {
       kind: kind,
       status: DeviationStatus.detected,
       title: 'No period recorded for $since days',
-      body: '$ask If not, it is worth talking to a clinician, and taking a '
+      body:
+          '$ask If not, it is worth talking to a clinician, and taking a '
           'pregnancy test if you could be pregnant. A gap of 90 days or more '
           'can have many causes.',
       evidence: evidence,
@@ -910,7 +935,8 @@ CycleDeviationResult checkLongGap(CycleSamples samples, DateTime today) {
       kind: kind,
       status: DeviationStatus.worthNoting,
       title: 'Longer than your usual gap',
-      body: 'It has been $since days since your last recorded period started'
+      body:
+          'It has been $since days since your last recorded period started'
           '${usualLongest == null ? '' : '. Your cycles are usually up to $usualLongest days'}. '
           '$ask If you could be pregnant, a test can tell you.',
       evidence: evidence,

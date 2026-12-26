@@ -91,9 +91,8 @@ class HormoneSpanNotifier extends AsyncNotifier<HormoneSpan?> {
   @override
   Future<HormoneSpan?> build() async {
     // Reruns when the method changes; nothing here depends on the tracker.
-    final hormonal = (await ref.watch(
-          birthControlProvider.future,
-        )).method.hormoneTag ==
+    final hormonal =
+        (await ref.watch(birthControlProvider.future)).method.hormoneTag ==
         'Hormonal';
     final prefs = await SharedPreferences.getInstance();
     final today = ref.read(todayProvider);
@@ -117,8 +116,7 @@ class HormoneSpanNotifier extends AsyncNotifier<HormoneSpan?> {
 final dayStatusProvider = Provider<DayStatus Function(DateTime day)>((ref) {
   final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
   final policy = ref.watch(estimatePolicyProvider);
-  return (day) =>
-      tracker?.statusFor(day, policy: policy) ?? DayStatus.normal;
+  return (day) => tracker?.statusFor(day, policy: policy) ?? DayStatus.normal;
 });
 
 /// The one place that decides which estimates may be shown.
@@ -134,7 +132,8 @@ final estimatePolicyProvider = Provider<EstimatePolicy>((ref) {
   final method = ref.watch(birthControlProvider).valueOrNull?.method;
   return resolveEstimatePolicy(
     goal: tracker?.preferences.goal ?? TrackingGoal.trackPeriods,
-    pregnancyActive: ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false,
+    pregnancyActive:
+        ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false,
     postpartum: postpartum != null && !returned,
     hormonalContraception: method?.hormoneTag == 'Hormonal',
     predictPeriods: settings.predictPeriods,

@@ -137,7 +137,8 @@ class CycleTrackerState {
     if (flow == FlowIntensity.spotting) return DayStatus.spotting;
     if (flow != null && flow != FlowIntensity.none) return DayStatus.period;
 
-    final allowed = policy ??
+    final allowed =
+        policy ??
         resolveEstimatePolicy(
           goal: preferences.goal,
           pregnancyActive: false,
@@ -434,9 +435,8 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
     DateTime date, {
     PeriodDecision? decision,
     FlowIntensity flow = FlowIntensity.medium,
-  }) => _editPeriods(
-    (book) => book.start(date, decision: decision, flow: flow),
-  );
+  }) =>
+      _editPeriods((book) => book.start(date, decision: decision, flow: flow));
 
   /// The same as [startPeriod].
   Future<PeriodChange> logPeriodStart(DateTime date) => startPeriod(date);
@@ -461,6 +461,24 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
     PeriodDecision? decision,
   }) => _editPeriods(
     (book) => book.replaceDays(days, from: from, to: to, decision: decision),
+  );
+
+  /// Applies what was painted on the calendar to the periods stored at the
+  /// moment of writing. See [PeriodBook.paintDays].
+  Future<PeriodChange> paintPeriodDays({
+    required Set<DateTime> added,
+    required Set<DateTime> removed,
+    DateTime? from,
+    DateTime? to,
+    PeriodDecision? decision,
+  }) => _editPeriods(
+    (book) => book.paintDays(
+      added: added,
+      removed: removed,
+      from: from,
+      to: to,
+      decision: decision,
+    ),
   );
 
   /// Takes back any change these methods returned. False when the period was
@@ -551,10 +569,7 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
   Future<void> acknowledgePeriodMerges() => _write((repository) async {
     final record = repository.loadPeriodMerges();
     await repository.savePeriodMerges(
-      PeriodMergeRecord(
-        merges: record.merges,
-        keepApart: record.keepApart,
-      ),
+      PeriodMergeRecord(merges: record.merges, keepApart: record.keepApart),
     );
   });
 

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -71,46 +70,48 @@ class CalendarYearView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          LayoutBuilder(builder: (context, constraints) {
-            // Three across on a phone, four once there is room, two where large
-            // text needs it. The height follows from the text and six weeks.
-            final scaler = MediaQuery.textScalerOf(context);
-            final columns = constraints.maxWidth >= 520
-                ? 4
-                : scaler.scale(10) > 15
-                ? 2
-                : 3;
-            final width =
-                (constraints.maxWidth - AppSpacing.md * (columns - 1)) /
-                columns;
-            final dots = (width - AppSpacing.sm * 2) / 7 * 6;
-            return GridView(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                mainAxisSpacing: AppSpacing.md,
-                crossAxisSpacing: AppSpacing.md,
-                mainAxisExtent:
-                    dots +
-                    scaler.scale(16) * 1.5 +
-                    AppSpacing.xs +
-                    AppSpacing.sm * 2 +
-                    4,
-              ),
-              children: [
-                for (var m = 1; m <= 12; m++)
-                  _MiniMonth(
-                    month: DateTime(year, m),
-                    statusFor: statusFor,
-                    weekStart: weekStart,
-                    today: today,
-                    onTap: () => onOpenMonth(DateTime(year, m)),
-                  ),
-              ],
-            );
-          }),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Three across on a phone, four once there is room, two where large
+              // text needs it. The height follows from the text and six weeks.
+              final scaler = MediaQuery.textScalerOf(context);
+              final columns = constraints.maxWidth >= 520
+                  ? 4
+                  : scaler.scale(10) > 15
+                  ? 2
+                  : 3;
+              final width =
+                  (constraints.maxWidth - AppSpacing.md * (columns - 1)) /
+                  columns;
+              final dots = (width - AppSpacing.sm * 2) / 7 * 6;
+              return GridView(
+                padding: EdgeInsets.zero,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisSpacing: AppSpacing.md,
+                  crossAxisSpacing: AppSpacing.md,
+                  mainAxisExtent:
+                      dots +
+                      scaler.scale(16) * 1.5 +
+                      AppSpacing.xs +
+                      AppSpacing.sm * 2 +
+                      4,
+                ),
+                children: [
+                  for (var m = 1; m <= 12; m++)
+                    _MiniMonth(
+                      month: DateTime(year, m),
+                      statusFor: statusFor,
+                      weekStart: weekStart,
+                      today: today,
+                      onTap: () => onOpenMonth(DateTime(year, m)),
+                    ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
@@ -138,7 +139,8 @@ class _MiniMonth extends StatelessWidget {
     final isCurrent = today.year == month.year && today.month == month.month;
     final days = DateTime(month.year, month.month + 1, 0).day;
     final statuses = <DayStatus>[
-      for (var d = 1; d <= days; d++) statusFor(DateTime(month.year, month.month, d)),
+      for (var d = 1; d <= days; d++)
+        statusFor(DateTime(month.year, month.month, d)),
     ];
     int count(DayStatus status) => statuses.where((s) => s == status).length;
     final recorded = count(DayStatus.period);
@@ -256,7 +258,11 @@ class _MiniMonthPainter extends CustomPainter {
           );
         case DayStatus.ovulation:
           ring(phases.ovulation.fill);
-          canvas.drawCircle(c, r * 0.35, Paint()..color = phases.ovulation.fill);
+          canvas.drawCircle(
+            c,
+            r * 0.35,
+            Paint()..color = phases.ovulation.fill,
+          );
         case DayStatus.pms:
         case DayStatus.normal:
           canvas.drawCircle(c, r * 0.45, Paint()..color = empty);

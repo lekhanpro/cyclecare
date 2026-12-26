@@ -113,5 +113,6 @@ class CustomTagsNotifier extends Notifier<List<String>> {
   }
 }
 
-final customTagsProvider =
-    NotifierProvider<CustomTagsNotifier, List<String>>(CustomTagsNotifier.new);
+final customTagsProvider = NotifierProvider<CustomTagsNotifier, List<String>>(
+  CustomTagsNotifier.new,
+);

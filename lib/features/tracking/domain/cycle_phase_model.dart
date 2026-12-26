@@ -48,9 +48,9 @@ enum CycleOverlayKind {
   pms;
 
   String get label => switch (this) {
-        CycleOverlayKind.fertile => 'Fertile window',
-        CycleOverlayKind.pms => 'PMS window',
-      };
+    CycleOverlayKind.fertile => 'Fertile window',
+    CycleOverlayKind.pms => 'PMS window',
+  };
 }
 
 /// How much observed history the layout rests on.
@@ -71,10 +71,10 @@ enum CycleHistoryState {
   bool get isSufficient => this == CycleHistoryState.established;
 
   String get label => switch (this) {
-        CycleHistoryState.none => 'No cycles logged yet',
-        CycleHistoryState.learning => 'Learning your cycle',
-        CycleHistoryState.established => 'Based on your logged cycles',
-      };
+    CycleHistoryState.none => 'No cycles logged yet',
+    CycleHistoryState.learning => 'Learning your cycle',
+    CycleHistoryState.established => 'Based on your logged cycles',
+  };
 }
 
 /// A contiguous run of cycle days in one phase, with both its day range and
@@ -124,8 +124,8 @@ class CyclePhaseSegment {
   String get dateRangeLabel => start == end
       ? shortDate(start)
       : start.month == end.month
-          ? '${shortDate(start)}–${end.day}'
-          : '${shortDate(start)}–${shortDate(end)}';
+      ? '${shortDate(start)}–${end.day}'
+      : '${shortDate(start)}–${shortDate(end)}';
 
   /// "days 6 to 14", or "day 15" for a single day.
   String get dayRangeLabel =>
@@ -169,8 +169,8 @@ class CycleOverlay {
   String get dateRangeLabel => start == end
       ? shortDate(start)
       : start.month == end.month
-          ? '${shortDate(start)}–${end.day}'
-          : '${shortDate(start)}–${shortDate(end)}';
+      ? '${shortDate(start)}–${end.day}'
+      : '${shortDate(start)}–${shortDate(end)}';
 
   String get dayRangeLabel =>
       startDay == endDay ? 'day $startDay' : 'days $startDay to $endDay';
@@ -274,10 +274,9 @@ class CyclePhaseModel {
   DateTime get cycleEnd => _addDays(cycleStart, cycleLength - 1);
 
   /// The visible overlays, in cycle order. May be empty.
-  List<CycleOverlay> get overlays => [
-        if (fertile != null) fertile!,
-        if (pms != null) pms!,
-      ]..sort((a, b) => a.startDay.compareTo(b.startDay));
+  List<CycleOverlay> get overlays =>
+      [if (fertile != null) fertile!, if (pms != null) pms!]
+        ..sort((a, b) => a.startDay.compareTo(b.startDay));
 
   CyclePhaseSegment segmentOf(CyclePhase phase) =>
       segments.firstWhere((segment) => segment.phase == phase);
@@ -416,8 +415,9 @@ class CyclePhaseModel {
     // hold the other three phases.
     final periodEnd = prediction.averagePeriodLength.clamp(1, length - 3);
     // The ovulation *date* is the source of truth; the integer follows it.
-    final ovulationDay =
-        dayOf(prediction.ovulationDate).clamp(periodEnd + 2, length - 1);
+    final ovulationDay = dayOf(
+      prediction.ovulationDate,
+    ).clamp(periodEnd + 2, length - 1);
 
     CyclePhaseSegment segment(CyclePhase phase, int startDay, int endDay) =>
         CyclePhaseSegment(
@@ -460,8 +460,10 @@ class CyclePhaseModel {
       cycleLength: length,
       segments: segments,
       today: reference,
-      cycleDay:
-          (calendarDaysBetween(cycleStart, reference) + 1).clamp(1, length),
+      cycleDay: (calendarDaysBetween(cycleStart, reference) + 1).clamp(
+        1,
+        length,
+      ),
       dayToday: math.max(1, calendarDaysBetween(cycleStart, reference) + 1),
       nextPeriodStart: dateOnly(prediction.nextPeriodStart),
       history: historyFor(prediction),

@@ -108,11 +108,13 @@ Future<bool> recordPeriodEnd(
   return _recordPeriod(context, controller, (_) => controller.endPeriod(date));
 }
 
-/// Makes the period days from [from] to [to] exactly [days], with an undo.
+/// Applies a calendar painting session, [added] and [removed] days between
+/// [from] and [to], to the periods stored when it is written, with an undo.
 Future<bool> recordPeriodDays(
   BuildContext context,
-  WidgetRef ref,
-  Set<DateTime> days, {
+  WidgetRef ref, {
+  required Set<DateTime> added,
+  required Set<DateTime> removed,
   required DateTime from,
   required DateTime to,
 }) async {
@@ -120,8 +122,9 @@ Future<bool> recordPeriodDays(
   return _recordPeriod(
     context,
     controller,
-    (decision) => controller.replacePeriodDays(
-      days,
+    (decision) => controller.paintPeriodDays(
+      added: added,
+      removed: removed,
       from: from,
       to: to,
       decision: decision,

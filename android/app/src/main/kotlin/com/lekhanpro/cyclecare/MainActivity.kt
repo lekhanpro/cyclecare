@@ -4,6 +4,7 @@ import android.app.UiModeManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -24,6 +25,8 @@ import io.flutter.plugin.common.MethodChannel
  *    it against an allow-list and opens it only after the app lock.
  *  - privacy: sets or clears FLAG_SECURE for the app lock and "Hide in recent
  *    apps", and passes on the chosen light or dark appearance.
+ *  - gestures: keeps the edge back swipe off an area being drawn on, such as
+ *    the calendar while period days are edited (Android 10+).
  *
  * Route intents are explicit (component + custom action + cyclecare:// data);
  * there is deliberately no exported VIEW/BROWSABLE filter, and Flutter's own
@@ -120,6 +123,25 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(messenger, GESTURES_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setExclusion" -> result.success(setGestureExclusion(call.arguments))
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /** [[left, top, right, bottom], ...] in pixels of the window; empty clears. */
+    private fun setGestureExclusion(arguments: Any?): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        val rects = (arguments as? List<*>).orEmpty().mapNotNull { item ->
+            val edges = (item as? List<*>)?.map { (it as? Number)?.toInt() ?: return@mapNotNull null }
+            if (edges == null || edges.size != 4) null
+            else Rect(edges[0], edges[1], edges[2], edges[3])
+        }
+        window.decorView.systemGestureExclusionRects = rects
+        return true
     }
 
     /**
@@ -185,5 +207,6 @@ class MainActivity : FlutterFragmentActivity() {
         private const val HOME_WIDGET_CHANNEL = "com.lekhanpro.cyclecare/home_widget"
         private const val LAUNCH_CHANNEL = "com.lekhanpro.cyclecare/launch"
         private const val PRIVACY_CHANNEL = "com.lekhanpro.cyclecare/privacy"
+        private const val GESTURES_CHANNEL = "com.lekhanpro.cyclecare/gestures"
     }
 }

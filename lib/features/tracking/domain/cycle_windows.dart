@@ -30,14 +30,14 @@ enum CycleWindowKind {
   nextPeriod;
 
   String get label => switch (this) {
-        CycleWindowKind.period => 'Period',
-        CycleWindowKind.follicular => 'Follicular phase',
-        CycleWindowKind.fertile => 'Fertile window',
-        CycleWindowKind.ovulation => 'Ovulation day',
-        CycleWindowKind.luteal => 'Luteal phase',
-        CycleWindowKind.pms => 'PMS window',
-        CycleWindowKind.nextPeriod => 'Next period',
-      };
+    CycleWindowKind.period => 'Period',
+    CycleWindowKind.follicular => 'Follicular phase',
+    CycleWindowKind.fertile => 'Fertile window',
+    CycleWindowKind.ovulation => 'Ovulation day',
+    CycleWindowKind.luteal => 'Luteal phase',
+    CycleWindowKind.pms => 'PMS window',
+    CycleWindowKind.nextPeriod => 'Next period',
+  };
 }
 
 /// Where a window sits relative to a given day.
@@ -113,39 +113,54 @@ class CycleWindows {
     final fertileStart = dateOnly(prediction.fertileWindowStart);
     final fertileEnd = dateOnly(prediction.fertileWindowEnd);
     final ovulation = dateOnly(prediction.ovulationDate);
-    final pmsStart = dateOnly(prediction.pmsWindowStart ??
-        addCalendarDays(nextStart, -5));
+    final pmsStart = dateOnly(
+      prediction.pmsWindowStart ?? addCalendarDays(nextStart, -5),
+    );
     final pmsEnd = dateOnly(
-        prediction.pmsWindowEnd ?? addCalendarDays(nextStart, -1));
+      prediction.pmsWindowEnd ?? addCalendarDays(nextStart, -1),
+    );
 
-    final windows = <CycleWindow>[
-      CycleWindow(kind: CycleWindowKind.period, start: cycleStart, end: periodEnd),
-      // Short cycles can leave no room between the period and the fertile
-      // window; the window is then omitted rather than given a negative length.
-      if (addCalendarDays(fertileStart, -1).isAfter(periodEnd))
-        CycleWindow(
-          kind: CycleWindowKind.follicular,
-          start: addCalendarDays(periodEnd, 1),
-          end: addCalendarDays(fertileStart, -1),
-        ),
-      CycleWindow(kind: CycleWindowKind.fertile, start: fertileStart, end: fertileEnd),
-      CycleWindow(kind: CycleWindowKind.ovulation, start: ovulation, end: ovulation),
-      if (addCalendarDays(nextStart, -1).isAfter(ovulation))
-        CycleWindow(
-          kind: CycleWindowKind.luteal,
-          start: addCalendarDays(ovulation, 1),
-          end: addCalendarDays(nextStart, -1),
-        ),
-      CycleWindow(kind: CycleWindowKind.pms, start: pmsStart, end: pmsEnd),
-      CycleWindow(
-        kind: CycleWindowKind.nextPeriod,
-        start: nextStart,
-        end: dateOnly(prediction.nextPeriodEnd),
-      ),
-    ]..sort((a, b) {
-        final byStart = a.start.compareTo(b.start);
-        return byStart != 0 ? byStart : a.kind.index.compareTo(b.kind.index);
-      });
+    final windows =
+        <CycleWindow>[
+          CycleWindow(
+            kind: CycleWindowKind.period,
+            start: cycleStart,
+            end: periodEnd,
+          ),
+          // Short cycles can leave no room between the period and the fertile
+          // window; the window is then omitted rather than given a negative length.
+          if (addCalendarDays(fertileStart, -1).isAfter(periodEnd))
+            CycleWindow(
+              kind: CycleWindowKind.follicular,
+              start: addCalendarDays(periodEnd, 1),
+              end: addCalendarDays(fertileStart, -1),
+            ),
+          CycleWindow(
+            kind: CycleWindowKind.fertile,
+            start: fertileStart,
+            end: fertileEnd,
+          ),
+          CycleWindow(
+            kind: CycleWindowKind.ovulation,
+            start: ovulation,
+            end: ovulation,
+          ),
+          if (addCalendarDays(nextStart, -1).isAfter(ovulation))
+            CycleWindow(
+              kind: CycleWindowKind.luteal,
+              start: addCalendarDays(ovulation, 1),
+              end: addCalendarDays(nextStart, -1),
+            ),
+          CycleWindow(kind: CycleWindowKind.pms, start: pmsStart, end: pmsEnd),
+          CycleWindow(
+            kind: CycleWindowKind.nextPeriod,
+            start: nextStart,
+            end: dateOnly(prediction.nextPeriodEnd),
+          ),
+        ]..sort((a, b) {
+          final byStart = a.start.compareTo(b.start);
+          return byStart != 0 ? byStart : a.kind.index.compareTo(b.kind.index);
+        });
 
     return CycleWindows(
       cycleStart: cycleStart,
