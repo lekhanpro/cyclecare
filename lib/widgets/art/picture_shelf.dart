@@ -43,10 +43,15 @@ class PictureShelf extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      SectionHeader(
-        title: title,
-        actionLabel: onSeeAll == null ? null : 'See all',
-        onAction: onSeeAll,
+      // A heading is large already. Any larger and one long word would not fit
+      // beside "See all" on a small phone.
+      MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.5,
+        child: SectionHeader(
+          title: title,
+          actionLabel: onSeeAll == null ? null : 'See all',
+          onAction: onSeeAll,
+        ),
       ),
       // Its place in the row is kept while the page is scrolled past it.
       KeyedSubtree(

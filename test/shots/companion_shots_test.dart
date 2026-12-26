@@ -138,7 +138,7 @@ void main() {
       tester,
       '320-large',
       width: 320,
-      height: 1700,
+      height: 4200,
       textScale: 2,
       cycleDay: 2,
     );

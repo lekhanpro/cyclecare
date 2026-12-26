@@ -59,20 +59,24 @@ class ConditionPills extends ConsumerWidget {
             note: 'It changes what CycleCare suggests. Kept on this phone.',
           ),
           const SizedBox(height: AppSpacing.xs),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final pack in conditionPacks)
-                ItemPill(
-                  key: ValueKey('condition-${pack.id}'),
-                  label: pack.name,
-                  icon: pack.icon,
-                  tone: AppTone.clay,
-                  selected: mine.contains(pack.id),
-                  onTap: () => toggleCondition(context, ref, pack.id),
-                ),
-            ],
+          // Names of conditions are long: past this they break mid-word.
+          MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.6,
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final pack in conditionPacks)
+                  ItemPill(
+                    key: ValueKey('condition-${pack.id}'),
+                    label: pack.name,
+                    icon: pack.icon,
+                    tone: AppTone.clay,
+                    selected: mine.contains(pack.id),
+                    onTap: () => toggleCondition(context, ref, pack.id),
+                  ),
+              ],
+            ),
           ),
         ],
       ),

@@ -164,6 +164,7 @@ class _SelfCheckScreenState extends State<SelfCheckScreen> {
       liveRegion: true,
       child: Text(
         _check.questions[_page],
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.6),
         style: AppTextStyles.heading(
           fontSize: 25,
         ).copyWith(color: context.inkColor),
