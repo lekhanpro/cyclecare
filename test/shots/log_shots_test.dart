@@ -54,7 +54,7 @@ void main() {
         dark ? 'all-dark' : 'all',
         prefs: cyclesSeed(regular, cycleDay: 3),
         dark: dark,
-        height: 5600,
+        height: 7600,
         act: () async {
           await tap(t, 'log-option-flow-Very heavy');
           await tap(t, 'log-option-mood-Tired');
@@ -83,6 +83,29 @@ void main() {
         await tap(t, 'log-option-symptomsBody-Cramps');
       },
     ),
+  );
+  testShot(
+    'the first symptom ever, and a first visit tip',
+    (t) => log(
+      t,
+      'hint',
+      prefs: {
+        ...cyclesSeed(regular),
+        'cc.tips.v1': '{"on":true,"seen":[]}',
+      },
+      reducedMotion: false,
+      act: () async {
+        await captureShot(t, 'log-tip');
+        await t.tap(find.bySemanticsLabel('Close tip'));
+        await settleShot(t);
+        await tap(t, 'log-rail-symptoms');
+        await tap(t, 'log-option-symptomsBody-Back pain');
+      },
+    ),
+  );
+  testShot(
+    'on its side',
+    (t) => log(t, 'wide', prefs: cyclesSeed(regular), width: 844, height: 390),
   );
   testShot(
     'a question about the period',

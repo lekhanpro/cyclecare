@@ -324,7 +324,7 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
 
     return NotificationListener<ScrollUpdateNotification>(
       onNotification: (note) {
-        if (note.depth == 0 && note.metrics.axis == Axis.vertical) _follow();
+        if (note.depth == 0 && note.metrics.axis == Axis.vertical) markSection();
         return false;
       },
       child: ListView.custom(
@@ -749,7 +749,8 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
         children: [
           for (final (i, field) in fields.indexed) ...[
             if (i > 0) const SizedBox(height: AppSpacing.md),
-            _field(field, piece, log),
+            // The card has already said it.
+            _field(field, piece, log, heading: field.id != 'intimacy'),
           ],
         ],
       );
@@ -1121,7 +1122,7 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
   // ── Getting around ─────────────────────────────────────────────────────────
 
   /// Marks the section at the top of the screen on the rail.
-  void _follow() {
+  void markSection() {
     if (!mounted || !_scroll.hasClients || _jumping) return;
     final position = _scroll.position;
     String? section;

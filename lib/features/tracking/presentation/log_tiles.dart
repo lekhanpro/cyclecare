@@ -177,20 +177,20 @@ class LogStrength extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!hasLogStrength(pick.field) ||
-        !logOptionSelected(pick.field, pick.option, log)) {
-      return child;
-    }
+    if (!hasLogStrength(pick.field)) return child;
     final item = pick.option.value as String;
+    // The same shape on and off, so the pill keeps its press as it changes.
     return MergeSemantics(
       child: Semantics(
-        customSemanticsActions: {
-          for (var level = 1; level <= 3; level++)
-            CustomSemanticsAction(label: symptomLevelLabel(level)): () =>
-                onEdit([LogEdit.level(pick.field, item, level)]),
-          const CustomSemanticsAction(label: 'Clear'): () =>
-              onEdit(logSwitchEdits(pick, on: false)),
-        },
+        customSemanticsActions: logOptionSelected(pick.field, pick.option, log)
+            ? {
+                for (var level = 1; level <= 3; level++)
+                  CustomSemanticsAction(label: symptomLevelLabel(level)): () =>
+                      onEdit([LogEdit.level(pick.field, item, level)]),
+                const CustomSemanticsAction(label: 'Clear'): () =>
+                    onEdit(logSwitchEdits(pick, on: false)),
+              }
+            : null,
         child: child,
       ),
     );

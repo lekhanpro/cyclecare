@@ -183,6 +183,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     unawaited(_autosave.flush());
     setState(() {
       _day = day;
+      _teaching = false;
       _errors.clear();
     });
     _active.value = null;
@@ -262,7 +263,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                 undoAtOpen: _undoAtOpen,
                 day: _day!,
                 hint: _teaching
-                    ? 'Tap again to say how strong: light, medium, strong.'
+                    ? 'Tap again for light, medium or strong.'
                     : null,
                 onUndo: _undo,
                 onDone: _close,
@@ -438,6 +439,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       if (day != null && selected != null && dateOnly(selected) != day) {
         unawaited(_tracker.selectDate(day));
       }
+      // A swipe that went back again finds its page where it was left.
+      _page?.markSection();
     }
     return false;
   }

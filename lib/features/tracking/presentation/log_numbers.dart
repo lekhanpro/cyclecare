@@ -125,7 +125,7 @@ class _Cell extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(11, 11, 6, 11),
         decoration: BoxDecoration(
           color: value == null
-              ? GlassTokens.well(Theme.of(context).brightness)
+              ? roles.surface.withValues(alpha: context.isDark ? 0.42 : 0.5)
               : roles.surface,
           borderRadius: radius,
         ),
