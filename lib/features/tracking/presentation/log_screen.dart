@@ -317,12 +317,21 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final wanted = selected.isAfter(_today) ? _today : selected;
     final day = _day ??= wanted;
     final pager = _pager ??= PageController(initialPage: _pageOf(day));
+    // At midnight the tracker's selected day follows today. The log stays on
+    // the day being filled in: later taps belong to it, not to a new, empty
+    // day.
+    ref.listen(todayProvider, (before, now) {
+      _rolledOver = before != null && _day == before ? (before, now) : null;
+    });
     ref.listen(
       cycleTrackerControllerProvider.select((s) => s.valueOrNull?.selectedDate),
       (_, next) {
-        // Chosen somewhere else: a widget, a reminder, midnight.
+        // Chosen somewhere else: a widget, a reminder.
         if (next == null) return;
         final day = dateOnly(next).isAfter(_today) ? _today : dateOnly(next);
+        final rolled = _rolledOver;
+        _rolledOver = null;
+        if (rolled != null && rolled.$2 == day && rolled.$1 == _day) return;
         if (day != _day && !_swiping) _goTo(day);
       },
     );
@@ -415,6 +424,10 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   }
 
   bool _swiping = false;
+
+  /// The day in view when today moved on, and the new today, until the
+  /// tracker's selected day has followed.
+  (DateTime, DateTime)? _rolledOver;
 
   bool _onPagerScroll(ScrollNotification note) {
     if (note.depth != 0 || note.metrics.axis != Axis.horizontal) return false;
