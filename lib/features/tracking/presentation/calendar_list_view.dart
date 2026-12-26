@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
-import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
@@ -14,6 +13,7 @@ import '../application/log_preferences_controller.dart';
 import '../domain/month_summary.dart';
 import 'calendar_day_sheet.dart';
 import 'calendar_entries.dart';
+import 'calendar_tone_chip.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Every recorded day, newest first
@@ -174,8 +174,15 @@ class _CalendarListViewState extends ConsumerState<CalendarListView> {
             runSpacing: AppSpacing.xs,
             children: [
               for (final filter in DayFilter.values)
-                _FilterChip(
-                  filter: filter,
+                ToneChip(
+                  key: ValueKey('calendar-filter-${filter.name}'),
+                  label: filter.label,
+                  tone: switch (filter) {
+                    DayFilter.period => AppTone.rose,
+                    DayFilter.symptoms => AppTone.violet,
+                    DayFilter.mood => AppTone.peach,
+                    DayFilter.all || DayFilter.notes => AppTone.neutral,
+                  },
                   selected: filter == _filter,
                   onTap: () => _choose(filter),
                 ),
@@ -261,70 +268,6 @@ class _Item {
   const _Item(this.day, {this.heading = false});
   final DateTime day;
   final bool heading;
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.filter,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final DayFilter filter;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final roles = switch (filter) {
-      DayFilter.period => AppTone.rose,
-      DayFilter.symptoms => AppTone.violet,
-      DayFilter.mood => AppTone.peach,
-      DayFilter.all || DayFilter.notes => AppTone.neutral,
-    }.of(context);
-    final radius = BorderRadius.circular(AppRadii.pill);
-    return SpringPressable(
-      key: ValueKey('calendar-filter-${filter.name}'),
-      onTap: () {
-        Haptics.selection();
-        onTap();
-      },
-      haptic: false,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      semanticLabel: filter.label,
-      excludeChildSemantics: true,
-      growth: 4,
-      borderRadius: radius,
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: Container(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 36),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? roles.surface
-                : GlassTokens.well(Theme.of(context).brightness),
-            borderRadius: radius,
-            border: Border.all(
-              color: selected ? roles.border : Colors.transparent,
-              width: 1.5,
-            ),
-          ),
-          child: Text(
-            filter.label,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.body(
-              fontSize: 14,
-              height: 1.2,
-              fontWeight: FontWeight.w600,
-            ).copyWith(color: context.inkColor),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _MonthHeading extends StatelessWidget {

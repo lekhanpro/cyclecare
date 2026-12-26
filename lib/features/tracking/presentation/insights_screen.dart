@@ -1,4 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,21 +17,28 @@ import '../application/cycle_review_providers.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/insights_controller.dart';
 import '../application/life_stage_provider.dart';
+import '../application/log_preferences_controller.dart';
 import '../domain/insights_extras.dart';
 import '../domain/insights_summary.dart';
 import '../domain/life_stage.dart';
 import 'calendar_screen.dart' show calendarEditRequestProvider;
+import 'calendar_tone_chip.dart';
 import 'insights_cycles.dart';
 import 'insights_patterns.dart';
 import 'insights_section.dart';
+import 'open_log.dart';
 import 'period_import_screen.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Insights
 //
-// One finding in words, then the cycles it came from, then everything that can
-// be counted: how regular they are, how close estimates came, what symptoms
+// One finding in words, how long cycles and periods usually are, and the two
+// pages worth taking away. Then the cycles they came from, and everything that
+// can be counted: how regular they are, how close estimates came, what symptoms
 // come when, sleep and mood across the cycle, temperature, pain.
+//
+// Nothing is folded. A row of names stays on top and jumps to each part; the
+// name of the part on screen is marked in it as the page scrolls.
 //
 // A section appears once there is enough for it to say something. What is
 // still missing is named once, at the end, with a way to add it, instead of a
@@ -35,6 +46,19 @@ import 'period_import_screen.dart';
 //
 // The counting is in domain/insights_summary.dart. These widgets only say it.
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// A piece of the page. Built only when it is near the screen.
+class _Block {
+  const _Block(this.child, {this.name, this.tight = false});
+
+  final Widget child;
+
+  /// Starts a part of the page with this name in the row on top.
+  final String? name;
+
+  /// Belongs to the block above, so it sits closer.
+  final bool tight;
+}
 
 class InsightsScreen extends ConsumerStatefulWidget {
   const InsightsScreen({super.key});
@@ -48,41 +72,181 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   /// is worked out again until someone looks.
   AsyncValue<InsightsSummary> _shown = const AsyncLoading();
 
+  final _scroll = ScrollController();
+  final _list = GlobalKey();
+  List<_Block> _blocks = const [];
+
+  /// The part of the page on screen, by name.
+  final _part = ValueNotifier<String?>(null);
+
+  /// Set while a tap is taking the page somewhere, so the row does not run
+  /// through every part on the way.
+  bool _jumping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_look);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _part.dispose();
+    super.dispose();
+  }
+
+  // ── Parts of the page ─────────────────────────────────────────────────────
+
+  /// Height of the bars over the top of the list.
+  double _top = 0;
+
+  RenderSliverMultiBoxAdaptor? get _sliver =>
+      switch (_list.currentContext?.findRenderObject()) {
+        final RenderSliverMultiBoxAdaptor list => list,
+        _ => null,
+      };
+
+  /// Where block [index] starts, or null while it is not built.
+  double? _offsetOf(int index) {
+    final list = _sliver;
+    if (list == null) return null;
+    for (
+      var child = list.firstChild;
+      child != null;
+      child = list.childAfter(child)
+    ) {
+      if (list.indexOf(child) == index) {
+        return list.constraints.precedingScrollExtent +
+            list.childScrollOffset(child)! -
+            _top;
+      }
+    }
+    return null;
+  }
+
+  void _look() {
+    if (_jumping || !mounted) return;
+    final list = _sliver;
+    if (list == null) return;
+    // A part counts as on screen once its title is in the upper third.
+    final line = _scroll.offset + _scroll.position.viewportDimension / 3 - _top;
+    var last = -1;
+    for (
+      var child = list.firstChild;
+      child != null;
+      child = list.childAfter(child)
+    ) {
+      final offset =
+          list.constraints.precedingScrollExtent +
+          list.childScrollOffset(child)! -
+          _top;
+      if (offset > line && last >= 0) break;
+      last = list.indexOf(child);
+      if (offset > line) break;
+    }
+    String? part;
+    for (var i = 0; i <= last && i < _blocks.length; i++) {
+      part = _blocks[i].name ?? part;
+    }
+    _part.value = part;
+  }
+
+  /// Takes the page to the part called [name]. Parts far away are not built
+  /// yet, so the page walks towards them first.
+  Future<void> _jumpTo(String name) async {
+    final index = _blocks.indexWhere((block) => block.name == name);
+    if (index < 0 || !_scroll.hasClients) return;
+    _jumping = true;
+    _part.value = name;
+    for (var tries = 0; tries < 60 && mounted; tries++) {
+      final position = _scroll.position;
+      final offset = _offsetOf(index);
+      if (offset != null) {
+        final to = offset.clamp(0.0, position.maxScrollExtent);
+        Motion.of(context).reduced
+            ? _scroll.jumpTo(to)
+            : await _scroll.animateTo(
+                to,
+                duration: AppDurations.normal,
+                curve: AppCurves.out,
+              );
+        break;
+      }
+      final list = _sliver;
+      final first = list?.firstChild;
+      if (list == null || first == null) break;
+      final step = position.viewportDimension * 0.8;
+      _scroll.jumpTo(
+        (position.pixels + (index < list.indexOf(first) ? -step : step)).clamp(
+          0.0,
+          position.maxScrollExtent,
+        ),
+      );
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    _jumping = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (TickerMode.valuesOf(context).enabled) {
       _shown = ref.watch(insightsProvider);
     }
+    final summary = _shown.valueOrNull;
+    _blocks = summary == null || summary.cycles.isEmpty
+        ? const []
+        : _sections(context, summary);
+    final names = [for (final block in _blocks) ?block.name];
+    if (names.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+    }
     return Scaffold(
       backgroundColor: Colors.transparent,
       extendBodyBehindAppBar: true,
-      appBar: GlassAppBar(title: const Text('Insights')),
+      appBar: GlassAppBar(
+        title: const Text('Insights'),
+        bottom: names.length < 2
+            ? null
+            : _PartsRow(
+                names: names,
+                part: _part,
+                onTap: _jumpTo,
+                height: math.max(
+                  52,
+                  MediaQuery.textScalerOf(context).scale(14) * 1.2 + 28,
+                ),
+              ),
+      ),
       body: _shown.when(
         skipLoadingOnReload: true,
-        loading: () => _page(context, const [
-          SizedBox(height: AppSpacing.md),
-          SkeletonListRows(
-            count: 5,
-            semanticLabel: 'Working out your insights',
+        loading: () => _page(const [
+          _Block(SizedBox(height: AppSpacing.md)),
+          _Block(
+            SkeletonListRows(
+              count: 5,
+              semanticLabel: 'Working out your insights',
+            ),
           ),
         ]),
-        error: (_, __) => _page(context, [
-          EmptyState(
-            icon: AppIcons.refresh,
-            title: 'Could not open your insights',
-            message: 'Your records are still on this phone.',
-            actionLabel: 'Try again',
-            onAction: () => ref.invalidate(insightsProvider),
+        error: (_, __) => _page([
+          _Block(
+            EmptyState(
+              icon: AppIcons.refresh,
+              title: 'Could not open your insights',
+              message: 'Your records are still on this phone.',
+              actionLabel: 'Try again',
+              onAction: () => ref.invalidate(insightsProvider),
+            ),
           ),
         ]),
-        data: (summary) => summary.cycles.isEmpty
-            ? _page(context, const [_NoPeriods()])
-            : _page(context, _sections(context, summary)),
+        data: (_) =>
+            _page(_blocks.isEmpty ? const [_Block(_NoPeriods())] : _blocks),
       ),
     );
   }
 
-  Widget _page(BuildContext context, List<Widget> children) => LayoutBuilder(
+  Widget _page(List<_Block> blocks) => LayoutBuilder(
     builder: (context, constraints) {
       final side = constraints.maxWidth > AppLayout.maxContentWidth
           ? (constraints.maxWidth - AppLayout.maxContentWidth) / 2 +
@@ -90,24 +254,50 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           : constraints.maxWidth < AppLayout.narrowWidth
           ? AppSpacing.md
           : AppSpacing.lg;
-      return ListView.separated(
-        padding: EdgeInsets.fromLTRB(
-          side,
-          AppSpacing.sm + MediaQuery.paddingOf(context).top,
-          side,
-          AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
-        ),
-        itemCount: children.length,
-        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
-        itemBuilder: (_, index) => children[index],
+      _top = MediaQuery.paddingOf(context).top;
+      return CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              side,
+              _top,
+              side,
+              AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
+            ),
+            sliver: SliverList.builder(
+              key: _list,
+              itemCount: blocks.length,
+              // The gap is part of the block under it, so a jump lands with
+              // some air over the title.
+              itemBuilder: (_, i) => Padding(
+                padding: EdgeInsets.only(
+                  top: blocks[i].tight ? AppSpacing.sm : AppSpacing.md,
+                ),
+                child: blocks[i].child,
+              ),
+            ),
+          ),
+        ],
       );
     },
   );
 
-  List<Widget> _sections(BuildContext context, InsightsSummary summary) {
+  List<_Block> _sections(BuildContext context, InsightsSummary summary) {
     final policy = ref.watch(estimatePolicyProvider);
     final units = ref.watch(appSettingsSyncProvider.select((s) => s.units));
-    final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
+    final preferences = ref.watch(
+      cycleTrackerControllerProvider.select((s) => s.valueOrNull?.preferences),
+    );
+    final hidePrivate = ref.watch(logPrivacyProvider);
+    final showChecks = ref.watch(
+      appSettingsSyncProvider.select((s) => s.showDeviationNotices),
+    );
+    final report = showChecks ? ref.watch(cycleDeviationReportProvider) : null;
+    final birthYear = preferences?.profileBirthYear;
+    final age = birthYear == null
+        ? null
+        : ref.watch(todayProvider).year - birthYear;
     final between =
         policy.stage == LifeStage.pregnant ||
         policy.stage == LifeStage.postpartum;
@@ -121,54 +311,107 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       for (final row in summary.symptoms)
         if (row.cycles >= 2) row,
     ];
+    final most = [
+      for (final row in repeating)
+        for (final count in row.byDay) count,
+    ].fold(1, math.max);
+    void review() => context.push(AppRoutes.cycleReview);
     return [
-      FindingCard(
-        finding: between && summary.finding.kind == FindingKind.firstCycle
-            ? Finding(FindingKind.none, policy.explanation!, '')
-            : summary.finding,
+      _Block(
+        FindingCard(
+          finding: between && summary.finding.kind == FindingKind.firstCycle
+              ? Finding(FindingKind.none, policy.explanation!, '')
+              : summary.finding,
+        ),
+      ),
+      if (!between)
+        _Block(
+          UsualNumbers(
+            cycle: summary.usualCycle,
+            period: summary.usualPeriod,
+            cycleStanding: report == null
+                ? null
+                : cycleStanding(
+                    report,
+                    usualCycle: summary.usualCycle,
+                    age: age,
+                  ),
+            periodStanding: report == null ? null : periodStanding(report),
+            onTap: review,
+          ),
+        ),
+      _Block(
+        FurtherCards(
+          patterns: report == null
+              ? 0
+              : report.detected.length + report.worthNoting.length,
+          onReport: () => context.push(AppRoutes.healthReport),
+          onYear: review,
+        ),
       ),
       if (cycles.isNotEmpty)
-        CycleHistorySection(
-          cycles: cycles,
-          prediction: policy.period ? tracker?.prediction : null,
-        ),
+        _Block(CycleHistorySection(cycles: cycles), name: 'Cycles'),
       if (summary.regularity case final regularity?)
-        RegularitySection(
-          regularity: regularity,
-          lengths: [
-            for (final cycle in summary.cycles.where((c) => c.counts))
-              cycle.length!,
-          ].take(regularity.cycles).toList(),
+        _Block(
+          RegularitySection(
+            regularity: regularity,
+            cycles: [
+              for (final cycle in summary.cycles)
+                if (cycle.counts) cycle,
+            ],
+            age: age,
+          ),
+          name: 'Trend',
         ),
       if (policy.period && accuracy != null)
-        AccuracySection(accuracy: accuracy)
+        _Block(AccuracySection(accuracy: accuracy), name: 'Estimates')
       else if (!policy.period && policy.explanation != null && !between)
-        InsightNote(text: policy.explanation!),
-      if (repeating.isNotEmpty)
-        SymptomTimingSection(
-          rows: repeating,
-          summary: summary,
-          periodDays: tracker?.preferences.averagePeriodLength ?? 5,
+        _Block(InsightNote(text: policy.explanation!)),
+      if (repeating.isNotEmpty) ...[
+        _Block(
+          SymptomTimingSection(rows: repeating, summary: summary),
+          name: 'Symptoms',
         ),
-      if (PartsSection.hasEnough(summary)) PartsSection(summary: summary),
+        for (final row in repeating)
+          _Block(
+            SymptomStrip(
+              row: row,
+              most: most,
+              periodDays: preferences?.averagePeriodLength ?? 5,
+            ),
+            tight: true,
+          ),
+      ],
+      if (PartsSection.hasEnough(summary))
+        _Block(PartsSection(summary: summary), name: 'Sleep and mood'),
       if (summary.temperatures.isNotEmpty)
-        TemperatureSection(
-          cycles: summary.temperatures,
-          unit: units.temperature,
-          // A cover line is about ovulation, so it follows fertility.
-          coverLine: policy.fertility,
+        _Block(
+          TemperatureSection(
+            cycles: summary.temperatures,
+            lanes: summary.temperatureDays,
+            unit: units.temperature,
+            showPrivate: !hidePrivate,
+            // A cover line is about ovulation, so it follows fertility.
+            coverLine: policy.fertility,
+          ),
+          name: 'Temperature',
         ),
-      if (summary.pain.painDays >= 3) PainSection(summary: summary),
+      if (summary.pain.painDays >= 3)
+        _Block(PainSection(summary: summary), name: 'Pain'),
       if (summary.weights.length >= 3)
-        WeightSection(weights: summary.weights, unit: units.weight),
+        _Block(
+          WeightSection(weights: summary.weights, unit: units.weight),
+          name: 'Weight',
+        ),
       if (_missing(context, summary, units) case final missing
           when missing.isNotEmpty)
-        MissingSection(items: missing),
-      const _More(),
-      const InsightNote(
-        text:
-            'These are counts of what you logged. They cannot say why '
-            'something happens, and they are not a diagnosis.',
+        _Block(MissingSection(items: missing)),
+      const _Block(
+        InsightNote(
+          text:
+              'These are counts of what you logged. They cannot say why '
+              'something happens, and they are not a diagnosis.',
+        ),
       ),
     ];
   }
@@ -193,7 +436,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         title: 'When symptoms come',
         needs: 'Needs the same symptom logged in 2 cycles.',
         action: 'Log today',
-        onTap: () => _logToday(context),
+        onTap: () => openLog(context, ref),
       ),
     if (!PartsSection.hasEnough(summary))
       MissingInsight(
@@ -202,17 +445,100 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             'Needs $kMinDaysPerPart logged days during periods and '
             '$kMinDaysPerPart at other times, in finished cycles.',
         action: 'Log today',
-        onTap: () => _logToday(context),
+        onTap: () => openLog(context, ref),
       ),
   ];
+}
 
-  void _logToday(BuildContext context) {
-    final tracker = ref.read(cycleTrackerControllerProvider);
-    if (tracker.valueOrNull case final state?) {
-      ref.read(cycleTrackerControllerProvider.notifier).selectDate(state.today);
-    }
-    context.go(AppRoutes.log);
+/// The names of the parts of the page, always in reach.
+class _PartsRow extends StatefulWidget implements PreferredSizeWidget {
+  const _PartsRow({
+    required this.names,
+    required this.part,
+    required this.onTap,
+    required this.height,
+  });
+
+  final List<String> names;
+  final ValueListenable<String?> part;
+  final ValueChanged<String> onTap;
+  final double height;
+
+  @override
+  Size get preferredSize => Size.fromHeight(height);
+
+  @override
+  State<_PartsRow> createState() => _PartsRowState();
+}
+
+class _PartsRowState extends State<_PartsRow> {
+  final _chips = <String, GlobalKey>{};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.part.addListener(_follow);
   }
+
+  @override
+  void didUpdateWidget(_PartsRow old) {
+    super.didUpdateWidget(old);
+    if (old.part == widget.part) return;
+    old.part.removeListener(_follow);
+    widget.part.addListener(_follow);
+  }
+
+  @override
+  void dispose() {
+    widget.part.removeListener(_follow);
+    super.dispose();
+  }
+
+  /// Keeps the marked name in sight.
+  void _follow() {
+    final chip = _chips[widget.part.value]?.currentContext;
+    if (chip == null) return;
+    // Only the row: the page itself must not move.
+    Scrollable.of(chip).position.ensureVisible(
+      chip.findRenderObject()!,
+      alignment: 0.5,
+      duration: Motion.of(context)(AppDurations.fast),
+      curve: AppCurves.out,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: widget.height,
+    child: Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Parts of this page',
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        child: ValueListenableBuilder<String?>(
+          valueListenable: widget.part,
+          builder: (context, part, _) => Row(
+            children: [
+              for (final (i, name) in widget.names.indexed) ...[
+                if (i > 0) const SizedBox(width: 6),
+                KeyedSubtree(
+                  key: _chips[name] ??= GlobalKey(),
+                  child: ToneChip(
+                    key: ValueKey('insights-part-$name'),
+                    label: name,
+                    selected: name == part,
+                    onTap: () => widget.onTap(name),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Opens the calendar ready to mark days, a cycle back from today.
@@ -257,42 +583,4 @@ class _NoPeriods extends ConsumerWidget {
       ],
     ),
   );
-}
-
-/// The two pages that go further with the same records.
-class _More extends ConsumerWidget {
-  const _More();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final showChecks = ref.watch(
-      appSettingsSyncProvider.select((s) => s.showDeviationNotices),
-    );
-    final report = showChecks ? ref.watch(cycleDeviationReportProvider) : null;
-    final found = report == null
-        ? 0
-        : report.detected.length + report.worthNoting.length;
-    return GlassGroup(
-      children: [
-        ListRow(
-          key: const ValueKey('insights-cycle-review'),
-          icon: found > 0 ? AppIcons.deviation : AppIcons.story,
-          title: 'Cycle review',
-          subtitle: switch (found) {
-            0 => 'Your year, and checks for unusual patterns',
-            1 => '1 pattern worth a look',
-            _ => '$found patterns worth a look',
-          },
-          onTap: () => context.push(AppRoutes.cycleReview),
-        ),
-        ListRow(
-          icon: AppIcons.pdf,
-          title: 'Report for an appointment',
-          subtitle: 'Choose what to include, then share it',
-          showDivider: false,
-          onTap: () => context.push(AppRoutes.healthReport),
-        ),
-      ],
-    );
-  }
 }

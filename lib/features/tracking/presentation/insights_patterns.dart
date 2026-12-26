@@ -12,6 +12,7 @@ import '../../../widgets/widgets.dart';
 import '../domain/cycle_analytics.dart';
 import '../domain/insights_extras.dart';
 import '../domain/insights_summary.dart';
+import '../domain/logging_catalog_groups.dart' show symptomPick;
 import 'insights_charts.dart';
 import 'insights_section.dart';
 import 'temperature_chart.dart';
@@ -19,48 +20,31 @@ import 'temperature_chart.dart';
 String _dayRange(int from, int to) =>
     from == to ? 'day $from' : 'days $from to $to';
 
-/// What came when, one strip for each symptom.
-class SymptomTimingSection extends StatefulWidget {
+String _when(TimingRow row) => row.peakCycles >= minCyclesForInsight
+    ? 'Most often on ${_dayRange(row.peakFrom, row.peakTo)}, in '
+          '${row.peakCycles} of ${row.peakLogged} cycles'
+    : 'In ${countOf(row.cycles, 'cycle')} so far';
+
+/// What came when, in words. Each symptom has a [SymptomStrip] of its own
+/// after it, so a long list is only built as it is reached.
+class SymptomTimingSection extends StatelessWidget {
   const SymptomTimingSection({
     super.key,
     required this.rows,
     required this.summary,
-    required this.periodDays,
   });
 
   final List<TimingRow> rows;
   final InsightsSummary summary;
-  final int periodDays;
-
-  @override
-  State<SymptomTimingSection> createState() => _SymptomTimingSectionState();
-}
-
-class _SymptomTimingSectionState extends State<SymptomTimingSection> {
-  bool _all = false;
-
-  static String _when(TimingRow row) {
-    if (row.peakCycles >= minCyclesForInsight) {
-      return 'Most often on ${_dayRange(row.peakFrom, row.peakTo)}, in '
-          '${row.peakCycles} of ${row.peakLogged} cycles';
-    }
-    return 'In ${countOf(row.cycles, 'cycle')} so far';
-  }
 
   @override
   Widget build(BuildContext context) {
-    final rows = _all ? widget.rows : widget.rows.take(4).toList();
-    final top = [
-      for (final row in widget.rows)
-        for (final count in row.byDay) count,
-    ].reduce(math.max);
     final before = [
-      for (final row in widget.summary.symptoms)
+      for (final row in [...summary.symptoms, ...summary.moodsBefore])
         if (row.repeatsBefore) row,
     ];
-    final moods = widget.summary.moodsBefore;
     final steady = [
-      for (final row in widget.rows)
+      for (final row in rows)
         if (row.repeatsAtPeak) row,
     ];
     final steadiest = steady.isEmpty
@@ -72,65 +56,20 @@ class _SymptomTimingSectionState extends State<SymptomTimingSection> {
         final row? =>
           '${row.label} came most often on '
               '${_dayRange(row.peakFrom, row.peakTo)}.',
-        null when widget.summary.completed < minCyclesForInsight =>
+        null when summary.completed < minCyclesForInsight =>
           'Too few cycles to see a pattern yet.',
         null => 'Nothing keeps to the same cycle days so far.',
       },
       note:
-          'Taller means more cycles. The underline marks your usual period '
-          'days. A cycle counts only where you logged those days.',
+          'Taller bars mean more cycles, and the rose line is your usual '
+          'period. A cycle counts only where you logged those days.',
       children: [
-        for (final (i, row) in rows.indexed)
-          Pressable(
-            key: ValueKey('insights-symptom-${row.label}'),
-            onTap: () => _table(context, row),
-            semanticLabel: row.label,
-            semanticValue: _when(row),
-            semanticHint: 'Tap for every day',
-            excludeChildSemantics: true,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    row.label,
-                    style: insightBody(
-                      context,
-                    ).copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  Text(_when(row), style: insightNote(context)),
-                  const SizedBox(height: AppSpacing.xs),
-                  DayStrip(
-                    values: [
-                      for (final count in row.byDay) count == 0 ? null : count,
-                    ],
-                    max: top,
-                    periodDays: widget.periodDays,
-                    showAxis: i == rows.length - 1,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        if (widget.rows.length > 4)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              style: TextButton.styleFrom(padding: EdgeInsets.zero),
-              onPressed: () => setState(() => _all = !_all),
-              child: Text(
-                _all ? 'Show fewer' : 'Show all ${widget.rows.length}',
-              ),
-            ),
-          ),
-        if (before.isNotEmpty || moods.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.sm),
+        if (before.isNotEmpty) ...[
           Text(
             'What repeats before a period',
             style: insightBody(context).copyWith(fontWeight: FontWeight.w700),
           ),
-          for (final row in [...before, ...moods])
+          for (final row in before)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.sm),
               child: Text(
@@ -144,8 +83,102 @@ class _SymptomTimingSectionState extends State<SymptomTimingSection> {
       ],
     );
   }
+}
 
-  void _table(BuildContext context, TimingRow row) => showAppSheet<void>(
+/// One symptom, a bar for each cycle day. A tap gives every day in words.
+class SymptomStrip extends StatelessWidget {
+  const SymptomStrip({
+    super.key,
+    required this.row,
+    required this.most,
+    required this.periodDays,
+  });
+
+  final TimingRow row;
+
+  /// The tallest bar of any symptom, so they can be compared.
+  final int most;
+
+  /// Days underlined as the usual period.
+  final int periodDays;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(20);
+    final tone = AppTone.violet.of(context);
+    return SpringPressable(
+      key: ValueKey('insights-symptom-${row.label}'),
+      onTap: () => _table(context),
+      growth: -4,
+      semanticLabel: row.label,
+      semanticValue: _when(row),
+      semanticHint: 'Tap for every day',
+      excludeChildSemantics: true,
+      borderRadius: radius,
+      child: DecoratedBox(
+        decoration: GlassDecoration.of(
+          context,
+          material: GlassMaterial.thick,
+          borderRadius: radius,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: tone.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: SizedBox.square(
+                      dimension: 32,
+                      child: Icon(
+                        switch (symptomPick(row.label)) {
+                          final pick? => AppIcons.named(pick.option.icon),
+                          null => AppIcons.tag,
+                        },
+                        size: 18,
+                        color: tone.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          row.label,
+                          style: insightBody(
+                            context,
+                          ).copyWith(fontWeight: FontWeight.w600),
+                        ),
+                        Text(_when(row), style: insightNote(context)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              DayStrip(
+                values: [
+                  for (final count in row.byDay) count == 0 ? null : count,
+                ],
+                max: most,
+                periodDays: periodDays,
+                color: tone.solid,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _table(BuildContext context) => showAppSheet<void>(
     context: context,
     title: row.label,
     child: Column(
@@ -392,10 +425,19 @@ class TemperatureSection extends StatefulWidget {
     required this.cycles,
     required this.unit,
     required this.coverLine,
+    this.lanes = const {},
+    this.showPrivate = true,
   });
 
   /// Newest first.
   final List<(DateTime, TemperatureAnalysis)> cycles;
+
+  /// What else was logged in each cycle, by its start.
+  final Map<DateTime, List<LaneDay>> lanes;
+
+  /// Tests, mucus and intimacy are private sections of the log. Where those are
+  /// hidden, only bleeding is under the chart.
+  final bool showPrivate;
   final TemperatureUnit unit;
   final bool coverLine;
 
@@ -443,6 +485,22 @@ class _TemperatureSectionState extends State<TemperatureSection> {
       (p) => p.context.any((c) => c != 'Usual conditions'),
     );
     final unknown = points.any((p) => p.context.isEmpty);
+    final lanes = TemperatureLane.of(
+      widget.lanes[start] ?? const [],
+      showPrivate: widget.showPrivate,
+    );
+    // One axis for the chart and the lanes, from the first day of the cycle if
+    // anything under the chart needs it.
+    final days = (
+      math.min(
+        points.first.cycleDay,
+        lanes.isEmpty ? points.first.cycleDay : 1,
+      ),
+      [
+        points.last.cycleDay,
+        for (final lane in lanes) lane.lastDay,
+      ].reduce(math.max),
+    );
     final name = 'Cycle from ${DateFormat('d MMM y').format(start)}';
     final answer = shift != null
         ? 'Readings stayed higher from day $shift.'
@@ -512,12 +570,22 @@ class _TemperatureSectionState extends State<TemperatureSection> {
               child: TemperatureChart(
                 analysis: analysis,
                 unit: unit,
+                days: days,
                 readingTone: phases.fertile.fill,
                 aboveTone: phases.ovulation.fill,
               ),
             ),
           ),
         ),
+        for (final lane in lanes) TemperatureLaneRow(lane: lane, days: days),
+        if (lanes.any((lane) => lane.hasOpenMarks))
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(
+              'A filled dot is a positive test, or watery or egg-white mucus.',
+              style: insightNote(context),
+            ),
+          ),
         const SizedBox(height: AppSpacing.md),
         ChartLegend(
           items: [
