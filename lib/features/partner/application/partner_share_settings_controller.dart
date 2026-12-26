@@ -73,6 +73,30 @@ class PartnerShareSettingsController
     );
   }
 
+  /// Changes what is shared after somebody has agreed to share. A pause and a
+  /// hold stay as they are: switching one thing off or on must not start sharing
+  /// again. Sharing something more is agreed to now.
+  Future<void> revise(PartnerShareSettings choices) {
+    final error = PartnerShareSettings.validateNote(choices.note);
+    if (error != null) throw ArgumentError(error);
+    return _update((current) {
+      if (!current.isSetUp) return current;
+      final note = choices.note.trim();
+      final more =
+          choices.categories.difference(current.categories).isNotEmpty ||
+          choices.helps.difference(current.helps).isNotEmpty ||
+          choices.historyWindow != current.historyWindow;
+      return current.copyWith(
+        categories: choices.categories,
+        historyWindow: choices.historyWindow,
+        helps: choices.helps,
+        note: note,
+        noteAt: note == current.note ? current.noteAt : _now(),
+        consentedAt: more ? _now() : current.consentedAt,
+      );
+    });
+  }
+
   /// Keeps the same choices after a change of life stage.
   Future<void> confirmStage(EstimatePolicy stage) => _update(
     (current) => current.copyWith(

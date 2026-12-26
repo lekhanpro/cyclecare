@@ -7,13 +7,13 @@ import '../../widgets/widgets.dart';
 import 'application/partner_live_controller.dart';
 import 'application/partner_policy.dart';
 import 'application/partner_share_settings_controller.dart';
-import 'domain/partner_help.dart';
 import 'domain/partner_share_settings.dart';
 import 'partner_kit.dart';
+import 'partner_share_toggles.dart';
 import 'partner_view.dart';
 
 /// What the owner is about to do once they have chosen.
-enum PartnerChoosePurpose { createCode, sendSnapshot, change }
+enum PartnerChoosePurpose { createCode, sendSnapshot }
 
 /// One page to choose what is shared: a live miniature of the other phone, a
 /// switch for each thing, and one sentence of consent on the button.
@@ -27,31 +27,6 @@ class PartnerChooseScreen extends ConsumerStatefulWidget {
   ConsumerState<PartnerChooseScreen> createState() =>
       _PartnerChooseScreenState();
 }
-
-const List<(String, List<PartnerCategory>)> _groups = [
-  (
-    'Your cycle',
-    [
-      PartnerCategory.phase,
-      PartnerCategory.periodEstimate,
-      PartnerCategory.history,
-    ],
-  ),
-  ('Being supportive', [PartnerCategory.help, PartnerCategory.tips]),
-  (
-    'How you are today',
-    [PartnerCategory.mood, PartnerCategory.symptoms, PartnerCategory.pain],
-  ),
-  (
-    'Fertility estimates',
-    [
-      PartnerCategory.fertileWindow,
-      PartnerCategory.ovulation,
-      PartnerCategory.pms,
-    ],
-  ),
-  ('About you', [PartnerCategory.name, PartnerCategory.note]),
-];
 
 class _PartnerChooseScreenState extends ConsumerState<PartnerChooseScreen> {
   PartnerShareSettings? _draft;
@@ -81,14 +56,6 @@ class _PartnerChooseScreenState extends ConsumerState<PartnerChooseScreen> {
   }
 
   void _change(PartnerShareSettings next) => setState(() => _draft = next);
-
-  void _toggle(PartnerCategory c, bool on) => _change(
-    _draft!.copyWith(
-      categories: on
-          ? {..._draft!.categories, c}
-          : _draft!.categories.difference({c}),
-    ),
-  );
 
   Future<void> _done() async {
     final policy = ref.read(partnerPolicyProvider);
@@ -150,7 +117,6 @@ class _PartnerChooseScreenState extends ConsumerState<PartnerChooseScreen> {
             label: switch (widget.purpose) {
               PartnerChoosePurpose.createCode => 'Create code',
               PartnerChoosePurpose.sendSnapshot => 'Make a snapshot code',
-              PartnerChoosePurpose.change => 'Save',
             },
             loading: busy,
             onPressed: draft.categories.isEmpty || preview == null
@@ -169,28 +135,26 @@ class _PartnerChooseScreenState extends ConsumerState<PartnerChooseScreen> {
             snapshot: preview,
             today: ref.watch(todayProvider),
           ),
-        for (final (title, categories) in _groups) ...[
-          const SectionGap(),
-          GlassGroup(
-            title: title,
-            dividerInset: 0,
-            children: [
-              for (final c in categories) ...[
-                SwitchRow(
-                  key: ValueKey('partner-choose-${c.wire}'),
-                  title: c.label,
-                  description: c.description,
-                  value: draft.categories.contains(c),
-                  showDivider: false,
-                  onChanged: (on) => _toggle(c, on),
-                ),
-                if (draft.categories.contains(c)) ?_detail(c, draft),
-              ],
-            ],
-          ),
-        ],
         const SectionGap(),
-        const _NeverShared(),
+        PartnerShareToggles(
+          settings: draft,
+          onChanged: _change,
+          note: TextField(
+            key: const ValueKey('partner-choose-note-text'),
+            controller: _note,
+            maxLength: PartnerShareSettings.maxNoteLength,
+            minLines: 2,
+            maxLines: 5,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              hintText: 'Quiet evening tonight?',
+              labelText: 'Message',
+            ),
+            onChanged: (text) => _change(_draft!.copyWith(note: text)),
+          ),
+        ),
+        const SectionGap(),
+        const PartnerNeverShared(),
         const SizedBox(height: AppSpacing.md),
         if (live)
           const PartnerText.muted(
@@ -202,65 +166,10 @@ class _PartnerChooseScreenState extends ConsumerState<PartnerChooseScreen> {
       ],
     );
   }
-
-  Widget? _detail(PartnerCategory c, PartnerShareSettings draft) => switch (c) {
-    PartnerCategory.history => Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      child: SegmentedTabs<PartnerHistoryWindow>(
-        semanticLabel: 'How far back',
-        segments: [
-          for (final w in PartnerHistoryWindow.values)
-            if (w != PartnerHistoryWindow.todayOnly)
-              SegmentOption(value: w, label: w.label),
-        ],
-        value: draft.historyWindow,
-        onChanged: (w) => _change(draft.copyWith(historyWindow: w)),
-      ),
-    ),
-    PartnerCategory.help => Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      child: Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: [
-          for (final idea in HelpIdea.values)
-            SelectableChip(
-              key: ValueKey('partner-help-${idea.name}'),
-              label: idea.label,
-              selected: draft.helps.contains(idea),
-              onSelected: (on) => _change(
-                draft.copyWith(
-                  helps: on
-                      ? {...draft.helps, idea}
-                      : draft.helps.difference({idea}),
-                ),
-              ),
-            ),
-        ],
-      ),
-    ),
-    PartnerCategory.note => Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      child: TextField(
-        key: const ValueKey('partner-choose-note-text'),
-        controller: _note,
-        maxLength: PartnerShareSettings.maxNoteLength,
-        minLines: 2,
-        maxLines: 5,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(
-          hintText: 'Quiet evening tonight?',
-          labelText: 'Message',
-        ),
-        onChanged: (text) => _change(draft.copyWith(note: text)),
-      ),
-    ),
-    _ => null,
-  };
 }
 
-class _NeverShared extends StatelessWidget {
-  const _NeverShared();
+class PartnerNeverShared extends StatelessWidget {
+  const PartnerNeverShared({super.key});
 
   @override
   Widget build(BuildContext context) => AppCard(
