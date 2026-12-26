@@ -1,0 +1,37 @@
+{
+  "rain": {
+    "frames": 768000,
+    "rate": 32000,
+    "pad": 4096
+  },
+  "waves": {
+    "frames": 768000,
+    "rate": 32000,
+    "pad": 4096
+  },
+  "forest_wind": {
+    "frames": 768000,
+    "rate": 32000,
+    "pad": 4096
+  },
+  "fireplace": {
+    "frames": 768000,
+    "rate": 32000,
+    "pad": 4096
+  },
+  "brown_noise": {
+    "frames": 768000,
+    "rate": 32000,
+    "pad": 4096
+  },
+  "soft_hum": {
+    "frames": 768000,
+    "rate": 32000,
+    "pad": 4096
+  },
+  "night_crickets": {
+    "frames": 768000,
+    "rate": 32000,
+    "pad": 4096
+  }
+}

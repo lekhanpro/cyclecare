@@ -81,6 +81,7 @@ flutter:
     - assets/pets/still/
     - assets/pets/rig/
     - assets/pets/garden/
+    - assets/sounds/
 
   # Bundled rather than fetched at runtime. The approved design is built on
   # Fraunces and DM Sans, and google_fonts downloads a family on first use —

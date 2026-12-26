@@ -38,6 +38,7 @@ import '../../features/health/presentation/medicines_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
 import '../../features/tracking/presentation/health_report_screen.dart';
 import '../../features/splash/splash_screen.dart';
+import '../../features/relax/feature_routes.dart';
 import '../../features/tracking/application/cycle_tracker_controller.dart';
 import '../theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
@@ -355,6 +356,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: AppRoutes.breastCheck, pageBuilder: (_, __) => pushPage(child: const BreastCheckScreen())),
       GoRoute(path: QuickWordsScreen.route, pageBuilder: (_, __) => pushPage(child: const QuickWordsScreen())),
+      ...relaxAndCourseRoutes,
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(
