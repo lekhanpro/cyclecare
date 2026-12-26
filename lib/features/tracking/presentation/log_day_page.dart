@@ -19,6 +19,8 @@ import '../../health/presentation/bleeding_detail_sheet.dart';
 import '../../health/presentation/get_help_sheet.dart';
 import '../../health/presentation/premenstrual_screen.dart';
 import '../../health/presentation/urgent_advice_card.dart';
+import '../../health_connect/application/health_connect_controller.dart';
+import '../../health_connect/presentation/phone_cards.dart';
 import '../application/custom_tags_controller.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
@@ -224,6 +226,7 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
   List<_Piece> _pieces = const [];
   LogLayout _layout = LogLayout.standard;
   Units _units = const Units();
+  Map<String, String> _sources = const {};
   List<String> _tags = const [];
 
   /// The card last tapped, where advice about a symptom belongs.
@@ -284,6 +287,7 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
     // Read here: the cards are built later, while the list is laid out.
     _layout = ref.watch(logLayoutProvider);
     _units = ref.watch(appSettingsSyncProvider.select((s) => s.units));
+    _sources = ref.watch(phoneSourcesProvider(widget.day));
     _tags = ref.watch(customTagsProvider);
     final advice = urgentAdviceFor(log, pregnant: pregnant);
 
@@ -310,6 +314,8 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
         ),
         for (final group in groups.shown)
           ..._cards(group, groups, log, pregnant, suggestions),
+        if (hasPhoneDay(ref, widget.day))
+          _Piece('phone', null, (_) => PhoneDayCard(day: widget.day, log: log)),
         _Piece(
           'foot',
           null,
@@ -824,6 +830,7 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
             fields: fields,
             log: log,
             units: _units,
+            sources: _sources,
             onOpen: _openNumber,
           ),
           if (aboutReading) ...[

@@ -24,6 +24,7 @@ Internal. Not published: `build.py --list` leaves it out and `docs/_config.yml` 
 | Permission list is complete | privacy | CI against the source manifest. Also compare the merged release manifest |
 | "Erase everything" exists in Settings, clears every store and ends partner links | home, delete-data | `data_erase_screen.dart`, `erase_service.dart`, `partner_erase.dart` and their tests |
 | AI provider is optional, own key, 18 or over, sent directly to the provider | home, privacy, terms | `ai_connection.dart`. If removed, set `aiProvider` to false and every mention goes |
+| Health Connect is off by default, stays on the phone, and can be forgotten and taken out again | privacy | `health_connect_controller_test.dart`. On a phone: the list at the end of `docs/play-store/health-connect.md` |
 | Links open in the outside browser | privacy | `launchUrl` uses `externalApplication` |
 | The app announces policy changes and asks first | privacy | Owner promise |
 

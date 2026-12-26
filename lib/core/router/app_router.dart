@@ -32,6 +32,7 @@ import '../../features/partner/partner_shell.dart';
 import '../../features/partner/application/partner_start.dart';
 import '../../features/partner/data/partner_storage.dart';
 import '../../features/health/health_screen.dart';
+import '../../features/health_connect/presentation/health_connect_screen.dart';
 import '../../features/health/presentation/breast_check_screen.dart';
 import '../../features/education/education_screen.dart';
 import '../../features/health/presentation/medicines_screen.dart';
@@ -90,6 +91,7 @@ class AppRoutes {
   static const discreet = '/discreet';
   static const widgets = '/widgets';
   static const breathe = '/breathe';
+  static const healthConnect = '/health-connect';
 }
 
 final _partnerRoleStoreProvider = FutureProvider<SharedPreferences>(
@@ -328,6 +330,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.health,
         pageBuilder: (_, __) => pushPage(child: const HealthScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.healthConnect,
+        pageBuilder: (_, __) => pushPage(child: const HealthConnectScreen()),
       ),
       GoRoute(
         path: AppRoutes.education,

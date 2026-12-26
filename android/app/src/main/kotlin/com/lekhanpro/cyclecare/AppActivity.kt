@@ -9,6 +9,7 @@ import android.view.WindowManager
 import com.lekhanpro.cyclecare.system.AppShortcuts
 import com.lekhanpro.cyclecare.system.LauncherLooks
 import com.lekhanpro.cyclecare.system.SystemChannel
+import com.lekhanpro.cyclecare.health.HealthConnectBridge
 import com.lekhanpro.cyclecare.widget.HomeWidgetRenderer
 import com.lekhanpro.cyclecare.widget.HomeWidgetStore
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -27,6 +28,7 @@ import io.flutter.plugin.common.MethodChannel
  *    it against an allow-list and opens it only after the app lock.
  *  - privacy: sets or clears FLAG_SECURE for the app lock and "Hide in recent
  *    apps", and passes on the chosen light or dark appearance.
+ *  - health_connect: reads and writes Health Connect, see HealthConnectBridge.
  *
  * Route intents are explicit (component + custom action + cyclecare:// data);
  * there is deliberately no exported VIEW/BROWSABLE filter, and Flutter's own
@@ -37,12 +39,19 @@ import io.flutter.plugin.common.MethodChannel
 class AppActivity : FlutterFragmentActivity() {
     private var launchChannel: MethodChannel? = null
 
+    /** Null below Android 9, where there is no Health Connect. */
+    private var health: HealthConnectBridge? = null
+
     /** The launch intent's route is handed over at most once. */
     private var initialRouteConsumed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // A recreated activity already delivered its launch intent.
         if (savedInstanceState != null) initialRouteConsumed = true
+        // Before the activity starts: it registers the permission question.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            health = HealthConnectBridge(this)
+        }
         super.onCreate(savedInstanceState)
         useFastestRefreshRate()
         LauncherLooks.dress(this)
@@ -115,6 +124,8 @@ class AppActivity : FlutterFragmentActivity() {
         }
         launchChannel = launch
 
+        health?.attach(messenger)
+
         MethodChannel(messenger, PRIVACY_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "setSecure" -> {
@@ -154,6 +165,7 @@ class AppActivity : FlutterFragmentActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         launchChannel?.setMethodCallHandler(null)
         launchChannel = null
+        health?.detach()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

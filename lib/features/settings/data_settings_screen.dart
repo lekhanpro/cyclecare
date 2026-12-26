@@ -8,6 +8,7 @@ import '../../core/router/app_router.dart';
 import '../../core/storage/secure_preferences.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../health_connect/presentation/health_connect_screen.dart';
 import '../tracking/presentation/period_import_screen.dart';
 import 'application/full_backup_service.dart';
 import 'data_backup_screen.dart';
@@ -137,6 +138,7 @@ class DataSettingsScreen extends ConsumerWidget {
               ),
           ],
         ),
+        const HealthConnectEntry(),
         const SectionGap(),
         GlassGroup(
           padding: EdgeInsets.zero,

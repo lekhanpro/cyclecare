@@ -13,6 +13,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/units.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
+import '../../health_connect/presentation/phone_cards.dart';
 import '../application/cycle_review_providers.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/insights_controller.dart';
@@ -411,6 +412,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           WeightSection(weights: summary.weights, unit: units.weight),
           name: 'Weight',
         ),
+      if (ref.watch(stepAveragesProvider) != null)
+        const _Block(StepsSection(), name: 'Steps'),
       if (_missing(context, summary, units) case final missing
           when missing.isNotEmpty)
         _Block(MissingSection(items: missing)),

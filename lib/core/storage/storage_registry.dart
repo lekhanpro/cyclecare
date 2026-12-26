@@ -207,6 +207,16 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.courses.progress.v1', StorageKind.backup,
       label: 'Courses', merge: MergeRule.mapEntries, json: true),
 
+  // Read from Health Connect, and where each value came from
+  StorageKey('cc.health_connect.records.v1', StorageKind.backup,
+      label: 'Read from Health Connect',
+      merge: MergeRule.mapEntries,
+      json: true),
+  StorageKey('cc.health_connect.marks.v1', StorageKind.backup,
+      merge: MergeRule.mapEntries, json: true),
+  StorageKey('cc.health_connect.steps.v1', StorageKind.backup,
+      label: 'Steps', merge: MergeRule.mapEntries, json: true),
+
   // Settings
   StorageKey('cc.palette', StorageKind.backup),
   StorageKey('cc.dark', StorageKind.backup),
@@ -234,6 +244,8 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.tips.v1', StorageKind.deviceOnly),
   StorageKey('cc.stories.read.v1', StorageKind.deviceOnly),
   StorageKey('cc.companion.corrupt', StorageKind.deviceOnly),
+  // A restored file must never start reading or writing by itself.
+  StorageKey('cc.health_connect.settings.v1', StorageKind.deviceOnly),
   StorageKey('cc.tracking.estimate.v1', StorageKind.deviceOnly),
   StorageKey('cc.tracking.not_yet.v1', StorageKind.deviceOnly),
   StorageKey('cc.health.advice_dismissed', StorageKind.deviceOnly),
