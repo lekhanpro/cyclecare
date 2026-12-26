@@ -11,6 +11,7 @@ import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/log_preferences_controller.dart';
 import '../domain/cycle_models.dart';
+import '../domain/log_edit.dart';
 import '../domain/log_symbols.g.dart';
 import '../domain/logging_catalog.dart';
 import '../domain/logging_catalog_groups.dart';
@@ -249,29 +250,35 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
       widget.data.logFor(widget.day) ??
       DailyLog(date: widget.day);
 
-  void _flow(FlowIntensity? next, FlowIntensity? before) => _save(
+  void _flow(FlowIntensity? next) => _write(
     next == null ? 'Bleeding removed' : '${next.label} bleeding saved',
-    (log) => log.copyWith(flow: next),
-    (log) => log.copyWith(flow: before),
+    LogEdit.set(LoggingCatalog.field('flow')!, next),
   );
 
-  void _toggle(
-    String label, {
-    required bool on,
-    required List<String> Function(DailyLog) read,
-    required DailyLog Function(DailyLog, List<String>) write,
-  }) {
-    DailyLog set(DailyLog log, bool wanted) => write(log, [
-      for (final item in read(log))
-        if (item != label) item,
-      if (wanted) label,
-    ]);
+  /// Both ways go through [LogEdit], as in the log: the undo is worked out
+  /// from the day as stored when the tap is written, so it brings back
+  /// everything the tap took away, a symptom's strength included.
+  void _toggle(LogField field, String label, {required bool on}) => _write(
+    on ? '$label saved' : '$label removed',
+    LogEdit.toggle(field, label, on: on),
+  );
+
+  /// Saves [edit] with an undo that takes back only what it changed, and
+  /// leaves a later change to the same thing alone.
+  void _write(String message, LogEdit edit) {
+    var back = const <LogEdit>[];
     _save(
-      on ? '$label saved' : '$label removed',
-      (log) => set(log, on),
-      (log) => set(log, !on),
+      message,
+      (log) {
+        back = edit.inverse(log);
+        return edit.apply(log);
+      },
+      (log) => back.fold(log, (log, edit) => edit.apply(log)),
     );
   }
+
+  static LogField _symptomField(String label) =>
+      symptomPick(label)?.field ?? LoggingCatalog.field('customTags')!;
 
   @override
   Widget build(BuildContext context) {
@@ -325,7 +332,7 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
               symbol: logSymbols['flow|${flow.label}']!,
               tone: AppTone.rose,
               selected: log.flow == flow,
-              onTap: () => _flow(log.flow == flow ? null : flow, log.flow),
+              onTap: () => _flow(log.flow == flow ? null : flow),
             ),
         ]),
       _group('Symptoms', [
@@ -337,10 +344,9 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
             tone: AppTone.violet,
             selected: log.symptoms.contains(symptom),
             onTap: () => _toggle(
+              _symptomField(symptom),
               symptom,
               on: !log.symptoms.contains(symptom),
-              read: (log) => log.symptoms,
-              write: (log, items) => log.copyWith(symptoms: items),
             ),
           ),
       ]),
@@ -353,10 +359,9 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
             tone: AppTone.peach,
             selected: log.moods.contains(mood),
             onTap: () => _toggle(
+              LoggingCatalog.field('mood')!,
               mood,
               on: !log.moods.contains(mood),
-              read: (log) => log.moods,
-              write: (log, items) => log.copyWith(moods: items),
             ),
           ),
       ]),
