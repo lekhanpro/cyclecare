@@ -85,7 +85,6 @@ void main() {
   ) async {
     await tester.runAsync(loadShotFonts);
     final prefs = homeSeed(cycleDay: 8, extra: {'cc.show_ovulation': false});
-    final container = await seededContainer(tester, prefs);
     final withOvulation = await seededContainer(tester, homeSeed(cycleDay: 8));
     final place = withOvulation.read(dayPlaceProvider);
     final egg = cycleDays(
