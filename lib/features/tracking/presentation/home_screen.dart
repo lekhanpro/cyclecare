@@ -560,14 +560,14 @@ class EstimateReasons extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({required this.data, required this.day});
 
   final CycleTrackerState data;
   final DateTime day;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final name = data.preferences.profileName.trim();
     final date = Semantics(
       header: true,

@@ -105,7 +105,7 @@ class _SharingSafelyScreenState extends ConsumerState<SharingSafelyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final region = _picked ?? ref.watch(helpRegionProvider);
+    final HelpRegion region = _picked ?? ref.watch(helpRegionProvider);
     final lines = abuseLinesFor(region);
     final local = abuseLinePageFor(region);
     final emergency = region.emergency;

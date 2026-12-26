@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../stages/application/first_period_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
-import '../../tracking/domain/cycle_models.dart';
 
 /// Why there is no partner page, no code and nothing for two on this phone.
 enum PartnerClosed { firstPeriods, under18 }
