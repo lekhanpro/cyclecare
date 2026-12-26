@@ -76,6 +76,27 @@ class GlassSpec {
   final double glow;
 }
 
+/// One fold of light across the ambient backdrop. Heights are fractions of the
+/// page.
+@immutable
+class BackdropFold {
+  const BackdropFold({
+    required this.from,
+    required this.to,
+    required this.swing,
+    required this.width,
+    required this.color,
+    required this.opacity,
+  });
+
+  final double from;
+  final double to;
+  final double swing;
+  final double width;
+  final Color color;
+  final double opacity;
+}
+
 /// One soft colour field of the ambient backdrop.
 @immutable
 class BackdropBlob {
@@ -154,6 +175,57 @@ class GlassTokens {
     ];
   }
 
+  /// The folds the backdrop paints over its fields: the accent's light, a cooler
+  /// neighbour and a warmer one. Held to the same lightness as the fields, so
+  /// [worstBackdrop] covers them.
+  static List<BackdropFold> folds(Brightness brightness, {Color? accent}) {
+    final dark = brightness == Brightness.dark;
+    final hsl = HSLColor.fromColor(accent ?? AppColors.plum);
+    // The same brightness to the eye whatever the hue: at one HSL lightness a
+    // blue is far darker than a yellow.
+    Color light(double turn, double saturation) {
+      final hue = hsl
+          .withHue((hsl.hue + turn) % 360)
+          .withSaturation(saturation);
+      var l = dark ? 0.225 : 0.80;
+      var color = hue.withLightness(l).toColor();
+      while (dark
+          ? color.computeLuminance() > 0.030 && l > 0.05
+          : color.computeLuminance() < 0.70 && l < 0.97) {
+        l += dark ? -0.005 : 0.005;
+        color = hue.withLightness(l).toColor();
+      }
+      return color;
+    }
+
+    return <BackdropFold>[
+      BackdropFold(
+        from: 0.20,
+        to: 0.05,
+        swing: 0.10,
+        width: 0.20,
+        color: light(0, dark ? 0.40 : 0.62),
+        opacity: dark ? 0.75 : 0.85,
+      ),
+      BackdropFold(
+        from: 0.36,
+        to: 0.56,
+        swing: -0.09,
+        width: 0.22,
+        color: light(-48, dark ? 0.36 : 0.60),
+        opacity: dark ? 0.70 : 0.80,
+      ),
+      BackdropFold(
+        from: 0.86,
+        to: 0.68,
+        swing: 0.12,
+        width: 0.24,
+        color: light(34, dark ? 0.32 : 0.66),
+        opacity: dark ? 0.60 : 0.75,
+      ),
+    ];
+  }
+
   /// The wallpaper's colour along the top of the page, for anything that has to
   /// blend into it there.
   static Color skyline(Brightness brightness, Color accent) => Color.lerp(
@@ -164,27 +236,51 @@ class GlassTokens {
 
   /// The worst colour glass can find itself over.
   ///
-  /// Blobs overlap and alpha-blend, so the darkest (light mode) or brightest
-  /// (dark mode) point of the backdrop is not any single blob. Every channel
-  /// of a blend lies between the channels blended, so taking the per-channel
-  /// minimum (light) or maximum (dark) across the base and every blob bounds
-  /// every point the painter can produce. It is deliberately pessimistic:
-  /// passing against it means passing everywhere.
-  static Color worstBackdrop(Brightness brightness, {Color? accent}) {
+  /// Every point of the wallpaper is a blend of the base, the fields and the
+  /// folds. This looks through the blends of any three of them for the darkest
+  /// (light mode) or brightest (dark mode), which is what decides contrast. The
+  /// darkest is not always one of the colours themselves: a blend of two hues can
+  /// be darker than both.
+  static Color worstBackdrop(Brightness brightness, {Color? accent}) =>
+      _worst[(brightness, accent)] ??= _findWorst(brightness, accent);
+
+  static final Map<(Brightness, Color?), Color> _worst = {};
+
+  static Color _findWorst(Brightness brightness, Color? accent) {
     final dark = brightness == Brightness.dark;
     final colors = <Color>[
       base(brightness),
       for (final blob in blobs(brightness, accent: accent)) blob.color,
+      for (final fold in folds(brightness, accent: accent)) fold.color,
     ];
-    double pick(double Function(Color) channel) => colors
-        .map(channel)
-        .reduce((a, b) => dark ? (a > b ? a : b) : (a < b ? a : b));
-    return Color.from(
-      alpha: 1,
-      red: pick((c) => c.r),
-      green: pick((c) => c.g),
-      blue: pick((c) => c.b),
-    );
+    const steps = 8;
+    var worst = colors.first;
+    var light = worst.computeLuminance();
+    for (var a = 0; a < colors.length; a++) {
+      for (var b = a; b < colors.length; b++) {
+        for (var c = b; c < colors.length; c++) {
+          for (var i = 0; i <= steps; i++) {
+            for (var j = 0; j <= steps - i; j++) {
+              final x = i / steps, y = j / steps, z = 1 - x - y;
+              double mix(double Function(Color) of) =>
+                  of(colors[a]) * x + of(colors[b]) * y + of(colors[c]) * z;
+              final color = Color.from(
+                alpha: 1,
+                red: mix((c) => c.r),
+                green: mix((c) => c.g),
+                blue: mix((c) => c.b),
+              );
+              final l = color.computeLuminance();
+              if (dark ? l > light : l < light) {
+                worst = color;
+                light = l;
+              }
+            }
+          }
+        }
+      }
+    }
+    return worst;
   }
 
   // ── Materials ─────────────────────────────────────────────────────────────
@@ -200,9 +296,9 @@ class GlassTokens {
   static double _fillAlpha(GlassMaterial material, bool dark) =>
       switch (material) {
         GlassMaterial.ultraThin => dark ? 0.34 : 0.30,
-        GlassMaterial.thin => dark ? 0.48 : 0.62,
-        GlassMaterial.regular => dark ? 0.62 : 0.78,
-        GlassMaterial.thick => dark ? 0.78 : 0.86,
+        GlassMaterial.thin => dark ? 0.52 : 0.58,
+        GlassMaterial.regular => dark ? 0.58 : 0.66,
+        GlassMaterial.thick => dark ? 0.70 : 0.76,
         GlassMaterial.chrome => dark ? 0.78 : 0.74,
       };
 

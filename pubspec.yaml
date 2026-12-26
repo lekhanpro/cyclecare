@@ -68,10 +68,12 @@ flutter:
   uses-material-design: true
 
   # The lens behind floating glass (lib/widgets/refractive_pane.dart) and the
-  # one that moves over a tab bar (lib/widgets/liquid_lens.dart).
+  # one that moves over a tab bar (lib/widgets/liquid_lens.dart), and the glass
+  # every card and button is made of (lib/widgets/liquid_pane.dart).
   shaders:
     - shaders/glass_lens.frag
     - shaders/liquid_lens.frag
+    - shaders/liquid_pane.frag
 
   assets:
     - assets/

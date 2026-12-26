@@ -11,6 +11,7 @@ import '../core/theme/app_text_styles.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
 import 'glass.dart';
+import 'liquid_pane.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -309,7 +310,7 @@ class _MorphingCapsule extends StatelessWidget {
             child: child,
           ),
         ),
-        child: DecoratedBox(decoration: decoration),
+        child: LiquidPane(decoration: decoration),
       );
     },
   );
@@ -353,7 +354,7 @@ class GlassFab extends StatelessWidget {
       stretch: 0.2,
       glowColor: Colors.white.withValues(alpha: 0.30),
       borderRadius: BorderRadius.circular(AppRadii.pill),
-      child: DecoratedBox(
+      child: LiquidPane(
         decoration: enabled
             ? prominentGlass(context, accent.fill)
             : GlassDecoration.of(

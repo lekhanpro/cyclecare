@@ -9,6 +9,7 @@ import '../core/theme/app_tokens.dart';
 import '../core/theme/glass_quality.dart';
 import '../core/theme/glass_tokens.dart';
 import 'glass_outline.dart';
+import 'liquid_pane.dart';
 import 'motion.dart';
 import 'refractive_pane.dart';
 import 'soft_shadow.dart';
@@ -508,7 +509,6 @@ class GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final motion = Motion.of(context);
     final radius = borderRadius ?? BorderRadius.circular(AppRadii.card);
 
     Widget content = Padding(padding: padding ?? AppInsets.card, child: child);
@@ -533,12 +533,7 @@ class GlassPanel extends StatelessWidget {
     );
     final interactive = onTap != null || onLongPress != null;
 
-    Widget surface = AnimatedContainer(
-      duration: motion(AppDurations.fast),
-      curve: AppCurves.out,
-      decoration: decoration,
-      child: content,
-    );
+    Widget surface = LiquidPane(decoration: decoration, child: content);
 
     if (interactive) {
       surface = SpringPressable(

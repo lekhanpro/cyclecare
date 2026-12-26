@@ -27,6 +27,7 @@ export 'item_pill.dart';
 export 'knob_lens.dart';
 export 'level_icon.dart';
 export 'liquid_lens.dart';
+export 'liquid_pane.dart';
 export 'list_row.dart';
 export 'motion.dart';
 export 'page_header.dart';

@@ -19,7 +19,8 @@ import 'page_header.dart';
 //   * Opaque, so a transition never shows two pages through each other.
 //   * Still. A moving wallpaper makes every blur above it run again for a
 //     change nobody can see.
-//   * Three radial gradients, painted once into a small image.
+//   * Painted once into two small images, sharp and frosted. The glass on the page
+//     (`LiquidPane`) looks through to them.
 //
 // Coverage is structural rather than per screen:
 //   * `LiquidPageTransitionsBuilder` (the theme's page transition on every
@@ -62,41 +63,112 @@ class LiquidBackdrop extends StatelessWidget {
   static bool coversContext(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_LiquidBackdropScope>() != null;
 
+  /// The wallpaper under this part of the page, for glass to look through to.
+  static PageWallpaper? wallpaperOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_LiquidBackdropScope>()
+      ?.wallpaper;
+
   @override
   Widget build(BuildContext context) {
     final nested =
-        context.dependOnInheritedWidgetOfExactType<_LiquidBackdropScope>() !=
-        null;
+        context.getInheritedWidgetOfExactType<_LiquidBackdropScope>() != null;
     if (nested && !force) return child;
 
-    final theme = Theme.of(context);
-    final wallpaper = RepaintBoundary(
-      child: CustomPaint(
-        isComplex: true,
-        painter: _BackdropPainter(
-          brightness: theme.brightness,
-          accent: accent ?? theme.colorScheme.primary,
-          plain: GlassPreferences.reduceTransparencyOf(context),
-        ),
-        child: const SizedBox.expand(),
-      ),
-    );
-
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        Positioned.fill(child: ExcludeSemantics(child: wallpaper)),
-        establishScope ? _LiquidBackdropScope(child: child) : child,
-      ],
+    return _Backdrop(
+      brightness: Theme.of(context).brightness,
+      accent: accent ?? Theme.of(context).colorScheme.primary,
+      plain: GlassPreferences.reduceTransparencyOf(context),
+      establishScope: establishScope,
+      child: child,
     );
   }
 }
 
-class _LiquidBackdropScope extends InheritedWidget {
-  const _LiquidBackdropScope({required super.child});
+/// The wallpaper of one page: its two images and the box it is painted in.
+class PageWallpaper {
+  PageWallpaper._(this.sharp, this.soft, this._key);
+
+  final ui.Image sharp;
+  final ui.Image soft;
+  final GlobalKey _key;
+
+  RenderBox? get box => _key.currentContext?.findRenderObject() as RenderBox?;
+}
+
+class _Backdrop extends StatefulWidget {
+  const _Backdrop({
+    required this.brightness,
+    required this.accent,
+    required this.plain,
+    required this.establishScope,
+    required this.child,
+  });
+
+  final Brightness brightness;
+  final Color accent;
+  final bool plain;
+  final bool establishScope;
+  final Widget child;
 
   @override
-  bool updateShouldNotify(_LiquidBackdropScope oldWidget) => false;
+  State<_Backdrop> createState() => _BackdropState();
+}
+
+class _BackdropState extends State<_Backdrop> {
+  final GlobalKey _box = GlobalKey();
+  (ui.Image, ui.Image)? _images;
+  PageWallpaper? _wallpaper;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final size = constraints.biggest;
+      if (!widget.plain && size.isFinite && !size.isEmpty) {
+        final images = _Wallpaper.of(size, widget.brightness, widget.accent);
+        if (images != _images) {
+          _images = images;
+          _wallpaper = PageWallpaper._(images.$1, images.$2, _box);
+        }
+      } else {
+        _wallpaper = null;
+        _images = null;
+      }
+      return Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                key: _box,
+                child: CustomPaint(
+                  isComplex: true,
+                  painter: _BackdropPainter(
+                    brightness: widget.brightness,
+                    accent: widget.accent,
+                    plain: widget.plain,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+          widget.establishScope
+              ? _LiquidBackdropScope(wallpaper: _wallpaper, child: widget.child)
+              : widget.child,
+        ],
+      );
+    },
+  );
+}
+
+class _LiquidBackdropScope extends InheritedWidget {
+  const _LiquidBackdropScope({required this.wallpaper, required super.child});
+
+  final PageWallpaper? wallpaper;
+
+  @override
+  bool updateShouldNotify(_LiquidBackdropScope oldWidget) =>
+      wallpaper != oldWidget.wallpaper;
 }
 
 class _BackdropPainter extends CustomPainter {
@@ -120,7 +192,7 @@ class _BackdropPainter extends CustomPainter {
       canvas.drawRect(rect, Paint()..color = GlassTokens.base(brightness));
       return;
     }
-    final image = _Wallpaper.of(size, brightness, accent);
+    final (image, _) = _Wallpaper.of(size, brightness, accent);
     canvas.drawImageRect(
       image,
       Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
@@ -136,31 +208,47 @@ class _BackdropPainter extends CustomPainter {
       oldDelegate.plain != plain;
 }
 
-/// The wallpaper as a small image, stretched over the page.
+/// The wallpaper as two small images, stretched over the page.
 ///
-/// It is three gradients the size of the screen, under every page and every
-/// frame of a scroll. They have no detail, so a quarter of the points across
-/// holds all of them, and drawing it is one copy.
+/// It lies under every page and every frame of a scroll. It has no fine detail,
+/// so a third of the points across holds all of it, and drawing it is one copy.
 abstract final class _Wallpaper {
-  static const double _scale = 0.25;
+  static const double _scale = 0.34;
+  static const double _softScale = 0.08;
 
-  /// Both appearances, or one page rotated. Anything older is let go.
-  static const int _keep = 2;
-  static final Map<(Size, Brightness, Color), ui.Image> _images = {};
+  /// Both appearances, one page rotated, and one more on its way out. Anything
+  /// older is let go; a page still showing it keeps its own handle.
+  static const int _keep = 4;
+  static final Map<(Size, Brightness, Color), (ui.Image, ui.Image)> _images =
+      {};
 
-  static ui.Image of(Size size, Brightness brightness, Color accent) {
+  static (ui.Image, ui.Image) of(
+    Size size,
+    Brightness brightness,
+    Color accent,
+  ) {
     final key = (size, brightness, accent);
     final found = _images.remove(key);
     if (found != null) return _images[key] = found;
     while (_images.length >= _keep) {
-      _images.remove(_images.keys.first)!.dispose();
+      // Not disposed here: glass on a page that is leaving may still look at it.
+      _images.remove(_images.keys.first);
     }
-    return _images[key] = _paint(size, brightness, accent);
+    return _images[key] = (
+      _paint(size, brightness, accent, _scale, blur: 0),
+      _paint(size, brightness, accent, _softScale, blur: 26),
+    );
   }
 
-  static ui.Image _paint(Size size, Brightness brightness, Color accent) {
-    final width = math.max(1, (size.width * _scale).ceil());
-    final height = math.max(1, (size.height * _scale).ceil());
+  static ui.Image _paint(
+    Size size,
+    Brightness brightness,
+    Color accent,
+    double scale, {
+    required double blur,
+  }) {
+    final width = math.max(1, (size.width * scale).ceil());
+    final height = math.max(1, (size.height * scale).ceil());
     final recorder = ui.PictureRecorder();
     // Fills the image exactly, or its last column would let the page through.
     final canvas = Canvas(recorder)
@@ -188,6 +276,43 @@ abstract final class _Wallpaper {
               color.withValues(alpha: 0),
             ],
             const <double>[0, 0.45, 1],
+          ),
+      );
+    }
+    // Wide folds of light, like silk. Glass needs an edge behind it to bend.
+    for (final fold in GlassTokens.folds(brightness, accent: accent)) {
+      final path = Path()
+        ..moveTo(-0.1 * size.width, fold.from * size.height)
+        ..cubicTo(
+          0.35 * size.width,
+          (fold.from + fold.swing) * size.height,
+          0.60 * size.width,
+          (fold.to - fold.swing) * size.height,
+          1.1 * size.width,
+          fold.to * size.height,
+        )
+        ..lineTo(1.1 * size.width, (fold.to + fold.width) * size.height)
+        ..cubicTo(
+          0.70 * size.width,
+          (fold.to + fold.width * 0.4 - fold.swing) * size.height,
+          0.30 * size.width,
+          (fold.from + fold.width * 1.5 + fold.swing) * size.height,
+          -0.1 * size.width,
+          (fold.from + fold.width) * size.height,
+        )
+        ..close();
+      final top = math.min(fold.from, fold.to) * size.height;
+      canvas.drawPath(
+        path,
+        Paint()
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 + blur)
+          ..shader = ui.Gradient.linear(
+            Offset(0, top),
+            Offset(size.width * 0.35, top + fold.width * 1.6 * size.height),
+            [
+              fold.color.withValues(alpha: fold.opacity),
+              fold.color.withValues(alpha: 0),
+            ],
           ),
       );
     }

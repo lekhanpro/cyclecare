@@ -24,11 +24,13 @@ import 'glass_outline.dart';
 abstract final class LensProgram {
   static const String asset = 'shaders/glass_lens.frag';
   static const String dropAsset = 'shaders/liquid_lens.frag';
+  static const String paneAsset = 'shaders/liquid_pane.frag';
 
   static final ValueNotifier<ui.FragmentProgram?> _program = ValueNotifier(
     null,
   );
   static final ValueNotifier<ui.FragmentProgram?> _drop = ValueNotifier(null);
+  static final ValueNotifier<ui.FragmentProgram?> _pane = ValueNotifier(null);
   static bool _asked = false;
 
   /// Null until the shader is ready, and for good if it cannot be.
@@ -37,11 +39,20 @@ abstract final class LensProgram {
   /// The moving lens of `LiquidTrack`. Null on the same terms.
   static ValueListenable<ui.FragmentProgram?> get drop => _drop;
 
+  /// Glass on the page, for `LiquidPane`. An ordinary shader, so it runs on
+  /// every renderer.
+  static ValueListenable<ui.FragmentProgram?> get pane => _pane;
+
   /// Starts loading. Never throws: without the lens, glass is frosted.
   static void ensureLoaded() {
-    if (_asked || !ui.ImageFilter.isShaderFilterSupported) return;
+    if (_asked) return;
     _asked = true;
-    for (final (asset, slot) in [(asset, _program), (dropAsset, _drop)]) {
+    for (final (asset, slot, needsFilter) in [
+      (paneAsset, _pane, false),
+      (asset, _program, true),
+      (dropAsset, _drop, true),
+    ]) {
+      if (needsFilter && !ui.ImageFilter.isShaderFilterSupported) continue;
       unawaited(
         ui.FragmentProgram.fromAsset(asset).then<void>(
           (program) => slot.value = program,
