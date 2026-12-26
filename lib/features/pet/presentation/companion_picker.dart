@@ -75,8 +75,7 @@ class _Portrait extends StatelessWidget {
       semanticLabel: '${type.defaultName}, ${type.name.toLowerCase()}',
       excludeChildSemantics: true,
       borderRadius: radius,
-      child: AnimatedContainer(
-        duration: Motion.of(context)(AppDurations.fast),
+      child: LiquidBox(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: GlassDecoration.of(
           context,

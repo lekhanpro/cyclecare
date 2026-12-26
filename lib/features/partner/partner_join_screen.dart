@@ -349,7 +349,7 @@ class _Box extends StatelessWidget {
   final bool current;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) => LiquidPane(
     decoration: GlassDecoration.of(
       context,
       material: GlassMaterial.thin,

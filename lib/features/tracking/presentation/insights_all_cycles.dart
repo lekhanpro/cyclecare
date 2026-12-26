@@ -114,7 +114,7 @@ class _AllCyclesPageState extends ConsumerState<AllCyclesPage> {
                 ),
                 final InsightCycle cycle => Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: DecoratedBox(
+                  child: LiquidPane(
                     decoration: GlassDecoration.of(
                       context,
                       material: GlassMaterial.thick,

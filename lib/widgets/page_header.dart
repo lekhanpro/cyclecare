@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 
 import '../core/theme/cyclecare_theme.dart';
 import 'glass.dart';
+import 'liquid_pane.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -665,7 +666,7 @@ class _BackRow extends StatelessWidget {
             children: [
               // A circular glass back button, as on iOS; the label beside it
               // says which section this page belongs to.
-              DecoratedBox(
+              LiquidPane(
                 decoration: GlassDecoration.of(
                   context,
                   material: GlassMaterial.regular,
@@ -751,7 +752,7 @@ class HeaderAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = context.accent;
-    final avatar = Container(
+    final avatar = LiquidBox(
       width: diameter,
       height: diameter,
       decoration: GlassDecoration.of(

@@ -135,7 +135,7 @@ class SymptomStrip extends StatelessWidget {
       semanticHint: 'Tap for every day',
       excludeChildSemantics: true,
       borderRadius: radius,
-      child: DecoratedBox(
+      child: LiquidPane(
         decoration: GlassDecoration.of(
           context,
           material: GlassMaterial.thick,

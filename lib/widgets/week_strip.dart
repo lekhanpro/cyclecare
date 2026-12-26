@@ -13,6 +13,8 @@ import '../core/theme/phase_colors.dart';
 import '../core/utils/date_helpers.dart';
 import '../features/tracking/domain/cycle_models.dart';
 import 'cycle_calendar.dart' show DayMarks, cycleDateSemanticLabel;
+import 'glass.dart';
+import 'liquid_pane.dart';
 import 'motion.dart';
 
 /// One continuous line of days with the chosen one in the middle.
@@ -188,13 +190,12 @@ class _Halo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 1),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.isDark
-            ? Colors.white.withValues(alpha: 0.13)
-            : Colors.white.withValues(alpha: 0.92),
+    child: LiquidPane(
+      decoration: GlassDecoration.of(
+        context,
+        material: GlassMaterial.thick,
+        elevation: GlassElevation.resting,
         borderRadius: BorderRadius.circular(AppRadii.control + 2),
-        boxShadow: AppElevation.low(context.isDark),
       ),
     ),
   );

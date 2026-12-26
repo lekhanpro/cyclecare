@@ -58,6 +58,7 @@ enum _Tool {
   health('Health', 'health', AppRoutes.health),
   library('Library', 'library', AppRoutes.education),
   reminders('Reminders', 'reminders', AppRoutes.reminders),
+  medicines('Medicines', 'medicine', AppRoutes.medicines),
   contraception('Birth control', 'contraception', AppRoutes.birthControl),
   selfCare('Self-care', 'self_care', AppRoutes.selfCare),
   journal('Journal', 'journal', AppRoutes.journal),
@@ -81,6 +82,7 @@ enum _Tool {
         selfCare,
         partner,
         health,
+        medicines,
         journal,
         library,
         reminders,
@@ -92,7 +94,7 @@ enum _Tool {
       LifeStage.tryingToConceive => const [partner, library, health, reminders],
       LifeStage.perimenopause => const [health, report, library, reminders],
       LifeStage.postpartum => const [selfCare, health, contraception, partner],
-      LifeStage.cycling => const [partner, health, library, reminders],
+      LifeStage.cycling => const [partner, health, medicines, library],
     };
     return {...first, ...values}.toList();
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/cyclecare_theme.dart';
 import 'app_symbol.dart';
+import 'glass.dart';
+import 'liquid_pane.dart';
 import 'motion.dart';
 
 /// A row that scrolls sideways past the page's own margins, so a card cut by the
@@ -107,19 +109,13 @@ class PictureCard extends StatelessWidget {
       semanticValue: done ? 'Read' : null,
       excludeChildSemantics: true,
       borderRadius: radius,
-      child: Container(
+      child: LiquidBox(
         width: width * scale.clamp(1.0, 1.5),
         height: height * scale.clamp(1.0, 1.7),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
+        decoration: tonedGlass(context, tone, radius),
+        child: ClipRRect(
           borderRadius: radius,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: roles.wash,
-          ),
-        ),
-        child: Stack(
+          child: Stack(
           children: [
             if (picture != null)
               Positioned.fill(
@@ -193,6 +189,7 @@ class PictureCard extends StatelessWidget {
                 ),
               ),
           ],
+          ),
         ),
       ),
     );

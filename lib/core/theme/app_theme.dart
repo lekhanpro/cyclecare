@@ -3,6 +3,7 @@ import 'lit_glass_border.dart';
 import 'package:flutter/services.dart';
 
 import '../../widgets/glass.dart';
+import '../../widgets/liquid_pane.dart';
 import '../../widgets/liquid_backdrop.dart';
 import '../../widgets/spring_press.dart';
 import 'app_accents.dart';
@@ -66,7 +67,7 @@ class AppTheme {
         final glass = body == null || ownFill ? null : body(context);
         Widget layer = child ?? const SizedBox.shrink();
         if (glass != null) {
-          layer = DecoratedBox(
+          layer = LiquidPane(
             decoration: off
                 ? GlassDecoration(
                     fill: disabledFill ?? Colors.transparent,

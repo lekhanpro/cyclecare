@@ -570,7 +570,7 @@ class _DaySurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const radius = BorderRadius.vertical(top: Radius.circular(AppRadii.hero));
-    return DecoratedBox(
+    return LiquidPane(
       decoration: GlassDecoration.of(
         context,
         material: GlassMaterial.thick,

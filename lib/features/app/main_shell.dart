@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/glass.dart';
+import '../../widgets/liquid_pane.dart';
 import '../../widgets/glass_button.dart';
 import '../../widgets/glass_sheet.dart';
 import '../../widgets/liquid_lens.dart';
@@ -427,7 +428,7 @@ class _LogButton extends StatelessWidget {
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.pill),
       growth: 8,
-      child: DecoratedBox(
+      child: LiquidPane(
         decoration: prominentGlass(context, accent.fill),
         child: SizedBox.square(
           dimension: size,

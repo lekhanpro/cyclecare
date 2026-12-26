@@ -206,7 +206,7 @@ void main() {
       prefs: ShotSeed.empty(),
       height: 5000,
     );
-    await _tap(tester, find.byKey(const ValueKey('home-medicines')));
+    await _tap(tester, find.byKey(const ValueKey('tool-medicines')));
     expect(find.text('What do you take?'), findsOneWidget);
     await _finish(tester);
 

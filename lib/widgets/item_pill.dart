@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
 import 'app_symbol.dart';
+import 'glass.dart';
+import 'glass_button.dart';
 import 'level_icon.dart';
+import 'liquid_pane.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -108,8 +111,10 @@ class ItemPill extends StatelessWidget {
               12,
               5,
             ),
-            decoration: BoxDecoration(
-              color: selected
+            // Painted, not refracting: it lies on a card that already is, and a
+            // page shows dozens.
+            decoration: GlassDecoration(
+              fill: selected
                   ? roles.surface
                   : roles.surface.withValues(
                       alpha: Theme.of(context).brightness == Brightness.dark
@@ -117,10 +122,15 @@ class ItemPill extends StatelessWidget {
                           : 0.55,
                     ),
               borderRadius: radius,
-              border: Border.all(
-                color: selected ? roles.border : Colors.transparent,
-                width: 1.5,
+              stroke: selected ? roles.border : null,
+              rimWidth: selected ? 1.5 : 1,
+              rimTop: Colors.white.withValues(
+                alpha: context.isDark ? 0.26 : 0.95,
               ),
+              rimBottom: Colors.white.withValues(
+                alpha: context.isDark ? 0.06 : 0.35,
+              ),
+              sheen: context.isDark ? 0.05 : 0.22,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -259,32 +269,54 @@ class ItemDisc extends StatelessWidget {
               on: selected,
               tone: tone,
               size: 20,
-              child: AnimatedContainer(
-                duration: Motion.of(context)(AppDurations.fast),
-                curve: AppCurves.out,
-                width: diameter,
-                height: diameter,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  // A symbol brings its own disc.
-                  color: symbol != null
-                      ? null
-                      : filled
-                      ? roles.solid
-                      : roles.surface,
-                  border: symbol != null && filled
-                      ? Border.all(color: roles.border, width: 2)
-                      : null,
-                ),
-                child: symbol != null
-                    ? AppSymbol(symbol!, size: diameter - (filled ? 8 : 0))
-                    : Icon(
+              child: symbol != null
+                  // A symbol brings its own disc; the glass is a dome over it.
+                  ? DecoratedBox(
+                      position: DecorationPosition.foreground,
+                      decoration: GlassDecoration(
+                        fill: Colors.transparent,
+                        shape: BoxShape.circle,
+                        stroke: filled ? roles.border : null,
+                        rimWidth: filled ? 2 : 1.2,
+                        rimTop: Colors.white.withValues(
+                          alpha: context.isDark ? 0.45 : 1,
+                        ),
+                        rimBottom: Colors.white.withValues(
+                          alpha: context.isDark ? 0.08 : 0.4,
+                        ),
+                      ),
+                      child: SizedBox.square(
+                        dimension: diameter,
+                        child: Center(
+                          child: AppSymbol(
+                            symbol!,
+                            size: diameter - (filled ? 8 : 0),
+                          ),
+                        ),
+                      ),
+                    )
+                  : LiquidBox(
+                      width: diameter,
+                      height: diameter,
+                      alignment: Alignment.center,
+                      decoration: filled
+                          ? prominentGlass(
+                              context,
+                              roles.solid,
+                              shape: BoxShape.circle,
+                            )
+                          : tonedGlass(
+                              context,
+                              tone,
+                              BorderRadius.zero,
+                              shape: BoxShape.circle,
+                            ),
+                      child: Icon(
                         icon,
                         size: diameter * 0.44,
                         color: filled ? roles.onSolid : roles.ink,
                       ),
-              ),
+                    ),
             ),
             const SizedBox(height: 7),
             Text(

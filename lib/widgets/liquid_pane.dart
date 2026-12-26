@@ -42,6 +42,49 @@ class LiquidPane extends ImplicitlyAnimatedWidget {
   AnimatedWidgetBaseState<LiquidPane> createState() => _LiquidPaneState();
 }
 
+/// A [LiquidPane] with room inside it, in place of a decorated `Container`.
+class LiquidBox extends StatelessWidget {
+  const LiquidBox({
+    super.key,
+    required this.decoration,
+    this.child,
+    this.width,
+    this.height,
+    this.constraints,
+    this.padding,
+    this.margin,
+    this.alignment,
+    this.foregroundDecoration,
+  });
+
+  final GlassDecoration decoration;
+  final Widget? child;
+  final double? width;
+  final double? height;
+  final BoxConstraints? constraints;
+  final EdgeInsetsGeometry? padding;
+  final EdgeInsetsGeometry? margin;
+  final AlignmentGeometry? alignment;
+  final Decoration? foregroundDecoration;
+
+  @override
+  Widget build(BuildContext context) {
+    final pane = LiquidPane(
+      decoration: decoration,
+      child: Container(
+        width: width,
+        height: height,
+        constraints: constraints,
+        padding: padding,
+        alignment: alignment,
+        foregroundDecoration: foregroundDecoration,
+        child: child,
+      ),
+    );
+    return margin == null ? pane : Padding(padding: margin!, child: pane);
+  }
+}
+
 class _LiquidPaneState extends AnimatedWidgetBaseState<LiquidPane> {
   _GlassTween? _decoration;
 
@@ -71,7 +114,6 @@ class _LiquidPaneState extends AnimatedWidgetBaseState<LiquidPane> {
             program != null &&
             wallpaper != null &&
             tier.index >= GlassTier.frosted.index &&
-            decoration.stroke == null &&
             !InsideGlass.of(context);
         return _Pane(
           program: clear ? program : null,
@@ -166,6 +208,18 @@ class _RenderPane extends RenderProxyBox {
       final layer = _layer.layer ??= _PaneLayer(this);
       layer.at = offset;
       context.addLayer(layer);
+      final stroke = d.stroke;
+      if (stroke != null && d.rimWidth > 0) {
+        GlassOutline(offset & size, d.borderRadius, d.shape)
+            .deflate(d.rimWidth / 2)
+            .draw(
+              context.canvas,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = d.rimWidth
+                ..color = stroke,
+            );
+      }
     }
     super.paint(context, offset);
   }
@@ -233,11 +287,6 @@ class _RenderPane extends RenderProxyBox {
       Paint()..shader = shader,
     );
     return recorder.endRecording();
-  }
-
-  @override
-  void detach() {
-    super.detach();
   }
 
   @override

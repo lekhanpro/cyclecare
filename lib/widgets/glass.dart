@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_tokens.dart';
+import '../core/theme/app_tones.dart';
 import '../core/theme/glass_quality.dart';
 import '../core/theme/glass_tokens.dart';
 import 'glass_outline.dart';
@@ -723,6 +724,33 @@ class GlassSurface extends StatelessWidget {
 
     return margin == null ? body : Padding(padding: margin!, child: body);
   }
+}
+
+/// Glass in one of the tones: a picture card, a round button of its kind.
+GlassDecoration tonedGlass(
+  BuildContext context,
+  AppTone tone,
+  BorderRadius borderRadius, {
+  BoxShape shape = BoxShape.rectangle,
+}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final plain = GlassPreferences.reduceTransparencyOf(context);
+  final wash = tone.of(context).wash;
+  return GlassDecoration(
+    fill: plain ? wash.last : wash.last.withValues(alpha: 0.74),
+    litTop: plain ? null : wash.first.withValues(alpha: 0.86),
+    borderRadius: borderRadius,
+    shape: shape,
+    rimTop: Colors.white.withValues(alpha: dark ? 0.42 : 1),
+    rimBottom: Colors.white.withValues(alpha: dark ? 0.08 : 0.46),
+    stroke: plain ? tone.of(context).border : null,
+    sheen: plain ? 0 : (dark ? 0.05 : 0.16),
+    glow: plain ? 0 : (dark ? 0.10 : 0.60),
+    shadows: GlassTokens.shadow(
+      GlassElevation.resting,
+      Theme.of(context).brightness,
+    ),
+  );
 }
 
 /// The edge of an opaque surface on an opaque page, which has no highlight to

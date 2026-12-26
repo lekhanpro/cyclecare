@@ -385,7 +385,7 @@ class _DayRow extends ConsumerWidget {
         semanticHint: 'Opens this day',
         excludeChildSemantics: true,
         borderRadius: radius,
-        child: DecoratedBox(
+        child: LiquidPane(
           decoration: GlassDecoration.of(
             context,
             material: GlassMaterial.thick,

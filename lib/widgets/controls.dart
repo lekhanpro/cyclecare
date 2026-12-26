@@ -8,6 +8,7 @@ import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
 import 'app_chip.dart';
 import 'glass.dart';
+import 'liquid_pane.dart';
 import 'knob_lens.dart';
 import 'level_icon.dart';
 import 'motion.dart';
@@ -706,9 +707,7 @@ class ChoiceTile extends StatelessWidget {
       excludeChildSemantics: true,
       growth: 4,
       borderRadius: radius,
-      child: AnimatedContainer(
-        duration: Motion.of(context)(AppDurations.fast),
-        curve: AppCurves.out,
+      child: LiquidBox(
         constraints: const BoxConstraints(minHeight: 76),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.xs,

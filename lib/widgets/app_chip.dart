@@ -9,6 +9,7 @@ import '../core/theme/app_tokens.dart';
 import '../core/theme/app_icons.dart';
 import '../core/theme/phase_colors.dart';
 import 'glass.dart';
+import 'liquid_pane.dart';
 import 'level_icon.dart';
 import 'motion.dart';
 import 'segmented_tabs.dart';
@@ -88,9 +89,7 @@ class SelectableChip extends StatelessWidget {
       inMutuallyExclusiveGroup: exclusive,
       growth: 4,
       borderRadius: radius,
-      child: AnimatedContainer(
-        duration: motion(AppDurations.fast),
-        curve: AppCurves.out,
+      child: LiquidBox(
         constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,

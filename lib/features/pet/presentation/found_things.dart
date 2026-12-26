@@ -82,7 +82,7 @@ class _ShelfTile extends StatelessWidget {
       semanticValue: placed ? 'In the garden' : null,
       excludeChildSemantics: true,
       borderRadius: radius,
-      child: Container(
+      child: LiquidBox(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.sm,
           AppSpacing.md,
