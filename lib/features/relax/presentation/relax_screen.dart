@@ -144,6 +144,16 @@ class RelaxScreen extends ConsumerWidget {
   }
 }
 
+/// "Rain", "Rain and waves", "Rain, waves and soft hum": sentence case.
+String relaxMixName(RelaxMix mix) {
+  final words = [
+    for (final (i, layer) in mix.layers.indexed)
+      i == 0 ? layer.sound.title : layer.sound.title.toLowerCase(),
+  ];
+  if (words.length < 2) return words.join();
+  return '${words.sublist(0, words.length - 1).join(', ')} and ${words.last}';
+}
+
 String _minutes(Duration d) =>
     d.inMinutes == 1 ? 'minute' : '${d.inMinutes} minutes';
 
@@ -158,7 +168,7 @@ class _NowPlaying extends StatelessWidget {
     final mix = state.mix;
     final first = mix.layers.isEmpty ? null : mix.layers.first.sound;
     final tone = first?.tone ?? AppTone.blue;
-    final names = mix.layers.map((l) => l.sound.title).join(', ');
+    final names = relaxMixName(mix);
     final time = MaterialLocalizations.of(context);
     final ends = state.endsAt;
 

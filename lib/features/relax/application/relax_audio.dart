@@ -137,7 +137,10 @@ class ChannelRelaxAudio implements RelaxAudio {
           'rate': RelaxSound.rate,
         },
     ],
-    'title': mix.layers.map((l) => l.sound.title).join(', '),
+    'title': [
+      for (final (i, l) in mix.layers.indexed)
+        i == 0 ? l.sound.title : l.sound.title.toLowerCase(),
+    ].join(', '),
     'timerMs': mix.timer?.inMilliseconds,
     'fadeMs': mix.timer == null ? null : sleepFadeFor(mix.timer!).inMilliseconds,
   };
