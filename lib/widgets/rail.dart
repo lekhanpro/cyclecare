@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/cyclecare_theme.dart';
+import 'app_symbol.dart';
 import 'motion.dart';
 
 /// A row that scrolls sideways past the page's own margins, so a card cut by the
@@ -66,6 +67,7 @@ class PictureCard extends StatelessWidget {
     required this.onTap,
     this.eyebrow,
     this.picture,
+    this.symbol,
     this.icon,
     this.tone = AppTone.neutral,
     this.width = 132,
@@ -80,7 +82,8 @@ class PictureCard extends StatelessWidget {
   /// Drawn along the bottom edge. Decorative: [title] says everything.
   final Widget? picture;
 
-  /// Shown large where there is no [picture].
+  /// Shown large and whole where there is no [picture].
+  final String? symbol;
   final IconData? icon;
   final AppTone tone;
   final double width;
@@ -123,15 +126,13 @@ class PictureCard extends StatelessWidget {
                 top: height * 0.42,
                 child: ExcludeSemantics(child: picture!),
               )
-            else if (icon != null)
+            else if (symbol != null || icon != null)
               PositionedDirectional(
-                end: -10,
-                bottom: -12,
-                child: Icon(
-                  icon,
-                  size: height * 0.50,
-                  color: roles.solid.withValues(alpha: 0.38),
-                ),
+                end: AppSpacing.md,
+                bottom: AppSpacing.md,
+                child: symbol != null
+                    ? AppSymbol(symbol!, tone: tone, size: height * 0.40)
+                    : Icon(icon, size: height * 0.30, color: roles.ink),
               ),
             Padding(
               padding: const EdgeInsets.all(AppSpacing.md),

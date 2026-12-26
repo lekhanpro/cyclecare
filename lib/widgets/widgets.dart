@@ -8,6 +8,7 @@ export 'app_card.dart';
 export 'app_chip.dart';
 export 'app_display.dart';
 export 'app_feedback.dart';
+export 'app_symbol.dart';
 export 'app_toggle.dart';
 export 'content_states.dart';
 export 'controls.dart';

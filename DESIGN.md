@@ -69,6 +69,20 @@ The owner's rule from 3.1, and how the leading iOS trackers work.
 - Tones group; they do not state facts, and the accent stays the colour of
   actions.
 
+# Symbols
+
+`AppSymbol` draws what a person records; `AppIcons` is the interface.
+
+- A symbol shows the thing itself: where on the body it hurts, what the face is
+  doing, the object. If somebody who cannot see the word would guess something
+  else, it is redrawn. No two meanings share one.
+- Always whole. Never cropped by its card, never under a badge.
+- Two tones on a 48 unit square: `soft` for the body, `solid` for the part that
+  matters, `line` 2.5 round, `paper` for a cut-out, `ink` for eyes and dots.
+  Six shapes or fewer read best at 30 points.
+- Sources are `tool/symbols/svg`. Look at them with `tool/symbols/sheet.py`, then
+  run `tool/symbols/build_symbols.py`.
+
 # Glass
 
 Rules, in the order they matter.

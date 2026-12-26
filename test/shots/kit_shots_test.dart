@@ -35,13 +35,13 @@ class _Choices extends StatelessWidget {
                 onTap: () {},
               ),
               ItemDisc(
-                icon: AppIcons.pain,
+                symbol: 'headache',
                 label: 'Symptoms',
                 tone: AppTone.violet,
                 onTap: () {},
               ),
               ItemDisc(
-                icon: AppIcons.moodHappy,
+                symbol: 'happy',
                 label: 'Mood',
                 tone: AppTone.peach,
                 selected: true,
@@ -62,7 +62,7 @@ class _Choices extends StatelessWidget {
             itemBuilder: (context, i) => PictureCard(
               eyebrow: 'Day 23',
               title: 'What this part of your cycle can feel like',
-              icon: AppIcons.breath,
+              symbol: const ['cramps', 'happy', 'headache', 'cravings', 'sleepy'][i],
               tone: AppTone.values[i],
               done: i == 1,
               onTap: () {},
@@ -89,7 +89,12 @@ class _Choices extends StatelessWidget {
                       ].indexed)
                         ItemPill(
                           label: label,
-                          icon: AppIcons.pain,
+                          symbol: const [
+                            'cramps',
+                            'headache',
+                            'tender_breasts',
+                            'fatigue',
+                          ][i],
                           tone: tone,
                           selected: i.isOdd,
                           strength: i == 1 ? 2 : 0,

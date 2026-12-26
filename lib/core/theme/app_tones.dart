@@ -44,6 +44,9 @@ class ToneRoles {
     required this.onSolid,
     required this.border,
     required this.wash,
+    required this.symbolLine,
+    required this.symbolSoft,
+    required this.symbolPaper,
   });
 
   factory ToneRoles._(Color seed, Brightness brightness) {
@@ -73,6 +76,14 @@ class ToneRoles {
         Color.alphaBlend(seed.withValues(alpha: dark ? 0.34 : 0.30), card),
         Color.alphaBlend(seed.withValues(alpha: dark ? 0.16 : 0.10), card),
       ],
+      symbolLine: dark
+          ? Color.lerp(seed, Colors.white, 0.72)!
+          : Color.lerp(seed, const Color(0xFF2A1722), 0.62)!,
+      symbolSoft: Color.alphaBlend(
+        seed.withValues(alpha: dark ? 0.46 : 0.34),
+        card,
+      ),
+      symbolPaper: dark ? AppColors.darkPaper : Colors.white,
     );
   }
 
@@ -93,4 +104,9 @@ class ToneRoles {
 
   /// Top left to bottom right, for a picture card.
   final List<Color> wash;
+
+  /// The outline, the body and the cut-outs of an `AppSymbol`.
+  final Color symbolLine;
+  final Color symbolSoft;
+  final Color symbolPaper;
 }

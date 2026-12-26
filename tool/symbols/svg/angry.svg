@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+<circle class="soft" cx="24" cy="27" r="17"/><circle class="line" cx="24" cy="27" r="17"/><path class="line" d="M14 20l7 4M34 20l-7 4"/><circle class="ink" cx="18.500" cy="27" r="1.900"/><circle class="ink" cx="29.500" cy="27" r="1.900"/><path class="line" d="M17.500 37c2-4 11-4 13 0"/><path class="solid" d="M10 3c3 2 1 4 3 6-3 0-5-1-5-3s2-2 2-3zM38 3c-3 2-1 4-3 6 3 0 5-1 5-3s-2-2-2-3z"/>
+</svg>

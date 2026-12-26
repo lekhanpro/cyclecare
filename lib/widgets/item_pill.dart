@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
+import 'app_symbol.dart';
 import 'level_icon.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Choices with a picture
 //
-//   ItemPill    an icon in a soft disc and a word. A category is a card of these,
+//   ItemPill    a symbol and a word. A category is a card of these,
 //               wrapped, with every option in sight. Nothing to open first.
 //   ItemDisc    a round picture with its word under it, for the few most likely
 //               choices and for actions.
@@ -22,6 +23,7 @@ class ItemPill extends StatelessWidget {
     super.key,
     required this.label,
     required this.onTap,
+    this.symbol,
     this.icon,
     this.tone = AppTone.neutral,
     this.selected = false,
@@ -34,6 +36,10 @@ class ItemPill extends StatelessWidget {
   });
 
   final String label;
+
+  /// A picture of the thing itself, by `AppSymbol` name. Prefer it to [icon]
+  /// wherever the pill stands for something a person records.
+  final String? symbol;
   final IconData? icon;
   final AppTone tone;
   final bool selected;
@@ -82,73 +88,90 @@ class ItemPill extends StatelessWidget {
       growth: 4,
       borderRadius: radius,
       glowColor: roles.solid.withValues(alpha: 0.16),
-      child: AnimatedContainer(
-        duration: Motion.of(context)(AppDurations.fast),
-        curve: AppCurves.out,
-        constraints: const BoxConstraints(minHeight: 40),
-        padding: EdgeInsetsDirectional.fromSTEB(glyph == null ? 14 : 5, 5, 12, 5),
-        decoration: BoxDecoration(
-          color: selected ? roles.surface : GlassTokens.well(Theme.of(context).brightness),
-          borderRadius: radius,
-          border: Border.all(
-            color: selected ? roles.border : Colors.transparent,
-            width: 1.5,
+      child: _Ticked(
+        on: selected && symbol != null,
+        tone: tone,
+        size: 17,
+        child: AnimatedContainer(
+          duration: Motion.of(context)(AppDurations.fast),
+          curve: AppCurves.out,
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            glyph == null && symbol == null ? 14 : 6,
+            5,
+            12,
+            5,
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (glyph != null) ...[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: selected ? roles.solid : roles.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: SizedBox.square(
-                  dimension: 28,
-                  child: Center(
-                    child: level != null && !selected
-                        ? LevelIcon(
-                            icon: glyph,
-                            level: level!,
-                            size: 17,
-                            color: roles.ink,
-                          )
-                        : Icon(
-                            selected ? AppIcons.check : glyph,
-                            size: 17,
-                            color: selected ? roles.onSolid : roles.ink,
-                          ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                style: AppTextStyles.body(
-                  fontSize: 15,
-                  height: 1.2,
-                  fontWeight: FontWeight.w500,
-                ).copyWith(color: context.inkColor),
-              ),
+          decoration: BoxDecoration(
+            color: selected
+                ? roles.surface
+                : GlassTokens.well(Theme.of(context).brightness),
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? roles.border : Colors.transparent,
+              width: 1.5,
             ),
-            if (strength > 0) ...[
-              const SizedBox(width: 7),
-              for (var i = 0; i < strength.clamp(0, 3); i++)
-                Padding(
-                  padding: const EdgeInsets.only(left: 2),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: roles.ink,
-                      shape: BoxShape.circle,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (symbol != null) ...[
+                // The picture stays when it is chosen, and nothing covers it: it is
+                // what was chosen.
+                AppSymbol(symbol!, tone: tone, size: 30, muted: onTap == null),
+                const SizedBox(width: 8),
+              ] else if (glyph != null) ...[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: selected ? roles.solid : roles.surface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(
+                    dimension: 28,
+                    child: Center(
+                      child: level != null && !selected
+                          ? LevelIcon(
+                              icon: glyph,
+                              level: level!,
+                              size: 17,
+                              color: roles.ink,
+                            )
+                          : Icon(
+                              selected ? AppIcons.check : glyph,
+                              size: 17,
+                              color: selected ? roles.onSolid : roles.ink,
+                            ),
                     ),
-                    child: const SizedBox.square(dimension: 5),
                   ),
                 ),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTextStyles.body(
+                    fontSize: 15,
+                    height: 1.2,
+                    fontWeight: FontWeight.w500,
+                  ).copyWith(color: context.inkColor),
+                ),
+              ),
+              if (strength > 0) ...[
+                const SizedBox(width: 7),
+                for (var i = 0; i < strength.clamp(0, 3); i++)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: roles.ink,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const SizedBox.square(dimension: 5),
+                    ),
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -158,9 +181,10 @@ class ItemPill extends StatelessWidget {
 class ItemDisc extends StatelessWidget {
   const ItemDisc({
     super.key,
-    required this.icon,
     required this.label,
     required this.onTap,
+    this.symbol,
+    this.icon,
     this.tone = AppTone.neutral,
     this.selected = false,
     this.solid = false,
@@ -169,7 +193,9 @@ class ItemDisc extends StatelessWidget {
     this.semanticLabel,
   });
 
-  final IconData icon;
+  /// See [ItemPill.symbol].
+  final String? symbol;
+  final IconData? icon;
   final String label;
   final VoidCallback? onTap;
   final AppTone tone;
@@ -202,53 +228,34 @@ class ItemDisc extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedContainer(
-                  duration: Motion.of(context)(AppDurations.fast),
-                  curve: AppCurves.out,
-                  width: diameter,
-                  height: diameter,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: filled ? roles.solid : roles.surface,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: diameter * 0.44,
-                    color: filled ? roles.onSolid : roles.ink,
-                  ),
+            _Ticked(
+              on: selected,
+              tone: tone,
+              size: 20,
+              child: AnimatedContainer(
+                duration: Motion.of(context)(AppDurations.fast),
+                curve: AppCurves.out,
+                width: diameter,
+                height: diameter,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  // A symbol has its own colours, so its disc stays pale.
+                  color: symbol == null && filled
+                      ? roles.solid
+                      : roles.wash.last,
+                  border: symbol != null && filled
+                      ? Border.all(color: roles.border, width: 2)
+                      : null,
                 ),
-                if (selected)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: context.cardColor,
-                        shape: BoxShape.circle,
+                child: symbol != null
+                    ? AppSymbol(symbol!, tone: tone, size: diameter * 0.64)
+                    : Icon(
+                        icon,
+                        size: diameter * 0.44,
+                        color: filled ? roles.onSolid : roles.ink,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(2),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: context.inkColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox.square(
-                            dimension: 16,
-                            child: Icon(
-                              AppIcons.check,
-                              size: 11,
-                              color: context.cardColor,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
             const SizedBox(height: 7),
             Text(
@@ -267,4 +274,46 @@ class ItemDisc extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [child] with a tick at its corner once it is chosen.
+class _Ticked extends StatelessWidget {
+  const _Ticked({
+    required this.on,
+    required this.tone,
+    required this.size,
+    required this.child,
+  });
+
+  final bool on;
+  final AppTone tone;
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      child,
+      if (on)
+        PositionedDirectional(
+          end: -size * 0.12,
+          top: -size * 0.24,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: tone.of(context).symbolLine,
+              shape: BoxShape.circle,
+              border: Border.all(color: context.cardColor, width: 1.5),
+            ),
+            child: Icon(
+              AppIcons.check,
+              size: size * 0.62,
+              color: tone.of(context).symbolPaper,
+            ),
+          ),
+        ),
+    ],
+  );
 }
