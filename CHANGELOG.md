@@ -6,6 +6,27 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.1.0] — 2026-12-26
+
+Release notes: [docs/releases/3.1.0.md](docs/releases/3.1.0.md).
+
+### Added
+- Glass panes that bend the page's wallpaper, and a tab bar lens that reads the
+  screen live (`liquid_pane.dart`, `liquid_lens.dart`).
+- 340 symbols drawn for the app (`tool/symbols`), one for every option in the log.
+- Quick words, import from other apps, Relax, courses, fact or myth, patterns,
+  compare cycles, your year, period products, heaviness, pain map, first period
+  mode, fertility chart, baby's movements, antenatal checks, after-birth log,
+  widgets, quick settings tile, shortcuts, discreet icon, Health Connect.
+- Symptom strength, several medicines a day, daily stories, symptom outlook.
+
+### Changed
+- Log opens over the page instead of being a tab. No folds anywhere.
+
+### Fixed
+- Reminders are put back after the phone restarts (R8 removed a type they need).
+- 27 findings of the 3.1 review; see docs/architecture/cloud-fix-*.md.
+
 ## [3.0.0] — 2026-12-26
 
 Release notes: [docs/releases/3.0.0.md](docs/releases/3.0.0.md).

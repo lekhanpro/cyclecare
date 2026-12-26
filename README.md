@@ -14,7 +14,7 @@ A private, offline-first period, fertility and wellbeing tracker for Android, bu
 [![License: MIT](https://img.shields.io/badge/License-MIT-9B7FE8)](LICENSE)
 
 [**Download for Android**](https://github.com/lekhanpro/cyclecare/releases/latest) ·
-[Release notes](docs/releases/3.0.0.md) ·
+[Release notes](docs/releases/3.1.0.md) ·
 [Website](https://cyclecare.lekhanhr.online) ·
 [Changelog](CHANGELOG.md) ·
 [Report a bug](https://github.com/lekhanpro/cyclecare/issues/new/choose)
@@ -151,7 +151,7 @@ suite. Dark and 200% text versions of every screen are in
 
 ## Install
 
-1. Download the CycleCare 3.0.0 APK from the
+1. Download the CycleCare 3.1.0 APK from the
    [latest release](https://github.com/lekhanpro/cyclecare/releases/latest).
 2. Optionally check it against `SHA256SUMS.txt` from the same release:
    `sha256sum -c SHA256SUMS.txt`.
