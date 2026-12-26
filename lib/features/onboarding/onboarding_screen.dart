@@ -15,7 +15,7 @@ import 'onboarding_result.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // First run
 //
-// One question a page, every one of them skippable, ending on the first
+// Eight pages at most, every one of them skippable, ending on the first
 // estimate. A pregnancy asks for a due date instead of cycle dates. Nothing is
 // saved until the last button, and an unanswered question stays unanswered:
 // it is never filled in with a guess the person did not see.
@@ -25,15 +25,10 @@ enum _Step {
   goal,
   dueDate,
   periods,
-  cycleLength,
-  periodLength,
+  numbers,
   method,
-  recent,
-  recentDate,
-  conditions,
-  birthYear,
+  situation,
   reminders,
-  privacy,
   companion,
   result,
 }
@@ -61,16 +56,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _Step.dueDate
     else ...[
       _Step.periods,
-      _Step.cycleLength,
-      _Step.periodLength,
+      _Step.numbers,
       _Step.method,
-      _Step.recent,
-      if (_answers.recent != RecentPregnancy.none) _Step.recentDate,
-      _Step.conditions,
-      _Step.birthYear,
+      _Step.situation,
     ],
     _Step.reminders,
-    _Step.privacy,
     _Step.companion,
     _Step.result,
   ];
@@ -128,37 +118,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _set(_answers.copyWith(dueDate: () => null));
       case _Step.periods:
         _set(_answers.copyWith(periodStarts: const {}));
-      case _Step.cycleLength:
+      case _Step.numbers:
         _set(
           _answers.copyWith(
             cycleLength: () => null,
+            periodLength: () => null,
+            birthYear: () => null,
             varies: blank.varies,
             predict: blank.predict,
           ),
         );
-      case _Step.periodLength:
-        _set(_answers.copyWith(periodLength: () => null));
       case _Step.method:
         _set(_answers.copyWith(method: blank.method));
-      case _Step.recent:
-        _set(_answers.copyWith(recent: blank.recent, recentDate: () => null));
-      case _Step.recentDate:
-        _set(_answers.copyWith(recentDate: () => null));
-      case _Step.conditions:
-        _set(
-          _answers.copyWith(
-            pcos: blank.pcos,
-            perimenopause: blank.perimenopause,
-          ),
-        );
-      case _Step.birthYear:
-        _set(_answers.copyWith(birthYear: () => null));
+      case _Step.situation:
+        _set(_answers.withoutSituation());
+      // The privacy choices on the same page are kept: they are set on the phone
+      // as they are made, not on finishing.
       case _Step.reminders:
         _reminders = (period: false, pill: false, checkIn: false);
       case _Step.companion:
         _companion = null;
-      // Privacy is set on the phone as it is chosen, not on finishing.
-      case _Step.goal || _Step.privacy || _Step.result:
+      case _Step.goal || _Step.result:
         break;
     }
     _next();
@@ -201,19 +181,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _Step.goal => GoalPage(answers: _answers, onChanged: _set),
     _Step.dueDate => DueDatePage(answers: _answers, onChanged: _set),
     _Step.periods => PeriodsPage(answers: _answers, onChanged: _set),
-    _Step.cycleLength => CycleLengthPage(answers: _answers, onChanged: _set),
-    _Step.periodLength => PeriodLengthPage(answers: _answers, onChanged: _set),
+    _Step.numbers => NumbersPage(answers: _answers, onChanged: _set),
     _Step.method => MethodPage(answers: _answers, onChanged: _set),
-    _Step.recent => RecentPregnancyPage(answers: _answers, onChanged: _set),
-    _Step.recentDate => RecentDatePage(answers: _answers, onChanged: _set),
-    _Step.conditions => ConditionsPage(answers: _answers, onChanged: _set),
-    _Step.birthYear => BirthYearPage(answers: _answers, onChanged: _set),
+    _Step.situation => SituationPage(answers: _answers, onChanged: _set),
     _Step.reminders => RemindersPage(
       answers: _answers,
       reminders: _reminders,
       onReminders: (next) => setState(() => _reminders = next),
     ),
-    _Step.privacy => const PrivacyPage(),
     _Step.companion => CompanionPage(
       selected: _companion,
       none: _companion == null,

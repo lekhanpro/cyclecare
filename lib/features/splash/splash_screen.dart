@@ -68,7 +68,7 @@ class SplashScreen extends ConsumerWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Reveal(child: _BrandMark()),
+                          const Reveal(child: BrandMark()),
                           const SizedBox(height: AppSpacing.xxl),
                           Reveal(
                             index: 1,
@@ -118,50 +118,6 @@ class SplashScreen extends ConsumerWidget {
               );
             },
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The app mark. Purely decorative — the wordmark underneath already names the
-/// app, so this is hidden from assistive technology rather than announced as a
-/// second, unlabelled "heart".
-///
-/// Sized from padding plus the icon rather than a fixed square, so the shape
-/// stays derived from the spacing scale instead of a one-off number.
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    // The phase swatch rather than the raw gradient constant: it lifts the
-    // rose on dark surfaces and pairs it with a legible foreground, so the mark
-    // is tuned for both brightnesses instead of only for cream.
-    final swatch = PhaseColors.of(context).period;
-
-    return ExcludeSemantics(
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: swatch.gradient,
-          ),
-          borderRadius: BorderRadius.circular(AppRadii.sheet),
-          boxShadow: [
-            BoxShadow(
-              color: swatch.fill.withOpacity(context.isDark ? 0.34 : 0.26),
-              blurRadius: AppSpacing.xxl,
-              offset: const Offset(0, AppSpacing.sm),
-            ),
-          ],
-        ),
-        child: Icon(
-          AppIcons.heart,
-          size: AppSpacing.huge,
-          color: swatch.onFill,
         ),
       ),
     );

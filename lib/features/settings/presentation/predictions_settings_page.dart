@@ -48,7 +48,7 @@ class PredictionsSettingsPage extends ConsumerWidget {
         SettingsGroup(
           children: [
             SettingsSwitchRow(
-              icon: AppIcons.period,
+              symbol: 'period_coming',
               title: 'Estimate my next period',
               subtitle: 'Off keeps your records and stops every estimate',
               value: settings.predictPeriods,
@@ -56,7 +56,7 @@ class PredictionsSettingsPage extends ConsumerWidget {
                   saveSetting(context, () => notifier.setPredictPeriods(on)),
             ),
             SettingsSwitchRow(
-              icon: AppIcons.fertile,
+              symbol: 'fertile_window',
               title: 'Fertile window',
               subtitle: 'An estimate, never contraception',
               value: settings.showFertileWindow,
@@ -65,7 +65,7 @@ class PredictionsSettingsPage extends ConsumerWidget {
                   saveSetting(context, () => notifier.setShowFertileWindow(on)),
             ),
             SettingsSwitchRow(
-              icon: AppIcons.ovulation,
+              symbol: 'phase_ovulation',
               title: 'Ovulation day',
               subtitle: 'The single estimated day',
               value: settings.showOvulation,
@@ -74,7 +74,7 @@ class PredictionsSettingsPage extends ConsumerWidget {
                   saveSetting(context, () => notifier.setShowOvulation(on)),
             ),
             SettingsSwitchRow(
-              icon: AppIcons.deviation,
+              symbol: 'insights',
               title: 'Cycle pattern checks',
               subtitle:
                   'Notes when your records look irregular, long or '
@@ -94,7 +94,7 @@ class PredictionsSettingsPage extends ConsumerWidget {
             subtitle: 'A starting point. Recorded cycles take over.',
             children: [
               SettingsStepperRow(
-                icon: AppIcons.cycle,
+                symbol: 'cycle_basics',
                 title: 'Usual cycle length',
                 subtitle: 'First day of one period to the next',
                 value: preferences.averageCycleLength,
@@ -105,7 +105,7 @@ class PredictionsSettingsPage extends ConsumerWidget {
                 ),
               ),
               SettingsStepperRow(
-                icon: AppIcons.flow,
+                symbol: 'period',
                 title: 'Usual period length',
                 subtitle: 'Days of bleeding',
                 value: preferences.averagePeriodLength,
@@ -116,7 +116,7 @@ class PredictionsSettingsPage extends ConsumerWidget {
                 ),
               ),
               SettingsStepperRow(
-                icon: AppIcons.luteal,
+                symbol: 'phase_luteal',
                 title: 'Luteal phase',
                 subtitle: preferences.lutealPhaseLengthChosen
                     ? 'Ovulation to period. You set this.'
@@ -150,7 +150,7 @@ class PredictionsSettingsPage extends ConsumerWidget {
           SettingsGroup(
             children: [
               SettingsNavRow(
-                icon: AppIcons.filterOff,
+                symbol: 'goal_track_cycle',
                 title: 'Cycles left out',
                 subtitle: 'Skip an unusual cycle without deleting it',
                 value: excluded == 0 ? 'None' : '$excluded',
@@ -193,7 +193,7 @@ class ExcludedCyclesPage extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
         if (periods.isEmpty)
           const EmptyState(
-            icon: AppIcons.period,
+            symbol: 'period',
             title: 'No periods yet',
             message: 'Recorded periods appear here.',
           )
@@ -202,12 +202,12 @@ class ExcludedCyclesPage extends ConsumerWidget {
             children: [
               for (final period in periods)
                 SettingsSwitchRow(
-                  icon: AppIcons.period,
+                  symbol: 'period',
                   title: DateFormat('d MMM yyyy').format(period.startDate),
                   subtitle: period.excludeFromPredictions
                       ? 'Left out'
                             '${period.predictionExclusionReason?.isNotEmpty ?? false ? ': ${period.predictionExclusionReason}' : ''}'
-                      : 'Counts towards estimates',
+                      : null,
                   value: !period.excludeFromPredictions,
                   onChanged: (counts) => saveSetting(
                     context,

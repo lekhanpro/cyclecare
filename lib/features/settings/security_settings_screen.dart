@@ -126,10 +126,9 @@ class _SecuritySettingsScreenState
         GlassGroup(
           padding: EdgeInsets.zero,
           dividerInset: 72,
-          title: 'App lock',
           children: [
             ListRow(
-              icon: on ? AppIcons.locked : AppIcons.unlock,
+              symbol: 'privacy_lock',
               title: 'App lock',
               subtitle: lock?.summary ?? 'Checking',
               showDivider: false,

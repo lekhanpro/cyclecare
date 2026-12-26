@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +10,8 @@ import '../../core/router/app_router.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../app/main_shell.dart'
+    show CycleNavigationBar, NavigationDock, NavigationTab;
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'application/partner_live_controller.dart';
 import 'application/partner_reminder.dart';
@@ -30,7 +31,7 @@ enum _Tab {
   today('Today', AppIcons.home),
   calendar('Calendar', AppIcons.calendar),
   learn('Learn', AppIcons.book),
-  us('Us', AppIcons.heart);
+  us('Us', AppIcons.partnerPair);
 
   const _Tab(this.label, this.icon);
   final String label;
@@ -160,12 +161,20 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
             ),
           ],
         ),
-        bottomNavigationBar: _PartnerNavigationBar(
-          selected: _tab,
-          onSelected: (tab) {
-            if (tab != _tab) Haptics.selection();
-            setState(() => _tab = tab);
-          },
+        extendBody: true,
+        bottomNavigationBar: NavigationDock(
+          child: CycleNavigationBar(
+            semanticLabel: 'Partner navigation',
+            tabs: [
+              for (final tab in _Tab.values)
+                NavigationTab('partner-tab-${tab.name}', tab.icon, tab.label),
+            ],
+            selectedIndex: _tab.index,
+            onDestinationSelected: (i) {
+              if (i != _tab.index) Haptics.scrub();
+              setState(() => _tab = _Tab.values[i]);
+            },
+          ),
         ),
       ),
     );
@@ -232,7 +241,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
     final snapshot = source.snapshot!;
     if (partnerEvents(snapshot).isEmpty) {
       return const EmptyState(
-        icon: AppIcons.calendar,
+        symbol: 'goal_track_cycle',
         title: 'No dates here',
         message: 'Dates appear when your partner shares some.',
       );
@@ -414,10 +423,7 @@ class _UsTab extends ConsumerWidget {
             children: [
               for (final c in shared)
                 ListRow(
-                  icon: partnerCategoryIcon(c),
-                  iconColor: partnerCategoryTone(c).of(context).ink,
-                  iconBackground: partnerCategoryTone(c).of(context).surface,
-                  iconTileSize: 36,
+                  symbol: partnerCategorySymbol(c),
                   title: _label(c),
                   showDivider: false,
                   verticalPadding: AppSpacing.sm,
@@ -433,7 +439,8 @@ class _UsTab extends ConsumerWidget {
             children: [
               for (final s in sources)
                 ListRow(
-                  icon: s.link != null ? AppIcons.partnerPair : AppIcons.clock,
+                  symbol: s.link != null ? 'partner' : null,
+                  icon: AppIcons.clock,
                   title: s.name,
                   subtitle: s.link != null ? 'Connected' : 'Snapshot',
                   showDivider: false,
@@ -455,7 +462,7 @@ class _UsTab extends ConsumerWidget {
                 showDivider: false,
               ),
             ListRow(
-              icon: AppIcons.plus,
+              symbol: 'connect_code',
               title: 'Enter another code',
               showDivider: false,
               showChevron: true,
@@ -481,7 +488,7 @@ class _UsTab extends ConsumerWidget {
           children: [
             ListRow(
               key: const ValueKey('partner-own-cycle'),
-              icon: AppIcons.cycle,
+              symbol: 'goal_track_cycle',
               title: onboarded
                   ? 'Switch to my cycle'
                   : 'Track my own cycle too',
@@ -492,7 +499,7 @@ class _UsTab extends ConsumerWidget {
             ),
             if (onboarded)
               ListRow(
-                icon: AppIcons.share,
+                symbol: 'partner',
                 title: 'Share mine with my partner',
                 showDivider: false,
                 showChevron: true,
@@ -606,12 +613,7 @@ class _SendThoughtState extends ConsumerState<_SendThought> {
                 ItemPill(
                   key: ValueKey('partner-react-${reaction.name}'),
                   label: reaction.label,
-                  icon: switch (reaction) {
-                    PartnerReaction.thinking => AppIcons.heart,
-                    PartnerReaction.proud => AppIcons.star,
-                    PartnerReaction.help => AppIcons.cuddle,
-                    PartnerReaction.dinner => AppIcons.nutrition,
-                  },
+                  symbol: partnerReactionSymbol(reaction),
                   tone: AppTone.magenta,
                   selected: _sending == reaction,
                   onTap: () {
@@ -663,6 +665,7 @@ class _ReminderGroup extends ConsumerWidget {
       children: [
         SwitchRow(
           key: const ValueKey('partner-reminder'),
+          symbol: 'period_coming',
           title: 'Before the estimated period',
           description:
               'Set on this phone. It says only that you asked for a reminder.',
@@ -685,162 +688,6 @@ class _ReminderGroup extends ConsumerWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-/// The dashboard's own tab bar, in the same glass as the main one. Labels wrap
-/// into two rows instead of shrinking when text is enlarged.
-class _PartnerNavigationBar extends StatelessWidget {
-  const _PartnerNavigationBar({
-    required this.selected,
-    required this.onSelected,
-  });
-  final _Tab selected;
-  final ValueChanged<_Tab> onSelected;
-
-  static const double _padding = 6;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    explicitChildNodes: true,
-    label: 'Partner navigation',
-    child: SafeArea(
-      top: false,
-      minimum: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final scaler = MediaQuery.textScalerOf(context);
-              final inner = constraints.maxWidth - _padding * 2;
-              final widest = _widestLabel(context, scaler) + 12;
-              final columns = [
-                4,
-                2,
-                1,
-              ].firstWhere((n) => widest * n <= inner, orElse: () => 1);
-              final width = inner / columns;
-              final height = math.max(
-                58.0,
-                42 + (scaler.scale(11) * 1.3).ceilToDouble(),
-              );
-              final brightness = Theme.of(context).brightness;
-              final rows = _Tab.values.length ~/ columns;
-              Widget surface(Widget child) => GlassSurface(
-                key: const ValueKey('partner-navigation'),
-                tone: GlassTone.chrome,
-                elevation: GlassElevation.floating,
-                borderRadius: BorderRadius.circular(
-                  rows == 1 ? AppRadii.pill : 30,
-                ),
-                padding: const EdgeInsets.all(_padding),
-                child: child,
-              );
-              final pill = GlassDecoration(
-                fill: GlassTokens.chromeSelection(brightness),
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-                rimWidth: 0,
-              );
-              if (rows == 1) {
-                return LiquidTrack(
-                  widths: List<double>.filled(columns, width),
-                  height: height,
-                  padding: const EdgeInsets.all(_padding),
-                  selected: selected.index,
-                  onSelected: (i) => onSelected(_Tab.values[i]),
-                  swell: 0.03,
-                  surface: surface,
-                  look: LensLook(
-                    pill: pill,
-                    ink: GlassTokens.chromeAccentInk(
-                      context.accent,
-                      brightness,
-                    ),
-                  ),
-                  slotBuilder: (context, i, highlighted) =>
-                      _item(context, _Tab.values[i], highlighted),
-                );
-              }
-              // Enlarged text wraps the tabs into rows, where nothing slides.
-              return surface(
-                Wrap(
-                  children: [
-                    for (final tab in _Tab.values)
-                      SizedBox(
-                        width: width,
-                        height: height,
-                        child: DecoratedBox(
-                          decoration: tab == selected
-                              ? pill
-                              : const BoxDecoration(),
-                          child: _item(context, tab, tab == selected),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    ),
-  );
-
-  static double _widestLabel(BuildContext context, TextScaler scaler) {
-    var widest = 0.0;
-    for (final tab in _Tab.values) {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: tab.label,
-          style: AppTextStyles.body(fontSize: 11, fontWeight: FontWeight.w700),
-        ),
-        textScaler: scaler,
-        textDirection: Directionality.of(context),
-      )..layout();
-      widest = math.max(widest, painter.width.ceilToDouble());
-      painter.dispose();
-    }
-    return widest;
-  }
-
-  Widget _item(BuildContext context, _Tab tab, bool highlighted) {
-    final on = tab == selected;
-    final color = highlighted
-        ? GlassTokens.chromeAccentInk(
-            context.accent,
-            Theme.of(context).brightness,
-          )
-        : context.inkColor;
-    return Pressable(
-      key: ValueKey('partner-tab-${tab.name}'),
-      onTap: () => onSelected(tab),
-      haptic: false,
-      selected: on,
-      inMutuallyExclusiveGroup: true,
-      semanticLabel: tab.label,
-      semanticValue: 'Tab ${tab.index + 1} of ${_Tab.values.length}',
-      excludeChildSemantics: true,
-      borderRadius: BorderRadius.circular(AppRadii.pill),
-      scale: 1,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(tab.icon, size: 23, color: color),
-          const SizedBox(height: 4),
-          Text(
-            tab.label,
-            style: AppTextStyles.body(
-              fontSize: 11,
-              height: 1.3,
-              fontWeight: FontWeight.w600,
-            ).copyWith(color: color),
-          ),
-        ],
-      ),
     );
   }
 }

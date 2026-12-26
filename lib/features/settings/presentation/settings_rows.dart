@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/services/haptics.dart';
@@ -80,7 +82,11 @@ class SettingsGroup extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) const _RowDivider(),
+                  if (i > 0)
+                    _RowDivider(
+                      // A block has no picture to line up with.
+                      flush: children[i] is _Flush || children[i - 1] is _Flush,
+                    ),
                   children[i],
                 ],
               ],
@@ -92,17 +98,21 @@ class SettingsGroup extends StatelessWidget {
   }
 }
 
+/// What starts at the edge of the card instead of beside a picture.
+abstract interface class _Flush {}
+
 /// Hairline between rows, inset to start where the labels start.
 class _RowDivider extends StatelessWidget {
-  const _RowDivider();
+  const _RowDivider({required this.flush});
+
+  final bool flush;
 
   @override
   Widget build(BuildContext context) {
     return Divider(
       height: AppStrokes.hairline,
       thickness: AppStrokes.hairline,
-      indent: _labelInset,
-      endIndent: AppSpacing.lg,
+      indent: flush ? AppSpacing.lg : _labelInset,
       color: context.lineColor,
     );
   }
@@ -122,6 +132,7 @@ class _RowDivider extends StatelessWidget {
 class _RowShell extends StatelessWidget {
   const _RowShell({
     required this.title,
+    this.symbol,
     this.icon,
     this.leading,
     this.subtitle,
@@ -134,11 +145,14 @@ class _RowShell extends StatelessWidget {
     this.destructive = false,
     this.quietTitle = false,
   }) : assert(
-         icon != null || leading != null,
-         'a row needs either an icon or a custom leading widget',
+         symbol != null || icon != null || leading != null,
+         'a row needs a picture',
        );
 
   final String title;
+
+  /// See [ListRow.symbol].
+  final String? symbol;
   final IconData? icon;
   final Widget? leading;
   final String? subtitle;
@@ -166,7 +180,6 @@ class _RowShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final tone = destructive ? scheme.error : (accent ?? context.accentColor);
 
@@ -181,6 +194,9 @@ class _RowShell extends StatelessWidget {
 
     final leadingTile =
         leading ??
+        (symbol == null
+            ? null
+            : AppSymbol(symbol!, size: settingsLeadingTile, muted: !enabled)) ??
         Container(
           width: settingsLeadingTile,
           height: settingsLeadingTile,
@@ -189,7 +205,7 @@ class _RowShell extends StatelessWidget {
             color: tone.withValues(
               alpha: enabled ? (context.isDark ? 0.20 : 0.11) : 0.07,
             ),
-            borderRadius: BorderRadius.circular(AppRadii.compact),
+            shape: BoxShape.circle,
           ),
           child: Icon(
             icon,
@@ -198,9 +214,10 @@ class _RowShell extends StatelessWidget {
           ),
         );
 
-    final valueStyle = text.labelLarge?.copyWith(
-      color: enabled ? context.mutedColor : context.subtleColor,
-    );
+    final valueStyle = AppTextStyles.body(
+      fontSize: 14,
+      height: 1.35,
+    ).copyWith(color: enabled ? context.mutedColor : context.subtleColor);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -225,16 +242,21 @@ class _RowShell extends StatelessWidget {
           children: [
             Text(
               title,
-              style: text.titleSmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: titleColor,
-              ),
+              style: AppTextStyles.body(
+                fontSize: 16,
+                height: 1.3,
+                letterSpacing: -0.2,
+                fontWeight: FontWeight.w600,
+              ).copyWith(color: titleColor),
             ),
             if (subtitle != null) ...[
               const SizedBox(height: AppSpacing.xxs),
               Text(
                 subtitle!,
-                style: text.bodySmall?.copyWith(color: bodyColor),
+                style: AppTextStyles.body(
+                  fontSize: 13,
+                  height: 1.35,
+                ).copyWith(color: bodyColor),
               ),
             ],
             if (stacked && value != null) ...[
@@ -312,6 +334,7 @@ class SettingsNavRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.onTap,
+    this.symbol,
     this.icon,
     this.leading,
     this.subtitle,
@@ -324,6 +347,7 @@ class SettingsNavRow extends StatelessWidget {
   });
 
   final String title;
+  final String? symbol;
   final IconData? icon;
   final Widget? leading;
   final String? subtitle;
@@ -353,6 +377,7 @@ class SettingsNavRow extends StatelessWidget {
       semanticHint: hint ?? subtitle ?? 'Opens $title',
       excludeChildSemantics: true,
       child: _RowShell(
+        symbol: symbol,
         icon: icon,
         leading: leading,
         title: title,
@@ -384,7 +409,8 @@ class SettingsNavRow extends StatelessWidget {
 class SettingsSwitchRow extends StatelessWidget {
   const SettingsSwitchRow({
     super.key,
-    required this.icon,
+    this.symbol,
+    this.icon,
     required this.title,
     required this.value,
     required this.onChanged,
@@ -393,7 +419,8 @@ class SettingsSwitchRow extends StatelessWidget {
     this.enabled = true,
   });
 
-  final IconData icon;
+  final String? symbol;
+  final IconData? icon;
   final String title;
   final String? subtitle;
   final bool value;
@@ -419,6 +446,7 @@ class SettingsSwitchRow extends StatelessWidget {
         growth: 0,
         glowColor: Colors.transparent,
         child: _RowShell(
+          symbol: symbol,
           icon: icon,
           title: title,
           subtitle: subtitle,
@@ -464,7 +492,8 @@ class SettingsValueRow extends StatelessWidget {
 class SettingsStepperRow extends StatelessWidget {
   const SettingsStepperRow({
     super.key,
-    required this.icon,
+    this.symbol,
+    this.icon,
     required this.title,
     required this.value,
     required this.min,
@@ -474,7 +503,8 @@ class SettingsStepperRow extends StatelessWidget {
     this.accent,
   });
 
-  final IconData icon;
+  final String? symbol;
+  final IconData? icon;
   final String title;
   final String? subtitle;
   final int value;
@@ -487,13 +517,15 @@ class SettingsStepperRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     // The readout keeps a fixed width so the row does not shuffle as the
-    // number changes, and that width grows with type so "60d" never clips.
-    final readoutWidth = MediaQuery.textScalerOf(
-      context,
-    ).scale(AppSpacing.huge);
+    // number changes, and that width grows with type so "60 days" never clips.
+    final readoutWidth = math.min(
+      104.0, // What a 320 point phone leaves between the buttons.
+      MediaQuery.textScalerOf(context).scale(72),
+    );
     final action = title.toLowerCase();
 
     return _RowShell(
+      symbol: symbol,
       icon: icon,
       title: title,
       subtitle: subtitle,
@@ -523,12 +555,12 @@ class SettingsStepperRow extends StatelessWidget {
                       Text(
                         '$value',
                         style: text.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: context.inkColor,
                         ),
                       ),
                       Text(
-                        'd',
+                        value == 1 ? ' day' : ' days',
                         style: text.labelSmall?.copyWith(
                           color: context.mutedColor,
                         ),
@@ -564,7 +596,7 @@ class _StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final live = onTap != null;
-    final radius = BorderRadius.circular(AppRadii.control);
+    final radius = BorderRadius.circular(AppRadii.pill);
 
     return Pressable(
       onTap: onTap == null
@@ -585,7 +617,7 @@ class _StepButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: context.lineColor.withValues(alpha: live ? 0.6 : 0.28),
-          borderRadius: radius,
+          shape: BoxShape.circle,
         ),
         child: Icon(
           icon,
@@ -599,7 +631,7 @@ class _StepButton extends StatelessWidget {
 
 /// A labelled slot for controls that are not rows — a chip wrap, the palette
 /// picker.
-class SettingsBlockRow extends StatelessWidget {
+class SettingsBlockRow extends StatelessWidget implements _Flush {
   const SettingsBlockRow({
     super.key,
     required this.label,
@@ -650,7 +682,7 @@ class SettingsBlockRow extends StatelessWidget {
 /// control is a fixed 48dp tall with single-line labels, so at large type
 /// "Saturday" would be shortened to "S…" — a chip carries its own height and
 /// wraps instead.
-class SettingsChoiceRow<T> extends StatelessWidget {
+class SettingsChoiceRow<T> extends StatelessWidget implements _Flush {
   const SettingsChoiceRow({
     super.key,
     required this.label,

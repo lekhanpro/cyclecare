@@ -13,16 +13,20 @@ import '../../widgets/liquid_lens.dart';
 import '../../widgets/motion.dart';
 import '../tracking/presentation/open_log.dart';
 
-const _destinations = <_Destination>[
-  _Destination(icon: AppIcons.home, label: 'Today'),
-  _Destination(icon: AppIcons.calendar, label: 'Calendar'),
-  _Destination(icon: AppIcons.insights, label: 'Insights'),
-  _Destination(icon: AppIcons.selfCare, label: 'Care'),
+const _mainTabs = <NavigationTab>[
+  NavigationTab('main-nav-0', AppIcons.home, 'Today'),
+  NavigationTab('main-nav-1', AppIcons.calendar, 'Calendar'),
+  NavigationTab('main-nav-2', AppIcons.insights, 'Insights'),
+  NavigationTab('main-nav-3', AppIcons.heart, 'Care'),
 ];
 
+/// One place in a [CycleNavigationBar].
 @immutable
-class _Destination {
-  const _Destination({required this.icon, required this.label});
+class NavigationTab {
+  const NavigationTab(this.id, this.icon, this.label);
+
+  /// The key of its button.
+  final String id;
   final IconData icon;
   final String label;
 }
@@ -52,7 +56,7 @@ class MainShell extends ConsumerWidget {
       ),
       bottomNavigationBar: keyboardVisible
           ? null
-          : _Dock(
+          : NavigationDock(
               child: CycleNavigationBar(
                 selectedIndex: shell.currentIndex,
                 onDestinationSelected: (index) {
@@ -73,8 +77,8 @@ class MainShell extends ConsumerWidget {
 
 /// The tab bar's place at the bottom of the screen: a soft fade that calms what
 /// passes behind it, and the way it leaves while a sheet is open.
-class _Dock extends StatelessWidget {
-  const _Dock({required this.child});
+class NavigationDock extends StatelessWidget {
+  const NavigationDock({required this.child});
 
   final Widget child;
 
@@ -130,7 +134,8 @@ class _Dock extends StatelessWidget {
 
 /// The floating Liquid Glass tab bar, and the round Log button beside it.
 ///
-/// Four places in one capsule. The selection is a neutral pill that lifts into a
+/// Up to four places in one capsule, the same one for the app and for the partner's
+/// own dashboard, which has no Log. The selection is a neutral pill that lifts into a
 /// clear lens under a finger: tap a tab, or slide along the bar and let go. See
 /// `liquid_lens.dart`. Log is not a place but the thing the app is opened for, so
 /// it stands apart in the accent, where the thumb is, and is never selected.
@@ -144,14 +149,18 @@ class CycleNavigationBar extends StatefulWidget {
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
-    required this.onLog,
+    this.onLog,
+    this.tabs = _mainTabs,
+    this.semanticLabel = 'Main navigation',
   });
 
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
+  final List<NavigationTab> tabs;
+  final String semanticLabel;
 
-  /// Opens the log over the page in view.
-  final VoidCallback onLog;
+  /// Opens the log over the page in view. Null leaves its button out.
+  final VoidCallback? onLog;
 
   @override
   State<CycleNavigationBar> createState() => _CycleNavigationBarState();
@@ -182,7 +191,7 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
   (double, List<double>) _fit(BuildContext context, double inner) {
     final asked = MediaQuery.textScalerOf(context).scale(12) / 12;
     var widest = 0.0;
-    for (final destination in _destinations) {
+    for (final destination in widget.tabs) {
       final painter = TextPainter(
         text: TextSpan(text: destination.label, style: _label),
         textDirection: Directionality.of(context),
@@ -191,9 +200,9 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
       painter.dispose();
     }
     // Equal slots, so the lens keeps its size as it goes along the bar.
-    final slot = inner / _destinations.length;
+    final slot = inner / widget.tabs.length;
     final scale = math.min(asked, math.max(1.0, (slot - 4) / widest));
-    return (scale, List<double>.filled(_destinations.length, slot));
+    return (scale, List<double>.filled(widget.tabs.length, slot));
   }
 
   @override
@@ -204,7 +213,7 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label: 'Main navigation',
+      label: widget.semanticLabel,
       child: SafeArea(
         top: false,
         minimum: EdgeInsets.fromLTRB(side, 6, side, 12),
@@ -216,16 +225,19 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
               builder: (context, outer) {
                 // The round button is as tall as the bar, unless that leaves a
                 // tab too narrow to touch.
-                const around = _gap + _barPadding * 2;
-                final button = math.min(
-                  _height(1) + _barPadding * 2,
-                  math.max(
-                    AppLayout.minTouchTarget,
-                    outer.maxWidth -
-                        around -
-                        AppLayout.minTouchTarget * _destinations.length,
-                  ),
-                );
+                final log = widget.onLog;
+                final around = (log == null ? 0 : _gap) + _barPadding * 2;
+                final button = log == null
+                    ? 0.0
+                    : math.min(
+                        _height(1) + _barPadding * 2,
+                        math.max(
+                          AppLayout.minTouchTarget,
+                          outer.maxWidth -
+                              around -
+                              AppLayout.minTouchTarget * widget.tabs.length,
+                        ),
+                      );
                 final (scale, widths) = _fit(
                   context,
                   outer.maxWidth - button - around,
@@ -239,8 +251,10 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
                     Row(
                       children: [
                         Expanded(child: _track(context, scale, widths, small)),
-                        const SizedBox(width: _gap),
-                        _LogButton(size: button, onTap: widget.onLog),
+                        if (log != null) ...[
+                          const SizedBox(width: _gap),
+                          _LogButton(size: button, onTap: log),
+                        ],
                       ],
                     ),
                     if (small)
@@ -248,7 +262,7 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
                         left: 0,
                         right: 0,
                         bottom: _height(scale) + AppSpacing.xxl,
-                        child: _LargeLabel(peek: _peek),
+                        child: _LargeLabel(peek: _peek, tabs: widget.tabs),
                       ),
                   ],
                 );
@@ -306,8 +320,9 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
           onPointerUp: small ? (_) => _peek.value = null : null,
           onPointerCancel: small ? (_) => _peek.value = null : null,
           child: _NavItem(
-            key: ValueKey('main-nav-$index'),
-            destination: _destinations[index],
+            key: ValueKey(widget.tabs[index].id),
+            destination: widget.tabs[index],
+            count: widget.tabs.length,
             selected: index == widget.selectedIndex,
             highlighted: highlighted,
             position: index,
@@ -325,6 +340,7 @@ class _NavItem extends StatelessWidget {
   const _NavItem({
     super.key,
     required this.destination,
+    required this.count,
     required this.selected,
     required this.highlighted,
     required this.position,
@@ -332,7 +348,8 @@ class _NavItem extends StatelessWidget {
     required this.iconSize,
     required this.onTap,
   });
-  final _Destination destination;
+  final NavigationTab destination;
+  final int count;
   final bool selected;
 
   /// Drawn as selected: it is, or the pill is being held over it.
@@ -359,7 +376,7 @@ class _NavItem extends StatelessWidget {
       selected: selected,
       inMutuallyExclusiveGroup: true,
       semanticLabel: destination.label,
-      semanticValue: 'Tab ${position + 1} of ${_destinations.length}',
+      semanticValue: 'Tab ${position + 1} of $count',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.pill),
       // The lens answers the finger. The icons stay where they are.
@@ -423,7 +440,9 @@ class _LogButton extends StatelessWidget {
 
 /// The touched tab at the person's own text size, above the bar.
 class _LargeLabel extends StatelessWidget {
-  const _LargeLabel({required this.peek});
+  const _LargeLabel({required this.peek, required this.tabs});
+
+  final List<NavigationTab> tabs;
 
   final ValueNotifier<int?> peek;
 
@@ -449,13 +468,13 @@ class _LargeLabel extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
-                          _destinations[index].icon,
+                          tabs[index].icon,
                           size: 40,
                           color: context.inkColor,
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          _destinations[index].label,
+                          tabs[index].label,
                           style: AppTextStyles.headline.copyWith(
                             color: context.inkColor,
                           ),

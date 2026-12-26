@@ -143,6 +143,8 @@ void main() {
       required ValueChanged<int> onSelected,
       bool reduced = false,
       TextDirection direction = TextDirection.ltr,
+      double slot = 100,
+      VoidCallback? onBuild,
     }) => MaterialApp(
       home: MediaQuery(
         data: MediaQueryData(disableAnimations: reduced),
@@ -150,9 +152,9 @@ void main() {
           textDirection: direction,
           child: Center(
             child: SizedBox(
-              width: 300,
+              width: slot * 3,
               child: LiquidTrack(
-                widths: const [100, 100, 100],
+                widths: [slot, slot, slot],
                 height: 50,
                 selected: selected,
                 onSelected: onSelected,
@@ -160,12 +162,15 @@ void main() {
                   pill: GlassDecoration(fill: Color(0x22000000)),
                   ink: Color(0xFFAA3366),
                 ),
-                slotBuilder: (context, i, highlighted) => GestureDetector(
-                  key: ValueKey(i),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelected(i),
-                  child: Center(child: Text('$i$highlighted')),
-                ),
+                slotBuilder: (context, i, highlighted) {
+                  onBuild?.call();
+                  return GestureDetector(
+                    key: ValueKey(i),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onSelected(i),
+                    child: Center(child: Text('$i$highlighted')),
+                  );
+                },
               ),
             ),
           ),
@@ -243,6 +248,34 @@ void main() {
       await tester.pumpWidget(
         host(selected: 2, onSelected: (_) {}, reduced: true),
       );
+      await tester.pump();
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('on its way it does not rebuild its labels each frame', (tester) async {
+      var builds = 0;
+      Widget at(int selected) => host(
+        selected: selected,
+        onSelected: (_) {},
+        onBuild: () => builds++,
+      );
+      await tester.pumpWidget(at(0));
+      await tester.pumpWidget(at(2));
+      await tester.pump();
+      final afterChange = builds;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      // Once more where the colour of a label passes on, and no more.
+      expect(builds - afterChange, lessThanOrEqualTo(6));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a new width with the same choice does not slide', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(selected: 1, onSelected: (_) {}));
+      await tester.pumpWidget(host(selected: 1, onSelected: (_) {}, slot: 120));
       await tester.pump();
       expect(tester.hasRunningAnimations, isFalse);
     });

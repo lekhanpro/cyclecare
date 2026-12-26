@@ -14,17 +14,6 @@ void main() {
     r'PopupMenuButton|MenuAnchor)\w*\b',
   );
 
-  // Temporary. These screens belong to other parts of 3.1 that take their folds
-  // out.
-  // Remove a line when its screen is done.
-  const waiting = {
-    'lib/features/birth_control/birth_control_screen.dart',
-    'lib/features/modes/presentation/conceive_dashboard.dart',
-    'lib/features/pregnancy/presentation/appointments_section.dart',
-    'lib/features/pregnancy/presentation/pregnancy_home.dart',
-    'lib/features/tracking/presentation/home_this_cycle.dart',
-  };
-
   final users = {
     for (final file in Directory('lib').listSync(recursive: true))
       if (file is File &&
@@ -37,6 +26,6 @@ void main() {
   };
 
   test('nothing in the app folds or drops down', () {
-    expect(users.difference(waiting), isEmpty);
+    expect(users, isEmpty);
   });
 }

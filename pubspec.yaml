@@ -77,6 +77,7 @@ flutter:
 
   assets:
     - assets/
+    - assets/brand/cyclecare-mark-256.png
     - assets/pets/still/
     - assets/pets/rig/
     - assets/pets/garden/

@@ -124,7 +124,7 @@ void main() {
       pages++;
       expect(pages, lessThan(20));
     }
-    expect(pages, 12);
+    expect(pages, 8);
     expect(find.textContaining('your first estimate appears'), findsOneWidget);
     await tapText(tester, 'Open CycleCare');
 
@@ -158,7 +158,7 @@ void main() {
     await tester.pumpAndSettle();
     await tapText(tester, 'Continue');
     expect(find.textContaining('days apart'), findsOneWidget);
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 4; i++) {
       await tapText(tester, 'Skip');
     }
     await tapText(tester, 'No companion, thanks');
@@ -191,20 +191,20 @@ void main() {
     await tapText(tester, 'Skip');
     ValueWheel wheel(String name) =>
         tester.widget(find.byKey(ValueKey('wheel-$name')));
-    ItemPill pill(String label) =>
-        tester.widget(find.widgetWithText(ItemPill, label));
+    ItemPill unsure(String name) =>
+        tester.widget(find.byKey(ValueKey('unsure-$name')));
 
     // 28 is on the wheel, faint, and is not an answer yet.
     expect(wheel('cycle').value, isNull);
-    expect(pill('Not sure').selected, isTrue);
+    expect(unsure('cycle').selected, isTrue);
     await tester.drag(
       find.byKey(const ValueKey('wheel-cycle')),
       const Offset(0, -96),
     );
     await tester.pumpAndSettle();
     expect(wheel('cycle').value, greaterThan(28));
-    expect(pill('Not sure').selected, isFalse);
-    await tapText(tester, 'Continue');
+    expect(unsure('cycle').selected, isFalse);
+    expect(wheel('period').value, isNull);
 
     // The number in the middle can simply be tapped.
     await tester.tapAt(
@@ -212,21 +212,23 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(wheel('period').value, 5);
-    await tapText(tester, 'Not sure');
+    await tester.tap(find.byKey(const ValueKey('unsure-period')));
+    await tester.pumpAndSettle();
     expect(wheel('period').value, isNull);
+    expect(wheel('cycle').value, isNotNull, reason: 'each its own answer');
   });
 
   testWidgets('a recent pregnancy asks when, on a calendar on the page', (
     tester,
   ) async {
-    await pumpApp(tester, size: const Size(390, 1200));
+    await pumpApp(tester, size: const Size(390, 1400));
     await tapText(tester, 'Track my cycle');
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 4; i++) {
       await tapText(tester, 'Skip');
     }
-    expect(find.text('Were you pregnant recently?'), findsOneWidget);
+    expect(find.text('Does any of this apply?'), findsOneWidget);
+    expect(find.text('About when was that?'), findsNothing);
     await tapText(tester, 'A pregnancy ended');
-    await tapText(tester, 'Continue');
     expect(find.text('About when was that?'), findsOneWidget);
     final today = DateTime.now();
     final day = DateTime(today.year, today.month - 1, 10);
@@ -249,7 +251,7 @@ void main() {
     gateway.enabled = false;
     await pumpApp(tester, size: const Size(390, 1200));
     await tapText(tester, 'Track my cycle');
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 5; i++) {
       await tapText(tester, 'Skip');
     }
     expect(find.text('Shall we remind you?'), findsOneWidget);
@@ -258,7 +260,6 @@ void main() {
     expect(gateway.permissionRequests, 1);
     expect(find.text('Notifications are blocked'), findsOneWidget);
     await tapText(tester, 'Later');
-    await tapText(tester, 'Continue');
     await tapText(tester, 'Continue');
     await tapText(tester, 'Skip');
     await tapText(tester, 'Open CycleCare');
@@ -282,7 +283,7 @@ void main() {
     expect(find.text('When is your due date?'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
-    expect(find.text('What would you like to do?'), findsOneWidget);
+    expect(find.text('What is your goal?'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(find.text('Track my cycle'), findsOneWidget);

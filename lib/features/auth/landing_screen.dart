@@ -46,7 +46,7 @@ class LandingScreen extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Reveal(child: Center(child: _BrandMark())),
+                          const Reveal(child: Center(child: BrandMark())),
                           const SizedBox(height: AppSpacing.xl),
                           Reveal(
                             index: 1,
@@ -80,16 +80,14 @@ class LandingScreen extends StatelessWidget {
                             child: ChoiceGrid(
                               children: [
                                 PictureChoice(
-                                  icon: AppIcons.cycle,
-                                  tone: AppTone.rose,
+                                  symbol: 'goal_track_cycle',
                                   title: 'Track my cycle',
                                   subtitle: 'Periods and what comes next',
                                   // `go`: setup replaces this screen.
                                   onTap: () => context.go(AppRoutes.onboarding),
                                 ),
                                 PictureChoice(
-                                  icon: AppIcons.partnerPair,
-                                  tone: AppTone.magenta,
+                                  symbol: 'partner',
                                   title: 'I have a partner code',
                                   subtitle: 'See what someone shares',
                                   onTap: () =>
@@ -134,43 +132,6 @@ class LandingScreen extends StatelessWidget {
               );
             },
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The app mark. Decorative: the heading below already names the app.
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    final swatch = PhaseColors.of(context).period;
-    return ExcludeSemantics(
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: swatch.gradient,
-          ),
-          borderRadius: BorderRadius.circular(AppRadii.sheet),
-          boxShadow: [
-            BoxShadow(
-              color: swatch.fill.withValues(
-                alpha: context.isDark ? 0.36 : 0.28,
-              ),
-              blurRadius: AppSpacing.xxl,
-              offset: const Offset(0, AppSpacing.sm),
-            ),
-          ],
-        ),
-        child: Icon(
-          AppIcons.heart,
-          size: AppSpacing.xxxl,
-          color: swatch.onFill,
         ),
       ),
     );

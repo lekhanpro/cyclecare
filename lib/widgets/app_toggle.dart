@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
+import 'app_symbol.dart';
 import 'knob_lens.dart';
 import 'list_row.dart' show RowDividers;
 import 'motion.dart';
@@ -375,6 +376,7 @@ class SwitchRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onChanged,
+    this.symbol,
     this.description,
     this.showDivider = true,
     this.titleStyle,
@@ -388,6 +390,9 @@ class SwitchRow extends StatelessWidget {
   static const double gap = 14;
 
   final String title;
+
+  /// A picture of what is switched, by `AppSymbol` name.
+  final String? symbol;
   final String? description;
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -408,6 +413,9 @@ class SwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final muted = context.mutedColor;
+    final picture = symbol == null ? null : AppSymbol(symbol!, size: 40);
+    // Large words need the width more than the picture does.
+    final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
 
     return Semantics(
       container: true,
@@ -440,11 +448,19 @@ class SwitchRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: verticalPadding),
             child: Row(
               children: [
+                if (picture != null && !stacked) ...[
+                  picture,
+                  const SizedBox(width: AppSpacing.md),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (picture != null && stacked) ...[
+                        picture,
+                        const SizedBox(height: AppSpacing.sm),
+                      ],
                       Text(
                         title,
                         style:

@@ -8,6 +8,7 @@ import '../../../widgets/widgets.dart';
 import '../../health/application/medicine_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../application/csv_export.dart';
+import 'page_intro.dart';
 
 /// Exports daily logs and periods as a spreadsheet file.
 ///
@@ -91,18 +92,10 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
         onPressed: data == null || empty || _busy ? null : _export,
       ),
       children: [
-        Text(
-          'Your records, as a table.',
-          style: AppTextStyles.heading(fontSize: 30),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'One row per day, readable in Numbers, Excel or Google Sheets. '
-          'A blank cell means not logged.',
-          style: AppTextStyles.body(
-            fontSize: 15,
-            height: 1.45,
-          ).copyWith(color: context.mutedColor),
+        const PageIntro(
+          'export',
+          'One row per day, for Numbers, Excel or Google Sheets. A blank cell '
+              'means not logged.',
         ),
         const SectionGap(),
         if (data != null)
@@ -159,7 +152,7 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
           subtitle: 'Off unless you choose them for this export',
           children: [
             ListRow(
-              icon: AppIcons.notes,
+              symbol: 'journal',
               title: 'Notes',
               subtitle: 'Your free-text notes on days and periods',
               showDivider: false,
@@ -170,7 +163,7 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
               ),
             ),
             ListRow(
-              icon: AppIcons.privacy,
+              symbol: 'privacy_lock',
               title: 'Private observations',
               subtitle:
                   'Intimacy, protection, sex drive, what pain came with, '

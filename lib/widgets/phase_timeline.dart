@@ -6,6 +6,7 @@ import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
 import '../features/tracking/domain/cycle_models.dart';
 import '../features/tracking/domain/cycle_windows.dart';
+import 'app_symbol.dart';
 import 'app_card.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -21,28 +22,28 @@ import 'app_card.dart';
 // one track would make the later window hide the earlier one.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Swatch and icon for each window, shared by the bar and the list so the two
+/// Colours and `AppSymbol` for each window, shared by the bar and the list so the two
 /// always agree.
-({PhaseSwatch swatch, IconData icon}) windowStyle(
+({PhaseSwatch swatch, String symbol}) windowStyle(
   PhaseColors phases,
   CycleWindowKind kind,
 ) {
   return switch (kind) {
-    CycleWindowKind.period => (swatch: phases.period, icon: AppIcons.period),
+    CycleWindowKind.period => (swatch: phases.period, symbol: 'phase_menstrual'),
     CycleWindowKind.follicular => (
         swatch: phases.phase(CyclePhase.follicular),
-        icon: AppIcons.basics,
+        symbol: 'phase_follicular',
       ),
-    CycleWindowKind.fertile => (swatch: phases.fertile, icon: AppIcons.fertile),
+    CycleWindowKind.fertile => (swatch: phases.fertile, symbol: 'fertile_window'),
     CycleWindowKind.ovulation => (
         swatch: phases.ovulation,
-        icon: AppIcons.ovulation,
+        symbol: 'phase_ovulation',
       ),
-    CycleWindowKind.luteal => (swatch: phases.luteal(), icon: AppIcons.luteal),
-    CycleWindowKind.pms => (swatch: phases.luteal(), icon: AppIcons.pms),
+    CycleWindowKind.luteal => (swatch: phases.luteal(), symbol: 'phase_luteal'),
+    CycleWindowKind.pms => (swatch: phases.luteal(), symbol: 'premenstrual_days'),
     CycleWindowKind.nextPeriod => (
         swatch: phases.predicted,
-        icon: AppIcons.calendar,
+        symbol: 'period_coming',
       ),
   };
 }
@@ -290,17 +291,15 @@ class _WindowRow extends StatelessWidget {
                   : CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
+                  padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
-                    color: style.swatch.surface,
                     shape: BoxShape.circle,
-                    border: active
-                        ? Border.all(color: style.swatch.fill, width: 2)
-                        : null,
+                    border: Border.all(
+                      color: active ? style.swatch.fill : Colors.transparent,
+                      width: 2,
+                    ),
                   ),
-                  child: Icon(style.icon, size: 18, color: style.swatch.text),
+                  child: AppSymbol(style.symbol, size: 36),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(

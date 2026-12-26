@@ -31,6 +31,20 @@ const List<(String, List<PartnerCategory>)> _groups = [
   ('About you', [PartnerCategory.name, PartnerCategory.note]),
 ];
 
+/// Every idea, in the order that leaves the fewest half-empty lines.
+const List<HelpIdea> _ideas = [
+  HelpIdea.heat,
+  HelpIdea.space,
+  HelpIdea.food,
+  HelpIdea.company,
+  HelpIdea.rest,
+  HelpIdea.hug,
+  HelpIdea.sleep,
+  HelpIdea.walk,
+  HelpIdea.chores,
+  HelpIdea.listen,
+];
+
 /// A switch for each thing that can be shared, with its own choices under it
 /// while it is on. The same list before a code is made and once somebody is
 /// linked.
@@ -64,11 +78,12 @@ class PartnerShareToggles extends StatelessWidget {
         if (i > 0) const SectionGap(),
         GlassGroup(
           title: title,
-          dividerInset: 0,
+          dividerInset: 52,
           children: [
             for (final c in categories) ...[
               SwitchRow(
                 key: ValueKey('partner-choose-${c.wire}'),
+                symbol: partnerCategorySymbol(c),
                 title: c.label,
                 description: c.description,
                 value: settings.categories.contains(c),
@@ -103,10 +118,11 @@ class PartnerShareToggles extends StatelessWidget {
         spacing: AppSpacing.sm,
         runSpacing: AppSpacing.sm,
         children: [
-          for (final idea in HelpIdea.values)
+          for (final idea in _ideas)
             ItemPill(
               key: ValueKey('partner-help-${idea.name}'),
               label: idea.label,
+              symbol: helpIdeaSymbol(idea),
               icon: helpIdeaIcon(idea),
               tone: AppTone.sage,
               selected: settings.helps.contains(idea),

@@ -36,9 +36,9 @@ Future<void> finishOnboarding(
 
   if (answers.method != BirthControlMethod.none) {
     await container.read(birthControlProvider.future);
-    await container.read(birthControlProvider.notifier).setMethod(
-      answers.method,
-    );
+    await container
+        .read(birthControlProvider.notifier)
+        .setMethod(answers.method);
   }
   if (answers.pcos) await _addCondition(container, 'pcos');
   if (answers.perimenopause) await _addCondition(container, 'perimenopause');

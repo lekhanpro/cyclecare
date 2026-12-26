@@ -18,7 +18,9 @@ class ValueWheel extends StatefulWidget {
     required this.onChanged,
     required this.semanticLabel,
     this.format,
-  }) : assert(initial >= min && initial <= max);
+    this.rows = 5,
+  }) : assert(initial >= min && initial <= max),
+       assert(rows % 2 == 1);
 
   final int? value;
   final int initial;
@@ -29,6 +31,9 @@ class ValueWheel extends StatefulWidget {
 
   /// How a number is written and read: `(v) => '$v days'`.
   final String Function(int value)? format;
+
+  /// How many numbers are in sight. Three where it shares the page.
+  final int rows;
 
   @override
   State<ValueWheel> createState() => _ValueWheelState();
@@ -97,7 +102,7 @@ class _ValueWheelState extends State<ValueWheel> {
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(26) / 26;
     final extent = 48.0 * scale.clamp(1.0, 1.6);
-    final height = extent * 5;
+    final height = extent * widget.rows;
     final value = widget.value;
     final set = value != null;
     return Semantics(
@@ -123,7 +128,9 @@ class _ValueWheelState extends State<ValueWheel> {
             AnimatedContainer(
               duration: Motion.of(context)(AppDurations.fast),
               height: extent,
-              margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+              margin: EdgeInsets.symmetric(
+                horizontal: widget.rows < 5 ? 0 : AppSpacing.xl,
+              ),
               decoration: BoxDecoration(
                 color: set
                     ? context.cardColor

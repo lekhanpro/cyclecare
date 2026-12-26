@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../tracking/domain/cycle_models.dart';
 
@@ -16,67 +15,29 @@ class GoalCards extends StatelessWidget {
   final TrackingGoal? selected;
   final ValueChanged<TrackingGoal> onSelected;
 
-  static const _main = [
-    (
-      TrackingGoal.trackPeriods,
-      AppIcons.goalTrack,
-      AppTone.rose,
-      'Follow my cycle',
-    ),
-    (
-      TrackingGoal.tryingToConceive,
-      AppIcons.goalConceive,
-      AppTone.teal,
-      'Try to conceive',
-    ),
-    (
-      TrackingGoal.pregnancy,
-      AppIcons.goalPregnancy,
-      AppTone.peach,
-      'Follow a pregnancy',
-    ),
+  static const _goals = [
+    (TrackingGoal.trackPeriods, 'goal_track_cycle', 'Follow my cycle'),
+    (TrackingGoal.tryingToConceive, 'goal_conceive', 'Try to conceive'),
+    (TrackingGoal.pregnancy, 'goal_pregnancy', 'Follow a pregnancy'),
     (
       TrackingGoal.perimenopause,
-      AppIcons.goalPerimenopause,
-      AppTone.violet,
+      'goal_perimenopause',
       'Understand perimenopause',
     ),
+    (TrackingGoal.symptomWellness, 'wellbeing', 'Keep track of symptoms'),
   ];
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      // One under another they need less height with the picture at the side.
-      final wide = ChoiceGrid.fit(context, constraints.maxWidth).$1 == 1;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ChoiceGrid(
-            children: [
-              for (final (goal, icon, tone, title) in _main)
-                PictureChoice(
-                  key: ValueKey('goal-${goal.name}'),
-                  title: title,
-                  icon: icon,
-                  tone: tone,
-                  wide: wide,
-                  selected: goal == selected,
-                  onTap: () => onSelected(goal),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          PictureChoice(
-            key: const ValueKey('goal-symptomWellness'),
-            title: 'Keep track of symptoms',
-            icon: AppIcons.goalWellness,
-            tone: AppTone.blue,
-            wide: true,
-            selected: selected == TrackingGoal.symptomWellness,
-            onTap: () => onSelected(TrackingGoal.symptomWellness),
-          ),
-        ],
-      );
-    },
+  Widget build(BuildContext context) => ChoiceGrid(
+    children: [
+      for (final (goal, symbol, title) in _goals)
+        PictureChoice(
+          key: ValueKey('goal-${goal.name}'),
+          title: title,
+          symbol: symbol,
+          selected: goal == selected,
+          onTap: () => onSelected(goal),
+        ),
+    ],
   );
 }

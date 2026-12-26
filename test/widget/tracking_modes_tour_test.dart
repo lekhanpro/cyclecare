@@ -187,22 +187,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('1/10 · Your cycle at a glance'), findsOneWidget);
+      expect(find.text('Your cycle at a glance'), findsOneWidget);
       expect(find.text('Actual /home'), findsOneWidget);
-      await tester.tap(find.text('Explore this page'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Actual /calendar'), findsOneWidget);
-      expect(find.text('2/10 · Your calendar'), findsOneWidget);
-      await tester.tap(find.text('Explore this page'));
-      await tester.pumpAndSettle();
+      expect(find.text('Your calendar'), findsOneWidget);
       await tester.tap(find.text('Back'));
       await tester.pumpAndSettle();
       expect(find.text('Actual /home'), findsOneWidget);
-      await tester.tap(find.text('Explore this page'));
-      await tester.pumpAndSettle();
-    await tester.tap(find.text('Pause tour'));
+      await tester.tap(find.text('Pause tour'));
       await tester.pumpAndSettle();
       expect(
         container.read(featureTourProvider).requireValue.status,

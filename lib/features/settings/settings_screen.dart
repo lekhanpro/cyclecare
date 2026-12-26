@@ -52,7 +52,7 @@ typedef SettingsEntry = ({String title, String words});
 
 enum SettingsSection {
   /// Set on the You page itself.
-  you('You', AppIcons.person, [
+  you('You', 'profile', [
     (
       title: 'Your goal',
       words: 'goal mode tracking for pregnancy conceive menopause',
@@ -60,7 +60,7 @@ enum SettingsSection {
     (title: 'Birth year', words: 'age born name profile'),
     (title: 'Daily water goal', words: 'hydration drink'),
   ]),
-  predictions('Predictions', AppIcons.timeline, [
+  predictions('Predictions', 'predictions', [
     (title: 'Estimate my next period', words: 'predict forecast off'),
     (title: 'Fertile window', words: 'fertility hide'),
     (title: 'Ovulation day', words: 'fertility hide'),
@@ -70,13 +70,13 @@ enum SettingsSection {
     (title: 'Luteal phase', words: 'ovulation length'),
     (title: 'Cycles left out', words: 'exclude ignore unusual'),
   ]),
-  reminders('Reminders', AppIcons.reminders, [
+  reminders('Reminders', 'reminders', [
     (title: 'Period and cycle reminders', words: 'notifications alerts late'),
     (title: 'Pill and medicine reminders', words: 'dose contraception'),
     (title: 'On the lock screen', words: 'discreet hidden notification text'),
     (title: 'Quiet hours', words: 'night sleep silent'),
   ]),
-  appearance('Appearance and units', AppIcons.palette, [
+  appearance('Appearance and units', 'appearance', [
     (title: 'Theme', words: 'dark light mode night'),
     (title: 'Colours', words: 'palette'),
     (title: 'Motion', words: 'animation reduce'),
@@ -88,25 +88,25 @@ enum SettingsSection {
     (title: 'Water', words: 'ml oz ounces units'),
     (title: 'Week starts on', words: 'monday sunday saturday calendar'),
   ]),
-  companion('Companion', AppIcons.paw, [
+  companion('Companion', 'companion', [
     (title: 'Your companion', words: 'pet bunny cat bear fox off'),
   ]),
-  partner('Partner', AppIcons.partnerPair, [
+  partner('Partner', 'partner', [
     (title: 'Partner sharing', words: 'code invite connect boyfriend wife'),
   ]),
-  privacy('Privacy and lock', AppIcons.locked, [
+  privacy('Privacy and lock', 'privacy_lock', [
     (title: 'App lock', words: 'pin password fingerprint face biometric'),
     (title: 'Hide in recent apps', words: 'screenshot privacy mode'),
     (title: 'Discreet widgets', words: 'home screen'),
   ]),
-  data('Your data', AppIcons.inventory, [
+  data('Your data', 'backup', [
     (title: 'Back up', words: 'save copy new phone'),
     (title: 'Restore a backup', words: 'import new phone'),
     (title: 'Import past periods', words: 'csv other app move dates'),
     (title: 'Export as spreadsheet', words: 'csv'),
     (title: 'Erase everything', words: 'delete remove reset'),
   ]),
-  tools('Tools', AppIcons.heartbeat, [
+  tools('Tools', 'health', [
     (
       title: 'Contraception',
       words: 'birth control pill iud implant patch pack',
@@ -120,7 +120,7 @@ enum SettingsSection {
     (title: 'Library', words: 'articles learn read'),
     (title: 'Assistant connection', words: 'ai chat'),
   ]),
-  about('About and help', AppIcons.info, [
+  about('About and help', null, [
     (title: 'Version', words: 'update build'),
     (title: 'Privacy policy', words: 'legal'),
     (title: 'Terms', words: 'legal conditions'),
@@ -131,11 +131,43 @@ enum SettingsSection {
     (title: 'Show tips again', words: 'hints'),
   ]);
 
-  const SettingsSection(this.title, this.icon, this.entries);
+  const SettingsSection(this.title, this.symbol, this.entries);
 
   final String title;
-  final IconData icon;
+
+  /// Null for help, which is only the interface.
+  final String? symbol;
   final List<SettingsEntry> entries;
+
+  /// The picture of one setting: its own where it is a thing, or the section's.
+  String? symbolOf(String setting) => _symbols[setting] ?? symbol;
+
+  static const Map<String, String> _symbols = {
+    'Your goal': 'goal_track_cycle',
+    'Daily water goal': 'water',
+    'Estimate my next period': 'period_coming',
+    'Fertile window': 'fertile_window',
+    'Ovulation day': 'phase_ovulation',
+    'Cycle pattern checks': 'insights',
+    'Usual cycle length': 'cycle_basics',
+    'Usual period length': 'period',
+    'Luteal phase': 'phase_luteal',
+    'Period and cycle reminders': 'period_coming',
+    'Pill and medicine reminders': 'pill_pack',
+    'Restore a backup': 'import',
+    'Import past periods': 'goal_track_cycle',
+    'Export as spreadsheet': 'export',
+    'Erase everything': 'erase_data',
+    'Contraception': 'contraception',
+    'Journal': 'journal',
+    'Cycle review': 'year_review',
+    'Report': 'report_for_doctor',
+    'Conditions and pain diary': 'conditions',
+    'Pregnancy': 'goal_pregnancy',
+    'Self-care': 'self_care',
+    'Library': 'library',
+    'Assistant connection': 'assistant',
+  };
 
   static const Map<String, String> _toolRoutes = {
     'Contraception': AppRoutes.birthControl,
@@ -254,25 +286,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final assistant = ref.watch(aiConnectionProvider).valueOrNull;
     final units = settings.units;
 
-    ListRow link(
-      SettingsSection section, {
-      required AppTone tone,
-      String? value,
-    }) => _row(
-      icon: section.icon,
-      tone: tone,
+    ListRow link(SettingsSection section, {String? value}) => _row(
+      symbol: section.symbol,
       title: section.title,
       value: value,
       onTap: () => section.open(context),
     );
-    ListRow tool(String title, IconData icon, AppTone tone, {String? value}) =>
-        _row(
-          icon: icon,
-          tone: tone,
-          title: title,
-          value: value,
-          onTap: () => SettingsSection.tools.open(context, setting: title),
-        );
+    ListRow tool(String title, {String? value}) => _row(
+      symbol: SettingsSection.tools.symbolOf(title),
+      title: title,
+      value: value,
+      onTap: () => SettingsSection.tools.open(context, setting: title),
+    );
 
     return SettingSpotlight(
       key: _spotlight,
@@ -308,7 +333,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             children: [
               link(
                 SettingsSection.predictions,
-                tone: AppTone.rose,
                 value: !settings.predictPeriods
                     ? 'Off'
                     : policy.period
@@ -317,8 +341,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               if (paused != null)
                 _row(
-                  icon: AppIcons.pauseCircle,
-                  tone: AppTone.honey,
+                  icon: AppIcons.pause,
                   title: 'Estimates are paused',
                   value: 'Resume',
                   opens: false,
@@ -326,28 +349,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               tool(
                 'Contraception',
-                AppIcons.pill,
-                AppTone.sage,
                 value: method == null || method == BirthControlMethod.none
                     ? 'Not set'
                     : method.shortLabel,
               ),
               _row(
-                icon: AppIcons.calendar,
-                tone: AppTone.violet,
+                symbol: 'profile',
                 title: 'Birth year',
                 value: preferences.profileBirthYear?.toString() ?? 'Not set',
-                opens: false,
                 onTap: () => showAboutYouSheet(context, preferences),
               ),
               _row(
-                icon: AppIcons.water,
-                tone: AppTone.blue,
+                symbol: 'water',
                 title: 'Daily water goal',
                 value: settings.hydrationGoalMl == null
                     ? 'Off'
                     : units.volume.show(settings.hydrationGoalMl!),
-                opens: false,
                 onTap: () => showWaterGoalSheet(context, ref),
               ),
             ],
@@ -357,7 +374,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             children: [
               link(
                 SettingsSection.appearance,
-                tone: AppTone.magenta,
                 value: [
                   switch (settings.themeMode) {
                     ThemeMode.system => 'As phone',
@@ -369,7 +385,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               link(
                 SettingsSection.companion,
-                tone: AppTone.peach,
                 value: companion == null
                     ? null
                     : companion.visible
@@ -378,7 +393,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               link(
                 SettingsSection.privacy,
-                tone: AppTone.neutral,
                 value: switch (lock) {
                   null => null,
                   final lock when lock.enabled => lock.badge,
@@ -387,8 +401,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               tool(
                 'Assistant connection',
-                AppIcons.chat,
-                AppTone.teal,
                 value: assistant == null
                     ? null
                     : assistant.isRemote
@@ -401,36 +413,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Your records',
             note: 'They live on this phone only.',
             children: [
-              tool('Journal', AppIcons.journal, AppTone.honey),
-              tool('Cycle review', AppIcons.story, AppTone.rose),
+              tool('Journal'),
+              tool('Cycle review'),
               _row(
-                icon: AppIcons.upload,
-                tone: AppTone.blue,
+                symbol: 'goal_track_cycle',
                 title: 'Import past periods',
                 onTap: () => _push(const PeriodImportScreen()),
               ),
-              link(SettingsSection.data, tone: AppTone.neutral),
+              link(SettingsSection.data),
             ],
           ),
           _Group(
             title: 'Health and learning',
             children: [
-              tool(
-                'Conditions and pain diary',
-                AppIcons.conditions,
-                AppTone.clay,
-              ),
-              tool('Pregnancy', AppIcons.pregnancy, AppTone.peach),
-              tool('Self-care', AppIcons.selfCare, AppTone.sage),
-              tool('Library', AppIcons.library, AppTone.blue),
+              tool('Conditions and pain diary'),
+              tool('Pregnancy'),
+              tool('Self-care'),
+              tool('Library'),
             ],
           ),
           _Group(
             children: [
-              link(
-                SettingsSection.about,
-                tone: AppTone.neutral,
+              _row(
+                icon: AppIcons.info,
+                title: SettingsSection.about.title,
                 value: appVersion,
+                onTap: () => SettingsSection.about.open(context),
               ),
             ],
           ),
@@ -440,20 +448,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
-/// One settings row: a small coloured tile, the name, and what it is set to.
-/// [opens] is false for one that is answered in a sheet on this page.
+const double _tile = 36;
+
+/// One settings row: its picture, the name, and what it is set to.
+/// [opens] is false for one that acts where it is.
 ListRow _row({
-  required IconData icon,
-  required AppTone tone,
   required String title,
   required VoidCallback onTap,
+  String? symbol,
+  IconData? icon,
   String? value,
   bool opens = true,
 }) => ListRow(
+  symbol: symbol,
   icon: icon,
-  tone: tone,
-  iconTileSize: 30,
-  verticalPadding: 10,
+  iconTileSize: _tile,
+  verticalPadding: 9,
   title: title,
   value: value,
   showDivider: false,
@@ -478,7 +488,7 @@ class _Group extends StatelessWidget {
         GlassGroup(
           title: title,
           padding: EdgeInsets.zero,
-          dividerInset: AppSpacing.lg + 30 + AppSpacing.md,
+          dividerInset: AppSpacing.lg + _tile + AppSpacing.md,
           children: children,
         ),
         if (note != null)
@@ -518,28 +528,29 @@ class _Name extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadii.card),
       child: Column(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent.surface,
-            ),
-            child: SizedBox.square(
-              dimension: 84,
-              child: Center(
-                child: name.isEmpty
-                    ? Icon(AppIcons.person, size: 36, color: accent.onSurface)
-                    : Text(
-                        name.characters.first.toUpperCase(),
-                        textScaler: TextScaler.noScaling,
-                        style: AppTextStyles.body(
-                          fontSize: 36,
-                          height: 1.1,
-                          fontWeight: FontWeight.w600,
-                        ).copyWith(color: accent.onSurface),
-                      ),
+          if (name.isEmpty)
+            const AppSymbol('profile', size: 84)
+          else
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: accent.surface,
+              ),
+              child: SizedBox.square(
+                dimension: 84,
+                child: Center(
+                  child: Text(
+                    name.characters.first.toUpperCase(),
+                    textScaler: TextScaler.noScaling,
+                    style: AppTextStyles.body(
+                      fontSize: 36,
+                      height: 1.1,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(color: accent.onSurface),
+                  ),
+                ),
               ),
             ),
-          ),
           const SizedBox(height: AppSpacing.md),
           Text(
             name.isEmpty ? 'Add your name' : name,
@@ -570,9 +581,28 @@ class _Pictures extends ConsumerWidget {
     final reminders = ref.watch(remindersControllerProvider).valueOrNull;
     final on = reminders?.where((r) => r.enabled).length;
     final backup = ref.watch(backupStatusProvider);
+    // One under another they are wide, and need no room for a picture below.
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    final height = scale > 1.3 ? 150 / scale.clamp(1.0, 1.7) : 116.0;
+    Widget picture({
+      required String key,
+      required String title,
+      required String? eyebrow,
+      required String symbol,
+      required AppTone tone,
+      required VoidCallback onTap,
+    }) => PictureCard(
+      key: ValueKey('you-$key'),
+      title: title,
+      eyebrow: eyebrow,
+      symbol: symbol,
+      tone: tone,
+      height: height,
+      onTap: onTap,
+    );
     return ChoiceGrid(
       children: [
-        _picture(
+        picture(
           key: 'partner',
           title: 'Partner',
           eyebrow: linked == null
@@ -582,11 +612,11 @@ class _Pictures extends ConsumerWidget {
               : linked.name.isEmpty
               ? 'Connected'
               : linked.name,
-          icon: AppIcons.partnerPair,
+          symbol: 'partner',
           tone: AppTone.magenta,
           onTap: () => context.push(AppRoutes.partner),
         ),
-        _picture(
+        picture(
           key: 'reminders',
           title: 'Reminders',
           eyebrow: switch (on) {
@@ -594,19 +624,19 @@ class _Pictures extends ConsumerWidget {
             0 => 'None on',
             final n => '$n on',
           },
-          icon: AppIcons.reminders,
+          symbol: 'reminders',
           tone: AppTone.honey,
           onTap: () => context.push(AppRoutes.reminders),
         ),
-        _picture(
+        picture(
           key: 'report',
           title: 'Report',
           eyebrow: 'For an appointment',
-          icon: AppIcons.report,
+          symbol: 'report_for_doctor',
           tone: AppTone.sage,
           onTap: () => context.push(AppRoutes.healthReport),
         ),
-        _picture(
+        picture(
           key: 'backup',
           title: 'Backup',
           eyebrow: switch (backup) {
@@ -616,7 +646,7 @@ class _Pictures extends ConsumerWidget {
                   : 'Last ${DateFormat('d MMM').format(status.lastAt!)}',
             _ => null,
           },
-          icon: AppIcons.download,
+          symbol: 'backup',
           tone: AppTone.blue,
           onTap: () async {
             await Navigator.of(context).push(
@@ -628,23 +658,6 @@ class _Pictures extends ConsumerWidget {
       ],
     );
   }
-
-  static Widget _picture({
-    required String key,
-    required String title,
-    required String? eyebrow,
-    required IconData icon,
-    required AppTone tone,
-    required VoidCallback onTap,
-  }) => PictureCard(
-    key: ValueKey('you-$key'),
-    title: title,
-    eyebrow: eyebrow,
-    icon: icon,
-    tone: tone,
-    height: 116,
-    onTap: onTap,
-  );
 }
 
 /// Finds a setting and hands it back, so the way back from the setting is the
@@ -703,7 +716,8 @@ class _SettingsSearchPageState extends State<_SettingsSearchPage> {
             children: [
               for (final (section, entry) in results)
                 ListRow(
-                  icon: section.icon,
+                  symbol: section.symbolOf(entry.title),
+                  icon: AppIcons.info,
                   title: entry.title,
                   subtitle: section.title,
                   showDivider: false,

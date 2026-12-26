@@ -118,7 +118,7 @@ class PartnerHubScreen extends ConsumerWidget {
               children: [
                 if (live.available && connected.isNotEmpty && pairing.isEmpty)
                   ListRow(
-                    icon: AppIcons.plus,
+                    symbol: 'partner',
                     title: 'Connect someone else',
                     subtitle: 'They see the same things',
                     showDivider: false,
@@ -128,7 +128,7 @@ class PartnerHubScreen extends ConsumerWidget {
                   ),
                 ListRow(
                   key: const ValueKey('partner-open-receiver'),
-                  icon: AppIcons.heart,
+                  symbol: 'connect_code',
                   title: live.received.isEmpty
                       ? 'I have a code'
                       : 'Shared with you',
@@ -153,6 +153,7 @@ class PartnerHubScreen extends ConsumerWidget {
                       : 'Last sent '
                             '${partnerWhen(settings.lastSharedAt!, ref.read(clockProvider)())}',
                   showDivider: false,
+                  showChevron: true,
                   onTap: () =>
                       _sendSnapshot(context, ref, chosen: sharing.isNotEmpty),
                 ),
@@ -191,7 +192,7 @@ class _Doors extends StatelessWidget {
             key: const ValueKey('partner-start'),
             title: 'Share mine',
             eyebrow: 'You choose what',
-            icon: AppIcons.partnerPair,
+            symbol: 'partner',
             tone: AppTone.magenta,
             onTap: live.busy ? null : onShare,
           ),
@@ -199,7 +200,7 @@ class _Doors extends StatelessWidget {
             key: const ValueKey('partner-open-receiver'),
             title: live.received.isEmpty ? 'I have a code' : 'Shared with you',
             eyebrow: live.received.isEmpty ? 'From your partner' : 'Open it',
-            icon: AppIcons.heart,
+            symbol: 'connect_code',
             tone: AppTone.violet,
             onTap: () => context.push(AppRoutes.partnerDashboard),
           ),
@@ -478,7 +479,7 @@ class _ConnectedCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const PartnerTile(icon: AppIcons.partnerPair),
+              const AppSymbol('partner', size: 48),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -510,15 +511,8 @@ class _ConnectedCard extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(
-                      AppIcons.heart,
-                      size: 18,
-                      color: context.accent.text,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
+                  AppSymbol(partnerReactionSymbol(reaction), size: 32),
+                  const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -667,9 +661,10 @@ class _WhatTheySee extends ConsumerWidget {
           note: ListRow(
             key: const ValueKey('partner-edit-note'),
             icon: AppIcons.edit,
-            iconTileSize: 36,
+            iconTileSize: 40,
             title: settings.note.isEmpty ? 'Write a message' : settings.note,
             showDivider: false,
+            showChevron: true,
             verticalPadding: 0,
             onTap: () async {
               final text = await _write(context);
@@ -684,6 +679,7 @@ class _WhatTheySee extends ConsumerWidget {
           children: [
             SwitchRow(
               key: const ValueKey('partner-reactions'),
+              symbol: 'in_love',
               title: 'Let them send a thought',
               description: 'A few fixed phrases, such as “Thinking of you”.',
               value: settings.reactions,

@@ -49,7 +49,7 @@ class PartnerNoUpdate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const EmptyState(
-    icon: AppIcons.partnerPair,
+    symbol: 'partner',
     title: 'No update right now',
     message: 'The next update appears here by itself.',
   );

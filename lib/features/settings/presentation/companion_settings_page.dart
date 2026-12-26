@@ -86,6 +86,7 @@ class CompanionSettingsPage extends ConsumerWidget {
                 key: const ValueKey('companion-rename'),
                 title: 'Name',
                 value: state.name,
+                showChevron: true,
                 onTap: () async {
                   final name = await askCompanionName(context, state.name);
                   if (name != null && context.mounted) {
@@ -109,7 +110,13 @@ class CompanionSettingsPage extends ConsumerWidget {
           GlassGroup(
             children: [
               ListRow(
-                icon: AppIcons.paw,
+                leading: ExcludeSemantics(
+                  child: Image.asset(
+                    state.type.stillAsset,
+                    width: 44,
+                    height: 44,
+                  ),
+                ),
                 title: 'Visit ${state.name}',
                 showChevron: true,
                 onTap: () {

@@ -76,6 +76,17 @@ class OnboardingAnswers {
     );
   }
 
+  bool get hasSituation =>
+      pcos || perimenopause || recent != RecentPregnancy.none;
+
+  /// None of the things that change what an estimate can say.
+  OnboardingAnswers withoutSituation() => copyWith(
+    pcos: false,
+    perimenopause: false,
+    recent: RecentPregnancy.none,
+    recentDate: () => null,
+  );
+
   /// Days between the starts given, newest first.
   List<int> get observedLengths {
     final starts = startsNewestFirst;
@@ -170,11 +181,8 @@ String onboardingDay(DateTime day, DateTime today) =>
     DateFormat(day.year == today.year ? 'EEE d MMM' : 'd MMM yyyy').format(day);
 
 /// The first day of the oldest month offered.
-DateTime oldestStart(DateTime today) => DateTime(
-  today.year,
-  today.month - OnboardingAnswers.monthsBack,
-  today.day,
-);
+DateTime oldestStart(DateTime today) =>
+    DateTime(today.year, today.month - OnboardingAnswers.monthsBack, today.day);
 
 /// Day 280 counted from the first day of the last period, the usual
 /// convention (ACOG Committee Opinion 700).

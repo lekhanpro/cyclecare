@@ -2,6 +2,8 @@
 // Run with --dart-define=SHOTS=true; writes build/shots/first-*.png.
 import 'package:cyclecare/core/services/notification_service.dart';
 import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
+import 'package:cyclecare/features/settings/presentation/companion_settings_page.dart';
+import 'package:cyclecare/features/settings/presentation/csv_export_screen.dart';
 import 'package:cyclecare/features/settings/presentation/about_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/appearance_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/predictions_settings_page.dart';
@@ -58,31 +60,26 @@ void main() {
         tester.getCenter(find.byKey(const ValueKey('wheel-cycle'))),
       );
       await settleShot(tester, frames: 6);
-      await captureShot(tester, 'first-3-cycle-$mode');
+      await captureShot(tester, 'first-3-numbers-$mode');
       await _tap(tester, 'Continue');
-      await captureShot(tester, 'first-3-period-$mode');
-      await _tap(tester, 'Continue');
-      await _tap(tester, 'Condoms');
       await captureShot(tester, 'first-4-method-$mode');
+      await _tap(tester, 'Condoms');
       await _tap(tester, 'Continue');
+      await _tap(tester, 'PMOS (also called PCOS)');
+      await captureShot(tester, 'first-5-situation-$mode');
       await _tap(tester, 'I gave birth');
-      await captureShot(tester, 'first-4-recent-$mode');
-      await _tap(tester, 'Continue');
-      await captureShot(tester, 'first-4-recent-date-$mode');
-      await _tap(tester, 'Continue');
-      await captureShot(tester, 'first-4-conditions-$mode');
-      await _tap(tester, 'Continue');
-      await captureShot(tester, 'first-4-year-$mode');
+      await tester.ensureVisible(find.text('About when was that?'));
+      await settleShot(tester, frames: 6);
+      await captureShot(tester, 'first-5-situation-date-$mode');
+      await _tap(tester, 'I gave birth');
       await _tap(tester, 'Continue');
       await _tap(tester, 'A daily check-in');
-      await captureShot(tester, 'first-5-reminders-$mode');
-      await _tap(tester, 'Continue');
-      await captureShot(tester, 'first-5-privacy-$mode');
+      await captureShot(tester, 'first-6-reminders-$mode');
       await _tap(tester, 'Continue');
       await _tap(tester, 'Miso');
-      await captureShot(tester, 'first-6-companion-$mode');
+      await captureShot(tester, 'first-7-companion-$mode');
       await _tap(tester, 'Continue');
-      await captureShot(tester, 'first-7-result-$mode');
+      await captureShot(tester, 'first-8-result-$mode');
       expect(tester.takeException(), isNull);
     });
 
@@ -130,7 +127,7 @@ void main() {
     );
     await captureShot(tester, 'first-large-0');
     await _tap(tester, 'Track my cycle');
-    for (var page = 1; page < 11; page++) {
+    for (var page = 1; page < 7; page++) {
       await captureShot(tester, 'first-large-$page');
       await _tap(tester, 'Skip');
     }
@@ -160,6 +157,9 @@ void main() {
     ('predictions', PredictionsSettingsPage()),
     ('appearance', AppearanceSettingsPage()),
     ('about', AboutSettingsPage()),
+    ('companion', CompanionSettingsPage()),
+    ('export', CsvExportScreen()),
+    ('excluded', ExcludedCyclesPage()),
   ]) {
     testShot('settings page $name', (tester) async {
       await pumpShotScreen(tester, page, height: 1300, overrides: _overrides);

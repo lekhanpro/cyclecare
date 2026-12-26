@@ -132,11 +132,7 @@ class _StorageRecoveryScreenState extends State<StorageRecoveryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    AppIcons.locked,
-                    size: AppSpacing.huge,
-                    color: context.accentColor,
-                  ),
+                  const Center(child: AppSymbol('privacy_lock', size: 96)),
                   const SizedBox(height: AppSpacing.lg),
                   Semantics(
                     header: true,

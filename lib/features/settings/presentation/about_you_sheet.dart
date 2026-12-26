@@ -34,6 +34,7 @@ Future<void> showWaterGoalSheet(BuildContext context, WidgetRef ref) async {
         children: [
           ItemPill(
             label: 'No goal',
+            symbol: 'none',
             tone: AppTone.blue,
             exclusive: true,
             selected: settings.hydrationGoalMl == null,
@@ -42,7 +43,7 @@ Future<void> showWaterGoalSheet(BuildContext context, WidgetRef ref) async {
           for (final ml in volume.goals)
             ItemPill(
               label: volume.show(ml),
-              icon: AppIcons.water,
+              symbol: 'water',
               tone: AppTone.blue,
               exclusive: true,
               selected: settings.hydrationGoalMl == ml,

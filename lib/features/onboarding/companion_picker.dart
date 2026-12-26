@@ -30,7 +30,7 @@ class CompanionPicker extends StatelessWidget {
       ),
       const SizedBox(height: AppSpacing.md),
       PictureChoice(
-        icon: AppIcons.minus,
+        symbol: 'none',
         title: 'No companion, thanks',
         wide: true,
         selected: none,
