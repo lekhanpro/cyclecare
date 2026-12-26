@@ -157,12 +157,12 @@ class FirstPeriodScreen extends ConsumerWidget {
           ),
         ],
         const SectionGap(),
-        CareCard(
+        const CareCard(
           title: 'Telling someone',
           children: [BulletLines(lines: FirstPeriodGuide.tellSomeone)],
         ),
         const SectionGap(),
-        CareCard(
+        const CareCard(
           title: 'Uneven is usual',
           children: [BulletLines(lines: FirstPeriodGuide.varies)],
         ),
@@ -170,7 +170,7 @@ class FirstPeriodScreen extends ConsumerWidget {
         CareCard(
           title: 'When to see a doctor or nurse',
           children: [
-            BulletLines(lines: FirstPeriodGuide.seeDoctor),
+            const BulletLines(lines: FirstPeriodGuide.seeDoctor),
             const SizedBox(height: AppSpacing.md),
             Text(
               FirstPeriodGuide.urgent,

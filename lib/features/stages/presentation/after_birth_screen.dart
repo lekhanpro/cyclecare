@@ -66,7 +66,7 @@ class AfterBirthScreen extends ConsumerWidget {
         CareCard(
           title: 'How you are feeling',
           children: [
-            BulletLines(lines: AfterBirthRules.moodSignpost),
+            const BulletLines(lines: AfterBirthRules.moodSignpost),
             const SizedBox(height: AppSpacing.md),
             PrimaryButton(
               label: 'When to get help',

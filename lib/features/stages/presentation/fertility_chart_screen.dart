@@ -62,13 +62,13 @@ class _FertilityChartScreenState extends ConsumerState<FertilityChartScreen> {
       return const StageUnavailable(title: FertilityChartScreen.title);
     }
     if (ref.watch(logPrivacyProvider)) {
-      return GlassPageScaffold(
+      return const GlassPageScaffold(
         title: FertilityChartScreen.title,
         children: [
-          const SectionGap(),
+          SectionGap(),
           CareCard(
             title: 'Hidden while private sections are hidden',
-            lines: const [
+            lines: [
               'Fertility signs, tests and sex are private sections. Turn off '
                   '"Hide private" in the log to see this chart.',
             ],
@@ -89,10 +89,10 @@ class _FertilityChartScreenState extends ConsumerState<FertilityChartScreen> {
             today: today,
           );
     if (cycles.isEmpty) {
-      return GlassPageScaffold(
+      return const GlassPageScaffold(
         title: FertilityChartScreen.title,
         children: [
-          const StageHeader(
+          StageHeader(
             scene: ArtScene.notebook,
             tone: AppTone.teal,
             intro: 'Record a period to start your first chart.',
