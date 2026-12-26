@@ -250,14 +250,15 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => reduced
-      ? child
-      : SlideTransition(
-          position: animation.drive(
-            Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero),
-          ),
-          child: child,
-        );
+  ) =>
+      // Under reduced motion it still has a place, so it can lie at its lower
+      // stop; it gets there in one frame.
+      SlideTransition(
+        position: animation.drive(
+          Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero),
+        ),
+        child: child,
+      );
 }
 
 class _VeilColor extends Animatable<Color?> {

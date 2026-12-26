@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
+import 'fitting_text.dart';
 import 'glass.dart';
 import 'motion.dart';
 
@@ -46,6 +47,20 @@ class PictureChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = context.accent;
     final radius = BorderRadius.circular(AppRadii.card);
+    final titleStyle = AppTextStyles.body(
+      fontSize: 15,
+      height: 1.25,
+      letterSpacing: -0.2,
+      fontWeight: FontWeight.w600,
+    ).copyWith(color: context.inkColor);
+    // Beside a picture there is less of the card left for the words.
+    final width = _CellWidth.of(context);
+    final room = width == null
+        ? null
+        : width -
+              (wide
+                  ? AppSpacing.md * 3 + 48 + AppSpacing.xxl
+                  : AppSpacing.lg * 2);
     final words = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: wide
@@ -55,12 +70,17 @@ class PictureChoice extends StatelessWidget {
         Text(
           title,
           textAlign: wide ? TextAlign.start : TextAlign.center,
-          style: AppTextStyles.body(
-            fontSize: 15,
-            height: 1.25,
-            letterSpacing: -0.2,
-            fontWeight: FontWeight.w600,
-          ).copyWith(color: context.inkColor),
+          style: titleStyle,
+          textScaler: room == null
+              ? null
+              : TextScaler.linear(
+                  fittingTextScale(
+                    context,
+                    labels: [title],
+                    style: titleStyle,
+                    maxWidth: room,
+                  ),
+                ),
         ),
         if (subtitle != null)
           Padding(
@@ -230,38 +250,56 @@ class PictureGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final (across, _) = fit(
+      final (across, cell) = fit(
         context,
         constraints.maxWidth,
         columns: columns,
         gap: gap,
       );
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i += across) ...[
-            if (i > 0) SizedBox(height: gap),
-            if (across == 1)
-              children[i]
-            else
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var j = i; j < i + across; j++) ...[
-                      if (j > i) SizedBox(width: gap),
-                      Expanded(
-                        child: j < children.length
-                            ? children[j]
-                            : const SizedBox.shrink(),
-                      ),
+      return _CellWidth(
+        width: cell,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < children.length; i += across) ...[
+              if (i > 0) SizedBox(height: gap),
+              if (across == 1)
+                children[i]
+              else
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var j = i; j < i + across; j++) ...[
+                        if (j > i) SizedBox(width: gap),
+                        Expanded(
+                          child: j < children.length
+                              ? children[j]
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
+            ],
           ],
-        ],
+        ),
       );
     },
   );
+}
+
+/// How wide a card is, for words that must not break. A `LayoutBuilder` in the
+/// card could not say how tall it wants to be, and the cards of a row are made
+/// equally tall.
+class _CellWidth extends InheritedWidget {
+  const _CellWidth({required this.width, required super.child});
+
+  final double width;
+
+  static double? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_CellWidth>()?.width;
+
+  @override
+  bool updateShouldNotify(_CellWidth old) => old.width != width;
 }

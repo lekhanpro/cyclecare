@@ -17,6 +17,9 @@ double fittingTextScale(
   final size = style.fontSize ?? 14;
   final wanted = MediaQuery.textScalerOf(context).scale(size) / size;
   if (wanted <= 1) return wanted;
+  // Letter spacing does not grow with the text, so tight letters measured small
+  // would come out wider than promised.
+  style = style.copyWith(letterSpacing: math.max(0, style.letterSpacing ?? 0));
   var widest = 1.0;
   for (final label in labels) {
     for (final word in label.split(' ')) {
@@ -30,4 +33,36 @@ double fittingTextScale(
     }
   }
   return math.min(wanted, math.max(1, maxWidth / widest));
+}
+
+/// A heading that never breaks a word in half: enlarged text stops growing
+/// where its longest word fills the line.
+class WholeWords extends StatelessWidget {
+  const WholeWords(
+    this.text, {
+    super.key,
+    required this.style,
+    this.textAlign,
+  });
+
+  final String text;
+  final TextStyle style;
+  final TextAlign? textAlign;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Text(
+      text,
+      style: style,
+      textAlign: textAlign,
+      textScaler: TextScaler.linear(
+        fittingTextScale(
+          context,
+          labels: [text],
+          style: style,
+          maxWidth: constraints.maxWidth,
+        ),
+      ),
+    ),
+  );
 }

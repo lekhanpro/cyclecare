@@ -66,7 +66,7 @@ class OnboardingPage extends StatelessWidget {
               ],
               Semantics(
                 header: true,
-                child: Text(
+                child: WholeWords(
                   title,
                   textAlign: TextAlign.center,
                   style: AppTextStyles.heading(
@@ -495,25 +495,46 @@ class MethodPage extends StatelessWidget {
                   ).copyWith(color: context.inkColor),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                LayoutBuilder(
-                  builder: (context, box) => Wrap(
-                    runSpacing: AppSpacing.md,
+                // Three across, so "Combination pill" keeps its words whole.
+                // Under a disc large words would break; in a pill they wrap.
+                if (MediaQuery.textScalerOf(context).scale(10) > 13)
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     children: [
                       for (final method in BirthControlMethod.values)
                         if (method.group == group)
-                          ItemDisc(
+                          ItemPill(
                             icon: method.icon,
                             label: method.label,
                             tone: AppTone.sage,
+                            exclusive: true,
                             selected: answers.method == method,
-                            // Three across, so "Combination pill" keeps its
-                            // words whole.
-                            width: (box.maxWidth / 3).floorToDouble(),
                             onTap: () => _choose(method),
                           ),
                     ],
+                  )
+                else
+                  LayoutBuilder(
+                    builder: (context, box) => Wrap(
+                      runSpacing: AppSpacing.md,
+                      children: [
+                        for (final method in BirthControlMethod.values)
+                          if (method.group == group)
+                            ItemDisc(
+                              icon: method.icon,
+                              label: method.label,
+                              tone: AppTone.sage,
+                              selected: answers.method == method,
+                              // The disc widens with the text by itself.
+                              width:
+                                  (box.maxWidth / 3).floorToDouble() /
+                                  MediaQuery.textScalerOf(context).scale(1),
+                              onTap: () => _choose(method),
+                            ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),

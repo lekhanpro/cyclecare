@@ -63,7 +63,11 @@ The owner's rule from 3.1, and how the leading iOS trackers work.
 - Things to browse (stories, articles, phases) run sideways in a `Rail` whose
   last card is cut by the screen edge.
 - Something long and separate is its own page, opened by a row with an arrow.
-  An arrow means a page and nothing else.
+  An arrow means a page and nothing else: `ListRow` draws one only with
+  `showChevron: true`. A row that picks shows a tick (`selected:`).
+- A few answers that matter are `PictureChoice` cards in a `PictureGrid`. A
+  number is a `ValueWheel` on the page; until somebody turns it, it is faint and
+  counts as not answered.
 - Log opens over the current screen from the round button beside the tab bar and
   closes back to the same place. It is not a tab. Open it with `openLog`.
 - Tones group; they do not state facts, and the accent stays the colour of
@@ -118,6 +122,8 @@ a page scrolls, three on the painted tier.
 - The selection of a tab bar or segmented control is `LiquidTrack`: a painted
   pill at rest, a second lens (`shaders/liquid_lens.frag`) only while it is held
   or travelling.
+- The knob of a switch or slider is a painted capsule at rest. Its lens
+  (`knob_lens.dart`) is in the tree only while it is up.
 - Shadows of cards, chips and buttons are painted once into a small image and
   stretched (`soft_shadow.dart`). So is the wallpaper. Never put a `MaskFilter`
   or a clip in something a page repeats.
@@ -130,6 +136,8 @@ Measure with `tool/dev/frame_timeline.dart` on a profile build.
 ## Glass checks
 
 Widget tests and shots run without Impeller, so they show the blurred fallback.
+`flutter test --enable-impeller` draws the real lens on a computer with Vulkan;
+`test/shots/knob_shots_test.dart` is made for it.
 The lens has been checked on an emulator, which always uses OpenGL ES: the right
 way up, on its pane, in both appearances. Still to do on real phones:
 
@@ -299,7 +307,9 @@ RangeBar(
 ```
 
 **Sheets.** `showAppSheet` for most. The sheet follows a finger on its title, or
-on its content once that is at the top. `PopScope` inside it is respected.
+on its content once that is at the top. `PopScope` inside it is respected. Long
+content has two stops, tall and half the screen, where the page behind stays
+bright; `startsHalf: true` opens it there. With a pinned `action` it has one.
 
 ```dart
 showAppSheet<void>(

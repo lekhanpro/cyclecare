@@ -5,6 +5,8 @@ import 'package:cyclecare/features/reminders/application/reminders_controller.da
 import 'package:cyclecare/features/settings/presentation/about_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/appearance_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/predictions_settings_page.dart';
+import 'package:cyclecare/core/theme/cyclecare_theme.dart';
+import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,6 +117,44 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testShot('first run on a small phone with large text', (tester) async {
+    await pumpShotApp(
+      tester,
+      route: '/landing',
+      width: 320,
+      height: 1200,
+      textScale: 2,
+      prefs: ShotSeed.firstRun(),
+      overrides: _overrides,
+    );
+    await captureShot(tester, 'first-large-0');
+    await _tap(tester, 'Track my cycle');
+    for (var page = 1; page < 11; page++) {
+      await captureShot(tester, 'first-large-$page');
+      await _tap(tester, 'Skip');
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testShot('sheet at its lower stop', (tester) async {
+    await pumpShotApp(tester, route: '/settings', overrides: _overrides);
+    final context = tester.element(find.text('Your goal'));
+    showAppSheet<void>(
+      context: context,
+      title: 'Library',
+      startsHalf: true,
+      child: Column(
+        children: [
+          for (var i = 0; i < 14; i++)
+            const ListRow(icon: AppIcons.article, title: 'An article'),
+        ],
+      ),
+    );
+    await settleShot(tester);
+    await captureShot(tester, 'first-sheet-half');
+    expect(tester.takeException(), isNull);
+  });
 
   for (final (name, page) in const <(String, Widget)>[
     ('predictions', PredictionsSettingsPage()),

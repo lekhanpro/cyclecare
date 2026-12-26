@@ -52,7 +52,7 @@ class LandingScreen extends StatelessWidget {
                             index: 1,
                             child: Semantics(
                               header: true,
-                              child: Text(
+                              child: WholeWords(
                                 'Welcome to CycleCare',
                                 textAlign: TextAlign.center,
                                 style: AppTextStyles.heading(

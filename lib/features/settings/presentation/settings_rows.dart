@@ -76,6 +76,8 @@ class SettingsGroup extends StatelessWidget {
           child: ClipRRect(
             borderRadius: radius,
             child: Column(
+              // A block narrower than the card would sit in its middle.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < children.length; i++) ...[
                   if (i > 0) const _RowDivider(),
