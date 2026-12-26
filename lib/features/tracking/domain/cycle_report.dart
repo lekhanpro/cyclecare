@@ -71,6 +71,12 @@ class ReportPainChart extends ReportBlock {
   final List<PainByCycleDay> days;
 }
 
+/// Front and back of the body, each place with 1 to 3 rings.
+class ReportBodyMap extends ReportBlock {
+  const ReportBodyMap(this.levels);
+  final Map<String, int> levels;
+}
+
 class ReportSection {
   const ReportSection(this.title, this.blocks);
   final String title;
@@ -115,6 +121,7 @@ class CycleReport {
           ReportPainChart(:final days) => [
             for (final day in days) 'Day ${day.cycleDay}: ${day.average}',
           ],
+          ReportBodyMap() => const [],
         },
     ],
   ].join('\n');
@@ -140,6 +147,7 @@ CycleReport buildCycleReport({
   List<CheckIn> checkIns = const [],
   List<MedicineDose> medicineDoses = const [],
   CyclePrediction? prediction,
+  List<ReportSection> periodCare = const [],
 }) {
   final start = calendarDay(options.start), end = calendarDay(options.end);
   bool inRange(DateTime day) {
@@ -266,6 +274,7 @@ CycleReport buildCycleReport({
       ]),
     );
   }
+  sections.addAll(periodCare);
   if (options.includePainContext) {
     final contexts = <String, int>{};
     for (final day in history) {

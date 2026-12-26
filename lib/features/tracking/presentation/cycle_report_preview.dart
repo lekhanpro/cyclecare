@@ -4,6 +4,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../health/presentation/health_widgets.dart';
 import '../../health/presentation/pain_tab.dart';
+import '../../period_care/presentation/body_figure.dart';
 import '../domain/cycle_report.dart';
 
 /// The report on screen. Draws the same [CycleReport] the PDF is made from.
@@ -41,6 +42,7 @@ class CycleReportPreview extends StatelessWidget {
               ReportTable() => _Rows(table: block),
               ReportBleedingStrip() => _Strip(strip: block),
               ReportPainChart(:final days) => PainByCycleDayChart(days: days),
+              ReportBodyMap(:final levels) => BodyPair(levels: levels),
             },
         ],
       ],

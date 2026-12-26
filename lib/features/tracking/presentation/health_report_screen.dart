@@ -15,6 +15,7 @@ import '../../health/application/medicine_controller.dart';
 import '../../health/application/premenstrual_controller.dart';
 import '../../health/domain/condition_packs.dart';
 import '../../health/domain/premenstrual_checkin.dart';
+import '../../period_care/application/period_care_report_provider.dart';
 import '../application/cycle_report_pdf.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
@@ -119,6 +120,9 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
           ? (await ref.read(medicineDaysProvider.future)).all
           : const <MedicineDose>[];
       final range = _range;
+      final periodCare = await ref.read(
+        periodCareSectionsProvider((start: range.start, end: range.end)).future,
+      );
       final name = data.preferences.profileName.trim();
       final options = HealthReportOptions(
         start: range.start,
@@ -147,6 +151,7 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
         prediction: prediction,
         options: options,
         today: ref.read(todayProvider),
+        periodCare: periodCare,
       );
       final text = buildCycleHealthReport(
         periods: data.periods,
@@ -161,7 +166,7 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
       if (mounted) {
         setState(() {
           _report = report;
-          _text = text;
+          _text = '$text${sectionsAsText(periodCare)}';
         });
       }
     },

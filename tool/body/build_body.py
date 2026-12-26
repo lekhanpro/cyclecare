@@ -5,7 +5,7 @@
 She is the woman of `tool/symbols`: the same skin, hair and violet clothes, from
 the same palette. Each shape is a list of points down the right half of a 200 x
 430 page, as distances from the middle line; the left half is its mirror. Curves
-run through the points. Writes lib/features/period_care/domain/body_art.g.dart,
+run through the points. Writes lib/features/period_care/domain/body_art.dart,
 which holds only absolute M, L, C and Z, the steps `BodyFigure` and the PDF read.
 A preview needs rsvg-convert.
 """
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tool/symbols'))
 from palette import ALPHA, COLOURS  # noqa: E402
 
-OUT = ROOT / 'lib/features/period_care/domain/body_art.g.dart'
+OUT = ROOT / 'lib/features/period_care/domain/body_art.dart'
 MID, WIDTH, HEIGHT = 100, 200, 430
 
 
