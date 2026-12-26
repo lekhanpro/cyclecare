@@ -10,11 +10,14 @@ import '../data/partner_repository.dart';
 import '../data/partner_storage.dart';
 import '../domain/partner_help.dart';
 import '../domain/partner_link.dart';
+import '../domain/partner_share_code.dart';
+import '../domain/shared_space.dart';
 import 'partner_erase.dart';
 import 'partner_policy.dart';
 import 'partner_providers.dart';
 import 'partner_reminder.dart';
 import 'partner_share_settings_controller.dart';
+import 'partner_space_controller.dart';
 
 final partnerRepositoryProvider = Provider<PartnerRepository>((ref) {
   rebuildAfterErase(ref);
@@ -144,6 +147,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
 
   PartnerLiveState get _state => state.valueOrNull ?? const PartnerLiveState();
   PartnerStorage get _storage => ref.read(partnerStorageProvider);
+  PartnerSpaces get _spaces => ref.read(partnerSpacesProvider.notifier);
   DateTime _now() => ref.read(clockProvider)();
 
   @override
@@ -156,6 +160,13 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
     try {
       await _repository.load();
       _pending = _Pending.decode(await _storage.read(PartnerKeys.pending));
+      _repository.onSpace = (id, half) => _spaces.update(
+        id,
+        (now) => now.receive(half, ref.read(todayProvider)),
+      );
+      // A link that went while the app was closing leaves no words behind. Only
+      // here, where the links could be read.
+      await _spaces.follow(_repository.links);
     } catch (_) {
       // Unreadable storage. Nothing is sent, because nothing is loaded.
       return PartnerLiveState(
@@ -301,6 +312,9 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
         ),
       );
       for (final id in ids) {
+        // The words first: a crash in between must not leave them without a
+        // link that anybody could end.
+        await _spaces.update(id, (_) => null);
         await _repository.forget(id);
       }
       _emit();
@@ -337,7 +351,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
   Future<ReactionResult> react(String id, PartnerReaction reaction) async {
     final result = await _act(() async {
       try {
-        return await _repository.react(id, reaction)
+        return await _react(id, reaction)
             ? ReactionResult.sent
             : ReactionResult.refused;
       } on PartnerSyncException catch (e) {
@@ -350,6 +364,44 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
     });
     return result ?? ReactionResult.refused;
   }
+
+  /// The phrase and the shared space share one slot, so they go together.
+  Future<bool> _react(String id, PartnerReaction reaction) async {
+    final space = await _outgoingSpace(id);
+    final sent = await _repository.react(id, reaction, space: space?.json);
+    if (sent && space != null) await _wasSent(id, space.stamp);
+    return sent;
+  }
+
+  // ── The shared space ──────────────────────────────────────────────────────
+
+  /// This phone's half for [id], or null while there is nothing to say: never
+  /// turned on, or on the partner's side while the owner's app has not sent
+  /// one. An older app there would take the phrase that goes along for new.
+  Future<({Map<String, Object?> json, int stamp, bool on, bool due})?>
+  _outgoingSpace(String id) async {
+    final link = _repository.links.where((l) => l.id == id).firstOrNull;
+    final all = await ref.read(partnerSpacesProvider.future);
+    if (link == null || all[id] == null || !all[id]!.everOn) return null;
+    final refused = link.spaceRefusedAt;
+    if (!link.isOwner &&
+        (all[id]!.theirsAsReceived == null ||
+            (refused != null &&
+                _now().difference(refused) < const Duration(days: 1)))) {
+      return null;
+    }
+    final settled = all[id]!.settled(ref.read(todayProvider));
+    await _spaces.update(id, (now) => now.settled(ref.read(todayProvider)));
+    return (
+      json: settled.mine.toJson(),
+      stamp: settled.mine.stamp,
+      on: settled.mine.on,
+      due: settled.needsSending(_now()),
+    );
+  }
+
+  Future<void> _wasSent(String id, int stamp) =>
+      _spaces.update(id, (now) => now.sent(stamp, _now()));
 
   // ── Keeping up ────────────────────────────────────────────────────────────
 
@@ -381,7 +433,13 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
               .noteHeld(policy);
         }
         await _flush();
-        await repository.refresh();
+        await repository.refresh(
+          phrases:
+              ref.read(partnerShareSettingsProvider).valueOrNull?.reactions ??
+              true,
+        );
+        if (!identical(repository, _repository)) return;
+        await _spaces.follow(repository.links);
         await _reconcile();
         if (!identical(repository, _repository)) return;
         _emit(offline: false, checked: _now());
@@ -413,32 +471,75 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
     }
     if (_pending.reaction case (final link, final reaction, final at)) {
       if (_now().difference(at) < reactionLifetime) {
-        await _repository.react(link, reaction);
+        await _react(link, reaction);
       }
       await _savePending(_Pending(unlink: _pending.unlink));
     }
   }
 
-  /// Makes the server match what the owner allows right now.
+  /// Makes the server match what each person allows right now.
   Future<void> _reconcile() async {
-    final outgoing = ref.read(partnerOutgoingProvider);
     final settings = ref.read(partnerShareSettingsProvider).valueOrNull;
     if (settings == null) return;
     for (final link in _repository.links) {
-      if (!link.isOwner || !link.isActive || !link.approved) continue;
-      switch (outgoing) {
+      if (!link.isActive) continue;
+      final space = await _outgoingSpace(link.id);
+      if (!link.isOwner) {
+        if (space != null && space.due && link.repliesAllowed) {
+          final status = await _repository.reply(link.id, space: space.json);
+          if (status == ReplyStatus.sent) await _wasSent(link.id, space.stamp);
+        }
+        continue;
+      }
+      if (!link.approved) continue;
+      final spaceOn = space?.on ?? false;
+      // The two switches do not depend on each other, but the partner's side
+      // has one way in for both.
+      final phrases = settings.reactions || !spaceOn;
+      Future<void> publish(PartnerSnapshot snapshot) async {
+        final print = PartnerRepository.fingerprint(snapshot, phrases: phrases);
+        if (link.paused ||
+            link.publishedHash != print ||
+            (space?.due ?? false)) {
+          final carried = await _repository.publish(
+            link.id,
+            snapshot,
+            space: space?.json,
+            phrases: phrases,
+          );
+          if (carried) await _wasSent(link.id, space!.stamp);
+        }
+      }
+
+      switch (ref.read(partnerOutgoingProvider)) {
         case OutgoingUnknown():
           break;
         case OutgoingNothing():
-          if (!link.paused) await _repository.pause(link.id);
-        case OutgoingSnapshot(:final snapshot):
-          if (link.paused ||
-              link.publishedHash != PartnerRepository.fingerprint(snapshot)) {
-            await _repository.publish(link.id, snapshot);
+          // Pausing, and a change of life that waits for an answer, stop the
+          // space as well. Sharing nothing about a cycle does not.
+          if (space != null &&
+              settings.isSetUp &&
+              !settings.paused &&
+              settings.categories.isEmpty &&
+              ref.read(partnerPolicyProvider) != null &&
+              !ref.read(partnerHeldProvider)) {
+            final now = _now();
+            await publish(
+              PartnerSnapshot(
+                createdAt: now,
+                expiresAt: now.add(liveSnapshotLifetime),
+                day: ref.read(todayProvider),
+              ),
+            );
+          } else if (!link.paused) {
+            await _repository.pause(link.id);
           }
+        case OutgoingSnapshot(:final snapshot):
+          await publish(snapshot);
       }
-      if (link.reactionsAllowed != settings.reactions) {
-        await _repository.allowReactions(link.id, allowed: settings.reactions);
+      final replies = settings.reactions || spaceOn;
+      if (link.repliesAllowed != replies) {
+        await _repository.allowReactions(link.id, allowed: replies);
       }
     }
   }
@@ -548,6 +649,19 @@ class _PartnerSyncBoundaryState extends ConsumerState<PartnerSyncBoundary>
       ref.listen(
         partnerShareSettingsProvider.select((s) => s.valueOrNull?.reactions),
         (_, __) => _soon(),
+      );
+      ref.listen(
+        partnerSpacesProvider.select(
+          (s) => [
+            for (final e
+                in (s.valueOrNull ?? const <String, SpaceState>{}).entries)
+              if (e.value.mine.stamp != e.value.sentStamp)
+                '${e.key}${e.value.mine.stamp}',
+          ].join(),
+        ),
+        (_, waiting) {
+          if (waiting.isNotEmpty) _soon();
+        },
       );
       // A pairing that just started or moved on should be followed closely.
       ref.listen(

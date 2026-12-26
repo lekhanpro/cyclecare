@@ -34,11 +34,16 @@ class PartnerLink {
     this.lastSentAt,
     this.snapshot,
     this.updatedAt,
-    this.reactionsAllowed = true,
+    this.repliesAllowed = true,
+    this.phrasesOff = false,
     this.reaction,
     this.reactionAt,
     this.reactionSeq = 0,
     this.expiresAt,
+    this.readAs = 0,
+    this.spaceRefusedAt,
+    this.phrasesOn,
+    this.phrases = 0,
   });
 
   final String id;
@@ -76,13 +81,34 @@ class PartnerLink {
   final PartnerSnapshot? snapshot;
   final DateTime? updatedAt;
 
-  final bool reactionsAllowed;
+  /// The server takes messages from the partner's side: the fixed phrases, the
+  /// shared space, or both.
+  final bool repliesAllowed;
+
+  /// Partner: the owner wants no phrases, although the shared space is on.
+  final bool phrasesOff;
+
+  /// Whether a fixed phrase may be sent.
+  bool get reactionsAllowed => repliesAllowed && !phrasesOff;
 
   /// Owner: the last phrase received. Partner: the last phrase sent.
   final PartnerReaction? reaction;
   final DateTime? reactionAt;
   final int reactionSeq;
   final DateTime? expiresAt;
+
+  /// What the newest message was read by. An app from before the shared space
+  /// left half of it unread, and its number alone would never open it again.
+  final int readAs;
+  static const reader = 2;
+
+  /// Partner: when the server last said a message with a shared space is too
+  /// large for it. It has not been updated yet.
+  final DateTime? spaceRefusedAt;
+
+  /// Partner: phrases sent on the day [phrasesOn].
+  final DateTime? phrasesOn;
+  final int phrases;
 
   bool get isOwner => role == PartnerRole.owner;
   bool get isActive => state == PartnerLinkState.active;
@@ -105,11 +131,16 @@ class PartnerLink {
     DateTime? lastSentAt,
     Object? snapshot = _keep,
     Object? updatedAt = _keep,
-    bool? reactionsAllowed,
+    bool? repliesAllowed,
+    bool? phrasesOff,
     Object? reaction = _keep,
     Object? reactionAt = _keep,
     int? reactionSeq,
     DateTime? expiresAt,
+    int? readAs,
+    Object? spaceRefusedAt = _keep,
+    DateTime? phrasesOn,
+    int? phrases,
   }) => PartnerLink(
     id: id,
     role: role,
@@ -134,7 +165,8 @@ class PartnerLink {
     updatedAt: identical(updatedAt, _keep)
         ? this.updatedAt
         : updatedAt as DateTime?,
-    reactionsAllowed: reactionsAllowed ?? this.reactionsAllowed,
+    repliesAllowed: repliesAllowed ?? this.repliesAllowed,
+    phrasesOff: phrasesOff ?? this.phrasesOff,
     reaction: identical(reaction, _keep)
         ? this.reaction
         : reaction as PartnerReaction?,
@@ -143,6 +175,12 @@ class PartnerLink {
         : reactionAt as DateTime?,
     reactionSeq: reactionSeq ?? this.reactionSeq,
     expiresAt: expiresAt ?? this.expiresAt,
+    readAs: readAs ?? this.readAs,
+    spaceRefusedAt: identical(spaceRefusedAt, _keep)
+        ? this.spaceRefusedAt
+        : spaceRefusedAt as DateTime?,
+    phrasesOn: phrasesOn ?? this.phrasesOn,
+    phrases: phrases ?? this.phrases,
   );
 
   /// The same link with nothing left in it but the fact that it is over.
@@ -170,11 +208,16 @@ class PartnerLink {
     'last_sent_at': lastSentAt?.toUtc().toIso8601String(),
     'snapshot': snapshot?.toJson(),
     'updated_at': updatedAt?.toUtc().toIso8601String(),
-    'reactions_allowed': reactionsAllowed,
+    'reactions_allowed': repliesAllowed,
+    if (phrasesOff) 'phrases_off': true,
     'reaction': reaction?.name,
     'reaction_at': reactionAt?.toUtc().toIso8601String(),
     'reaction_seq': reactionSeq,
     'expires_at': expiresAt?.toUtc().toIso8601String(),
+    'rv': readAs,
+    'space_refused_at': spaceRefusedAt?.toUtc().toIso8601String(),
+    if (phrasesOn != null) 'phrases_on': phrasesOn!.toUtc().toIso8601String(),
+    if (phrases > 0) 'phrases': phrases,
   };
 
   static PartnerLink fromJson(Map<String, dynamic> j) {
@@ -203,11 +246,16 @@ class PartnerLink {
       lastSentAt: time('last_sent_at'),
       snapshot: snapshot,
       updatedAt: time('updated_at'),
-      reactionsAllowed: j['reactions_allowed'] != false,
+      repliesAllowed: j['reactions_allowed'] != false,
+      phrasesOff: j['phrases_off'] == true,
       reaction: PartnerReaction.fromId(j['reaction']),
       reactionAt: time('reaction_at'),
       reactionSeq: (j['reaction_seq'] as num? ?? 0).toInt(),
       expiresAt: time('expires_at'),
+      readAs: (j['rv'] as num? ?? 0).toInt(),
+      spaceRefusedAt: time('space_refused_at'),
+      phrasesOn: time('phrases_on'),
+      phrases: (j['phrases'] as num? ?? 0).toInt(),
     );
   }
 }
