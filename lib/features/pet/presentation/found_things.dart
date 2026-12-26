@@ -155,8 +155,6 @@ class _FoundThingSheet extends ConsumerStatefulWidget {
 }
 
 class _FoundThingSheetState extends ConsumerState<_FoundThingSheet> {
-  bool _choosing = false;
-
   Future<void> _do(Future<void> Function(CompanionNotifier pet) change) async {
     try {
       await change(ref.read(petProvider.notifier));
@@ -183,9 +181,7 @@ class _FoundThingSheetState extends ConsumerState<_FoundThingSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: GardenPicture.thing(thing.id, size: _choosing ? 88 : 168),
-        ),
+        Center(child: GardenPicture.thing(thing.id, size: 128)),
         const SizedBox(height: AppSpacing.lg),
         Text(
           thing.line,
@@ -193,43 +189,38 @@ class _FoundThingSheetState extends ConsumerState<_FoundThingSheet> {
           style: AppTextStyles.bodyText.copyWith(color: context.inkColor),
         ),
         const SizedBox(height: AppSpacing.xl),
-        if (!_choosing) ...[
-          GlassButton(
-            key: const ValueKey('found-place'),
-            label: here == null ? 'Place in the garden' : 'Move it',
-            expand: true,
-            onPressed: () => setState(() => _choosing = true),
-          ),
-          if (here != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            GlassButton(
-              key: const ValueKey('found-put-away'),
-              label: 'Put away',
-              kind: GlassButtonKind.tonal,
-              expand: true,
-              onPressed: () => _do((pet) => pet.putAway(thing.id)),
-            ),
+        GlassGroup(
+          title: 'Where it stands',
+          dividerInset: 0,
+          children: [
+            for (var i = 0; i < gardenPlaces.length; i++)
+              ListRow(
+                key: ValueKey('found-slot-$i'),
+                title: gardenPlaces[i].name,
+                subtitle: switch (foundThingsById[placed[i]]) {
+                  null => null,
+                  final other when other.id == thing.id => 'It is here now',
+                  final other => '${other.name} is here now',
+                },
+                showChevron: false,
+                semanticValue: i == here ? 'Chosen' : null,
+                trailing: i == here
+                    ? Icon(AppIcons.check, color: context.accent.text)
+                    : null,
+                onTap: () => _do((pet) => pet.place(thing.id, i)),
+              ),
           ],
-        ] else
-          GlassGroup(
-            dividerInset: 0,
-            children: [
-              for (var i = 0; i < gardenPlaces.length; i++)
-                ListRow(
-                  key: ValueKey('found-slot-$i'),
-                  title: gardenPlaces[i].name,
-                  subtitle: switch (foundThingsById[placed[i]]) {
-                    null => null,
-                    final other when other.id == thing.id => 'It is here now',
-                    final other => '${other.name} is here now',
-                  },
-                  trailing: i == here
-                      ? Icon(AppIcons.check, color: context.accent.text)
-                      : null,
-                  onTap: () => _do((pet) => pet.place(thing.id, i)),
-                ),
-            ],
+        ),
+        if (here != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          GlassButton(
+            key: const ValueKey('found-put-away'),
+            label: 'Put away',
+            kind: GlassButtonKind.tonal,
+            expand: true,
+            onPressed: () => _do((pet) => pet.putAway(thing.id)),
           ),
+        ],
       ],
     );
   }

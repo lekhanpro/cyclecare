@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:cyclecare/core/providers/today_provider.dart';
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/features/app/cyclecare_app.dart';
+import 'package:cyclecare/features/education/education_screen.dart';
+import 'package:cyclecare/features/health/presentation/self_check_screen.dart';
+import 'package:cyclecare/features/pet/domain/care_shelves.dart';
 import 'package:cyclecare/features/pet/pet_models.dart';
 import 'package:cyclecare/features/pet/pet_provider.dart';
 import 'package:cyclecare/features/pet/pet_screen.dart';
@@ -12,8 +15,10 @@ import 'package:cyclecare/features/pet/presentation/garden_screen.dart';
 import 'package:cyclecare/features/pet/presentation/pet_actor.dart';
 import 'package:cyclecare/features/pet/rig/pet_painter.dart';
 import 'package:cyclecare/features/pet/rig/pet_rig_engine.dart';
+import 'package:cyclecare/features/settings/presentation/companion_settings_page.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
+import 'package:cyclecare/widgets/widgets.dart' show ItemPill;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,7 +84,7 @@ void main() {
   DailyLog? logOf(ProviderContainer c) =>
       c.read(cycleTrackerControllerProvider).requireValue.logFor(today);
 
-  testWidgets('the tab has one thing to do and no scores', (tester) async {
+  testWidgets('the tab asks how today is and keeps no scores', (tester) async {
     await care(tester, records: ShotSeed.empty());
     expect(find.text('Miso'), findsOneWidget);
     expect(find.text('How are you today?'), findsOneWidget);
@@ -102,53 +107,87 @@ void main() {
     await end(tester);
   });
 
-  testWidgets('a check-in is written over the latest log', (tester) async {
+  Finder pill(String label) => find.byKey(ValueKey('check-in-$label'));
+
+  bool chosen(WidgetTester tester, String label) =>
+      tester.widget<ItemPill>(pill(label)).selected;
+
+  Future<void> tapSaved(WidgetTester tester, List<String> labels) async {
+    for (final label in labels) {
+      await tester.tap(pill(label));
+    }
+    // Saves queue behind each other: one round of real work for each.
+    for (final _ in labels) {
+      await settleShot(tester, frames: 2);
+    }
+  }
+
+  testWidgets('each tap in the check-in is saved over the latest log', (
+    tester,
+  ) async {
     final c = await care(tester);
     final before = logOf(c)!;
-    expect(find.text('Add to today'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('care-check-in')));
-    await settleShot(tester);
-    // Something else records water while the sheet is open.
+    expect(chosen(tester, 'Calm'), isTrue);
+    // Something else records water meanwhile.
     await tester.runAsync(
       () => c
           .read(cycleTrackerControllerProvider.notifier)
           .patchLog(today, (log) => log.copyWith(waterMl: 700)),
     );
-    await tester.tap(find.text('Cramps'));
-    await tester.tap(find.text('High'));
-    await tester.pump();
-    await tester.runAsync(() async {
-      await tester.tap(find.byKey(const ValueKey('check-in-save')));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    });
-    await settleShot(tester);
+    // Faster than they can be stored: none of them is lost.
+    await tapSaved(tester, ['Cramps', 'High', 'Happy']);
     expect(
       logOf(c)!.toJson(),
       before
           .copyWith(
             waterMl: 700,
             energy: 'High',
+            moods: [...before.moods, 'Happy'],
             symptoms: [...before.symptoms, 'Cramps'],
           )
           .toJson(),
     );
-    expect(find.text('Saved to today.'), findsOneWidget);
+    // The same taps take them back.
+    await tapSaved(tester, ['Cramps', 'High', 'Happy']);
+    expect(logOf(c)!.toJson(), before.copyWith(waterMl: 700).toJson());
     await end(tester);
   });
 
-  testWidgets('leaving the check-in without an answer records nothing', (
+  testWidgets('nothing is recorded before a tap, or after taking it back', (
     tester,
   ) async {
     final c = await care(tester, records: ShotSeed.empty());
-    await tester.tap(find.byKey(const ValueKey('care-check-in')));
-    await settleShot(tester);
-    await tester.tap(find.text('Nothing to note'));
-    await tester.pump();
-    expect(find.text('Done'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('check-in-save')));
-    await settleShot(tester);
     expect(logOf(c), isNull);
-    expect(find.text('How are you today?'), findsOneWidget);
+    await tapSaved(tester, ['Fatigue']);
+    expect(logOf(c)!.symptoms, ['Fatigue']);
+    await tapSaved(tester, ['Fatigue']);
+    expect(logOf(c), isNull);
+    await end(tester);
+  });
+
+  testWidgets('a full day of moods says so and keeps what it has', (
+    tester,
+  ) async {
+    final c = await care(tester);
+    const others = [
+      'Focused',
+      'Playful',
+      'Proud',
+      'Silly',
+      'Bored',
+      'Tired',
+      'Sleepy',
+      'Lonely',
+    ];
+    await tester.runAsync(
+      () => c
+          .read(cycleTrackerControllerProvider.notifier)
+          .patchLog(today, (log) => log.copyWith(moods: others)),
+    );
+    await tester.pump();
+    await tapSaved(tester, ['Happy']);
+    expect(logOf(c)!.moods, others);
+    expect(find.text('A day holds up to 8 moods.'), findsOneWidget);
     await end(tester);
   });
 
@@ -176,11 +215,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(await moves(), isTrue);
 
-    // A sheet over it.
+    // Its own page over it, opened with one tap.
     await tester.tap(find.byKey(const ValueKey('care-menu')));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(await moves(), isFalse);
-    Navigator.of(tester.element(find.text('Change companion'))).pop();
+    Navigator.of(tester.element(find.byType(CompanionSettingsPage))).pop();
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
@@ -374,12 +414,12 @@ void main() {
     }
     c.read(appRouterProvider).go('/pet');
     await settleShot(tester);
-    expect(
-      find.text('How are you today?').evaluate().length +
-          find.text('Add to today').evaluate().length,
-      1,
-    );
-    expect(find.text('Breathing and comfort'), findsOneWidget);
+    // The same page otherwise.
+    expect(find.text('How are you today?'), findsOneWidget);
+    expect(find.text('Breathe'), findsOneWidget);
+    for (final shelf in CareShelf.values) {
+      expect(find.text(shelf.title), findsOneWidget);
+    }
     await end(tester);
   });
 
@@ -422,18 +462,73 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the check-in keeps its place when a chip is picked', (
+  testWidgets('the check-in keeps its place when a pill is picked', (
     tester,
   ) async {
     await care(tester, records: ShotSeed.empty());
-    await tester.tap(find.byKey(const ValueKey('care-check-in')));
-    await settleShot(tester);
-    final left = tester.getTopLeft(find.text('Mood')).dx;
-    for (final chip in ['Irritable', 'Steady', 'Cramps', 'Focused']) {
-      await tester.tap(find.text(chip));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(tester.getTopLeft(find.text('Mood')).dx, left);
+    final at = tester.getTopLeft(pill('Fatigue'));
+    await tapSaved(tester, ['Irritable', 'Steady', 'Cramps', 'Calm']);
+    expect(tester.getTopLeft(pill('Fatigue')), at);
+    await end(tester);
+  });
+
+  testWidgets('shelves lead to an article, a subject and a search', (
+    tester,
+  ) async {
+    await care(tester, height: 3600);
+    Future<void> visit(Finder from, Type page) async {
+      await tester.ensureVisible(from);
+      await tester.pump();
+      await tester.tap(from);
+      await settleShot(tester);
+      expect(find.byType(page), findsOneWidget);
+      Navigator.of(tester.element(find.byType(page))).pop();
+      await settleShot(tester);
     }
+
+    await visit(find.text('Why Cramps Happen').first, ArticleReaderScreen);
+    await visit(find.byKey(const ValueKey('care-search')), EducationScreen);
+    await visit(
+      find.descendant(
+        of: find.byKey(const ValueKey('care-shelf-fertility')),
+        matching: find.text('See all'),
+      ),
+      EducationScreen,
+    );
+    await visit(find.text('Heavy periods').first, SelfCheckScreen);
+    await end(tester);
+  });
+
+  testWidgets('after a loss nothing is about cycles, fertility or babies', (
+    tester,
+  ) async {
+    await care(
+      tester,
+      records: {
+        ...ShotSeed.empty(),
+        'cc.life.postpartum_since': today
+            .subtract(const Duration(days: 9))
+            .toIso8601String(),
+        'cc.life.postpartum_birth': false,
+      },
+      height: 3600,
+    );
+    final words = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(PetScreen),
+            matching: find.byType(Text),
+          ),
+        )
+        .map((t) => (t.data ?? '').toLowerCase())
+        .join(' ');
+    for (final word in [
+      'cycle', 'fertil', 'ovulat', 'pregnan', 'baby', 'birth', 'period', //
+      'found things',
+    ]) {
+      expect(words, isNot(contains(word)));
+    }
+    expect(words, contains('when to get help'));
     await end(tester);
   });
 

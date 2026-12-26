@@ -328,6 +328,28 @@ const SkeletonShimmer(
 )
 ```
 
+**PaperArt** draws a small cut-paper scene in a tone: `ArtScene.teaCup`,
+`moonHills`, `childsPose` and others, in `lib/widgets/art/`. It fills its box,
+stands on the bottom edge and is silent to a screen reader. `PictureShelf` is a
+heading with "See all" over a rail of cards, `PictureGrid` a few cards side by
+side, and `PictureHeader` the picture at the top of a page.
+
+```dart
+PictureShelf(
+  title: 'Comfort now',
+  onSeeAll: openAll,
+  itemCount: ideas.length,
+  itemBuilder: (context, i) => PictureCard(
+    title: ideas[i].title,
+    tone: AppTone.honey,
+    picture: const PaperArt(ArtScene.teaCup, tone: AppTone.honey),
+    width: PictureShelf.width,
+    height: PictureShelf.height,
+    onTap: open,
+  ),
+)
+```
+
 # Companion and garden
 
 The Care tab. The companion keeps a garden, and the garden is the person's

@@ -133,7 +133,17 @@ class CareShelfView extends ConsumerWidget {
       height: PictureShelf.height,
       onTap: onTap,
     );
+    final help = card(
+      'When to get help',
+      ArtScene.umbrella,
+      AppTone.sage,
+      () => stage == LifeStage.pregnant
+          ? context.push(AppRoutes.pregnancyHelp)
+          : showGetHelpSheet(context),
+    );
     final cards = [
+      // First where the question sets are not offered: there it matters most.
+      if (!questions) help,
       const BreastCheckCard(),
       if (questions)
         for (final check in selfChecks) SelfCheckCard(check: check),
@@ -149,14 +159,7 @@ class CareShelfView extends ConsumerWidget {
         AppTone.rose,
         () => showBleedingDetailSheet(context),
       ),
-      card(
-        'When to get help',
-        ArtScene.umbrella,
-        AppTone.sage,
-        () => stage == LifeStage.pregnant
-            ? context.push(AppRoutes.pregnancyHelp)
-            : showGetHelpSheet(context),
-      ),
+      if (questions) help,
     ];
     return PictureShelf(
       title: shelf.title,

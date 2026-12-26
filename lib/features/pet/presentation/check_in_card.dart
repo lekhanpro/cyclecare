@@ -33,8 +33,11 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
       .valueOrNull
       ?.logFor(ref.read(todayProvider));
 
-  Future<void> _set(CheckIn now, CheckIn next) async {
+  Future<void> _change(CheckIn Function(CheckIn now) change) async {
     final log = _log();
+    // From the last tap, not the last frame: two can land in one.
+    final now = _ahead ?? CheckIn.of(log, offered: checkInMoods);
+    final next = change(now);
     final others =
         log?.moods.where((mood) => !checkInMoods.contains(mood)).length ?? 0;
     if (next.moods.length > now.moods.length &&
@@ -112,8 +115,9 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                   icon: _icon('mood', mood),
                   tone: AppTone.peach,
                   selected: now.moods.contains(mood),
-                  onTap: () =>
-                      _set(now, now.copyWith(moods: _toggled(now.moods, mood))),
+                  onTap: () => _change(
+                    (now) => now.copyWith(moods: _toggled(now.moods, mood)),
+                  ),
                 ),
             ],
           ),
@@ -129,9 +133,10 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                   tone: AppTone.honey,
                   exclusive: true,
                   selected: now.energy == energy,
-                  onTap: () => _set(
-                    now,
-                    now.copyWith(energy: now.energy == energy ? null : energy),
+                  onTap: () => _change(
+                    (now) => now.copyWith(
+                      energy: now.energy == energy ? null : energy,
+                    ),
                   ),
                 ),
             ],
@@ -149,9 +154,9 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                       _icon('symptomsRest', symptom),
                   tone: AppTone.violet,
                   selected: now.symptoms.contains(symptom),
-                  onTap: () => _set(
-                    now,
-                    now.copyWith(symptoms: _toggled(now.symptoms, symptom)),
+                  onTap: () => _change(
+                    (now) =>
+                        now.copyWith(symptoms: _toggled(now.symptoms, symptom)),
                   ),
                 ),
             ],
