@@ -31,7 +31,7 @@
  "symptomsDigestion|Flatulence": "flatulence",
  "symptomsDigestion|Hunger": "hunger",
  "symptomsDigestion|Stomach pain": "stomach_pain",
- "painLocation|Lower belly": "cramps",
+ "painLocation|Lower belly": "lower_belly_pain",
  "painLocation|Lower back": "back_pain",
  "painLocation|Head": "headache",
  "painLocation|Breasts": "tender_breasts",

@@ -123,7 +123,6 @@ class PartnerShareToggles extends StatelessWidget {
               key: ValueKey('partner-help-${idea.name}'),
               label: idea.label,
               symbol: helpIdeaSymbol(idea),
-              icon: helpIdeaIcon(idea),
               tone: AppTone.sage,
               selected: settings.helps.contains(idea),
               onTap: () => onChanged(

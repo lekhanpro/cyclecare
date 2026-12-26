@@ -193,7 +193,7 @@ These are possibilities, not a diagnosis.
     id: 'adenomyosis',
     title: 'Adenomyosis',
     category: ArticleCategory.conditions,
-    symbol: 'pelvic_discomfort',
+    symbol: 'condition_adenomyosis',
     readMinutes: 4,
     standfirst: 'When the womb lining grows into the muscle wall.',
     body:
@@ -222,7 +222,7 @@ See a doctor if periods become more painful, heavier or irregular, if you have p
     id: 'fibroids',
     title: 'Fibroids',
     category: ArticleCategory.conditions,
-    symbol: 'conditions',
+    symbol: 'condition_fibroids',
     readMinutes: 4,
     standfirst: 'Common, non-cancerous growths in or around the womb.',
     body:
@@ -560,7 +560,7 @@ CycleCare can start predicting again once you log your first period after birth.
     id: 'period-products',
     title: 'Period Products and Toxic Shock Syndrome',
     category: ArticleCategory.wellbeing,
-    symbol: 'bleeding',
+    symbol: 'period_products',
     readMinutes: 4,
     standfirst: 'Choosing products, and a rare risk worth knowing.',
     body: '''## The main options
