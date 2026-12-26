@@ -144,18 +144,6 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                       children: [
                         header,
                         const SizedBox(height: AppSpacing.lg),
-                        if (messages.isEmpty)
-                          for (final (icon, question) in _suggestions)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.sm,
-                              ),
-                              child: ActionTile(
-                                icon: icon,
-                                title: question,
-                                onTap: () => _send(question),
-                              ),
-                            ),
                         for (final message in messages)
                           Padding(
                             padding: const EdgeInsets.only(
@@ -165,7 +153,24 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                                 ? _Question(text: message.text)
                                 : _Answer(message: message),
                           ),
-                        if (chat.busy) const _Typing(),
+                        if (chat.busy)
+                          const _Typing()
+                        else
+                          // They stay after the first answer, for the next one.
+                          Wrap(
+                            spacing: AppSpacing.sm,
+                            runSpacing: AppSpacing.sm,
+                            children: [
+                              for (final (icon, question) in _suggestions)
+                                if (!messages.any((m) => m.text == question))
+                                  ItemPill(
+                                    icon: icon,
+                                    label: question,
+                                    tone: AppTone.violet,
+                                    onTap: () => _send(question),
+                                  ),
+                            ],
+                          ),
                       ],
                     ),
                   ),

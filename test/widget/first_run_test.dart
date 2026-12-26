@@ -17,6 +17,7 @@ import 'package:cyclecare/features/tracking/application/cycle_tracker_controller
 import 'package:cyclecare/features/tracking/application/life_stage_provider.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/life_stage.dart';
+import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,19 +88,9 @@ void main() {
   group('landing', () {
     testWidgets('offers two equal ways in, and a restore', (tester) async {
       await pumpApp(tester);
-      final track = tester.getSize(
-        find.ancestor(
-          of: find.text('Track my cycle'),
-          matching: find.byType(Row),
-        ).first,
-      );
-      final partner = tester.getSize(
-        find.ancestor(
-          of: find.text('I have a partner code'),
-          matching: find.byType(Row),
-        ).first,
-      );
-      expect(partner.width, track.width);
+      Size card(String title) =>
+          tester.getSize(find.widgetWithText(PictureChoice, title));
+      expect(card('Track my cycle'), card('I have a partner code'));
       await tapText(tester, 'Restore a backup');
       expect(find.byType(DataRestoreScreen), findsOneWidget);
     });
@@ -131,9 +122,9 @@ void main() {
     while (find.text('Open CycleCare').evaluate().isEmpty) {
       await tapText(tester, 'Skip');
       pages++;
-      expect(pages, lessThan(10));
+      expect(pages, lessThan(20));
     }
-    expect(pages, 7);
+    expect(pages, 12);
     expect(find.textContaining('your first estimate appears'), findsOneWidget);
     await tapText(tester, 'Open CycleCare');
 
@@ -167,9 +158,9 @@ void main() {
     await tester.pumpAndSettle();
     await tapText(tester, 'Continue');
     expect(find.textContaining('days apart'), findsOneWidget);
-    await tapText(tester, 'Skip');
-    await tapText(tester, 'Skip');
-    await tapText(tester, 'Skip');
+    for (var i = 0; i < 8; i++) {
+      await tapText(tester, 'Skip');
+    }
     await tapText(tester, 'No companion, thanks');
     await tapText(tester, 'Continue');
     await tapText(tester, 'Open CycleCare');
@@ -190,21 +181,84 @@ void main() {
     );
   });
 
+  testWidgets('a wheel answers only once it is turned or tapped', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(390, 1200));
+    await tapText(tester, 'Track my cycle');
+    await tapText(tester, 'Follow my cycle');
+    await tapText(tester, 'Continue');
+    await tapText(tester, 'Skip');
+    ValueWheel wheel(String name) =>
+        tester.widget(find.byKey(ValueKey('wheel-$name')));
+    ItemPill pill(String label) =>
+        tester.widget(find.widgetWithText(ItemPill, label));
+
+    // 28 is on the wheel, faint, and is not an answer yet.
+    expect(wheel('cycle').value, isNull);
+    expect(pill('Not sure').selected, isTrue);
+    await tester.drag(
+      find.byKey(const ValueKey('wheel-cycle')),
+      const Offset(0, -96),
+    );
+    await tester.pumpAndSettle();
+    expect(wheel('cycle').value, greaterThan(28));
+    expect(pill('Not sure').selected, isFalse);
+    await tapText(tester, 'Continue');
+
+    // The number in the middle can simply be tapped.
+    await tester.tapAt(
+      tester.getCenter(find.byKey(const ValueKey('wheel-period'))),
+    );
+    await tester.pumpAndSettle();
+    expect(wheel('period').value, 5);
+    await tapText(tester, 'Not sure');
+    expect(wheel('period').value, isNull);
+  });
+
+  testWidgets('a recent pregnancy asks when, on a calendar on the page', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(390, 1200));
+    await tapText(tester, 'Track my cycle');
+    for (var i = 0; i < 5; i++) {
+      await tapText(tester, 'Skip');
+    }
+    expect(find.text('Were you pregnant recently?'), findsOneWidget);
+    await tapText(tester, 'A pregnancy ended');
+    await tapText(tester, 'Continue');
+    expect(find.text('About when was that?'), findsOneWidget);
+    final today = DateTime.now();
+    final day = DateTime(today.year, today.month - 1, 10);
+    await tester.tap(find.bySemanticsLabel(RegExp('^Previous month')));
+    await tester.pumpAndSettle();
+    await tapCalendarDay(tester, day);
+    await tester.pumpAndSettle();
+    while (find.text('Open CycleCare').evaluate().isEmpty) {
+      await tapText(tester, 'Continue');
+    }
+    await tapText(tester, 'Open CycleCare');
+    final after = container.read(postpartumProvider).requireValue!;
+    expect(after.birth, isFalse);
+    expect(calendarDay(after.since), day);
+  });
+
   testWidgets('a reminder asks the phone, and stays off when refused', (
     tester,
   ) async {
     gateway.enabled = false;
     await pumpApp(tester, size: const Size(390, 1200));
     await tapText(tester, 'Track my cycle');
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 8; i++) {
       await tapText(tester, 'Skip');
     }
-    expect(find.text('Reminders and privacy'), findsOneWidget);
+    expect(find.text('Shall we remind you?'), findsOneWidget);
     expect(gateway.permissionRequests, 0);
     await tapText(tester, 'Before my period');
     expect(gateway.permissionRequests, 1);
     expect(find.text('Notifications are blocked'), findsOneWidget);
     await tapText(tester, 'Later');
+    await tapText(tester, 'Continue');
     await tapText(tester, 'Continue');
     await tapText(tester, 'Skip');
     await tapText(tester, 'Open CycleCare');
@@ -247,12 +301,16 @@ void main() {
         );
         while (find.text('Open CycleCare').evaluate().isEmpty) {
           await tapText(tester, 'Continue');
-          if (find.text('It varies a lot').evaluate().isNotEmpty) {
-            await tapText(tester, 'It varies a lot');
-            await tapText(tester, 'About 5 days');
-          }
-          if (find.text('I gave birth recently').evaluate().isNotEmpty) {
-            await tapText(tester, 'I gave birth recently');
+          for (final answer in [
+            'It varies a lot',
+            'Implant',
+            'I gave birth',
+            'PMOS (also called PCOS)',
+            'Rather not say',
+          ]) {
+            if (find.text(answer).evaluate().isNotEmpty) {
+              await tapText(tester, answer);
+            }
           }
           expect(tester.takeException(), isNull);
         }

@@ -240,8 +240,7 @@ class Robot {
     await settle();
   }
 
-  /// Walks first-run: landing, the five onboarding pages, the mode screen and
-  /// the tour (paused), ending on Home.
+  /// Walks first-run: landing, then one question a page, ending on Home.
   Future<void> completeFirstRun({
     String goal = 'Follow my cycle',
     String companion = 'Luna',
@@ -249,8 +248,8 @@ class Robot {
     await tap(getStartedButton); // landing: "Track my cycle"
     await tap(goalOption(goal));
     await tap(continueButton); // goal → periods
-    // Periods, lengths, changes and reminders are all optional.
-    for (var i = 0; i < 4; i++) {
+    // Everything up to the companion is optional.
+    for (var i = 0; i < 20 && companionOption(companion).evaluate().isEmpty; i++) {
       await tap(skipButton);
     }
     await tap(companionOption(companion));

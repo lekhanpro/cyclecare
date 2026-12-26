@@ -52,13 +52,30 @@ void main() {
       await settleShot(tester, frames: 6);
       await captureShot(tester, 'first-2-periods-$mode');
       await _tap(tester, 'Continue');
-      await _tap(tester, 'About 28 days');
-      await captureShot(tester, 'first-3-lengths-$mode');
+      await tester.tapAt(
+        tester.getCenter(find.byKey(const ValueKey('wheel-cycle'))),
+      );
+      await settleShot(tester, frames: 6);
+      await captureShot(tester, 'first-3-cycle-$mode');
       await _tap(tester, 'Continue');
-      await captureShot(tester, 'first-4-changes-$mode');
+      await captureShot(tester, 'first-3-period-$mode');
       await _tap(tester, 'Continue');
-      await _tap(tester, 'Before my period');
-      await captureShot(tester, 'first-5-comfort-$mode');
+      await _tap(tester, 'Condoms');
+      await captureShot(tester, 'first-4-method-$mode');
+      await _tap(tester, 'Continue');
+      await _tap(tester, 'I gave birth');
+      await captureShot(tester, 'first-4-recent-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-4-recent-date-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-4-conditions-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-4-year-$mode');
+      await _tap(tester, 'Continue');
+      await _tap(tester, 'A daily check-in');
+      await captureShot(tester, 'first-5-reminders-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-5-privacy-$mode');
       await _tap(tester, 'Continue');
       await _tap(tester, 'Miso');
       await captureShot(tester, 'first-6-companion-$mode');

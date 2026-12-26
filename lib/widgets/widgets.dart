@@ -33,4 +33,5 @@ export 'primary_button.dart';
 export 'rail.dart';
 export 'segmented_tabs.dart';
 export 'soft_card.dart';
+export 'value_wheel.dart';
 export 'week_strip.dart';
