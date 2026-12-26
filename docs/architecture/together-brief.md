@@ -51,3 +51,17 @@ service. Commits by `lekhan <lekhan2007@gmail.com>`, plain messages, no co-autho
 Commit as you go. Render your screens (test/shots pattern, `--dart-define=SHOTS=true`), look at the
 pictures in light, dark, 320 px and large text, and fix what is ugly. The companions' art and motion
 stay as they are. Report: what works, what does not, files touched outside your part, tests run.
+
+## The dashboard design must cover (added 27 December)
+Content that is written and waiting on `cc/t-dash` (read it in `../t-dash/lib/features/partner/domain/`):
+12 offers with a question to say aloud, four steps and one line for taking a no (`partner_offers.dart`);
+ten topics of 4 or 5 cards, always all listed in the same order (`partner_topics.dart`); "About me", up to ten
+short lines the tracking person typed (`partner_about.dart`), which a partner can also fill in on their own
+phone by asking. New paper scenes: `twoCups`, `sofa`, `laundry`. The design must fit the real text lengths.
+Every one of these needs a drawn or fully specified state:
+- a first visit without a code: today the join screen has no way past it, and Together must be reachable there;
+- one identical look for paused, held, stopped, expired and offline;
+- "No estimate right now"; a one-off snapshot only; nothing chosen under "What helps me"; no "About me";
+- help lines (from the app's list by country) in sight from every topic card, urgent wording for pain and bleeding;
+- the partner's own notes for "About me";
+- the way in for the tracking person from the partner hub, Home and Care, without connecting.
