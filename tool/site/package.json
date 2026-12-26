@@ -1,7 +1,0 @@
-{
-  "name": "cyclecare-site-tools",
-  "private": true,
-  "description": "Builds the website's two script bundles. Nothing here ships in the app.",
-  "scripts": { "build": "python3 build_bundles.py" },
-  "devDependencies": { "esbuild": "0.25.9", "three": "0.180.0" }
-}

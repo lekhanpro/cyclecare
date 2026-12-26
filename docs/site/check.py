@@ -41,13 +41,15 @@ class Page(html.parser.HTMLParser):
             self.links.append(a.get("href", ""))
         elif tag == "link" and a.get("rel") != "canonical":
             self.loads.append(a["href"])
-        elif tag in ("img", "script") and "src" in a:
+        elif tag in ("img", "script", "source", "video") and "src" in a:
             self.loads.append(a["src"])
         if "srcset" in a:
             self.loads += [c.split()[0] for c in a["srcset"].split(",")]
         # An empty alt is a choice (a symbol beside its own words). None is a slip.
         if tag == "img" and "alt" not in a:
             problems.append("an image has no alt text")
+        if "poster" in a:
+            self.loads.append(a["poster"])
         self.skip += tag in ("script", "style")
 
     def handle_endtag(self, tag):
@@ -74,7 +76,7 @@ def resolve(url):
 BANNED = [r"most accurate", r"clinically (proven|tested)", r"doctor.approved", r"medically reviewed",
           r"safe days", r"military.grade", r"HIPAA", r"\b\d(\.\d)? stars?\b", r"trusted by",
           r"never leaves? your (phone|device)", r"—", r"no trackers"]
-OUTSIDE = ("https://supabase.com/privacy", "https://docs.github.com/", build.CFG["playUrl"] or "-", build.CFG["apkUrl"] or "-")
+OUTSIDE = ("https://supabase.com/privacy", "https://docs.github.com/", "https://doi.org/", build.CFG["playUrl"] or "-", build.CFG["apkUrl"] or "-")
 for path, page in pages.items():
     text = " ".join(" ".join(page.text).split())
     for b in BANNED:
@@ -105,11 +107,13 @@ fonts = [p for p in published if p.endswith(".woff2")]
 zipped = lambda *names: sum(len(gzip.compress((DOCS / n).read_bytes(), 9)) for n in names)
 if zipped("index.html", "assets/site.css", "assets/home.css", "assets/home.js", "assets/js.js") + size(*fonts) > 65_000:
     problems.append("what the home page needs before pictures is over 65 KB")
-if size("assets/media/still-hero-900.avif") > 45_000:
-    problems.append("the first picture is over 45 KB")
-# Both are fetched only once the page is quiet, and never for a still page.
-if zipped("assets/coil.js") > 150_000 or zipped("assets/demo.js") > 90_000:
-    problems.append("the ring or the reader has grown: coil.js at most 150 KB and demo.js 90 KB, compressed")
+if size("assets/media/phone-hero-mid-840.avif") > 70_000:
+    problems.append("the first picture is over 70 KB")
+# Fetched only when somebody gets near the parts that use it.
+if zipped("assets/demo.js") > 90_000:
+    problems.append("the reader has grown: demo.js at most 90 KB, compressed")
+if size("assets/media/phone-lock.mp4") > 700_000:
+    problems.append("the film is over 700 KB")
 for p in published:
     if p.startswith("assets/shots/") and size(p) > 90_000:
         problems.append(f"{p}: over 90 KB")
@@ -127,8 +131,8 @@ sounds = len(list((REPO / "assets/sounds").glob("*.ogg"))) if (REPO / "assets/so
 widgets = len(re.findall(r'android.appwidget.provider"', (REPO / "android/app/src/main/AndroidManifest.xml").read_text()))
 if "Six widgets" in home and widgets != 6:
     problems.append(f"the page says six widgets, the manifest has {widgets}")
-for count, word, claim in ((courses, "courses", "six short courses"), (sounds, "sounds", "seven sounds")):
-    if claim in home and count != {"six": 6, "seven": 7}[claim.split()[0]]:
+for count, word, claim in ((courses, "courses", "Six short courses"), (sounds, "sounds", "Seven sounds")):
+    if claim in home and count != {"Six": 6, "Seven": 7}[claim.split()[0]]:
         problems.append(f"the page says '{claim}', the app has {count} {word}")
 manifest = (REPO / "android/app/src/main/AndroidManifest.xml").read_text()
 if 'android:allowBackup="false"' not in manifest:

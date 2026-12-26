@@ -47,7 +47,8 @@ def shot(name, alt, sizes, eager=""):
     def srcset(theme, ext):
         return ", ".join(f"/assets/shots/{name}-{theme}-{w}.{ext} {w}w" for w in WIDTHS)
 
-    dark = (SHOTS / f"{name}-dark-{WIDTHS[0]}.webp").exists()
+    # The home page is light, and so are the pictures on it.
+    dark = not PAGE.get("home") and (SHOTS / f"{name}-dark-{WIDTHS[0]}.webp").exists()
     out = ["<picture>"]
     for theme in (["dark"] if dark else []) + ["light"]:
         media = ' media="(prefers-color-scheme: dark)"' if theme == "dark" else ""
@@ -83,26 +84,31 @@ def sym(name):
     return f'<img src="/assets/symbols/{name}.svg" width="68" height="68" alt="" loading="lazy" decoding="async">'
 
 
-STILL_ALT = {
-    "hero": "A clay rabbit sits in a ring of clay stones. Seven of the stones are glass.",
-    "range": "The ring face on: rose stones for a period, pale clay for recorded days, and glass where the next period could start, with a heart in the middle.",
-    "tell": "Seven clay stones in a row. Three small pellets are pressed into the last one.",
-    "stage": "The ring for somebody who is tracking, with a short stretch of glass.",
-    "year": "Eleven rings of clay stones stacked into a slightly uneven pot.",
-    "garden": "The clay pot full of flowers, with a bear, a cat, a rabbit and a fox beside it.",
-}
+def phone(name, alt="", when=""):
+    """A studio picture of the app on a phone, made by tool/site/render."""
+    from_file = (SRC / "media" / f"phone-{name}-840.webp").read_bytes()
+    w, h = webp_size(from_file)
+    sizes = {"first": "(max-width: 700px) 62vw, 400px", "eager": "(max-width: 700px) 46vw, 340px"}.get(when, "(max-width: 700px) 80vw, 420px")
+    srcset = lambda ext: ", ".join(f"/assets/media/phone-{name}-{x}.{ext} {x}w" for x in (420, 840))
+    load = 'fetchpriority="high"' if when == "first" else "" if when else 'loading="lazy" decoding="async"'
+    return (f'<picture class="ph"><source type="image/avif" srcset="{srcset("avif")}" sizes="{sizes}">'
+            f'<img src="/assets/media/phone-{name}-840.webp" width="{w}" height="{h}" alt="{alt}" {load}></picture>')
 
 
-def still(name):
-    """What a scene looks like at rest. Everybody without the moving version
-    sees these: reduced motion, saved data, no WebGL, no script."""
-    if not (SRC / "media" / f"still-{name}-900.avif").exists():
-        return ""
-    srcset = lambda ext: ", ".join(f"/assets/media/still-{name}-{w}.{ext} {w}w" for w in (500, 900, 1500))
-    sizes = "(max-width: 860px) 150vw, 1100px" if name == "hero" else "(max-width: 860px) 100vw, 900px"
-    load = 'fetchpriority="high"' if name == "hero" else 'loading="lazy" decoding="async"'
-    return (f'<picture class="still"><source type="image/avif" srcset="{srcset("avif")}" sizes="{sizes}">'
-            f'<img src="/assets/media/still-{name}-900.webp" srcset="{srcset("webp")}" sizes="{sizes}" width="900" height="900" alt="{STILL_ALT[name]}" {load}></picture>')
+def webp_size(data):
+    """Width and height, for pictures with see-through parts (VP8X)."""
+    if data[12:16] != b"VP8X":
+        sys.exit("Expected a see-through WebP from tool/site/render/pictures.py")
+    return (int.from_bytes(data[24:27], "little") + 1, int.from_bytes(data[27:30], "little") + 1)
+
+
+def cells():
+    """The sample calendar as it stands before anybody touches it."""
+    out = []
+    for n in range(1, 50):
+        kind = "rec" if n <= 5 else "now" if n == 24 else "est" if 26 <= n <= 32 else ""
+        out.append(f'<i{f' class="{kind}"' if kind else ""}>{n if n <= 30 else n - 30}</i>')
+    return "".join(["<b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>", *out])
 
 
 # ── Templating ────────────────────────────────────────────────────────────
@@ -136,8 +142,10 @@ def render(text, page):
             return nav_button()
         if key.startswith("sym "):
             return sym(key[4:])
-        if key.startswith("still "):
-            return still(key[6:])
+        if key.startswith("phone "):
+            return phone(*[p.strip() for p in key[6:].split("|")])
+        if key == "cells":
+            return cells()
         if key == "effective":
             return fmt_date(CFG["effectiveDate"])
         if key in page:
@@ -157,8 +165,7 @@ def build():
         files[f"assets/{name}.css"] = css.encode()
     js = re.sub(r"^\s*//.*\n", "", (SRC / "js/home.js").read_text(), flags=re.M)
     files["assets/home.js"] = re.sub(r"\n\s+", "\n", js).encode()
-    for name in ("coil", "demo"):
-        files[f"assets/{name}.js"] = (SRC / f"js/{name}.min.js").read_bytes()
+    files["assets/demo.js"] = (SRC / "js/demo.min.js").read_bytes()
     files["assets/js.js"] = b"document.documentElement.classList.add('js')\n"
     for folder in ("media", "symbols"):
         for f in sorted((SRC / folder).iterdir()):
@@ -178,7 +185,7 @@ def build():
         name = src.stem
         path = {"index": "/", "404": "/404.html"}.get(name, f"/{name}/")
         page.update(url=CFG["origin"] + path, css=ver("site.css"), home_css=ver("home.css"), home_js=ver("home.js"),
-                    coil=ver("coil.js"), demo=ver("demo.js"), page_id=name)
+                    demo=ver("demo.js"), page_id=name)
         page.setdefault("home", False)
         PAGE.clear()
         PAGE.update(page)

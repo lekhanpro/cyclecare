@@ -82,12 +82,9 @@ a.btn:active{transform:scale(.965);transition-duration:.12s;transition-timing-fu
 
 /* Top bar: part of the page, not floating over it */
 .bar{position:absolute;inset:0 0 auto;z-index:20}
-.page-index .bar{color:#fdf3ee;--ink:#fdf3ee;--plum:#fdf3ee}
 .bar-in{position:relative;container-type:inline-size;display:flex;align-items:center;gap:8px;min-height:80px;max-width:1360px;margin-inline:auto;padding-inline:max(5vw,20px)}
 .logo{display:flex;align-items:center;gap:11px;min-height:48px;font-weight:600;font-size:1.3125rem;letter-spacing:-.035em;color:var(--ink);text-decoration:none}
 .logo svg{width:32px;height:32px;color:var(--plum)}
-.calm-switch{min-height:48px;padding:0 14px;border:0;background:none;color:inherit;font:500 1rem "DM Sans","DM Sans Fallback",sans-serif;text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:1px;cursor:pointer;margin-left:auto}
-.links+.calm-switch{margin-left:0}
 .links{display:flex;margin-left:auto;margin-right:12px}
 .links a,.sheet a{display:flex;align-items:center;min-height:48px;padding:0 16px;color:var(--ink);text-decoration:none;font-weight:500;border-radius:24px}
 .links a:hover,.sheet a:hover,[aria-current=page]{color:var(--plum)}
@@ -169,12 +166,10 @@ td{color:var(--soft)}
 .disclaimer{margin:20px 0 16px;max-width:76ch;color:var(--soft)}
 
 /* Inner pages */
-.page-head{color-scheme:dark;--ink:#fdf3ee;--soft:#f0dbdf;--plum:#fdf3ee;--on-plum:#4a2437;background:#793f58;color:var(--ink);padding-block:clamp(140px,15vw,210px) clamp(56px,8vw,104px)}
-body:has(.page-head) .bar{--ink:#fdf3ee;--plum:#fdf3ee}
+.page-head{background:linear-gradient(180deg,var(--rose-soft),var(--canvas));padding-block:clamp(140px,15vw,210px) clamp(40px,6vw,80px)}
 .page-head h1{font-size:clamp(2.4rem,5.4vw,4.25rem);max-width:16em}
 .page-head .lead{margin-top:24px;max-width:36em}
 .page-head .actions{margin-top:32px}
-.page-head .btn{background:#fdf3ee;color:#4a2437;box-shadow:none}
 .page-head+.block{padding-top:clamp(56px,7vw,96px)}
 .lost{min-height:72svh;display:flex;align-items:center}
 .steps{list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:clamp(28px,4vw,48px)}

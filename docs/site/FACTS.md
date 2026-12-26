@@ -51,13 +51,14 @@ Internal. Not published: `build.py --list` leaves it out and `docs/_config.yml` 
 | Android 7.0 or later | home | `minSdk 24` in the built APK |
 | Article count and the seven titles | home | CI. The page may not claim more than the app has; set the exact number |
 | Every article lists its sources | home | `test` for article sources |
-| Range rule in the demo (half-life 6, 1.2816 sigma, 1 to 10 days, confidence words) | home, `js/site.js` | `cycle_prediction_service.dart` in the release. The text says this is a demo |
-| Eight colour themes | home | `AppPalette.values` |
+| Range rule in the demo (half-life 6, 1.2816 sigma, 1 to 10 days, confidence words) | home, `js/demo.min.js` | `cycle_prediction_service.dart` in the release. The page runs that code, compiled by `tool/site/build_bundles.py` |
 | Estimates stop in pregnancy, after birth or loss, with hormonal contraception (fertility), or when turned off | home, support | `life_stage.dart` tests |
 | Hidden log categories keep their records | home | Log preferences test |
-| Garden: one plant per recorded day, nothing wilts, hiding it removes nothing else | home | Companion garden in the release |
+| The companion is optional and can be hidden | home | Companion garden in the release |
 | Perimenopause: hot flushes and night sweats can be logged | home | Log catalogue |
 | Discreet reminder text can be chosen in Reminders | support | `ReminderPrivacy.discreet` |
+| 1 person in 6 has a typical 28-day cycle | home | Grieger and Norman, J Med Internet Res 2020;22(6):e17109: 257,889 of 1,579,819 users (16.32%) had a 28-day median cycle |
+| Screens in the pictures are real | home | `test/shots`, sample data. The phone is drawn by `tool/site/render`; the lock film shows the app's own lock screen |
 | Report to share, chosen contents | home | Health report screen |
 | Free, no subscription | home, terms | Owner decision |
 

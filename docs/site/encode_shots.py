@@ -20,6 +20,8 @@ NAMES = {
     "home": "home", "calendar": "calendar", "log": "log", "insights": "insights",
     "report": "cycle-review", "pregnancy": "pregnancy",
     "partner-owner": None, "partner-today": None, "garden": None,
+    # Home page only, light.
+    "first": None, "conceive": None, "pregnant": None, "birth": None, "perimenopause": None,
 }
 
 
