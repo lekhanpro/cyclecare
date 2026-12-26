@@ -1,6 +1,8 @@
 // Partner sharing: every state of the owner's page and of the partner's own
 // dashboard. Screenshots show layout only; behaviour is covered by
 // partner_flows_test and partner_live_controller_test.
+import 'dart:convert';
+
 import 'package:cyclecare/features/partner/application/partner_share_settings_controller.dart';
 import 'package:cyclecare/features/partner/data/partner_repository.dart';
 import 'package:cyclecare/features/partner/domain/partner_about.dart';
@@ -11,6 +13,8 @@ import 'package:cyclecare/features/partner/partner_about_editor.dart';
 import 'package:cyclecare/features/partner/partner_choose_screen.dart';
 import 'package:cyclecare/features/partner/partner_hub_screen.dart';
 import 'package:cyclecare/features/partner/partner_shell.dart';
+import 'package:cyclecare/features/together/data/together_store.dart';
+import 'package:cyclecare/features/together/domain/together_records.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -204,13 +208,79 @@ void main() {
         const PartnerShell(),
         dark: dark,
         overrides: partnerOverrides(server: server, storage: phones!.$2),
-        height: 1700,
+        height: 2300,
       );
       for (final tab in ['today', 'calendar', 'learn', 'us']) {
         await tester.tap(find.byKey(ValueKey('partner-tab-$tab')));
         await settleShot(tester);
         await captureShot(tester, 'partner-dashboard-$tab-$mode');
       }
+      Future<void> page(String opener, String name) async {
+        final it = find.byKey(ValueKey(opener));
+        await tester.ensureVisible(it);
+        await settleShot(tester);
+        await tester.tap(it);
+        await settleShot(tester);
+        await captureShot(tester, 'partner-$name-$mode');
+      }
+
+      Future<void> back() async {
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await settleShot(tester);
+      }
+
+      await page('partner-connection', 'connection');
+      await page('partner-disconnect', 'disconnect');
+      await back();
+      await back();
+      await tester.tap(find.byKey(const ValueKey('partner-tab-today')));
+      await settleShot(tester);
+      await page('partner-now-open', 'offer');
+      await back();
+      await page('partner-more-help', 'how-can-i-help');
+      await back();
+      await tester.tap(find.byKey(const ValueKey('partner-tab-learn')));
+      await settleShot(tester);
+      await page('partner-topic-pms', 'topic');
+      await page('partner-topic-help', 'topic-help');
+      await back();
+    });
+
+    testShot('partner quiet and Together asks $mode', (tester) async {
+      final server = FakePartnerServer();
+      final phones = await tester.runAsync(() async {
+        final phones = await _pair(server, _Stage.active);
+        final owner = PartnerRepository(
+          config: fakePartnerConfig,
+          storage: phones.$1,
+          client: server.client(),
+        );
+        await owner.load();
+        await owner.pause(owner.links.single.id);
+        return phones;
+      });
+      await pumpShotScreen(
+        tester,
+        const PartnerShell(),
+        dark: dark,
+        prefs: {
+          TogetherStore.storageKey: jsonEncode(
+            TogetherStore.encode(
+              TogetherRecords(
+                kept: [
+                  KeptThing(id: 'l', text: 'Soup', on: DateTime(2026, 5)),
+                ],
+              ),
+            ),
+          ),
+        },
+        overrides: partnerOverrides(server: server, storage: phones!.$2),
+        height: 1500,
+      );
+      await captureShot(tester, 'partner-quiet-today-$mode');
+      await tester.tap(find.byKey(const ValueKey('partner-tab-us')));
+      await settleShot(tester);
+      await captureShot(tester, 'partner-quiet-us-$mode');
     });
 
     testShot('partner dashboard large text $mode', (tester) async {
@@ -225,6 +295,12 @@ void main() {
         textScale: 2,
       );
       await captureShot(tester, 'partner-dashboard-$mode-320-large');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -700));
+      await settleShot(tester);
+      await captureShot(tester, 'partner-now-$mode-320-large');
+      await tester.tap(find.byKey(const ValueKey('partner-tab-us')));
+      await settleShot(tester);
+      await captureShot(tester, 'partner-us-$mode-320-large');
       expect(tester.takeException(), isNull);
     });
   }
