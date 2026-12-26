@@ -272,6 +272,8 @@ class _CheckCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Large text needs the line for the name of the check.
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     return MergeSemantics(
       child: AppCard(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -303,10 +305,10 @@ class _CheckCard extends StatelessWidget {
                     ).copyWith(color: context.inkColor),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Flexible(child: mark),
+                if (!large) ...[const SizedBox(width: AppSpacing.sm), mark],
               ],
             ),
+            if (large) ...[const SizedBox(height: AppSpacing.sm), mark],
             if (result.status != DeviationStatus.suppressed &&
                 result.body.trim().isNotEmpty) ...[
               const SizedBox(height: AppSpacing.sm),
