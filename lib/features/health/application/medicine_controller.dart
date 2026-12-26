@@ -33,13 +33,43 @@ class MedicinesNotifier extends AsyncNotifier<List<Medicine>> {
       readRows((await _store.read()).data['medicines'], Medicine.fromJson);
 
   /// Adds [medicine], or replaces the one with its id in place.
+  ///
+  /// A new medicine named like a medicine reminder that has none takes that
+  /// reminder over, with its id, so the days already ticked for it stay its
+  /// own: the same as editing the reminder's own entry.
   Future<void> save(Medicine medicine) async {
     final now = await future;
     final known = now.any((m) => m.id == medicine.id);
+    final added = known ? medicine : await _takeOver(medicine, now);
     await _write([
       for (final m in now) m.id == medicine.id ? medicine : m,
-      if (!known) medicine,
+      if (!known) added,
     ]);
+  }
+
+  Future<Medicine> _takeOver(Medicine medicine, List<Medicine> now) async {
+    if (medicine.reminderId != null) return medicine;
+    final List<Reminder> reminders;
+    try {
+      reminders = await ref.read(remindersControllerProvider.future);
+    } catch (_) {
+      return medicine;
+    }
+    for (final reminder in reminders) {
+      if (reminder.type != ReminderType.medicationReminder) continue;
+      if (_belongingTo(reminder, now) != null) continue;
+      if (_belongingTo(reminder, [medicine]) == null) continue;
+      final own = medicineOfReminder(reminder);
+      if (now.any((m) => m.id == own.id)) continue;
+      return Medicine(
+        id: own.id,
+        name: medicine.name,
+        dose: medicine.dose,
+        days: medicine.days,
+        reminderId: reminder.id,
+      );
+    }
+    return medicine;
   }
 
   /// The days it was taken stay in the record.
