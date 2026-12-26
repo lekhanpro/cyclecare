@@ -63,7 +63,8 @@ void main() {
   );
 
   final screens = <(String, String, Map<String, Object>, double)>[
-    ('pregnancy', AppRoutes.pregnancy, pregnant(24 * 7 + 3), 2600),
+    ('pregnancy', AppRoutes.pregnancy, pregnant(24 * 7 + 3), 3000),
+    ('pregnancy-week-38', AppRoutes.pregnancy, pregnant(38 * 7 + 1), 1500),
     ('pregnancy-help', AppRoutes.pregnancyHelp, pregnant(200), 1900),
     (
       'after-birth',
@@ -211,5 +212,17 @@ void main() {
         await captureShot(tester, shot);
       });
     }
+    // The narrowest phone at twice the text size.
+    testShot('life-$name-large', (tester) async {
+      await pumpShotApp(
+        tester,
+        route: route,
+        prefs: prefs,
+        width: 320,
+        textScale: 2,
+        height: height * 1.7,
+      );
+      await captureShot(tester, 'life-$name-large');
+    });
   }
 }
