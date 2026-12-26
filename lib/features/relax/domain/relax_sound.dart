@@ -11,8 +11,20 @@ import '../../../widgets/art/paper_art.dart';
 /// round. See `tool/sounds/sounds.json`, which this list must match (a test
 /// reads it).
 enum RelaxSound {
-  rain('rain', 'Rain', 'Steady rain on a roof', ArtScene.umbrella, AppTone.blue),
-  waves('waves', 'Waves', 'Slow surf on a beach', ArtScene.moonHills, AppTone.teal),
+  rain(
+    'rain',
+    'Rain',
+    'Steady rain on a roof',
+    ArtScene.umbrella,
+    AppTone.blue,
+  ),
+  waves(
+    'waves',
+    'Waves',
+    'Slow surf on a beach',
+    ArtScene.moonHills,
+    AppTone.teal,
+  ),
   forestWind(
     'forest_wind',
     'Forest wind',
@@ -34,7 +46,13 @@ enum RelaxSound {
     ArtScene.path,
     AppTone.peach,
   ),
-  softHum('soft_hum', 'Soft hum', 'A warm, low chord', ArtScene.sunWindow, AppTone.magenta),
+  softHum(
+    'soft_hum',
+    'Soft hum',
+    'A warm, low chord',
+    ArtScene.sunWindow,
+    AppTone.magenta,
+  ),
   nightCrickets(
     'night_crickets',
     'Night crickets',
@@ -43,7 +61,13 @@ enum RelaxSound {
     AppTone.neutral,
   );
 
-  const RelaxSound(this.id, this.title, this.description, this.scene, this.tone);
+  const RelaxSound(
+    this.id,
+    this.title,
+    this.description,
+    this.scene,
+    this.tone,
+  );
 
   /// Stored, and the file name. Never changes.
   final String id;

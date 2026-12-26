@@ -56,13 +56,17 @@ class _FactOrMythCardState extends ConsumerState<FactOrMythCard> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             card.statement,
-            style: AppTextStyles.heading(fontSize: 20)
-                .copyWith(color: context.inkColor),
+            style: AppTextStyles.heading(
+              fontSize: 20,
+            ).copyWith(color: context.inkColor),
           ),
           const SizedBox(height: AppSpacing.lg),
           Row(
             children: [
-              for (final (value, label) in const [(true, 'Fact'), (false, 'Myth')]) ...[
+              for (final (value, label) in const [
+                (true, 'Fact'),
+                (false, 'Myth'),
+              ]) ...[
                 if (!value) const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: _AnswerButton(
@@ -107,8 +111,9 @@ class _FactOrMythCardState extends ConsumerState<FactOrMythCard> {
                           const SizedBox(height: AppSpacing.xs),
                           Text(
                             card.why,
-                            style: AppTextStyles.body(fontSize: 15)
-                                .copyWith(color: context.mutedColor),
+                            style: AppTextStyles.body(
+                              fontSize: 15,
+                            ).copyWith(color: context.mutedColor),
                           ),
                           const SizedBox(height: AppSpacing.sm),
                           Wrap(
@@ -191,9 +196,7 @@ class _AnswerButton extends StatelessWidget {
                 style: AppTextStyles.body(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                ).copyWith(
-                  color: correct ? accent.onFill : context.inkColor,
-                ),
+                ).copyWith(color: correct ? accent.onFill : context.inkColor),
               ),
             ),
           ],
@@ -211,7 +214,8 @@ class _SourceLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SpringPressable(
     onTap: () => openExternal(context, source.url),
-    semanticLabel: 'Source: ${source.publisher}, ${source.title}. Opens your '
+    semanticLabel:
+        'Source: ${source.publisher}, ${source.title}. Opens your '
         'browser',
     excludeChildSemantics: true,
     child: ConstrainedBox(

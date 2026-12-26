@@ -33,12 +33,11 @@ class CourseDay {
   final List<ArticleSource> sources;
 
   /// Words in the day, for the two-minute check.
-  int get words =>
-      [for (final page in pages) page.text, activity, title]
-          .join(' ')
-          .split(RegExp(r'\s+'))
-          .where((w) => w.isNotEmpty)
-          .length;
+  int get words => [
+    for (final page in pages) page.text,
+    activity,
+    title,
+  ].join(' ').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
 }
 
 enum CourseId {

@@ -11,10 +11,10 @@ import 'fact_or_myth_card.dart';
 class FactsScreen extends ConsumerStatefulWidget {
   const FactsScreen({super.key});
 
-  static Future<void> open(BuildContext context) =>
-      Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(builder: (_) => const FactsScreen()),
-      );
+  static Future<void> open(BuildContext context) => Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push(MaterialPageRoute<void>(builder: (_) => const FactsScreen()));
 
   @override
   ConsumerState<FactsScreen> createState() => _FactsScreenState();

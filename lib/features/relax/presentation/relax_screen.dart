@@ -31,7 +31,8 @@ class RelaxScreen extends ConsumerWidget {
       if (!controller.toggle(sound)) {
         showAppToast(
           context,
-          message: 'Three at a time. Take one out to add ${sound.title.toLowerCase()}.',
+          message:
+              'Three at a time. Take one out to add ${sound.title.toLowerCase()}.',
           kind: ToastKind.info,
         );
       }
@@ -176,7 +177,8 @@ class _NowPlaying extends StatelessWidget {
     final String line;
     if (state.available == false) {
       title = 'Sounds play on Android';
-      line = 'This version can play them on an Android phone. Breathing and '
+      line =
+          'This version can play them on an Android phone. Breathing and '
           'gentle movement work here.';
     } else if (mix.isEmpty) {
       title = 'Pick a sound';
@@ -190,13 +192,13 @@ class _NowPlaying extends StatelessWidget {
         RelaxPlayback.paused => switch (state.interruption) {
           RelaxInterruption.otherAudio =>
             'Paused while a call or another app plays sound.',
-          RelaxInterruption.headphones => 'Paused when the headphones came out.',
+          RelaxInterruption.headphones =>
+            'Paused when the headphones came out.',
           _ => 'Paused.',
         },
         RelaxPlayback.stopped => switch (state.interruption) {
           RelaxInterruption.timer => 'The sleep timer ended. Sleep well.',
-          RelaxInterruption.otherAudio =>
-            'Stopped for another app’s sound.',
+          RelaxInterruption.otherAudio => 'Stopped for another app’s sound.',
           _ => 'Ready when you are.',
         },
       };
@@ -237,15 +239,17 @@ class _NowPlaying extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: AppTextStyles.heading(fontSize: 22)
-                        .copyWith(color: context.inkColor),
+                    style: AppTextStyles.heading(
+                      fontSize: 22,
+                    ).copyWith(color: context.inkColor),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     line,
                     key: const ValueKey('relax-status'),
-                    style: AppTextStyles.body(fontSize: 15)
-                        .copyWith(color: context.mutedColor),
+                    style: AppTextStyles.body(
+                      fontSize: 15,
+                    ).copyWith(color: context.mutedColor),
                   ),
                 ],
               ),
@@ -360,7 +364,11 @@ class _SoundTile extends StatelessWidget {
                     color: context.accent.fill,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(AppIcons.check, size: 15, color: context.accent.onFill),
+                  child: Icon(
+                    AppIcons.check,
+                    size: 15,
+                    color: context.accent.onFill,
+                  ),
                 ),
               ),
             ),
@@ -395,7 +403,9 @@ class _VolumeRow extends StatelessWidget {
             child: ClipOval(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: layer.sound.tone.of(context).wash),
+                  gradient: LinearGradient(
+                    colors: layer.sound.tone.of(context).wash,
+                  ),
                 ),
                 child: PaperArt(layer.sound.scene, tone: layer.sound.tone),
               ),
@@ -410,8 +420,10 @@ class _VolumeRow extends StatelessWidget {
               ExcludeSemantics(
                 child: Text(
                   layer.sound.title,
-                  style: AppTextStyles.body(fontSize: 15, fontWeight: FontWeight.w600)
-                      .copyWith(color: context.inkColor),
+                  style: AppTextStyles.body(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ).copyWith(color: context.inkColor),
                 ),
               ),
               GlassSlider(

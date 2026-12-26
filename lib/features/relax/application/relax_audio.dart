@@ -94,7 +94,8 @@ class ChannelRelaxAudio implements RelaxAudio {
       return _available = false;
     }
     try {
-      return _available = await _channel.invokeMethod<bool>('available') ?? false;
+      return _available =
+          await _channel.invokeMethod<bool>('available') ?? false;
     } on MissingPluginException {
       return _available = false;
     } on PlatformException {
@@ -142,7 +143,9 @@ class ChannelRelaxAudio implements RelaxAudio {
         i == 0 ? l.sound.title : l.sound.title.toLowerCase(),
     ].join(', '),
     'timerMs': mix.timer?.inMilliseconds,
-    'fadeMs': mix.timer == null ? null : sleepFadeFor(mix.timer!).inMilliseconds,
+    'fadeMs': mix.timer == null
+        ? null
+        : sleepFadeFor(mix.timer!).inMilliseconds,
   };
 
   @override

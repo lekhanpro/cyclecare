@@ -17,11 +17,7 @@ import '../domain/fact_or_myth.dart';
 /// Who the courses are for, from the goal and the life stage.
 final courseAudienceProvider = Provider<CourseAudience>((ref) {
   final goal =
-      ref
-          .watch(cycleTrackerControllerProvider)
-          .valueOrNull
-          ?.preferences
-          .goal ??
+      ref.watch(cycleTrackerControllerProvider).valueOrNull?.preferences.goal ??
       TrackingGoal.trackPeriods;
   return CourseAudience(
     goal: goal,

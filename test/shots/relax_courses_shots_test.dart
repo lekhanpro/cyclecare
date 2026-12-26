@@ -25,19 +25,22 @@ void main() {
     final clock = clockProvider.overrideWithValue(
       () => DateTime(2026, 12, 26, 22, 10),
     );
-    Future<void> show(WidgetTester tester, Widget screen, {FakeRelaxAudio? audio}) =>
-        pumpShotScreen(
-          tester,
-          screen,
-          dark: dark,
-          width: width,
-          height: height,
-          textScale: scale,
-          overrides: [
-            clock,
-            relaxAudioProvider.overrideWithValue(audio ?? FakeRelaxAudio()),
-          ],
-        );
+    Future<void> show(
+      WidgetTester tester,
+      Widget screen, {
+      FakeRelaxAudio? audio,
+    }) => pumpShotScreen(
+      tester,
+      screen,
+      dark: dark,
+      width: width,
+      height: height,
+      textScale: scale,
+      overrides: [
+        clock,
+        relaxAudioProvider.overrideWithValue(audio ?? FakeRelaxAudio()),
+      ],
+    );
 
     testShot('relax $mode', (tester) async {
       final audio = FakeRelaxAudio();

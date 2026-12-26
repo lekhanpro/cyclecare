@@ -58,26 +58,35 @@ class RelaxMix {
 
   /// Adds [sound], or takes it out if it is in. A fourth is refused: the
   /// mix stays as it was and [onRefused] says why.
-  RelaxMix toggle(RelaxSound sound, {void Function(RelaxMixRefusal)? onRefused}) {
+  RelaxMix toggle(
+    RelaxSound sound, {
+    void Function(RelaxMixRefusal)? onRefused,
+  }) {
     if (contains(sound)) {
-      return copyWith(layers: [
-        for (final layer in layers)
-          if (layer.sound != sound) layer,
-      ]);
+      return copyWith(
+        layers: [
+          for (final layer in layers)
+            if (layer.sound != sound) layer,
+        ],
+      );
     }
     if (isFull) {
       onRefused?.call(RelaxMixRefusal.full);
       return this;
     }
-    return copyWith(layers: [...layers, RelaxLayer(sound, kDefaultRelaxVolume)]);
+    return copyWith(
+      layers: [...layers, RelaxLayer(sound, kDefaultRelaxVolume)],
+    );
   }
 
-  RelaxMix withVolume(RelaxSound sound, double volume) => copyWith(layers: [
-    for (final layer in layers)
-      layer.sound == sound
-          ? RelaxLayer(sound, volume.clamp(0.0, 1.0).toDouble())
-          : layer,
-  ]);
+  RelaxMix withVolume(RelaxSound sound, double volume) => copyWith(
+    layers: [
+      for (final layer in layers)
+        layer.sound == sound
+            ? RelaxLayer(sound, volume.clamp(0.0, 1.0).toDouble())
+            : layer,
+    ],
+  );
 
   RelaxMix withTimer(int? minutes) => RelaxMix(
     layers: layers,
@@ -108,12 +117,14 @@ class RelaxMix {
         final sound = RelaxSound.byId(entry['id'] as String?);
         final volume = entry['volume'];
         if (sound == null || layers.any((l) => l.sound == sound)) continue;
-        layers.add(RelaxLayer(
-          sound,
-          volume is num && volume.isFinite
-              ? volume.toDouble().clamp(0.0, 1.0)
-              : kDefaultRelaxVolume,
-        ));
+        layers.add(
+          RelaxLayer(
+            sound,
+            volume is num && volume.isFinite
+                ? volume.toDouble().clamp(0.0, 1.0)
+                : kDefaultRelaxVolume,
+          ),
+        );
       }
     }
     final timer = json.containsKey('timer') ? json['timer'] : 30;
@@ -130,8 +141,9 @@ class RelaxMix {
       other is RelaxMix &&
       other.timerMinutes == timerMinutes &&
       other.layers.length == layers.length &&
-      [for (var i = 0; i < layers.length; i++) other.layers[i] == layers[i]]
-          .every((same) => same);
+      [
+        for (var i = 0; i < layers.length; i++) other.layers[i] == layers[i],
+      ].every((same) => same);
 
   @override
   int get hashCode => Object.hash(timerMinutes, Object.hashAll(layers));

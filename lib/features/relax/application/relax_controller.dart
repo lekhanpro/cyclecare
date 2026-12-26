@@ -93,8 +93,8 @@ class RelaxController extends Notifier<RelaxState> {
       interruption: () => event.playback == RelaxPlayback.playing
           ? null
           : event.reason ?? state.interruption,
-      endsAt: () => event.playback == RelaxPlayback.playing &&
-              event.remaining != null
+      endsAt: () =>
+          event.playback == RelaxPlayback.playing && event.remaining != null
           ? now.add(event.remaining!)
           : null,
     );

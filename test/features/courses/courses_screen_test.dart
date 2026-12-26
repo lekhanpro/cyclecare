@@ -21,7 +21,9 @@ import '../../shots/shot_harness.dart';
 void main() {
   setUpAll(loadShotFonts);
 
-  final clock = clockProvider.overrideWithValue(() => DateTime(2026, 12, 26, 9));
+  final clock = clockProvider.overrideWithValue(
+    () => DateTime(2026, 12, 26, 9),
+  );
 
   Future<Map<String, dynamic>> saved() async {
     final prefs = await SharedPreferences.getInstance();
@@ -30,7 +32,12 @@ void main() {
   }
 
   testWidgets('lists the courses and today’s fact or myth', (tester) async {
-    await pumpShotScreen(tester, const CoursesScreen(), height: 2000, overrides: [clock]);
+    await pumpShotScreen(
+      tester,
+      const CoursesScreen(),
+      height: 2000,
+      overrides: [clock],
+    );
     for (final course in kCourses.take(2)) {
       expect(find.byKey(ValueKey('course-${course.id.key}')), findsOneWidget);
     }
@@ -40,26 +47,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('an answer shows a kind explanation and its source, and is not kept', (
-    tester,
-  ) async {
-    final card = kFactsOrMyths.firstWhere((c) => c.id == 'cycle-28');
-    await pumpShotScreen(
-      tester,
-      Scaffold(body: ListView(children: [FactOrMythCard(card: card)])),
-    );
-    expect(find.byKey(const ValueKey('fact-verdict')), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('fact-answer-Fact')));
-    await tester.pumpAndSettle();
-    expect(find.text('Many people think so, but it is a myth.'), findsOneWidget);
-    expect(find.text(card.why), findsOneWidget);
-    expect(find.textContaining('NHS: Periods and fertility'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('fact-answer-Myth')));
-    await tester.pumpAndSettle();
-    expect(find.text('Yes, a myth.'), findsOneWidget);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getKeys().where((k) => k.contains('fact')), isEmpty);
-  });
+  testWidgets(
+    'an answer shows a kind explanation and its source, and is not kept',
+    (tester) async {
+      final card = kFactsOrMyths.firstWhere((c) => c.id == 'cycle-28');
+      await pumpShotScreen(
+        tester,
+        Scaffold(
+          body: ListView(children: [FactOrMythCard(card: card)]),
+        ),
+      );
+      expect(find.byKey(const ValueKey('fact-verdict')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('fact-answer-Fact')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Many people think so, but it is a myth.'),
+        findsOneWidget,
+      );
+      expect(find.text(card.why), findsOneWidget);
+      expect(find.textContaining('NHS: Periods and fertility'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fact-answer-Myth')));
+      await tester.pumpAndSettle();
+      expect(find.text('Yes, a myth.'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().where((k) => k.contains('fact')), isEmpty);
+    },
+  );
 
   testWidgets('a day swipes page by page, ticks, and remembers the place', (
     tester,
@@ -72,7 +85,11 @@ void main() {
     final day = easierPeriods.days[1];
     expect(find.text(day.pages.first.text), findsOneWidget);
 
-    await tester.fling(find.text(day.pages.first.text), const Offset(-300, 0), 1200);
+    await tester.fling(
+      find.text(day.pages.first.text),
+      const Offset(-300, 0),
+      1200,
+    );
     await tester.pumpAndSettle();
     expect(find.text(day.pages[1].text), findsOneWidget);
 
@@ -114,7 +131,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('course-stop')));
     await tester.pumpAndSettle();
-    final progress = (await saved())['sleep-before-period'] as Map<String, dynamic>;
+    final progress =
+        (await saved())['sleep-before-period'] as Map<String, dynamic>;
     expect(progress['following'], isFalse);
     expect(progress['day'], 2);
     expect(find.text('Carry on with day 3'), findsOneWidget);

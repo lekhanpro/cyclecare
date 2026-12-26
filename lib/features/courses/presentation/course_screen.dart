@@ -13,10 +13,10 @@ class CourseScreen extends ConsumerWidget {
 
   final Course course;
 
-  static Future<void> open(BuildContext context, Course course) =>
-      Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(builder: (_) => CourseScreen(course: course)),
-      );
+  static Future<void> open(BuildContext context, Course course) => Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push(MaterialPageRoute<void>(builder: (_) => CourseScreen(course: course)));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,8 +49,9 @@ class CourseScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
         Text(
           course.summary,
-          style: AppTextStyles.body(fontSize: 16)
-              .copyWith(color: context.inkColor),
+          style: AppTextStyles.body(
+            fontSize: 16,
+          ).copyWith(color: context.inkColor),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(

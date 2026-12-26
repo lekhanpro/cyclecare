@@ -30,7 +30,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'cycle-day-one',
     statement: 'A cycle is counted from the first day of bleeding.',
     fact: true,
-    why: 'Day 1 is the first day of a period, and the cycle runs to the day '
+    why:
+        'Day 1 is the first day of a period, and the cycle runs to the day '
         'before the next one.',
     sources: [nhsFertilityCycle],
   ),
@@ -38,7 +39,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'cycle-28',
     statement: 'A healthy cycle is always 28 days.',
     fact: false,
-    why: '28 days is only the average. Regular cycles from 21 to 35 days are '
+    why:
+        '28 days is only the average. Regular cycles from 21 to 35 days are '
         'normal.',
     sources: [nhsFertilityCycle],
   ),
@@ -53,7 +55,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'blood-cup',
     statement: 'A period loses about a cup of blood.',
     fact: false,
-    why: 'It is usually about 20 to 90 ml, 1 to 5 tablespoons. Some people '
+    why:
+        'It is usually about 20 to 90 ml, 1 to 5 tablespoons. Some people '
         'bleed more, and help is there if that is a problem.',
     sources: [nhsPeriods],
   ),
@@ -61,7 +64,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'tampon-lost',
     statement: 'A tampon can get lost inside you.',
     fact: false,
-    why: 'It cannot. The vagina holds it in place, and the string lets you '
+    why:
+        'It cannot. The vagina holds it in place, and the string lets you '
         'take it out.',
     sources: [nhsPeriods],
   ),
@@ -76,7 +80,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'exercise-pain',
     statement: 'Gentle exercise can ease period pain.',
     fact: true,
-    why: 'Walking, swimming, yoga or cycling can help, and a review of studies '
+    why:
+        'Walking, swimming, yoga or cycling can help, and a review of studies '
         'found regular exercise may lower period pain.',
     sources: [nhsPeriodPain, cochraneExercise],
   ),
@@ -91,7 +96,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'heat-cramps',
     statement: 'Warmth on your tummy can ease cramps.',
     fact: true,
-    why: 'A heat pad or a hot water bottle wrapped in a towel, or a warm bath, '
+    why:
+        'A heat pad or a hot water bottle wrapped in a towel, or a warm bath, '
         'can help.',
     sources: [nhsPeriodPain],
   ),
@@ -99,7 +105,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'painkillers',
     statement: 'Ibuprofen can help with period pain.',
     fact: true,
-    why: 'Anti-inflammatory painkillers work well for many people. Read the '
+    why:
+        'Anti-inflammatory painkillers work well for many people. Read the '
         'leaflet and ask a pharmacist if you are unsure.',
     sources: [nhsPeriodPain, cochraneNsaids],
   ),
@@ -114,7 +121,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'pms-eases',
     statement: 'PMS usually eases once a period starts.',
     fact: true,
-    why: 'Symptoms tend to improve when bleeding starts and fade a few days '
+    why:
+        'Symptoms tend to improve when bleeding starts and fade a few days '
         'later.',
     sources: [nhsPeriods],
   ),
@@ -122,7 +130,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'diary-helps',
     statement: 'A symptom diary can help at a GP appointment.',
     fact: true,
-    why: 'Notes from at least 2 cycles show whether symptoms follow your '
+    why:
+        'Notes from at least 2 cycles show whether symptoms follow your '
         'periods.',
     sources: [nhsPms],
   ),
@@ -130,7 +139,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'severe-moods',
     statement: 'Very hard moods before a period just have to be lived with.',
     fact: false,
-    why: 'If they make work or relationships hard, it may be PMDD, and a GP '
+    why:
+        'If they make work or relationships hard, it may be PMDD, and a GP '
         'can help.',
     sources: [nhsPms],
   ),
@@ -138,7 +148,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'heavy-hourly',
     statement: 'Changing a pad every 1 to 2 hours can mean heavy periods.',
     fact: true,
-    why: 'So can periods over 7 days, clots bigger than about 2.5 cm, or '
+    why:
+        'So can periods over 7 days, clots bigger than about 2.5 cm, or '
         'bleeding through to clothes.',
     sources: [nhsHeavyPeriods],
   ),
@@ -146,7 +157,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'heavy-wrong',
     statement: 'Heavy periods always mean something is wrong.',
     fact: false,
-    why: 'They can be normal for you. If they get in the way of life, '
+    why:
+        'They can be normal for you. If they get in the way of life, '
         'treatment can help.',
     sources: [nhsHeavyPeriods],
   ),
@@ -154,7 +166,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'heavy-iron',
     statement: 'Heavy periods can lead to low iron.',
     fact: true,
-    why: 'They are one of the most common causes of iron deficiency anaemia. '
+    why:
+        'They are one of the most common causes of iron deficiency anaemia. '
         'A GP can check with a blood test.',
     sources: [nhsIronAnaemia],
   ),
@@ -177,7 +190,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'iron-meat-only',
     statement: 'Only red meat has useful iron.',
     fact: false,
-    why: 'Beans, chickpeas, nuts, dried fruit and fortified cereals are good '
+    why:
+        'Beans, chickpeas, nuts, dried fruit and fortified cereals are good '
         'sources too.',
     sources: [nhsIron],
     cyclic: false,
@@ -186,7 +200,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'iron-more',
     statement: 'More iron tablets are always better.',
     fact: false,
-    why: 'High doses can cause side effects. Take more than 17 mg a day only '
+    why:
+        'High doses can cause side effects. Take more than 17 mg a day only '
         'if a GP says so.',
     sources: [nhsIron],
     cyclic: false,
@@ -195,7 +210,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'tea-iron',
     statement: 'Lots of tea or coffee can make iron harder to absorb.',
     fact: true,
-    why: 'Large amounts of tea, coffee and milk get in the way of iron from '
+    why:
+        'Large amounts of tea, coffee and milk get in the way of iron from '
         'food and tablets.',
     sources: [nhsIronAnaemia],
     cyclic: false,
@@ -204,7 +220,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'vitamin-c-store',
     statement: 'The body can store vitamin C for weeks.',
     fact: false,
-    why: 'It cannot store it, so it is needed every day. Fruit and vegetables '
+    why:
+        'It cannot store it, so it is needed every day. Fruit and vegetables '
         'have plenty.',
     sources: [nhsVitaminC],
     cyclic: false,
@@ -213,7 +230,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'seed-cycling',
     statement: 'Seed cycling is proven to balance hormones.',
     fact: false,
-    why: 'The studies so far are small and of moderate quality, so it is not '
+    why:
+        'The studies so far are small and of moderate quality, so it is not '
         'proven.',
     sources: [paperSeedCycling],
   ),
@@ -229,7 +247,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'sleep-before-period',
     statement: 'Sleep can be harder just before a period.',
     fact: true,
-    why: 'Poor sleep is reported more often in the last days before a period '
+    why:
+        'Poor sleep is reported more often in the last days before a period '
         'and the first days of bleeding, though not by everyone.',
     sources: [paperSleep, nhsPms],
   ),
@@ -237,7 +256,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'nightcap',
     statement: 'A drink of alcohol before bed helps you sleep well.',
     fact: false,
-    why: 'Alcohol is a common cause of poor sleep. It is best avoided in the '
+    why:
+        'Alcohol is a common cause of poor sleep. It is best avoided in the '
         '6 hours before bed.',
     sources: [nhsInsomnia],
     cyclic: false,
@@ -262,7 +282,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'stress-sleep',
     statement: 'Stress and worry are common reasons for poor sleep.',
     fact: true,
-    why: 'They are among the most common causes. Winding down for an hour '
+    why:
+        'They are among the most common causes. Winding down for an hour '
         'before bed can help.',
     sources: [nhsInsomnia],
     cyclic: false,
@@ -278,7 +299,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'swim',
     statement: 'You can swim on your period.',
     fact: true,
-    why: 'Swimming is one of the gentle exercises that can help with period '
+    why:
+        'Swimming is one of the gentle exercises that can help with period '
         'pain.',
     sources: [nhsPeriodPain],
   ),
@@ -293,7 +315,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'ovulation-day-14',
     statement: 'Everyone ovulates on day 14.',
     fact: false,
-    why: 'Day 14 only fits a regular 28 day cycle. It is earlier or later in '
+    why:
+        'Day 14 only fits a regular 28 day cycle. It is earlier or later in '
         'others.',
     sources: [nhsFertilityCycle],
   ),
@@ -301,7 +324,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'discharge-changes',
     statement: 'Discharge changes through the cycle.',
     fact: true,
-    why: 'Around ovulation it often turns thin and stretchy, like raw egg '
+    why:
+        'Around ovulation it often turns thin and stretchy, like raw egg '
         'white.',
     sources: [nhsFertilityCycle],
   ),
@@ -316,7 +340,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'endo-quick',
     statement: 'Endometriosis is quick to diagnose.',
     fact: false,
-    why: 'It can take a long time and several tests. Keep going back if '
+    why:
+        'It can take a long time and several tests. Keep going back if '
         'symptoms do not improve.',
     sources: [nhsEndometriosis],
   ),
@@ -331,7 +356,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'tss-common',
     statement: 'Toxic shock syndrome is common with tampons.',
     fact: false,
-    why: 'It is rare but serious. With a high temperature, a rash or feeling '
+    why:
+        'It is rare but serious. With a high temperature, a rash or feeling '
         'very unwell, take the tampon or cup out and get help at once.',
     sources: [nhsToxicShock],
   ),
@@ -339,7 +365,8 @@ const kFactsOrMyths = <FactOrMyth>[
     id: 'periods-change',
     statement: 'A change in your periods is worth asking about.',
     fact: true,
-    why: 'Periods that get longer, lighter or heavier are not always a '
+    why:
+        'Periods that get longer, lighter or heavier are not always a '
         'problem, but a GP or clinic can check.',
     sources: [nhsPeriods],
   ),

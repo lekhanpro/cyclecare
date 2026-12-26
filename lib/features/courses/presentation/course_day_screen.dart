@@ -125,8 +125,9 @@ class _CourseDayScreenState extends ConsumerState<CourseDayScreen> {
       children: [
         Text(
           _day.title,
-          style: AppTextStyles.heading(fontSize: 24)
-              .copyWith(color: context.inkColor),
+          style: AppTextStyles.heading(
+            fontSize: 24,
+          ).copyWith(color: context.inkColor),
         ),
         const SizedBox(height: AppSpacing.md),
         SwipePages(
@@ -202,8 +203,10 @@ class _PageView extends StatelessWidget {
       const SizedBox(height: AppSpacing.lg),
       Text(
         page.text,
-        style: AppTextStyles.body(fontSize: 18, height: 1.4)
-            .copyWith(color: context.inkColor),
+        style: AppTextStyles.body(
+          fontSize: 18,
+          height: 1.4,
+        ).copyWith(color: context.inkColor),
       ),
     ],
   );
@@ -236,14 +239,18 @@ class _ActivityView extends StatelessWidget {
       const SizedBox(height: AppSpacing.lg),
       Text(
         'One small thing',
-        style: AppTextStyles.body(fontSize: 13, fontWeight: FontWeight.w700)
-            .copyWith(color: tone.of(context).ink),
+        style: AppTextStyles.body(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ).copyWith(color: tone.of(context).ink),
       ),
       const SizedBox(height: AppSpacing.xs),
       Text(
         activity,
-        style: AppTextStyles.body(fontSize: 18, height: 1.4)
-            .copyWith(color: context.inkColor),
+        style: AppTextStyles.body(
+          fontSize: 18,
+          height: 1.4,
+        ).copyWith(color: context.inkColor),
       ),
       const SizedBox(height: AppSpacing.md),
       GlassGroup(

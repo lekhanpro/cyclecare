@@ -39,15 +39,17 @@ class CoursesScreen extends ConsumerWidget {
               children: [
                 Text(
                   'Courses are resting',
-                  style: AppTextStyles.heading(fontSize: 20)
-                      .copyWith(color: context.inkColor),
+                  style: AppTextStyles.heading(
+                    fontSize: 20,
+                  ).copyWith(color: context.inkColor),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   'They are all about periods, so they are put away for now. '
                   'Relax is still here whenever you want it.',
-                  style: AppTextStyles.body(fontSize: 15)
-                      .copyWith(color: context.mutedColor),
+                  style: AppTextStyles.body(
+                    fontSize: 15,
+                  ).copyWith(color: context.mutedColor),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 GlassButton(

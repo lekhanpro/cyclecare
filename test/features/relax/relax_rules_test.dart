@@ -16,7 +16,10 @@ void main() {
       }
       expect(mix.layers, hasLength(3));
       RelaxMixRefusal? refusal;
-      final same = mix.toggle(RelaxSound.softHum, onRefused: (r) => refusal = r);
+      final same = mix.toggle(
+        RelaxSound.softHum,
+        onRefused: (r) => refusal = r,
+      );
       expect(identical(same, mix), isTrue);
       expect(refusal, RelaxMixRefusal.full);
       // Taking one out makes room.
@@ -28,14 +31,20 @@ void main() {
       ]);
     });
 
-    test('volumes stay between 0 and 1, and the gain is gentler than linear', () {
-      final mix = const RelaxMix()
-          .toggle(RelaxSound.rain)
-          .withVolume(RelaxSound.rain, 4);
-      expect(mix.volumeOf(RelaxSound.rain), 1);
-      expect(mix.withVolume(RelaxSound.rain, -1).volumeOf(RelaxSound.rain), 0);
-      expect(const RelaxLayer(RelaxSound.rain, 0.5).gain, 0.25);
-    });
+    test(
+      'volumes stay between 0 and 1, and the gain is gentler than linear',
+      () {
+        final mix = const RelaxMix()
+            .toggle(RelaxSound.rain)
+            .withVolume(RelaxSound.rain, 4);
+        expect(mix.volumeOf(RelaxSound.rain), 1);
+        expect(
+          mix.withVolume(RelaxSound.rain, -1).volumeOf(RelaxSound.rain),
+          0,
+        );
+        expect(const RelaxLayer(RelaxSound.rain, 0.5).gain, 0.25);
+      },
+    );
 
     test('only offered timers are kept', () {
       expect(const RelaxMix().withTimer(15).timerMinutes, 15);
@@ -82,10 +91,22 @@ void main() {
 
   group('sleep timer fade', () {
     test('is slow: three minutes, or a quarter of a short timer', () {
-      expect(sleepFadeFor(const Duration(minutes: 60)), const Duration(minutes: 3));
-      expect(sleepFadeFor(const Duration(minutes: 30)), const Duration(minutes: 3));
-      expect(sleepFadeFor(const Duration(minutes: 15)), const Duration(minutes: 3));
-      expect(sleepFadeFor(const Duration(minutes: 8)), const Duration(minutes: 2));
+      expect(
+        sleepFadeFor(const Duration(minutes: 60)),
+        const Duration(minutes: 3),
+      );
+      expect(
+        sleepFadeFor(const Duration(minutes: 30)),
+        const Duration(minutes: 3),
+      );
+      expect(
+        sleepFadeFor(const Duration(minutes: 15)),
+        const Duration(minutes: 3),
+      );
+      expect(
+        sleepFadeFor(const Duration(minutes: 8)),
+        const Duration(minutes: 2),
+      );
     });
 
     test('falls smoothly from full to silent and never steps', () {
@@ -154,7 +175,10 @@ void main() {
     expect(event.playback, RelaxPlayback.paused);
     expect(event.reason, RelaxInterruption.otherAudio);
     expect(event.remaining, const Duration(seconds: 90));
-    expect(parseRelaxEvent({'playback': 'what'}).playback, RelaxPlayback.stopped);
+    expect(
+      parseRelaxEvent({'playback': 'what'}).playback,
+      RelaxPlayback.stopped,
+    );
   });
 
   test('the mix is kept in the backup and erased with everything else', () {
@@ -162,14 +186,25 @@ void main() {
     expect(storageKeys['cc.relax.mix.v1']?.json, isTrue);
   });
 
-  test('the service is declared for Android 14 and asks for nothing at run time', () {
-    final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    expect(manifest, contains('android:foregroundServiceType="mediaPlayback"'));
-    expect(manifest, contains('android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'));
-    final service = File(
-      'android/app/src/main/kotlin/com/lekhanpro/cyclecare/relax/RelaxService.kt',
-    ).readAsStringSync();
-    expect(service, contains('FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK'));
-    expect(service, isNot(contains('requestPermissions')));
-  });
+  test(
+    'the service is declared for Android 14 and asks for nothing at run time',
+    () {
+      final manifest = File(
+        'android/app/src/main/AndroidManifest.xml',
+      ).readAsStringSync();
+      expect(
+        manifest,
+        contains('android:foregroundServiceType="mediaPlayback"'),
+      );
+      expect(
+        manifest,
+        contains('android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'),
+      );
+      final service = File(
+        'android/app/src/main/kotlin/com/lekhanpro/cyclecare/relax/RelaxService.kt',
+      ).readAsStringSync();
+      expect(service, contains('FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK'));
+      expect(service, isNot(contains('requestPermissions')));
+    },
+  );
 }

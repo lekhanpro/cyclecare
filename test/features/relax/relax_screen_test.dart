@@ -6,7 +6,8 @@ import 'package:cyclecare/features/relax/domain/relax_sound.dart';
 import 'package:cyclecare/features/relax/presentation/relax_screen.dart';
 import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +17,10 @@ import 'fake_relax_audio.dart';
 void main() {
   setUpAll(loadShotFonts);
 
-  Future<FakeRelaxAudio> open(WidgetTester tester, {bool canPlay = true}) async {
+  Future<FakeRelaxAudio> open(
+    WidgetTester tester, {
+    bool canPlay = true,
+  }) async {
     final audio = FakeRelaxAudio(canPlay: canPlay);
     await pumpShotScreen(
       tester,
@@ -103,7 +107,7 @@ void main() {
     await tester.pumpAndSettle();
     final node = tester.getSemantics(sound(RelaxSound.waves));
     expect(node.label, contains('Waves'));
-    expect(node.hasFlag(SemanticsFlag.isSelected), isTrue);
+    expect(node.flagsCollection.isSelected, Tristate.isTrue);
     expect(find.bySemanticsLabel('Waves volume'), findsOneWidget);
     // The shared SegmentedTabs reports 40 high segments inside its 48 high
     // box, so the targets of this feature are measured one by one.
@@ -119,7 +123,11 @@ void main() {
     }
     for (final row in ['Breathing', 'Gentle movement']) {
       expect(
-        tester.getSize(find.ancestor(of: find.text(row), matching: find.byType(ListRow))).height,
+        tester
+            .getSize(
+              find.ancestor(of: find.text(row), matching: find.byType(ListRow)),
+            )
+            .height,
         greaterThanOrEqualTo(48),
       );
     }

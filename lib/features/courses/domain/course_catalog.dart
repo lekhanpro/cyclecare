@@ -31,7 +31,8 @@ const understandCycle = Course(
           symbol: 'period_coming',
         ),
       ],
-      activity: 'Find the first day of your last period and check it is '
+      activity:
+          'Find the first day of your last period and check it is '
           'recorded.',
       sources: [nhsFertilityCycle, nhsPeriods],
     ),
@@ -70,7 +71,8 @@ const understandCycle = Course(
           symbol: 'phase_luteal',
         ),
       ],
-      activity: 'Take a look at today on Home. Any phase there is an '
+      activity:
+          'Take a look at today on Home. Any phase there is an '
           'estimate, not a measurement.',
       sources: [nhsFertilityCycle],
     ),
@@ -217,7 +219,8 @@ const easierPeriods = Course(
           scene: ArtScene.notebook,
         ),
       ],
-      activity: 'Check you have a painkiller that suits you, and read its '
+      activity:
+          'Check you have a painkiller that suits you, and read its '
           'leaflet.',
       sources: [nhsPeriodPain, cochraneNsaids],
     ),
@@ -244,7 +247,8 @@ const easierPeriods = Course(
 const sleepBeforePeriod = Course(
   id: CourseId.sleepBeforePeriod,
   title: 'Sleeping better before a period',
-  summary: 'Why nights can be harder before a period, and small things that '
+  summary:
+      'Why nights can be harder before a period, and small things that '
       'help.',
   scene: ArtScene.moonHills,
   tone: AppTone.blue,
@@ -296,7 +300,8 @@ const sleepBeforePeriod = Course(
           scene: ArtScene.moonHills,
         ),
       ],
-      activity: 'Try a sound in Relax with the sleep timer, so it fades by '
+      activity:
+          'Try a sound in Relax with the sleep timer, so it fades by '
           'itself.',
       sources: [nhsInsomnia],
     ),
@@ -406,7 +411,8 @@ const eatingAndIron = Course(
           symbol: 'tired',
         ),
       ],
-      activity: 'If you often feel worn out around your period, note it in '
+      activity:
+          'If you often feel worn out around your period, note it in '
           'your log.',
       sources: [nhsIronAnaemia, nhsIron],
     ),
@@ -425,7 +431,8 @@ const eatingAndIron = Course(
           symbol: 'medicine',
         ),
       ],
-      activity: 'Plan one meal you enjoy with beans, greens or fortified '
+      activity:
+          'Plan one meal you enjoy with beans, greens or fortified '
           'cereal.',
       sources: [nhsIron, nhsEatwell],
     ),
@@ -478,10 +485,7 @@ const moodsBeforePeriod = Course(
           'Regular exercise and plenty of sleep can ease PMS.',
           symbol: 'walking',
         ),
-        CoursePage(
-          'Yoga or meditation can help lower stress.',
-          symbol: 'yoga',
-        ),
+        CoursePage('Yoga or meditation can help lower stress.', symbol: 'yoga'),
       ],
       activity: 'Try 3 minutes of slow breathing in Relax.',
       sources: [nhsPms],

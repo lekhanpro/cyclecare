@@ -41,7 +41,11 @@ void main() {
       expect(kCourses, hasLength(6));
       expect({for (final c in kCourses) c.id}, CourseId.values.toSet());
       for (final course in kCourses) {
-        expect(course.days.length, inInclusiveRange(5, 7), reason: course.title);
+        expect(
+          course.days.length,
+          inInclusiveRange(5, 7),
+          reason: course.title,
+        );
       }
     });
 
@@ -49,7 +53,11 @@ void main() {
       for (final course in kCourses) {
         for (final day in course.days) {
           expect(day.pages.length, inInclusiveRange(2, 3), reason: day.title);
-          expect(day.words, lessThanOrEqualTo(_wordsInTwoMinutes), reason: day.title);
+          expect(
+            day.words,
+            lessThanOrEqualTo(_wordsInTwoMinutes),
+            reason: day.title,
+          );
           expect(day.activity, isNotEmpty);
         }
       }
@@ -70,7 +78,11 @@ void main() {
       for (final source in kCourseSources) {
         expect(source.publisher, isNotEmpty);
         expect(source.title, isNotEmpty);
-        expect(Uri.parse(source.url).isScheme('https'), isTrue, reason: source.url);
+        expect(
+          Uri.parse(source.url).isScheme('https'),
+          isTrue,
+          reason: source.url,
+        );
         expect(
           source.publisher,
           anyOf(
@@ -108,7 +120,9 @@ void main() {
     test('warning signs lead to help at once', () {
       final days = [for (final c in kCourses) ...c.days];
       final urgent = days.where(
-        (d) => d.pages.any((p) => p.text.contains('111') || p.text.contains('999')),
+        (d) => d.pages.any(
+          (p) => p.text.contains('111') || p.text.contains('999'),
+        ),
       );
       expect(urgent.length, greaterThanOrEqualTo(3));
     });
@@ -127,7 +141,10 @@ void main() {
     });
 
     test('symptoms first for wellness', () {
-      expect(coursesFor(who(TrackingGoal.symptomWellness)).first, easierPeriods);
+      expect(
+        coursesFor(who(TrackingGoal.symptomWellness)).first,
+        easierPeriods,
+      );
     });
 
     test('nothing cyclic in pregnancy, after a birth or after a loss', () {
@@ -147,18 +164,23 @@ void main() {
     });
 
     test('no typical cycle lengths in perimenopause', () {
-      final offered = coursesFor(who(TrackingGoal.perimenopause, stage: LifeStage.perimenopause));
+      final offered = coursesFor(
+        who(TrackingGoal.perimenopause, stage: LifeStage.perimenopause),
+      );
       expect(offered, isNot(contains(understandCycle)));
       expect(offered.first, sleepBeforePeriod);
     });
 
-    test('fact or myth keeps only cards about everyone when cycles are out', () {
-      expect(kFactsOrMyths, hasLength(40));
-      final everyone = factsFor(cyclic: false);
-      expect(everyone, isNotEmpty);
-      expect(everyone.every((c) => !c.cyclic), isTrue);
-      expect(factsFor(cyclic: true), hasLength(40));
-    });
+    test(
+      'fact or myth keeps only cards about everyone when cycles are out',
+      () {
+        expect(kFactsOrMyths, hasLength(40));
+        final everyone = factsFor(cyclic: false);
+        expect(everyone, isNotEmpty);
+        expect(everyone.every((c) => !c.cyclic), isTrue);
+        expect(factsFor(cyclic: true), hasLength(40));
+      },
+    );
   });
 
   group('fact or myth', () {
@@ -197,7 +219,9 @@ void main() {
             CourseId.doctorAboutPain,
             const CourseProgress(following: false),
           );
-      final back = CourseProgressBook.fromJson(jsonDecode(jsonEncode(book.toJson())));
+      final back = CourseProgressBook.fromJson(
+        jsonDecode(jsonEncode(book.toJson())),
+      );
       final easier = back.of(CourseId.easierPeriods)!;
       expect(easier.day, 3);
       expect(easier.page, 2);
@@ -208,7 +232,11 @@ void main() {
 
     test('a damaged value opens with what can be kept', () {
       final book = CourseProgressBook.fromJson({
-        'easier-periods': {'day': 99, 'page': -4, 'ticked': [1, 'x', 50]},
+        'easier-periods': {
+          'day': 99,
+          'page': -4,
+          'ticked': [1, 'x', 50],
+        },
         'unknown-course': {'day': 1},
         'eating-and-iron': 'broken',
       });

@@ -18,7 +18,8 @@ const nhsPeriods = ArticleSource(
 const nhsFertilityCycle = ArticleSource(
   title: 'Periods and fertility in the menstrual cycle',
   publisher: 'NHS',
-  url: 'https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/',
+  url:
+      'https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/',
 );
 const nhsPeriodPain = ArticleSource(
   title: 'Period pain',
