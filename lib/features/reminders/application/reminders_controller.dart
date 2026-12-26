@@ -15,6 +15,8 @@ import '../../birth_control/application/birth_control_controller.dart';
 import '../../birth_control/application/method_schedule_controller.dart';
 import '../../birth_control/domain/birth_control_method.dart';
 import '../../birth_control/domain/method_schedule.dart';
+import '../../health/application/medicine_controller.dart'
+    show medicineDaysProvider;
 import '../../pregnancy/pregnancy_screen.dart' show pregnancyProvider;
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
@@ -330,6 +332,12 @@ class RemindersController extends AsyncNotifier<List<Reminder>> {
           .read(birthControlProvider.notifier)
           .recordDay(day, CheckInStatus.taken);
       return;
+    }
+    if (reminder.type == ReminderType.medicationReminder) {
+      // The medicine record is what Today, the report and a backup read.
+      await ref
+          .read(medicineDaysProvider.notifier)
+          .takenFromReminder(reminder, day);
     }
     await ref.read(reminderHistoryProvider.notifier).record(reminder.id, day);
     final scheduled = switch (reminder.type) {

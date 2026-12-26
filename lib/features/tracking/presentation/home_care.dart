@@ -13,13 +13,15 @@ import '../../../core/utils/units.dart';
 import '../../../widgets/widgets.dart';
 import '../../birth_control/application/birth_control_controller.dart';
 import '../../birth_control/domain/birth_control_method.dart';
+import '../../health/application/medicine_controller.dart';
 import '../../reminders/application/reminders_controller.dart';
 import '../../reminders/domain/reminder.dart';
 import '../../reminders/domain/reminder_planner.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../domain/hydration.dart';
 
-/// Water, today's pill and the reminders still to come today, in one card.
+/// Water, today's pill, a tick for each medicine and the reminders still to
+/// come today, in one card.
 class HomeCareCard extends ConsumerWidget {
   const HomeCareCard({super.key});
 
@@ -43,6 +45,7 @@ class HomeCareCard extends ConsumerWidget {
           children: [
             const HomeWaterRow(),
             if (_pills.contains(pill)) const _PillRow(),
+            const _MedicineRows(),
             for (final (reminder, at) in _dueToday(ref))
               ListRow(
                 title: reminder.name,
@@ -56,7 +59,8 @@ class HomeCareCard extends ConsumerWidget {
     );
   }
 
-  /// At most three, soonest first. Water and pills have their own rows.
+  /// At most three, soonest first. Water, pills and medicines have their own
+  /// rows.
   static List<(Reminder, DateTime)> _dueToday(WidgetRef ref) {
     final today = ref.watch(todayProvider);
     final now = ref.watch(clockProvider)();
@@ -67,7 +71,8 @@ class HomeCareCard extends ConsumerWidget {
               const <Reminder>[])
         if (reminder.enabled &&
             reminder.type != ReminderType.waterReminder &&
-            reminder.type != ReminderType.pillReminder)
+            reminder.type != ReminderType.pillReminder &&
+            reminder.type != ReminderType.medicationReminder)
           if (planReminder(reminder, facts: facts, now: now).notices.firstOrNull
               case final next? when isSameDate(next.when, today))
             (reminder, next.when),
@@ -353,6 +358,108 @@ class _PillRow extends ConsumerWidget {
         onPressed: () {
           Haptics.selection();
           _set(context, ref, taken != true);
+        },
+      ),
+    );
+  }
+}
+
+/// Today's medicines, one tick each. Watched apart from the card, so a tick
+/// rebuilds these rows and not the water above them.
+class _MedicineRows extends ConsumerWidget {
+  const _MedicineRows();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(todayProvider);
+    final days =
+        ref.watch(medicineDaysProvider).valueOrNull ?? const MedicineDays();
+    final due = [
+      for (final entry in ref.watch(medicineEntriesProvider))
+        if (entry.medicine.whenNeeded || entry.medicine.isDueOn(today)) entry,
+    ];
+    if (due.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final entry in due)
+          _MedicineRow(
+            entry: entry,
+            taken: days.isTaken(entry.medicine.id, today),
+          ),
+      ],
+    );
+  }
+}
+
+class _MedicineRow extends ConsumerWidget {
+  _MedicineRow({required this.entry, required this.taken})
+    : super(key: ValueKey('home-medicine-${entry.medicine.id}'));
+
+  final MedicineEntry entry;
+  final bool taken;
+
+  Future<void> _set(BuildContext context, WidgetRef ref, bool taken) async {
+    final today = ref.read(todayProvider);
+    final notifier = ref.read(medicineDaysProvider.notifier);
+    final medicine = entry.medicine;
+    try {
+      await notifier.setTaken(medicine, today, taken);
+    } catch (_) {
+      if (context.mounted) {
+        showAppToast(
+          context,
+          message: 'Could not save. Try again.',
+          kind: ToastKind.error,
+        );
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    showUndoToast(
+      context,
+      message: taken
+          ? '${medicine.name} marked as taken'
+          : '${medicine.name} mark removed',
+      onUndo: () => notifier.setTaken(medicine, today, !taken),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final medicine = entry.medicine;
+    final reminder = entry.reminder;
+    final details = [
+      ?medicine.dose,
+      if (medicine.whenNeeded)
+        'when needed'
+      else if (reminder != null && reminder.enabled)
+        TimeOfDay(
+          hour: reminder.hour,
+          minute: reminder.minute,
+        ).format(context),
+    ].join(', ');
+    return _CareRow(
+      title: medicine.name,
+      subtitle: details.isEmpty
+          ? taken
+                ? 'Taken today'
+                : 'Not marked yet'
+          : details[0].toUpperCase() + details.substring(1),
+      leading: const _Tile(icon: AppIcons.medicine),
+      semanticHint: 'Opens your medicines',
+      onTap: () => context.push(AppRoutes.medicines),
+      action: GlassButton(
+        label: taken ? 'Taken' : 'Mark taken',
+        icon: taken ? AppIcons.check : null,
+        kind: GlassButtonKind.tonal,
+        compact: true,
+        semanticHint: taken
+            ? 'Removes the mark for ${medicine.name}'
+            : medicine.name,
+        onPressed: () {
+          Haptics.selection();
+          _set(context, ref, !taken);
         },
       ),
     );

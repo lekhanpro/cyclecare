@@ -104,6 +104,15 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.health.premenstrual.v1', StorageKind.backup,
       label: 'Premenstrual check-ins', merge: MergeRule.mapEntries, json: true),
   StorageKey('cc.health.help_region', StorageKind.backup),
+  StorageKey('cc.health.medicines.v1', StorageKind.backup,
+      label: 'Medicines',
+      merge: MergeRule.nestedRowsById,
+      json: true,
+      rowsField: 'medicines'),
+  StorageKey('cc.health.medicine_days.v1', StorageKind.backup,
+      label: 'Days medicines were taken',
+      merge: MergeRule.mapEntries,
+      json: true),
 
   // Contraception
   StorageKey('cc.bc.method', StorageKind.backup, label: 'Contraception'),

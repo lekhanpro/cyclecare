@@ -77,14 +77,23 @@ void main() {
     final service = _FailingSaveService(FakeNotificationGateway());
     await tester.pumpWidget(_app(service));
     await tester.pumpAndSettle();
-    expect(tester.widget<AppToggle>(find.byType(AppToggle).first).value, isTrue);
+    expect(
+      tester.widget<AppToggle>(find.byType(AppToggle).first).value,
+      isTrue,
+    );
     await tester.tap(find.byType(AppToggle).first);
     await tester.pumpAndSettle();
-    expect(tester.widget<AppToggle>(find.byType(AppToggle).first).value, isTrue);
+    expect(
+      tester.widget<AppToggle>(find.byType(AppToggle).first).value,
+      isTrue,
+    );
     expect(find.text('Change not saved'), findsOneWidget);
     await tester.tap(find.text('Retry change'));
     await tester.pumpAndSettle();
-    expect(tester.widget<AppToggle>(find.byType(AppToggle).first).value, isFalse);
+    expect(
+      tester.widget<AppToggle>(find.byType(AppToggle).first).value,
+      isFalse,
+    );
     expect(find.text('Change not saved'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -109,10 +118,17 @@ void main() {
         ),
       );
 
+  Finder toggleOf(String name) =>
+      find.byWidgetPredicate((w) => w is AppToggle && w.semanticLabel == name);
+
+  Finder offer(String name) =>
+      find.byWidgetPredicate((w) => w is ItemPill && w.label == name);
+
+  /// Off is a pill, on is a row with a switch.
   Future<void> flip(WidgetTester tester, String name) async {
-    final target = find.byWidgetPredicate(
-      (w) => w is AppToggle && w.semanticLabel == name,
-    );
+    final target = toggleOf(name).evaluate().isEmpty
+        ? offer(name)
+        : toggleOf(name);
     await tester.ensureVisible(target);
     await tester.tap(target);
     await tester.pumpAndSettle();
@@ -150,8 +166,12 @@ void main() {
     await flip(tester, 'Daily check-in');
     expect(find.text('Notifications are blocked'), findsWidgets);
     await tapText(tester, 'Not now');
-    expect(toggle(tester, 'Daily check-in').value, isFalse);
-    expect((await saved(service, 'daily_log_reminder_default')).enabled, isFalse);
+    expect(toggleOf('Daily check-in'), findsNothing);
+    expect(offer('Daily check-in'), findsOneWidget);
+    expect(
+      (await saved(service, 'daily_log_reminder_default')).enabled,
+      isFalse,
+    );
     expect(gateway.scheduled, isEmpty);
   });
 
@@ -184,17 +204,17 @@ void main() {
     expect((await saved(service, 'patch_default')).startDate, isNotNull);
   });
 
-  testWidgets('a medicine can be added, edited and deleted', (tester) async {
+  testWidgets('a medicine can be added, edited and removed', (tester) async {
     tall(tester);
     final gateway = FakeNotificationGateway();
     final service = NotificationService(gateway: gateway);
     await tester.pumpWidget(_app(service));
     await tester.pumpAndSettle();
-    await tapText(tester, 'Add a reminder');
-    await tapText(tester, 'Add reminder');
-    expect(find.text('Give the reminder a name.'), findsOneWidget);
+    await tapText(tester, 'Add a medicine');
+    await tapText(tester, 'Add medicine');
+    expect(find.text('Give the medicine a name.'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Iron');
-    await tapText(tester, 'Add reminder');
+    await tapText(tester, 'Add medicine');
     expect(toggle(tester, 'Iron').value, isTrue);
     final request = gateway.scheduled.lastWhere((r) => r.doneLabel != null);
     expect(request.title, isNot(contains('Iron')), reason: 'lock screen');
@@ -204,9 +224,71 @@ void main() {
     await tapText(tester, 'Save');
     expect(find.text('Iron, half'), findsOneWidget);
     await tapText(tester, 'Iron, half');
+    await tapText(tester, 'Remove medicine');
+    expect(toggleOf('Iron, half'), findsNothing);
+    await tapText(tester, 'Undo');
+    expect(toggle(tester, 'Iron, half').value, isTrue);
+  });
+
+  testWidgets('your own reminder is a title and a message', (tester) async {
+    tall(tester);
+    final gateway = FakeNotificationGateway();
+    await tester.pumpWidget(_app(NotificationService(gateway: gateway)));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Add your own');
+    await tapText(tester, 'Add reminder');
+    expect(find.text('Give the reminder a name.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Stretch');
+    await tapText(tester, 'Add reminder');
+    expect(toggle(tester, 'Stretch').value, isTrue);
+    expect(gateway.scheduled.last.title, 'Stretch');
+    // Off again it is still theirs, so it stays a row.
+    await flip(tester, 'Stretch');
+    expect(toggle(tester, 'Stretch').value, isFalse);
+    await tapText(tester, 'Stretch');
     await tapText(tester, 'Delete reminder');
     await tapText(tester, 'Delete');
-    expect(find.text('Iron, half'), findsNothing);
+    expect(find.text('Stretch'), findsNothing);
+  });
+
+  testWidgets('the time on a row opens the picker and is saved', (
+    tester,
+  ) async {
+    tall(tester);
+    final gateway = FakeNotificationGateway();
+    final service = NotificationService(gateway: gateway);
+    await tester.pumpWidget(_app(service));
+    await tester.pumpAndSettle();
+    final pill = find.byKey(const ValueKey('time-daily_log_reminder_default'));
+    expect(pill, findsNothing, reason: 'off has no time to change');
+    await flip(tester, 'Daily check-in');
+    expect(find.descendant(of: pill, matching: find.text('8:00 PM')), findsOne);
+    await tester.ensureVisible(pill);
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    expect(find.byType(TimePickerDialog), findsOneWidget);
+    await tapText(tester, 'AM');
+    await tapText(tester, 'OK');
+    expect(find.descendant(of: pill, matching: find.text('8:00 AM')), findsOne);
+    expect((await saved(service, 'daily_log_reminder_default')).hour, 8);
+    expect(gateway.scheduled.last.when.hour, 8);
+  });
+
+  testWidgets('what is off is offered in pills, not as a list of switches', (
+    tester,
+  ) async {
+    tall(tester);
+    await tester.pumpWidget(
+      _app(NotificationService(gateway: FakeNotificationGateway())),
+    );
+    await tester.pumpAndSettle();
+    // Only the period reminder is on; quiet hours have the other switch.
+    expect(toggleOf('Period coming up'), findsOneWidget);
+    for (final r in builtInReminders) {
+      if (r.enabled) continue;
+      expect(offer(r.name), findsOneWidget, reason: r.name);
+      expect(toggleOf(r.name), findsNothing, reason: r.name);
+    }
   });
 
   testWidgets('built-in text can be replaced with your own', (tester) async {
@@ -267,12 +349,24 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(
-      find.text('Water'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tapText(tester, 'Water');
+    Future<void> tapMiddle(Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // Clear of the glass bar at the top.
+      await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tapMiddle(offer('Water'));
+    expect(toggle(tester, 'Water').value, isTrue);
+    expect(tester.takeException(), isNull);
+    await tapMiddle(find.text('Water'));
+    expect(find.text('How often'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

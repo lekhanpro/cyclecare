@@ -31,6 +31,27 @@ IconData reminderIcon(ReminderType type) => switch (type) {
   ReminderType.customReminder => AppIcons.reminders,
 };
 
+/// The colour of each kind, the same as its records have elsewhere.
+AppTone reminderTone(ReminderType type) => switch (type) {
+  ReminderType.periodReminder ||
+  ReminderType.latePeriodReminder ||
+  ReminderType.periodEndReminder => AppTone.rose,
+  ReminderType.pmsReminder => AppTone.violet,
+  ReminderType.fertileWindowReminder ||
+  ReminderType.ovulationReminder ||
+  ReminderType.ovulationTestReminder => AppTone.teal,
+  ReminderType.temperatureReminder => AppTone.peach,
+  ReminderType.waterReminder => AppTone.blue,
+  ReminderType.pillReminder ||
+  ReminderType.patchReminder ||
+  ReminderType.ringReminder ||
+  ReminderType.injectionReminder ||
+  ReminderType.medicationReminder => AppTone.sage,
+  ReminderType.dailyLogReminder => AppTone.honey,
+  ReminderType.breastCheckReminder => AppTone.magenta,
+  ReminderType.customReminder => AppTone.neutral,
+};
+
 /// Runs an edit and says so if it could not be saved.
 Future<bool> performReminderEdit(
   BuildContext context,
@@ -94,7 +115,8 @@ Future<bool> switchReminder(
   return false;
 }
 
-/// Edits [reminder], or creates a new one when it is null.
+/// Edits [reminder], or creates one in the person's own words when it is null.
+/// Medicines have their own sheet, `openMedicineEditor`.
 Future<void> openReminderEditor(
   BuildContext context, {
   Reminder? reminder,
@@ -133,7 +155,7 @@ class _ReminderEditorState extends ConsumerState<_ReminderEditor> {
         widget.reminder ??
         const Reminder(
           id: '',
-          type: ReminderType.medicationReminder,
+          type: ReminderType.customReminder,
           title: '',
           body: '',
           hour: 9,
@@ -252,18 +274,7 @@ class _ReminderEditorState extends ConsumerState<_ReminderEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_isNew) ...[
-          SegmentedSelector<ReminderType>(
-            segments: const {
-              ReminderType.medicationReminder: 'Medicine',
-              ReminderType.customReminder: 'Something else',
-            },
-            value: type,
-            onChanged: (t) => _set(_draft.copyWith(type: t)),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-        ],
-        if (type.isUserNamed) ..._words(type),
+        if (type.isUserNamed) ..._words(),
         _FieldTile(
           icon: AppIcons.clock,
           label: type == ReminderType.waterReminder ? 'First one' : 'Time',
@@ -379,7 +390,7 @@ class _ReminderEditorState extends ConsumerState<_ReminderEditor> {
             showDivider: false,
             onChanged: (on) => _set(_draft.copyWith(textEdited: on)),
           ),
-          if (_draft.textEdited) ..._words(type),
+          if (_draft.textEdited) ..._words(),
         ],
         if (doneDays != null && doneDays.isNotEmpty) ...[
           const _Label('Marked done'),
@@ -427,21 +438,12 @@ class _ReminderEditorState extends ConsumerState<_ReminderEditor> {
     );
   }
 
-  List<Widget> _words(ReminderType type) => [
+  List<Widget> _words() => [
     TextField(
       controller: _title,
       maxLength: 60,
       textCapitalization: TextCapitalization.sentences,
-      decoration: InputDecoration(
-        labelText: type == ReminderType.medicationReminder
-            ? 'Medicine'
-            : 'Title',
-        counterText: '',
-        helperText: type == ReminderType.medicationReminder
-            ? 'The name stays off your lock screen unless you choose full text.'
-            : null,
-        helperMaxLines: 3,
-      ),
+      decoration: const InputDecoration(labelText: 'Title', counterText: ''),
     ),
     const SizedBox(height: AppSpacing.md),
     TextField(

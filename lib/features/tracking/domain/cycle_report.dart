@@ -1,5 +1,6 @@
 import '../../../core/utils/calendar_day.dart';
 import '../../health/domain/bleeding_summary.dart';
+import '../../health/domain/medicine.dart';
 import '../../health/domain/pain_entry.dart';
 import '../../health/domain/pain_history.dart';
 import '../../health/domain/premenstrual_checkin.dart';
@@ -137,6 +138,7 @@ CycleReport buildCycleReport({
   required DateTime today,
   List<PainEntry> painEntries = const [],
   List<CheckIn> checkIns = const [],
+  List<MedicineDose> medicineDoses = const [],
   CyclePrediction? prediction,
 }) {
   final start = calendarDay(options.start), end = calendarDay(options.end);
@@ -384,39 +386,60 @@ CycleReport buildCycleReport({
 
   // ── Only when chosen ──────────────────────────────────────────────────────
   if (options.includeMedication) {
-    // One row per medicine and dose. Two pages of "taken" help nobody.
-    final byMedicine = <(String, String), List<DailyLog>>{};
+    // One row per medicine and dose. Two pages of "taken" help nobody. The
+    // daily log and the medicine list are one record here, and a day counts
+    // once however often it was written down.
+    final byMedicine =
+        <
+          (String, String),
+          ({Set<DateTime> taken, Set<DateTime> missed, Set<DateTime> noted})
+        >{};
+    ({Set<DateTime> taken, Set<DateTime> missed, Set<DateTime> noted}) row(
+      String? name,
+      String? dose,
+    ) => byMedicine.putIfAbsent((
+      name ?? 'Not named',
+      dose ?? '',
+    ), () => (taken: {}, missed: {}, noted: {}));
     for (final l in entries) {
       if (l.medicineTaken == null &&
           l.medicineName == null &&
           l.medicineDose == null) {
         continue;
       }
-      byMedicine
-          .putIfAbsent((
-            l.medicineName ?? 'Not named',
-            l.medicineDose ?? '',
-          ), () => [])
-          .add(l);
+      final days = row(l.medicineName, l.medicineDose);
+      switch (l.medicineTaken) {
+        case true:
+          days.taken.add(calendarDay(l.date));
+        case false:
+          days.missed.add(calendarDay(l.date));
+        case null:
+          days.noted.add(calendarDay(l.date));
+      }
+    }
+    for (final d in medicineDoses) {
+      if (inRange(d.day)) row(d.name, d.dose).taken.add(calendarDay(d.day));
     }
     String days(int count) => '$count ${count == 1 ? 'day' : 'days'}';
+    String between(Iterable<DateTime> all) {
+      final sorted = all.toSet().toList()..sort();
+      return sorted.length == 1
+          ? reportDay(sorted.first)
+          : '${reportDay(sorted.first)} to ${reportDay(sorted.last)}';
+    }
+
     final rows = [
-      for (final MapEntry(:key, value: used) in byMedicine.entries)
+      for (final MapEntry(:key, :value) in byMedicine.entries)
         [
           key.$1,
           key.$2,
           [
-            if (used.any((l) => l.medicineTaken == true))
-              'taken ${days(used.where((l) => l.medicineTaken == true).length)}',
-            if (used.any((l) => l.medicineTaken == false))
-              'not taken ${days(used.where((l) => l.medicineTaken == false).length)}',
-            if (used.any((l) => l.medicineTaken == null))
-              'noted ${days(used.where((l) => l.medicineTaken == null).length)}',
+            if (value.taken.isNotEmpty) 'taken ${days(value.taken.length)}',
+            if (value.missed.isNotEmpty)
+              'not taken ${days(value.missed.length)}',
+            if (value.noted.isNotEmpty) 'noted ${days(value.noted.length)}',
           ].join(', '),
-          used.length == 1
-              ? reportDay(used.first.date)
-              : '${reportDay(used.first.date)} to '
-                    '${reportDay(used.last.date)}',
+          between([...value.taken, ...value.missed, ...value.noted]),
         ],
     ];
     sections.add(

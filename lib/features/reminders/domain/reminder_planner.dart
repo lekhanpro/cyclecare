@@ -443,6 +443,22 @@ ReminderPlan planReminder(
     case ReminderType.temperatureReminder:
     case ReminderType.medicationReminder:
     case ReminderType.customReminder:
+      final weekdays = {...?reminder.weekdays};
+      if (weekdays.isNotEmpty && weekdays.length < 7) {
+        // One weekly notice for each chosen day.
+        return dated([
+          for (final day in calendarDayRange(today, addCalendarDays(today, 7)))
+            if (weekdays.contains(day.weekday) &&
+                release(at(day)).isAfter(now) &&
+                weekdays.remove(day.weekday))
+              notice(
+                release(at(day)),
+                reminder.title,
+                reminder.body,
+                NoticeRepeat.weekly,
+              ),
+        ], 'Setting up');
+      }
       final weekly = reminder.everyDays == 7;
       var day = next(today);
       if (weekly) {

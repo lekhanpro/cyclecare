@@ -37,11 +37,12 @@ class TestWorld {
   DateTime now;
   final reminders = FakeReminders();
 
-  ProviderContainer container() {
+  ProviderContainer container([List<Override> overrides = const []]) {
     final container = ProviderContainer(
       overrides: [
         clockProvider.overrideWithValue(() => now),
         careRemindersProvider.overrideWithValue(reminders),
+        ...overrides,
       ],
     );
     addTearDown(container.dispose);

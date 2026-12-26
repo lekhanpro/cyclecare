@@ -8,10 +8,24 @@ import 'package:cyclecare/features/birth_control/application/birth_control_contr
 import 'package:cyclecare/features/birth_control/application/method_schedule_controller.dart';
 import 'package:cyclecare/features/birth_control/domain/birth_control_method.dart';
 import 'package:cyclecare/features/birth_control/domain/method_schedule.dart';
+import 'package:cyclecare/features/health/application/medicine_controller.dart';
 import 'package:cyclecare/features/modes/application/hot_flush_controller.dart';
+import 'package:cyclecare/core/services/notification_service.dart';
+import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 
+import '../unit/reminder_scheduling_test.dart' show FakeNotificationGateway;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'shot_harness.dart';
+
+/// A phone that allows notifications, so a reminder that is on looks on.
+List<Override> phone() => [
+  notificationServiceProvider.overrideWithValue(
+    NotificationService(gateway: FakeNotificationGateway()),
+  ),
+];
 
 void main() {
   final today = ShotSeed.today;
@@ -61,6 +75,34 @@ void main() {
       'cc.preg.datingDate': ago(days).toIso8601String(),
     },
   );
+
+  final medicines = <String, Object>{
+    MedicinesNotifier.storageKey: jsonEncode({
+      'version': 1,
+      'medicines': [
+        const Medicine(id: 'a', name: 'Iron', dose: '14 mg').toJson(),
+        const Medicine(
+          id: 'b',
+          name: 'Vitamin D',
+          dose: '1 capsule',
+          days: {1, 3, 6},
+        ).toJson(),
+        const Medicine(id: 'c', name: 'Ibuprofen', days: {}).toJson(),
+      ],
+    }),
+    MedicineDaysNotifier.storageKey: jsonEncode(
+      [0, 1, 2, 4, 5]
+          .fold(
+            const MedicineDays(),
+            (days, i) => days.mark(
+              const Medicine(id: 'a', name: 'Iron', dose: '14 mg'),
+              ago(i),
+              taken: true,
+            ),
+          )
+          .toJson(),
+    ),
+  };
 
   final screens = <(String, String, Map<String, Object>, double)>[
     ('pregnancy', AppRoutes.pregnancy, pregnant(24 * 7 + 3), 3000),
@@ -193,6 +235,60 @@ void main() {
       1750,
     ),
     (
+      'medicines',
+      AppRoutes.medicines,
+      mode(TrackingGoal.trackPeriods, extra: medicines),
+      900,
+    ),
+    (
+      'medicines-empty',
+      AppRoutes.medicines,
+      mode(TrackingGoal.trackPeriods),
+      844,
+    ),
+    (
+      'today-care',
+      AppRoutes.home,
+      mode(
+        TrackingGoal.trackPeriods,
+        extra: {...medicines, 'cc.bc.method': 'pill'},
+      ),
+      1500,
+    ),
+    (
+      'reminders',
+      AppRoutes.reminders,
+      mode(
+        TrackingGoal.trackPeriods,
+        extra: {
+          ...medicines,
+          'cyclecare.reminders.v1': jsonEncode([
+            for (final r in builtInReminders)
+              r
+                  .copyWith(
+                    enabled: const {
+                      'period_reminder_default',
+                      'water_default',
+                      'daily_log_reminder_default',
+                    }.contains(r.id),
+                  )
+                  .toJson(),
+            Reminder(
+              id: 'custom_1',
+              type: ReminderType.medicationReminder,
+              title: 'Vitamin D',
+              body: 'It’s time.',
+              hour: 8,
+              minute: 30,
+              weekdays: const [1, 3, 6],
+              createdAt: today,
+            ).toJson(),
+          ]),
+        },
+      ),
+      1750,
+    ),
+    (
       'birth-control-none',
       AppRoutes.birthControl,
       mode(TrackingGoal.trackPeriods),
@@ -232,6 +328,7 @@ void main() {
           prefs: prefs,
           dark: dark,
           height: height,
+          overrides: phone(),
         );
         await captureShot(tester, shot);
       });
@@ -245,6 +342,7 @@ void main() {
         width: 320,
         textScale: 2,
         height: height * 1.7,
+        overrides: phone(),
       );
       await captureShot(tester, 'life-$name-large');
     });

@@ -108,6 +108,7 @@ class Reminder {
     this.everyHours,
     this.untilHour,
     this.skipBreakDays = false,
+    this.weekdays,
   });
 
   final String id;
@@ -138,6 +139,10 @@ class Reminder {
   /// Pill: stay quiet on the break days of the recorded pack.
   final bool skipBreakDays;
 
+  /// Medicine: only on these weekdays, Monday 1 to Sunday 7. Null is every
+  /// day, or what [everyDays] says.
+  final List<int>? weekdays;
+
   /// What the reminder is called in the app.
   String get name => type.isUserNamed ? title : type.label;
 
@@ -161,6 +166,7 @@ class Reminder {
     if (everyHours != null) 'everyHours': everyHours,
     if (untilHour != null) 'untilHour': untilHour,
     if (skipBreakDays) 'skipBreakDays': true,
+    if (weekdays != null) 'weekdays': weekdays,
   };
 
   factory Reminder.fromJson(Map<String, dynamic> json) => Reminder(
@@ -182,6 +188,13 @@ class Reminder {
     everyHours: json['everyHours'] as int?,
     untilHour: json['untilHour'] as int?,
     skipBreakDays: json['skipBreakDays'] as bool? ?? false,
+    weekdays: switch (json['weekdays']) {
+      final List<dynamic> days => [
+        for (final d in days)
+          if (d is int && d >= 1 && d <= 7) d,
+      ],
+      _ => null,
+    },
   );
 
   Reminder copyWith({
@@ -200,6 +213,7 @@ class Reminder {
     int? everyHours,
     int? untilHour,
     bool? skipBreakDays,
+    Object? weekdays = _keep,
   }) => Reminder(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -216,7 +230,10 @@ class Reminder {
     everyHours: everyHours ?? this.everyHours,
     untilHour: untilHour ?? this.untilHour,
     skipBreakDays: skipBreakDays ?? this.skipBreakDays,
+    weekdays: weekdays == _keep ? this.weekdays : weekdays as List<int>?,
   );
+
+  static const Object _keep = Object();
 
   /// Null when every value is usable. A stored reminder is never replaced by
   /// one that cannot be scheduled.
