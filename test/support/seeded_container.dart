@@ -2,6 +2,7 @@ import 'package:cyclecare/core/providers/app_settings_provider.dart';
 import 'package:cyclecare/features/birth_control/application/birth_control_controller.dart';
 import 'package:cyclecare/features/modes/application/conceive_controller.dart';
 import 'package:cyclecare/features/pregnancy/application/pregnancy_controller.dart';
+import 'package:cyclecare/features/stages/application/first_period_controller.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/application/life_stage_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +24,7 @@ Future<ProviderContainer> seededContainer(
     await container.read(pregnancyProvider.future);
     await container.read(postpartumProvider.future);
     await container.read(conceiveChoicesProvider.future);
+    await container.read(firstPeriodModeProvider.future);
     await container.read(hormoneSpanProvider.future);
     await container.read(cycleTrackerControllerProvider.future);
     await Future<void>.delayed(const Duration(milliseconds: 20));
