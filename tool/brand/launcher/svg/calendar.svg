@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="20" y1="12" x2="88" y2="98"><stop offset="0" stop-color="#A9CDB4"/><stop offset="1" stop-color="#5E9478"/></linearGradient>
+  <linearGradient id="page" gradientUnits="userSpaceOnUse" x1="54" y1="30" x2="54" y2="82"><stop offset="0" stop-color="#FFFDF6"/><stop offset="1" stop-color="#F3EBDC"/></linearGradient>
+  <g id="background">
+    <rect x="0" y="0" width="108" height="108" rx="0" fill="url(#bg)"/>
+  </g>
+  <g id="foreground">
+    <rect x="32.5" y="33.5" width="43" height="46" rx="9" fill="#2F5A45" opacity="0.22"/>
+    <rect x="32" y="31" width="44" height="46" rx="9" fill="url(#page)"/>
+    <path d="M32,45.5V40A9,9 0 0,1 41,31H67A9,9 0 0,1 76,40V45.5Z" fill="#3E7359"/>
+    <rect x="42" y="26.5" width="4" height="10" rx="2" fill="#FFFDF6"/>
+    <rect x="42" y="26.5" width="4" height="10" rx="2" fill="none" stroke="#2F5A45" stroke-width="0.8" opacity="0.5"/>
+    <rect x="62" y="26.5" width="4" height="10" rx="2" fill="#FFFDF6"/>
+    <rect x="62" y="26.5" width="4" height="10" rx="2" fill="none" stroke="#2F5A45" stroke-width="0.8" opacity="0.5"/>
+    <circle cx="41" cy="54" r="2.1" fill="#8DA898"/>
+    <circle cx="49.7" cy="54" r="2.1" fill="#8DA898"/>
+    <circle cx="58.4" cy="54" r="2.1" fill="#8DA898"/>
+    <circle cx="67.1" cy="54" r="2.1" fill="#8DA898"/>
+    <circle cx="41" cy="62.6" r="2.1" fill="#8DA898"/>
+    <circle cx="49.7" cy="62.6" r="2.1" fill="#8DA898"/>
+    <circle cx="58.4" cy="62.6" r="4" fill="#E58A5C"/>
+    <circle cx="67.1" cy="62.6" r="2.1" fill="#8DA898"/>
+    <circle cx="41" cy="71.2" r="2.1" fill="#8DA898"/>
+    <circle cx="49.7" cy="71.2" r="2.1" fill="#8DA898"/>
+    <circle cx="58.4" cy="71.2" r="2.1" fill="#8DA898"/>
+    <circle cx="67.1" cy="71.2" r="2.1" fill="#8DA898"/>
+  </g>
+  <g id="monochrome">
+    <path d="M41,31H67A9,9 0 0,1 76,40V44H32V40A9,9 0 0,1 41,31Z" fill="#000000"/>
+    <rect x="42" y="26.5" width="4" height="8" rx="2" fill="#000000"/>
+    <rect x="62" y="26.5" width="4" height="8" rx="2" fill="#000000"/>
+    <path d="M33.6,47V68A7.4,7.4 0 0,0 41,75.4H67A7.4,7.4 0 0,0 74.4,68V47" fill="none" stroke="#000000" stroke-width="3.2"/>
+    <circle cx="41.6" cy="55" r="2" fill="#000000"/>
+    <circle cx="49.9" cy="55" r="2" fill="#000000"/>
+    <circle cx="58.2" cy="55" r="2" fill="#000000"/>
+    <circle cx="66.5" cy="55" r="2" fill="#000000"/>
+    <circle cx="41.6" cy="63.6" r="2" fill="#000000"/>
+    <circle cx="49.9" cy="63.6" r="2" fill="#000000"/>
+    <circle cx="58.2" cy="63.6" r="3.6" fill="#000000"/>
+    <circle cx="66.5" cy="63.6" r="2" fill="#000000"/>
+  </g><!--/monochrome-->
+</svg>
