@@ -196,6 +196,7 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.glass_measured', StorageKind.deviceOnly),
   StorageKey('cc.feature-tour.v1', StorageKind.deviceOnly),
   StorageKey('cc.tips.v1', StorageKind.deviceOnly),
+  StorageKey('cc.stories.read.v1', StorageKind.deviceOnly),
   StorageKey('cc.companion.corrupt', StorageKind.deviceOnly),
   StorageKey('cc.tracking.estimate.v1', StorageKind.deviceOnly),
   StorageKey('cc.tracking.not_yet.v1', StorageKind.deviceOnly),

@@ -15,66 +15,10 @@ import '../domain/cycle_deviations.dart';
 import '../domain/cycle_samples.dart';
 import 'calendar_screen.dart' show calendarEditRequestProvider;
 
-/// Something the person tends to log around this point in the cycle.
-class TimedPattern {
-  const TimedPattern({
-    required this.symptom,
-    required this.cycles,
-    required this.outOf,
-  });
-
-  final String symptom;
-  final int cycles;
-  final int outOf;
-}
-
-/// Past cycles looked back over, and how many must agree. Three is few, and the
-/// sentence on screen gives the counts so nobody has to take our word for it.
-const _patternCycles = 6;
-const _patternMinimum = 3;
-
-/// The symptom logged within two days of today's cycle day in the most past
-/// cycles, when that is at least three of them and at least half. A cycle in
-/// which nothing was logged on those days counts neither way: a blank day is
-/// not a day without symptoms.
-TimedPattern? patternForToday(CycleTrackerState data) {
-  final today = data.today;
-  final starts =
-      {
-          for (final period in data.periods)
-            if (!period.startDate.isAfter(today)) calendarDay(period.startDate),
-        }.toList()
-        ..sort((a, b) => b.compareTo(a));
-  if (starts.length < _patternMinimum + 1) return null;
-  final offset = calendarDaysBetween(starts.first, today);
-  final counts = <String, int>{};
-  var watched = 0;
-  for (var i = 1; i < starts.length && i <= _patternCycles; i++) {
-    final seen = <String>{};
-    var logged = false;
-    for (var d = -2; d <= 2; d++) {
-      if (offset + d < 0) continue;
-      final day = addCalendarDays(starts[i], offset + d);
-      if (!day.isBefore(starts[i - 1])) continue;
-      final symptoms = data.logFor(day)?.symptoms ?? const [];
-      logged |= symptoms.isNotEmpty;
-      seen.addAll(symptoms.where((s) => s != 'None'));
-    }
-    if (logged) watched++;
-    for (final symptom in seen) {
-      counts[symptom] = (counts[symptom] ?? 0) + 1;
-    }
-  }
-  if (counts.isEmpty) return null;
-  final best = counts.entries.reduce((a, b) => b.value > a.value ? b : a);
-  if (best.value < _patternMinimum || best.value * 2 < watched) return null;
-  return TimedPattern(symptom: best.key, cycles: best.value, outOf: watched);
-}
-
 /// The one thing worth saying today, or nothing at all.
 ///
 /// Help comes first, then questions about the records that change every
-/// estimate, then a long gap, then a pattern.
+/// estimate, then a long gap.
 class HomeInsight extends ConsumerWidget {
   const HomeInsight({super.key, required this.data, this.pregnant = false});
 
@@ -94,7 +38,9 @@ class HomeInsight extends ConsumerWidget {
 
   Widget? _card(BuildContext context, WidgetRef ref) {
     final log = data.logFor(data.today);
-    final advice = log == null ? null : urgentAdviceFor(log, pregnant: pregnant);
+    final advice = log == null
+        ? null
+        : urgentAdviceFor(log, pregnant: pregnant);
     if (advice != null &&
         !ref
             .watch(dismissedAdviceProvider)
@@ -176,20 +122,6 @@ class HomeInsight extends ConsumerWidget {
       }
     }
 
-    final pattern = patternForToday(data);
-    if (pattern != null && !(log?.symptoms.contains(pattern.symptom) ?? false)) {
-      return _Note(
-        key: const ValueKey('home-pattern-note'),
-        icon: AppIcons.insights,
-        title: '${pattern.symptom} around now',
-        message:
-            'You logged it at this point in ${pattern.cycles} of the '
-            '${pattern.outOf} past cycles you have notes for.',
-        actions: [
-          ('See your patterns', () async => context.go(AppRoutes.insights)),
-        ],
-      );
-    }
     return null;
   }
 }

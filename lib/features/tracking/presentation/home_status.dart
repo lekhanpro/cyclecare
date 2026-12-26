@@ -140,9 +140,8 @@ class HomeStatus {
         moment: HomeMoment.late,
         big: _days(days),
         after: 'later than expected',
-        detail: 'First estimated ${shortDate(
-          forecast.originalPeriodStart ?? forecast.nextPeriodStart,
-        )}',
+        detail:
+            'First estimated ${shortDate(forecast.originalPeriodStart ?? forecast.nextPeriodStart)}',
         cycleDay: cycleDay,
         canExplain: true,
       );

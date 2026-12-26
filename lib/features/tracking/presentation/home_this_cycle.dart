@@ -1,183 +1,111 @@
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'dart:math' as math;
 
-import '../../../core/router/app_router.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/phase_bar.dart';
 import '../../../widgets/widgets.dart';
+import '../../education/domain/article_library.dart';
+import '../../stories/domain/story.dart';
+import '../../stories/domain/story_rules.dart';
+import '../../stories/presentation/story_reader.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_phase_model.dart';
-import '../domain/phase_guidance.dart';
 import 'home_hormone_chart.dart';
 import 'home_status.dart';
 
-/// A section that stays closed until it is asked for.
-class HomeDisclosure extends StatelessWidget {
-  const HomeDisclosure({
-    super.key,
-    required this.title,
-    required this.child,
-    this.subtitle,
-  });
-
-  final String title;
-  final String? subtitle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Theme(
-    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-    child: ExpansionTile(
-      key: PageStorageKey('home-$title'),
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),
-      expansionAnimationStyle: Motion.of(context).reduced
-          ? AnimationStyle.noAnimation
-          : null,
-      title: Text(
-        title,
-        style: AppTextStyles.body(
-          fontSize: 16,
-          height: 1.3,
-          fontWeight: FontWeight.w600,
-        ).copyWith(color: context.inkColor),
-      ),
-      subtitle: subtitle == null
-          ? null
-          : Text(
-              subtitle!,
-              style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
-            ),
-      children: [child],
-    ),
-  );
-}
-
-/// The cycle laid out: the phase bar always, and every phase and window with
-/// its dates one tap away.
-class HomeThisCycle extends StatelessWidget {
+/// The cycle laid out: the phase bar, and under it every phase and window with
+/// its dates and what it is.
+class HomeThisCycle extends StatefulWidget {
   const HomeThisCycle({
     super.key,
     required this.data,
     required this.prediction,
     required this.model,
+    required this.bleed,
   });
 
   final CycleTrackerState data;
   final CyclePrediction prediction;
   final CyclePhaseModel model;
+  final double bleed;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    key: const ValueKey('home-this-cycle'),
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.lg,
-      AppSpacing.lg,
-      AppSpacing.lg,
-      AppSpacing.xs,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'This cycle',
-            style: AppTextStyles.headline.copyWith(color: context.inkColor),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        PhaseBar(model: model),
-        HomeDisclosure(
-          title: 'Phases and dates',
-          child: _Phases(data: data, prediction: prediction, model: model),
-        ),
-      ],
-    ),
+  State<HomeThisCycle> createState() => _HomeThisCycleState();
+}
+
+class _HomeThisCycleState extends State<HomeThisCycle> {
+  /// Starts on the part the cycle is in.
+  late final ScrollController _scroll = ScrollController(
+    initialScrollOffset:
+        math.max(0, _rows().indexWhere((row) => row.isCurrent)) *
+        (_WindowCard.width + AppSpacing.md),
   );
-}
 
-class _Phases extends StatefulWidget {
-  const _Phases({
-    required this.data,
-    required this.prediction,
-    required this.model,
-  });
-
-  final CycleTrackerState data;
-  final CyclePrediction prediction;
-  final CyclePhaseModel model;
+  List<_Window> _rows() =>
+      _windowsOf(widget.data, widget.prediction, widget.model);
 
   @override
-  State<_Phases> createState() => _PhasesState();
-}
-
-class _PhasesState extends State<_Phases> {
-  late CyclePhase _selected = widget.model.currentPhase;
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final model = widget.model;
-    final tip = PhaseGuidance.tipFor(_selected, day: model.dayToday);
+    final rows = _rows();
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Column(
+      key: const ValueKey('home-this-cycle'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final row in _windowRows(
-          context,
-          widget.data,
-          widget.prediction,
-          model,
-        ))
-          _WindowRow(key: ValueKey('home-window-${row.name}'), row: row),
-        const SizedBox(height: AppSpacing.lg),
-        PhaseTabs(
-          model: model,
-          selected: _selected,
-          onSelected: (phase) => setState(() => _selected = phase),
+        const SectionHeader(title: 'This cycle'),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: PhaseBar(model: widget.model),
         ),
         const SizedBox(height: AppSpacing.md),
-        AnimatedSwitcher(
-          duration: Motion.of(context)(AppDurations.fast),
-          child: Column(
-            key: ValueKey(_selected),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tip.title,
-                style: AppTextStyles.headline.copyWith(color: context.inkColor),
+        if (large)
+          // At this size a card is a page wide, so they stand under each other.
+          for (final row in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: _WindowCard(
+                key: ValueKey('home-window-${row.name}'),
+                window: row,
+                wide: true,
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                tip.body,
-                style: AppTextStyles.body(
-                  fontSize: 14,
-                  height: 1.45,
-                ).copyWith(color: context.mutedColor),
-              ),
-              TextButton(
-                style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                onPressed: () => context.push(AppRoutes.education),
-                child: const Text('Read more in the library'),
-              ),
-            ],
+            )
+        else
+          Rail(
+            height: _WindowCard.heightFor(context),
+            controller: _scroll,
+            bleed: widget.bleed,
+            semanticLabel: 'Phases and dates',
+            itemCount: rows.length,
+            itemBuilder: (context, i) => _WindowCard(
+              key: ValueKey('home-window-${rows[i].name}'),
+              window: rows[i],
+            ),
           ),
-        ),
       ],
     );
   }
 }
 
-class _WindowRowData {
-  const _WindowRowData({
+class _Window {
+  const _Window({
     required this.name,
     required this.start,
     required this.end,
-    required this.swatch,
+    required this.tone,
     required this.icon,
     required this.state,
     required this.detail,
+    required this.story,
     this.isCurrent = false,
     this.note,
   });
@@ -185,11 +113,14 @@ class _WindowRowData {
   final String name;
   final DateTime start;
   final DateTime end;
-  final PhaseSwatch swatch;
+  final AppTone tone;
   final IconData icon;
   final String state;
   final bool isCurrent;
   final String detail;
+
+  /// More about it, a tap away.
+  final Story Function() story;
 
   /// A second line under the dates.
   final String? note;
@@ -202,26 +133,24 @@ String _when(DateTime start, DateTime end, DateTime today) {
   return days == 1 ? 'Tomorrow' : 'In $days days';
 }
 
-List<_WindowRowData> _windowRows(
-  BuildContext context,
+List<_Window> _windowsOf(
   CycleTrackerState data,
   CyclePrediction prediction,
   CyclePhaseModel model,
 ) {
-  final colors = PhaseColors.of(context);
   final today = model.today;
 
-  _WindowRowData phase(CyclePhase phase, String detail) {
+  _Window phase(CyclePhase phase, AppTone tone, String detail) {
     final segment = model.segmentOf(phase);
     // Past the estimate the model cannot place today in any phase.
     final current = phase == model.currentPhase && !prediction.isLate;
     final recorded =
         phase == CyclePhase.menstrual && data.periodFor(segment.start) != null;
-    return _WindowRowData(
+    return _Window(
       name: phase.label,
       start: segment.start,
       end: segment.end,
-      swatch: colors.phase(phase),
+      tone: tone,
       icon: phaseIcon(phase),
       state: current
           ? 'Now'
@@ -230,104 +159,175 @@ List<_WindowRowData> _windowRows(
           : _when(segment.start, segment.end, today),
       isCurrent: current,
       detail: detail,
+      story: () => phaseStory(phase),
     );
   }
 
-  _WindowRowData window(
+  _Window window(
     CycleOverlay overlay,
+    String article,
     String detail, {
     String? note,
-  }) => _WindowRowData(
-    note: note,
-    name: overlay.kind.label,
-    start: overlay.start,
-    end: overlay.end,
-    swatch: overlay.kind == CycleOverlayKind.fertile
-        ? colors.fertile
-        : colors.pms,
-    icon: overlay.kind == CycleOverlayKind.fertile
-        ? AppIcons.fertile
-        : AppIcons.pms,
-    state: _when(overlay.start, overlay.end, today),
-    detail: detail,
-  );
+  }) {
+    final fertile = overlay.kind == CycleOverlayKind.fertile;
+    return _Window(
+      note: note,
+      name: overlay.kind.label,
+      start: overlay.start,
+      end: overlay.end,
+      tone: fertile ? AppTone.sage : AppTone.peach,
+      icon: fertile ? AppIcons.fertile : AppIcons.pms,
+      state: _when(overlay.start, overlay.end, today),
+      detail: detail,
+      story: () =>
+          articleStory(articleById(article)!, eyebrow: 'Estimated days'),
+    );
+  }
 
   return [
     phase(
       CyclePhase.menstrual,
-      'Your period. Days you logged are recorded, the rest are estimated.',
+      AppTone.rose,
+      'Days you logged are recorded. The rest are estimated.',
     ),
     phase(
       CyclePhase.follicular,
-      'The days between your period and estimated ovulation.',
+      AppTone.sage,
+      'From your period to estimated ovulation.',
     ),
     if (model.fertile case final fertile?)
       window(
         model.likelyFertile ?? fertile,
+        'fertile-window',
         note: model.likelyFertile == null
             ? null
             : 'Possible ${estimatedRange(fertile.start, fertile.end)}',
-        'Days when pregnancy is more likely, estimated. You can be fertile '
-        'outside them, so this is not a way to avoid pregnancy.',
+        'You can be fertile outside these days. Not a way to avoid '
+            'pregnancy.',
       ),
     if (model.showsOvulation)
       phase(
         CyclePhase.ovulation,
-        'Estimated from your cycle length and the days after ovulation. It '
-        'is not a measurement.',
+        AppTone.violet,
+        'Estimated from your cycle length. Not a measurement.',
       ),
     phase(
       CyclePhase.luteal,
-      'From the day after estimated ovulation to your next period.',
+      AppTone.magenta,
+      'From estimated ovulation to your next period.',
     ),
     if (model.pms case final pms?)
       window(
         pms,
-        'The days before a period, when some people notice changes. Others '
-        'notice none.',
+        'pms-pmdd',
+        'Some people notice changes in these days. Others notice none.',
       ),
   ];
 }
 
-class _WindowRow extends StatelessWidget {
-  const _WindowRow({super.key, required this.row});
+/// One phase or window: what it is called, when it is, and what it means.
+class _WindowCard extends ConsumerWidget {
+  const _WindowCard({super.key, required this.window, this.wide = false});
 
-  final _WindowRowData row;
+  final _Window window;
+  final bool wide;
+
+  static const double width = 196;
+
+  static double heightFor(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return 32 +
+        36 +
+        10 +
+        scaler.scale(16) * 1.3 +
+        scaler.scale(14) * 1.4 * 2 +
+        6 +
+        scaler.scale(13) * 1.4 * 3 +
+        4;
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final range = estimatedRange(row.start, row.end);
-    return ListRow(
-      title: row.name,
-      subtitle: row.note == null ? range : 'Most likely $range\n${row.note}',
-      icon: row.icon,
-      iconTileSize: 36,
-      verticalPadding: 9,
-      iconColor: row.swatch.text,
-      iconBackground: row.swatch.surface,
-      trailing: row.isCurrent
-          ? ListRowBadge(
-              label: row.state,
-              color: row.swatch.text,
-              background: row.swatch.surface,
-            )
-          : Text(
-              row.state,
-              style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
-            ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final roles = window.tone.of(context);
+    final range = estimatedRange(window.start, window.end);
+    final muted = AppTextStyles.footnote.copyWith(color: context.mutedColor);
+    return SpringPressable(
+      onTap: () => openStory(context, ref, window.story()),
+      growth: -4,
+      borderRadius: BorderRadius.circular(AppRadii.card),
       semanticLabel:
-          '${row.name}, $range, '
-          '${row.note == null ? '' : '${row.note}, '}'
-          '${row.state == 'Recorded' ? 'recorded' : '${row.state}, estimated'}',
-      onTap: () => showAppSheet<void>(
-        context: context,
-        title: row.name,
-        child: Builder(
-          builder: (sheet) => Text(
-            row.detail,
-            style: AppTextStyles.body(
-              fontSize: 16,
-            ).copyWith(color: sheet.inkColor),
+          '${window.name}, $range, '
+          '${window.note == null ? '' : '${window.note}, '}'
+          '${window.state == 'Recorded' ? 'recorded' : '${window.state}, estimated'}. '
+          '${window.detail}',
+      semanticHint: 'Opens more about it',
+      excludeChildSemantics: true,
+      child: SizedBox(
+        width: wide ? double.infinity : width,
+        child: AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: window.isCurrent ? roles.solid : roles.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: SizedBox.square(
+                      dimension: 36,
+                      child: Icon(
+                        window.icon,
+                        size: 19,
+                        color: window.isCurrent ? roles.onSolid : roles.ink,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      window.state,
+                      textAlign: TextAlign.end,
+                      style: muted.copyWith(
+                        color: window.isCurrent ? roles.ink : null,
+                        fontWeight: window.isCurrent
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                window.name,
+                style: AppTextStyles.body(
+                  fontSize: 16,
+                  height: 1.3,
+                  fontWeight: FontWeight.w700,
+                ).copyWith(color: context.inkColor),
+              ),
+              Text(
+                range[0].toUpperCase() + range.substring(1),
+                style: AppTextStyles.body(
+                  fontSize: 14,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                ).copyWith(color: context.inkColor),
+              ),
+              if (window.note != null)
+                Text(
+                  window.note!,
+                  style: AppTextStyles.body(
+                    fontSize: 14,
+                    height: 1.4,
+                  ).copyWith(color: context.inkColor),
+                ),
+              const SizedBox(height: 6),
+              Text(window.detail, style: muted),
+            ],
           ),
         ),
       ),
@@ -428,7 +428,7 @@ class _SpreadPainter extends CustomPainter {
   bool shouldRepaint(_SpreadPainter old) => old.color != color;
 }
 
-/// The hormone picture, kept for people who want it.
+/// How hormones usually move through a cycle, on the day the ring shows.
 class HomeHormones extends StatelessWidget {
   const HomeHormones({
     super.key,
@@ -442,19 +442,14 @@ class HomeHormones extends StatelessWidget {
   final ValueChanged<int> onDayChanged;
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppSpacing.lg,
-      vertical: AppSpacing.xs,
-    ),
-    child: HomeDisclosure(
-      title: 'How hormones usually change',
-      subtitle: 'A general picture, not your levels',
-      child: HormoneChart(
-        model: model,
-        selectedDay: day,
-        onDayChanged: onDayChanged,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SectionHeader(
+        title: 'How hormones usually change',
+        subtitle: 'A general picture, not your levels',
       ),
-    ),
+      HormoneChart(model: model, selectedDay: day, onDayChanged: onDayChanged),
+    ],
   );
 }

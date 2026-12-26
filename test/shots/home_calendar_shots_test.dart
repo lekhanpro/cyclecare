@@ -35,10 +35,8 @@ void main() {
         tester,
         route: AppRoutes.home,
         dark: dark,
-        height: 2500,
+        height: 3700,
       );
-      await tester.tap(find.text('Phases and dates'));
-      await settleShot(tester);
       await captureShot(tester, 'hc-full-$theme');
       expect(tester.takeException(), isNull);
     });
@@ -100,7 +98,7 @@ void main() {
         tester,
         route: route,
         width: 320,
-        height: name == 'home' ? 3000 : 1300,
+        height: name == 'home' ? 7600 : 1300,
         textScale: 2,
       );
       await captureShot(tester, 'hc-$name-320-large');

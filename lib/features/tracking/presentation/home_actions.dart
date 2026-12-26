@@ -1,19 +1,50 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/app_settings_provider.dart';
+import '../../../core/providers/today_provider.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
+import '../../birth_control/application/birth_control_controller.dart';
 import '../application/cycle_tracker_controller.dart';
+import '../application/life_stage_provider.dart';
+import '../application/log_preferences_controller.dart';
+import '../domain/life_stage.dart';
+import 'calendar_screen.dart' show calendarEditRequestProvider;
+import 'home_care.dart';
 import 'home_status.dart';
+import 'open_log.dart';
 import 'period_start_prompt.dart';
 
-/// The one thing to do about a period right now, in one tap.
+/// The few things to do about the chosen day, each in one tap.
+///
+/// The first disc is the period, and its word says what a tap does: start one,
+/// count today, end it, or open the days to edit. Where the period asks a
+/// question, its other answers are the pills underneath.
 class HomeActions extends ConsumerWidget {
-  const HomeActions({super.key, required this.data, required this.status});
+  const HomeActions({
+    super.key,
+    required this.data,
+    required this.day,
+    this.status,
+  });
 
   final CycleTrackerState data;
-  final HomeStatus status;
+
+  /// The day on the page. Another day than today is recorded on that day.
+  final DateTime day;
+
+  /// Null where a period cannot be started from here: in pregnancy bleeding is
+  /// a reason to get help, not a period.
+  final HomeStatus? status;
+
+  /// Wide enough for "Symptoms" on one line at any text size.
+  static const double _discWidth = 82;
+
+  bool get _today => isSameDate(day, data.today);
 
   Future<void> _choose(
     BuildContext context,
@@ -26,139 +57,274 @@ class HomeActions extends ConsumerWidget {
     }
   }
 
+  void _edit(BuildContext context, WidgetRef ref) {
+    ref.read(calendarEditRequestProvider.notifier).state = day;
+    context.go(AppRoutes.calendar);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final today = data.today;
-    final active = data.activePeriod;
-
-    Widget started({required bool lead, bool icon = true}) => GlassButton(
-      key: const ValueKey('home-period-started'),
-      label: 'Period started',
-      icon: icon ? AppIcons.period : null,
-      expand: true,
-      kind: lead ? GlassButtonKind.primary : GlassButtonKind.tonal,
-      semanticHint: 'Records a period starting today',
-      onPressed: () => recordPeriodStart(context, ref, today),
-    );
-    Widget earlier({required bool quiet}) => GlassButton(
-      key: const ValueKey('home-period-earlier'),
-      label: quiet ? 'It started earlier' : 'Earlier day',
-      kind: GlassButtonKind.quiet,
-      compact: quiet,
-      expand: !quiet,
-      onPressed: () => _choose(context, ref, title: 'When did it start?'),
-    );
-
-    if (active != null) {
-      if (active.endRecorded) return const SizedBox.shrink();
-      final lastDay = active.recordedToday
-          ? today
-          : addCalendarDays(today, -1);
-      final ended = GlassButton(
-        key: const ValueKey('home-period-ended'),
-        label: active.recordedToday ? 'Today was the last day' : 'It has ended',
-        expand: true,
-        kind: active.recordedToday
-            ? GlassButtonKind.glass
-            : GlassButtonKind.tonal,
-        semanticHint: 'Records ${shortDate(lastDay)} as the last day',
-        onPressed: () => recordPeriodEnd(context, ref, lastDay),
-      );
-      if (active.recordedToday) {
-        // On day one nobody needs to be asked about the end.
-        return active.day == 1 ? const SizedBox.shrink() : ended;
-      }
-      return _Pair(
-        GlassButton(
-          key: const ValueKey('home-period-continues'),
-          label: 'Still going',
-          icon: AppIcons.period,
-          expand: true,
-          semanticHint: 'Records today as a period day',
-          onPressed: () => recordPeriodDay(context, ref, today, on: true),
-        ),
-        ended,
-      );
-    }
-
-    switch (status.moment) {
-      case HomeMoment.empty:
-        return GlassButton(
-          key: const ValueKey('home-first-period'),
-          label: 'Choose the day',
-          icon: AppIcons.calendar,
-          expand: true,
-          onPressed: () => _choose(
-            context,
-            ref,
-            title: 'First day of your last period',
+    final future = day.isAfter(data.today);
+    final (period, answers) = status == null
+        ? (null, const <Widget>[])
+        : _period(context, ref);
+    final discs = [
+      ?period,
+      ItemDisc(
+        width: _discWidth,
+        key: const ValueKey('home-symptoms'),
+        icon: AppIcons.symptoms,
+        label: 'Symptoms',
+        tone: AppTone.violet,
+        onTap: () => openLog(context, ref, day: day, group: 'symptoms'),
+      ),
+      ItemDisc(
+        width: _discWidth,
+        key: const ValueKey('home-mood'),
+        icon: AppIcons.moodHappy,
+        label: 'Mood',
+        tone: AppTone.peach,
+        onTap: () => openLog(context, ref, day: day, group: 'mood'),
+      ),
+      ..._byGoal(context, ref),
+    ];
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final row = large
+        ? Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            runSpacing: AppSpacing.lg,
+            children: discs,
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final disc in discs) Expanded(child: Center(child: disc)),
+            ],
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (future)
+          // Nothing can be recorded for a day that has not come.
+          ExcludeSemantics(
+            child: IgnorePointer(child: Opacity(opacity: 0.35, child: row)),
+          )
+        else
+          row,
+        if (answers.isNotEmpty && !future) ...[
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
+            children: answers,
           ),
-        );
-      case HomeMoment.due || HomeMoment.late:
-        final answered =
-            data.context.notYetOn != null &&
-            isSameDate(data.context.notYetOn!, today);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (answered)
-              started(lead: true)
-            else
-              _Pair(
-                started(lead: true, icon: false),
-                GlassButton(
-                  key: const ValueKey('home-not-yet'),
-                  label: 'Not yet',
-                  expand: true,
-                  kind: GlassButtonKind.glass,
-                  onPressed: () async {
-                    await ref
-                        .read(cycleTrackerControllerProvider.notifier)
-                        .confirmNoPeriodYet();
-                    if (!context.mounted) return;
-                    showAppToast(
-                      context,
-                      message: 'Noted. Your estimate allows for it.',
-                      kind: ToastKind.info,
-                    );
-                  },
-                ),
-              ),
-            earlier(quiet: true),
-          ],
-        );
-      case HomeMoment.period || HomeMoment.ahead || HomeMoment.countOnly:
-        return _Pair(
-          started(lead: false, icon: false),
-          earlier(quiet: false),
-        );
-    }
+        ],
+      ],
+    );
   }
-}
 
-/// Two equal buttons, stacked where they would no longer fit on one line.
-class _Pair extends StatelessWidget {
-  const _Pair(this.first, this.second);
+  (Widget, List<Widget>) _period(BuildContext context, WidgetRef ref) {
+    final today = data.today;
+    Widget disc(
+      String key,
+      String label,
+      VoidCallback onTap, {
+      required String says,
+      IconData icon = AppIcons.period,
+    }) => ItemDisc(
+      width: _discWidth,
+      key: ValueKey(key),
+      icon: icon,
+      label: label,
+      tone: AppTone.rose,
+      solid: true,
+      semanticLabel: '$label. $says',
+      onTap: onTap,
+    );
+    Widget edit() => disc(
+      'home-period-edit',
+      'Edit period',
+      () => _edit(context, ref),
+      says: 'Opens the period days in the calendar',
+      icon: AppIcons.calendarEvent,
+    );
 
-  final Widget first;
-  final Widget second;
+    if (!_today) {
+      return (
+        data.periodFor(day) != null
+            ? edit()
+            : disc(
+                'home-period-day',
+                'Add period',
+                () => recordPeriodDay(context, ref, day, on: true),
+                says: 'Records ${shortDate(day)} as a period day',
+              ),
+        const [],
+      );
+    }
 
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-      return constraints.maxWidth < 310 * scale
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [first, const SizedBox(height: AppSpacing.sm), second],
-            )
-          : Row(
-              children: [
-                Expanded(child: first),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(child: second),
-              ],
-            );
-    },
-  );
+    final active = data.activePeriod;
+    if (active != null) {
+      // On day one nobody needs to be asked about the end.
+      if (active.endRecorded || (active.recordedToday && active.day == 1)) {
+        return (edit(), const []);
+      }
+      if (active.recordedToday) {
+        return (
+          disc(
+            'home-period-ended',
+            'Ends today',
+            () => recordPeriodEnd(context, ref, today),
+            says: 'Records today as the last day',
+          ),
+          const [],
+        );
+      }
+      final last = addCalendarDays(today, -1);
+      return (
+        disc(
+          'home-period-continues',
+          'Still going',
+          () => recordPeriodDay(context, ref, today, on: true),
+          says: 'Records today as a period day',
+        ),
+        [
+          ItemPill(
+            key: const ValueKey('home-period-ended'),
+            label: 'It has ended',
+            icon: AppIcons.check,
+            tone: AppTone.rose,
+            semanticHint: 'Records ${shortDate(last)} as the last day',
+            onTap: () => recordPeriodEnd(context, ref, last),
+          ),
+        ],
+      );
+    }
+
+    if (status!.moment == HomeMoment.empty) {
+      return (
+        disc(
+          'home-first-period',
+          'Add period',
+          () => _choose(context, ref, title: 'First day of your last period'),
+          says: 'Asks for the first day of your last period',
+        ),
+        const [],
+      );
+    }
+
+    final started = disc(
+      'home-period-started',
+      'Period started',
+      () => recordPeriodStart(context, ref, today),
+      says: 'Records a period starting today',
+    );
+    if (status!.moment != HomeMoment.due && status!.moment != HomeMoment.late) {
+      return (started, const []);
+    }
+    final answered =
+        data.context.notYetOn != null &&
+        isSameDate(data.context.notYetOn!, today);
+    return (
+      started,
+      [
+        if (!answered)
+          ItemPill(
+            key: const ValueKey('home-not-yet'),
+            label: 'Not yet',
+            icon: AppIcons.clock,
+            onTap: () async {
+              await ref
+                  .read(cycleTrackerControllerProvider.notifier)
+                  .confirmNoPeriodYet();
+              if (!context.mounted) return;
+              showAppToast(
+                context,
+                message: 'Noted. Your estimate allows for it.',
+                kind: ToastKind.info,
+              );
+            },
+          ),
+        ItemPill(
+          key: const ValueKey('home-period-earlier'),
+          label: 'It started earlier',
+          icon: AppIcons.calendar,
+          tone: AppTone.rose,
+          onTap: () => _choose(context, ref, title: 'When did it start?'),
+        ),
+      ],
+    );
+  }
+
+  /// One or two more, by what the person is here for.
+  List<Widget> _byGoal(BuildContext context, WidgetRef ref) {
+    final stage = ref.watch(estimatePolicyProvider.select((p) => p.stage));
+    if (stage == LifeStage.tryingToConceive) {
+      return [
+        ItemDisc(
+          width: _discWidth,
+          key: const ValueKey('home-temperature'),
+          icon: AppIcons.temperature,
+          label: 'Temp',
+          semanticLabel: 'Temperature',
+          tone: AppTone.teal,
+          onTap: () => openLog(context, ref, day: day, group: 'body'),
+        ),
+        if (!ref.watch(logPrivacyProvider))
+          ItemDisc(
+            width: _discWidth,
+            key: const ValueKey('home-sex'),
+            icon: AppIcons.heart,
+            label: 'Sex',
+            tone: AppTone.magenta,
+            onTap: () => openLog(context, ref, day: day, group: 'intimacy'),
+          ),
+      ];
+    }
+    final pill = HomeCareCard.pills.contains(
+      ref.watch(birthControlProvider.select((s) => s.valueOrNull?.method)),
+    );
+    if (pill && _today) {
+      final taken =
+          ref.watch(
+            birthControlCheckInsProvider.select(
+              (all) => all[bcDateKey(ref.read(todayProvider))],
+            ),
+          ) ==
+          true;
+      return [
+        ItemDisc(
+          width: _discWidth,
+          key: const ValueKey('home-pill'),
+          icon: AppIcons.pill,
+          label: taken ? 'Pill taken' : 'Pill',
+          semanticLabel: taken
+              ? 'Pill taken today. Removes the mark'
+              : 'Pill. Marks today’s as taken',
+          tone: AppTone.sage,
+          selected: taken,
+          onTap: () => markPill(context, ref, !taken),
+        ),
+      ];
+    }
+    return [
+      ItemDisc(
+        width: _discWidth,
+        key: const ValueKey('home-water'),
+        icon: AppIcons.water,
+        label: 'Water',
+        semanticLabel: _today ? 'Water. Adds a glass' : 'Water',
+        tone: AppTone.blue,
+        onTap: _today
+            ? () => addWater(
+                context,
+                ref,
+                // A glass: 250 ml, or 8 oz.
+                ref.read(appSettingsSyncProvider).units.volume.quickAdds[1],
+              )
+            : () => openLog(context, ref, day: day, group: 'rest'),
+      ),
+    ];
+  }
 }

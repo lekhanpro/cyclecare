@@ -1,0 +1,132 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/providers/app_settings_provider.dart';
+import '../../../core/providers/today_provider.dart';
+import '../../../core/utils/calendar_day.dart';
+import '../../education/application/article_picks_provider.dart';
+import '../../modes/application/conceive_controller.dart';
+import '../../modes/domain/conceive_guidance.dart';
+import '../../pregnancy/application/pregnancy_controller.dart';
+import '../../tracking/application/cycle_tracker_controller.dart';
+import '../../tracking/application/life_stage_provider.dart';
+import '../../tracking/domain/cycle_models.dart';
+import '../../tracking/domain/cycle_phase_model.dart';
+import '../../tracking/domain/life_stage.dart';
+import '../../tracking/domain/symptom_outlook.dart';
+import '../domain/story.dart';
+import '../domain/story_rules.dart';
+
+/// What came next at this point of past cycles. Empty where cycles are paused
+/// and where the records say too little.
+final symptomOutlookProvider = Provider<List<SymptomOutlook>>((ref) {
+  final data = ref.watch(cycleTrackerControllerProvider).valueOrNull;
+  if (data == null) return const [];
+  final stage = ref.watch(estimatePolicyProvider.select((p) => p.stage));
+  if (stage == LifeStage.pregnant || stage == LifeStage.postpartum) {
+    return const [];
+  }
+  return symptomOutlook(
+    periods: data.periods,
+    logFor: data.logFor,
+    today: data.today,
+  );
+});
+
+/// Today's cards.
+final storiesProvider = Provider<List<Story>>((ref) {
+  final data = ref.watch(cycleTrackerControllerProvider).valueOrNull;
+  if (data == null) return const [];
+  final policy = ref.watch(estimatePolicyProvider);
+  final settings = ref.watch(appSettingsSyncProvider);
+  final postpartum = ref.watch(postpartumProvider).valueOrNull;
+  final paused = policy.stage == LifeStage.postpartum;
+  final prediction = policy.period ? data.prediction : null;
+  final known = prediction != null && !prediction.isTimingUnknown;
+  final late = known && prediction.isLate;
+
+  final choices = ref.watch(conceiveChoicesProvider).valueOrNull;
+  final fertility =
+      policy.fertility && !(choices?.isQuietOn(data.today) ?? false);
+
+  var phase = known && policy.phases && !late
+      ? CyclePhaseModel.fromPrediction(
+          prediction,
+          today: data.today,
+        ).currentPhase
+      : null;
+  if (phase == CyclePhase.ovulation && !(fertility && settings.showOvulation)) {
+    phase = CyclePhase.follicular;
+  }
+  final starts = [
+    for (final period in data.periods)
+      if (!calendarDay(period.startDate).isAfter(data.today)) period.startDate,
+  ];
+  final last = starts.isEmpty
+      ? null
+      : starts.reduce((a, b) => a.isAfter(b) ? a : b);
+  final born = data.preferences.profileBirthYear;
+  return storiesFor(
+    StoryFacts(
+      today: data.today,
+      policy: policy,
+      afterLoss: paused && !(postpartum?.birth ?? false),
+      afterBirth: paused && (postpartum?.birth ?? false),
+      positiveTest:
+          policy.stage == LifeStage.tryingToConceive &&
+          positiveTestDay(
+                periods: data.periods,
+                logs: data.logs,
+                today: data.today,
+              ) !=
+              null &&
+          choices?.dismissedTest == null,
+      fertility: fertility,
+      phase: phase,
+      cycleDay: last == null ? null : calendarDaysBetween(last, data.today) + 1,
+      late: late,
+      pregnancyWeek: ref.watch(pregnancyProvider).valueOrNull?.weeksPregnant,
+      todayLog: data.logFor(data.today),
+      yesterdayLog: data.logFor(addCalendarDays(data.today, -1)),
+      outlook: ref.watch(symptomOutlookProvider),
+      picks: ref.watch(articlePicksProvider),
+      hormonal: policy.pause == EstimatePause.hormonal,
+      age: born == null ? null : data.today.year - born,
+    ),
+  );
+});
+
+/// Cards opened today, by id. A new day starts with none, and nothing is
+/// counted.
+class StoriesReadNotifier extends Notifier<Set<String>> {
+  static const storageKey = 'cc.stories.read.v1';
+
+  late DateTime _day;
+
+  @override
+  Set<String> build() {
+    _day = ref.watch(todayProvider);
+    _load(_day);
+    return const {};
+  }
+
+  static String _stamp(DateTime day) => day.toIso8601String().substring(0, 10);
+
+  Future<void> _load(DateTime day) async {
+    final prefs = await SharedPreferences.getInstance();
+    final stored = prefs.getStringList(storageKey) ?? const <String>[];
+    if (day != _day || stored.firstOrNull != _stamp(day)) return;
+    state = {...stored.skip(1), ...state};
+  }
+
+  Future<void> markRead(String id) async {
+    if (state.contains(id)) return;
+    state = {...state, id};
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(storageKey, [_stamp(_day), ...state]);
+  }
+}
+
+final storiesReadProvider = NotifierProvider<StoriesReadNotifier, Set<String>>(
+  StoriesReadNotifier.new,
+);
