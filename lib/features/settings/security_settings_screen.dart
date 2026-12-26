@@ -52,6 +52,7 @@ class _SecuritySettingsScreenState
     final done = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (context) => GlassPageScaffold(
+          title: 'App lock',
           children: [
             const SizedBox(height: AppSpacing.lg),
             entry(() => Navigator.of(context).pop(true)),
@@ -125,7 +126,6 @@ class _SecuritySettingsScreenState
         GlassGroup(
           padding: EdgeInsets.zero,
           dividerInset: 72,
-          title: 'App lock',
           children: [
             ListRow(
               symbol: 'privacy_lock',

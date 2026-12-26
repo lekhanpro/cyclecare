@@ -48,11 +48,11 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
   /// The input bar's measured height, so the last answer clears it.
   double _barHeight = AppLayout.minTouchTarget + AppSpacing.lg;
 
-  static const _suggestions = <(IconData, String)>[
-    (AppIcons.cycle, 'What are the phases of a cycle?'),
-    (AppIcons.pain, 'What helps with cramps?'),
-    (AppIcons.fertile, 'How does the fertile window work?'),
-    (AppIcons.moodAnxious, 'Can stress change my cycle?'),
+  static const _suggestions = <(String, String)>[
+    ('cycle_basics', 'What are the phases of a cycle?'),
+    ('cramps', 'What helps with cramps?'),
+    ('fertile_window', 'How does the fertile window work?'),
+    ('stressed', 'Can stress change my cycle?'),
   ];
 
   @override
@@ -161,10 +161,10 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.sm,
                             children: [
-                              for (final (icon, question) in _suggestions)
+                              for (final (symbol, question) in _suggestions)
                                 if (!messages.any((m) => m.text == question))
                                   ItemPill(
-                                    icon: icon,
+                                    symbol: symbol,
                                     label: question,
                                     tone: AppTone.violet,
                                     onTap: () => _send(question),

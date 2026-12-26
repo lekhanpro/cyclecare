@@ -64,11 +64,12 @@ class PartnerShareToggles extends StatelessWidget {
         if (i > 0) const SectionGap(),
         GlassGroup(
           title: title,
-          dividerInset: 0,
+          dividerInset: 52,
           children: [
             for (final c in categories) ...[
               SwitchRow(
                 key: ValueKey('partner-choose-${c.wire}'),
+                symbol: partnerCategorySymbol(c),
                 title: c.label,
                 description: c.description,
                 value: settings.categories.contains(c),
@@ -107,6 +108,7 @@ class PartnerShareToggles extends StatelessWidget {
             ItemPill(
               key: ValueKey('partner-help-${idea.name}'),
               label: idea.label,
+              symbol: helpIdeaSymbol(idea),
               icon: helpIdeaIcon(idea),
               tone: AppTone.sage,
               selected: settings.helps.contains(idea),

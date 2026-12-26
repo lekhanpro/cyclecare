@@ -63,7 +63,7 @@ class PartnerTodayView extends StatelessWidget {
         ? const <PartnerTip>[]
         : partnerTipsFor(day.phase);
     final picks = s.helps ?? const <HelpIdea>[];
-    final windows = _windows(context);
+    final windows = _windows();
     final sections = <Widget>[
       if (s.note != null) _NoteCard(name: name, note: s.note!, day: s.noteDay),
       if (felt) _FeelingsCard(snapshot: s),
@@ -115,42 +115,31 @@ class PartnerTodayView extends StatelessWidget {
     );
   }
 
-  List<Widget> _windows(BuildContext context) {
+  List<Widget> _windows() {
     final s = snapshot;
-    final phases = PhaseColors.of(context);
     final f = DateFormat('d MMM');
     // A window that is over says nothing about today.
     bool ahead(DateTime? end) =>
         end != null && calendarDaysBetween(today, end) >= 0;
-    ListRow row(IconData icon, PhaseSwatch swatch, String title, String text) =>
-        ListRow(
-          icon: icon,
-          iconColor: swatch.text,
-          iconBackground: swatch.surface,
-          title: title,
-          subtitle: text,
-          showDivider: false,
-        );
+    ListRow row(String symbol, String title, String text) => ListRow(
+      symbol: symbol,
+      title: title,
+      subtitle: text,
+      showDivider: false,
+    );
     return [
       if (s.fertileStart != null && ahead(s.fertileEnd))
         row(
-          AppIcons.fertile,
-          phases.fertile,
+          'fertile_window',
           'Fertile window',
           '${f.format(s.fertileStart!)} to ${f.format(s.fertileEnd!)}. '
               'Not reliable for contraception.',
         ),
       if (ahead(s.ovulation))
-        row(
-          AppIcons.ovulation,
-          phases.ovulation,
-          'Ovulation',
-          'Around ${f.format(s.ovulation!)}',
-        ),
+        row('phase_ovulation', 'Ovulation', 'Around ${f.format(s.ovulation!)}'),
       if (s.pmsStart != null && ahead(s.pmsEnd))
         row(
-          AppIcons.pms,
-          phases.luteal(),
+          'premenstrual_days',
           'Days before the period',
           '${f.format(s.pmsStart!)} to ${f.format(s.pmsEnd!)}. '
               'Some people have PMS then.',
@@ -485,7 +474,11 @@ class _WhatHelps extends StatelessWidget {
             runSpacing: AppSpacing.sm,
             children: [
               for (final pick in picks.skip(1))
-                _Word(icon: helpIdeaIcon(pick), text: pick.label),
+                _Word(
+                  symbol: helpIdeaSymbol(pick),
+                  icon: helpIdeaIcon(pick),
+                  text: pick.label,
+                ),
             ],
           ),
         ],
@@ -496,8 +489,9 @@ class _WhatHelps extends StatelessWidget {
 
 /// An icon and a word in a pill that is read, not pressed.
 class _Word extends StatelessWidget {
-  const _Word({required this.icon, required this.text});
-  final IconData icon;
+  const _Word({required this.symbol, required this.icon, required this.text});
+  final String? symbol;
+  final IconData? icon;
   final String text;
 
   @override
@@ -509,15 +503,18 @@ class _Word extends StatelessWidget {
         color: roles.surface,
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
+        padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 14, 5),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 17, color: roles.ink),
-            const SizedBox(width: AppSpacing.xs + 2),
+            if (symbol != null)
+              AppSymbol(symbol!, size: 34)
+            else
+              SizedBox.square(
+                dimension: 34,
+                child: Icon(icon, size: 19, color: roles.ink),
+              ),
+            const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
                 text,
@@ -567,22 +564,21 @@ class PartnerMiniPreview extends StatelessWidget {
   final PartnerSnapshot snapshot;
   final DateTime today;
 
-  static List<(IconData, String)> lines(PartnerSnapshot s, DateTime today) => [
+  static List<(String, String)> lines(PartnerSnapshot s, DateTime today) => [
     if (PartnerPeriodOutlook.of(s, today) case final o?)
-      (AppIcons.period, 'Next period: ${o.dates}'),
-    if (s.mood != null) (AppIcons.moodCalm, 'Mood: ${s.mood}'),
-    if (s.symptoms != null)
-      (AppIcons.symptoms, 'Symptoms: ${s.symptoms!.join(', ')}'),
-    if (s.painLevel != null) (AppIcons.pain, 'Pain: ${s.painLevel} out of 10'),
+      ('period_coming', 'Next period: ${o.dates}'),
+    if (s.mood != null) ('mood', 'Mood: ${s.mood}'),
+    if (s.symptoms != null) ('symptoms', 'Symptoms: ${s.symptoms!.join(', ')}'),
+    if (s.painLevel != null) ('pain_diary', 'Pain: ${s.painLevel} out of 10'),
     if (s.helps != null)
-      (AppIcons.cuddle, 'Helps: ${s.helps!.map((h) => h.label).join(', ')}'),
-    if (s.supportTip != null) (AppIcons.lightbulb, 'Ideas for support'),
-    if (s.note != null) (AppIcons.quote, s.note!),
-    if (s.fertileStart != null) (AppIcons.fertile, 'Fertile-window estimate'),
-    if (s.ovulation != null) (AppIcons.ovulation, 'Ovulation estimate'),
-    if (s.pmsStart != null) (AppIcons.pms, 'PMS-window estimate'),
+      ('comfort', 'Helps: ${s.helps!.map((h) => h.label).join(', ')}'),
+    if (s.supportTip != null) ('library', 'Ideas for support'),
+    if (s.note != null) ('journal', s.note!),
+    if (s.fertileStart != null) ('fertile_window', 'Fertile-window estimate'),
+    if (s.ovulation != null) ('phase_ovulation', 'Ovulation estimate'),
+    if (s.pmsStart != null) ('premenstrual_days', 'PMS-window estimate'),
     if (s.periods?.isNotEmpty ?? false)
-      (AppIcons.calendarRange, 'Recorded periods: ${s.periods!.length}'),
+      ('goal_track_cycle', 'Recorded periods: ${s.periods!.length}'),
   ];
 
   @override
@@ -605,7 +601,7 @@ class PartnerMiniPreview extends StatelessWidget {
               )
             else
               PartnerHero(snapshot: snapshot, day: day),
-            for (final (icon, text) in rows)
+            for (final (symbol, text) in rows)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.xs,
@@ -614,13 +610,9 @@ class PartnerMiniPreview extends StatelessWidget {
                   0,
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Icon(icon, size: 16, color: context.mutedColor),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
+                    AppSymbol(symbol, size: 28),
+                    const SizedBox(width: AppSpacing.md),
                     Expanded(child: PartnerText(text, size: 14)),
                   ],
                 ),
@@ -643,10 +635,7 @@ class _PeriodCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PartnerTile(
-            icon: AppIcons.period,
-            swatch: PhaseColors.of(context).period,
-          ),
+          const AppSymbol('period_coming', size: 44),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -681,23 +670,15 @@ class _FeelingsCard extends StatelessWidget {
     return PartnerGroup(
       title: 'How they feel today',
       children: [
-        for (final (icon, tone, label, value) in [
-          if (s.mood != null)
-            (AppIcons.moodCalm, AppTone.peach, 'Mood', s.mood!),
+        for (final (symbol, label, value) in [
+          if (s.mood != null) ('mood', 'Mood', s.mood!),
           if (s.symptoms != null)
-            (
-              AppIcons.symptoms,
-              AppTone.violet,
-              'Symptoms',
-              s.symptoms!.join(', '),
-            ),
+            ('symptoms', 'Symptoms', s.symptoms!.join(', ')),
           if (s.painLevel != null)
-            (AppIcons.pain, AppTone.clay, 'Pain', '${s.painLevel} out of 10'),
+            ('pain_diary', 'Pain', '${s.painLevel} out of 10'),
         ])
           ListRow(
-            icon: icon,
-            iconColor: tone.of(context).ink,
-            iconBackground: tone.of(context).surface,
+            symbol: symbol,
             title: value,
             subtitle: label,
             showDivider: false,
@@ -819,15 +800,12 @@ class _HistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = DateFormat('d MMM');
-    final swatch = PhaseColors.of(context).period;
     return PartnerGroup(
       title: 'Recorded periods',
       children: [
         for (final p in periods)
           ListRow(
-            icon: AppIcons.flow,
-            iconColor: swatch.text,
-            iconBackground: swatch.surface,
+            symbol: 'period',
             title: p.end == null
                 ? 'Started ${f.format(p.start)}'
                 : '${f.format(p.start)} to ${f.format(p.end!)}',

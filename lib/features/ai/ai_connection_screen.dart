@@ -103,11 +103,6 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
       title: 'Assistant connection',
       children: [
         Text(
-          'How questions are answered',
-          style: AppTextStyles.heading(fontSize: 28),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
           minor
               ? 'The library on your phone answers questions. Connecting a '
                     'model is for people aged 18 and over.'
@@ -122,25 +117,24 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
         GlassGroup(
           padding: EdgeInsets.zero,
           dividerInset: 72,
-          title: 'Provider',
           children: [
             for (final option in [
               const (
                 AssistantProvider.library,
-                AppIcons.library,
+                'library',
                 'Library on this phone',
                 'Offline. Nothing is sent',
               ),
               if (!minor) ...const [
                 (
                   AssistantProvider.gemini,
-                  AppIcons.sparkle,
+                  'assistant',
                   'Gemini, with your API key',
                   'Google’s model, with a key you provide',
                 ),
                 (
                   AssistantProvider.compatible,
-                  AppIcons.hub,
+                  null,
                   'Your own server',
                   'Any OpenAI-compatible HTTPS server',
                 ),
@@ -148,7 +142,8 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
             ])
               ListRow(
                 key: ValueKey('provider-${option.$1.name}'),
-                icon: option.$2,
+                symbol: option.$2,
+                icon: AppIcons.hub,
                 title: option.$3,
                 subtitle: option.$4,
                 showDivider: false,
@@ -285,14 +280,17 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
               ? null
               : () => _apply(),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        PrimaryButton(
-          label: 'Remove connection and key',
-          icon: AppIcons.trash,
-          outlined: true,
-          destructive: true,
-          onPressed: _busy ? null : () => _apply(clear: true),
-        ),
+        // Nothing to remove while the library answers.
+        if ((value?.isRemote ?? false) || saved.hasError) ...[
+          const SizedBox(height: AppSpacing.sm),
+          PrimaryButton(
+            label: 'Remove connection and key',
+            icon: AppIcons.trash,
+            outlined: true,
+            destructive: true,
+            onPressed: _busy ? null : () => _apply(clear: true),
+          ),
+        ],
       ],
     );
   }

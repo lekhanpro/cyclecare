@@ -9,6 +9,7 @@ import 'application/backup_transport.dart';
 import 'application/full_backup.dart';
 import 'application/full_backup_service.dart';
 import 'passphrase_field.dart';
+import 'presentation/page_intro.dart';
 
 /// Makes a .cyclecare file and hands it to the place the person picks.
 class DataBackupScreen extends ConsumerStatefulWidget {
@@ -40,8 +41,8 @@ class _DataBackupScreenState extends ConsumerState<DataBackupScreen> {
     setState(() {
       _passphraseError =
           _passphrase.text.length < BackupFile.minPassphraseLength
-              ? 'Use at least ${BackupFile.minPassphraseLength} characters'
-              : null;
+          ? 'Use at least ${BackupFile.minPassphraseLength} characters'
+          : null;
       _repeatError = _passphrase.text == _repeat.text
           ? null
           : 'This does not match the one above';
@@ -52,8 +53,9 @@ class _DataBackupScreenState extends ConsumerState<DataBackupScreen> {
   Future<void> _run(_Target target) async {
     if (_busy != null || !_valid()) return;
     final box = context.findRenderObject() as RenderBox?;
-    final origin =
-        box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
     setState(() => _busy = target);
     try {
       final service = ref.read(fullBackupServiceProvider);
@@ -92,18 +94,18 @@ class _DataBackupScreenState extends ConsumerState<DataBackupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final muted = AppTextStyles.body(fontSize: 15, height: 1.45)
-        .copyWith(color: context.mutedColor);
+    final muted = AppTextStyles.body(
+      fontSize: 15,
+      height: 1.45,
+    ).copyWith(color: context.mutedColor);
     return GlassPageScaffold(
       title: 'Back up',
       children: [
-        Text('One file with all your records.', style: AppTextStyles.title1),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'It holds your cycle, health, contraception and pregnancy records, '
-          'reminders and settings. Your PIN, assistant key and partner '
-          'connection are left out.',
-          style: muted,
+        const PageIntro(
+          'backup',
+          'One file with your cycle, health, contraception and pregnancy '
+              'records, reminders and settings. Your PIN, assistant key and '
+              'partner connection are left out.',
         ),
         const SectionGap(),
         GlassGroup(

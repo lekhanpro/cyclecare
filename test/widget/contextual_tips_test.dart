@@ -55,7 +55,11 @@ void main() {
     expect(find.text(contextualTips['/calendar']!), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // The page underneath still works.
+    // The tip has its own room: it covers nothing on the page.
+    expect(
+      tester.getRect(find.text(contextualTips['/calendar']!)).top,
+      greaterThanOrEqualTo(tester.getRect(find.byType(Scaffold)).bottom),
+    );
     await tester.tap(find.text('Page'));
     await tester.tap(find.bySemanticsLabel('Close tip'));
     await tester.pumpAndSettle();
@@ -68,11 +72,12 @@ void main() {
     expect(state.tipFor('/log'), isNotNull);
   });
 
-  testWidgets('a tip steps aside for a sheet and comes back', (tester) async {
+  testWidgets('a tip ends when a sheet opens', (tester) async {
     final container = await pump(tester, '/calendar');
     await container.read(contextualTipsProvider.notifier).restart();
     await tester.pumpAndSettle();
     final tip = find.text(contextualTips['/calendar']!);
+    expect(tip, findsOneWidget);
     showAppSheet<void>(
       context: tester.element(find.text('Page')),
       title: 'Edit',
@@ -82,7 +87,18 @@ void main() {
     expect(tip, findsNothing);
     Navigator.of(tester.element(find.text('Edit'))).pop();
     await tester.pumpAndSettle();
-    expect(tip, findsOneWidget);
+    expect(tip, findsNothing);
+  });
+
+  testWidgets('leaving the screen ends its tip for good', (tester) async {
+    final container = await pump(tester, '/calendar');
+    await container.read(contextualTipsProvider.notifier).restart();
+    await tester.pumpAndSettle();
+    await pump(tester, '/insights', container: container);
+    expect(find.text(contextualTips['/calendar']!), findsNothing);
+    expect(find.text(contextualTips['/insights']!), findsOneWidget);
+    await pump(tester, '/calendar', container: container);
+    expect(find.text(contextualTips['/calendar']!), findsNothing);
   });
 
   testWidgets('a tip can be swiped away', (tester) async {

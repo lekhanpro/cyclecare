@@ -13,6 +13,7 @@ import 'application/backup_transport.dart';
 import 'application/full_backup.dart';
 import 'application/full_backup_service.dart';
 import 'passphrase_field.dart';
+import 'presentation/page_intro.dart';
 
 /// Chooses a backup, shows what is in it, then adds or replaces.
 ///
@@ -62,40 +63,40 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
   }
 
   Future<void> _pick() => _guard(() async {
-        final bytes = await ref.read(backupTransportProvider).pick();
-        if (bytes != null) await _read(bytes);
-      }, 'That file could not be opened.');
+    final bytes = await ref.read(backupTransportProvider).pick();
+    if (bytes != null) await _read(bytes);
+  }, 'That file could not be opened.');
 
   Future<void> _paste() => _guard(() async {
-        final data = await Clipboard.getData(Clipboard.kTextPlain);
-        final text = data?.text?.trim() ?? '';
-        if (text.isEmpty) {
-          if (mounted) {
-            showAppToast(
-              context,
-              message: 'Copy your backup text first',
-              kind: ToastKind.info,
-            );
-          }
-          return;
-        }
-        await _read(utf8.encode(text));
-      }, 'The copied text could not be read.');
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim() ?? '';
+    if (text.isEmpty) {
+      if (mounted) {
+        showAppToast(
+          context,
+          message: 'Copy your backup text first',
+          kind: ToastKind.info,
+        );
+      }
+      return;
+    }
+    await _read(utf8.encode(text));
+  }, 'The copied text could not be read.');
 
   Future<void> _unlock() => _guard(() async {
-        final bytes = _bytes;
-        if (bytes == null || _passphrase.text.isEmpty) return;
-        final opening =
-            await BackupFile.open(bytes, passphrase: _passphrase.text);
-        if (mounted) setState(() => _opening = opening);
-      }, 'That did not work. Try again.');
+    final bytes = _bytes;
+    if (bytes == null || _passphrase.text.isEmpty) return;
+    final opening = await BackupFile.open(bytes, passphrase: _passphrase.text);
+    if (mounted) setState(() => _opening = opening);
+  }, 'That did not work. Try again.');
 
   Future<void> _restore(FullBackup backup) async {
     if (_mode == RestoreMode.replace) {
       final confirmed = await confirmAction(
         context,
         title: 'Replace what is on this phone?',
-        message: 'Your current records are swapped for the ones in the '
+        message:
+            'Your current records are swapped for the ones in the '
             'backup. You can undo this for ${FullBackupService.undoDays} days.',
         confirmLabel: 'Replace',
       );
@@ -109,8 +110,10 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final muted = AppTextStyles.body(fontSize: 15, height: 1.45)
-        .copyWith(color: context.mutedColor);
+    final muted = AppTextStyles.body(
+      fontSize: 15,
+      height: 1.45,
+    ).copyWith(color: context.mutedColor);
     final opening = _opening;
     return GlassPageScaffold(
       title: 'Restore a backup',
@@ -140,15 +143,10 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
           const SizedBox(height: AppSpacing.md),
           _anotherFile(),
         ] else ...[
-          Text(
-            'Bring your records back.',
-            style: AppTextStyles.title1,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
+          const PageIntro(
+            'import',
             'Choose a CycleCare backup file. You see what is in it before '
-            'anything changes.',
-            style: muted,
+                'anything changes.',
           ),
           if (opening case BackupRefused(:final reason)) ...[
             const SizedBox(height: AppSpacing.lg),
@@ -188,10 +186,10 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
   }
 
   Widget _anotherFile() => PrimaryButton(
-        label: 'Choose another file',
-        outlined: true,
-        onPressed: _busy ? null : _pick,
-      );
+    label: 'Choose another file',
+    outlined: true,
+    onPressed: _busy ? null : _pick,
+  );
 
   List<Widget> _preview(
     BuildContext context,
@@ -234,13 +232,7 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
       if (contents.others.isNotEmpty || contents.hasSettings) ...[
         const SizedBox(height: AppSpacing.md),
         Text(
-          'Also in it: ${[
-            for (final section in contents.others)
-              section.count == null
-                  ? section.label
-                  : '${section.label} (${section.count})',
-            if (contents.hasSettings) 'Settings',
-          ].join(', ')}',
+          'Also in it: ${[for (final section in contents.others) section.count == null ? section.label : '${section.label} (${section.count})', if (contents.hasSettings) 'Settings'].join(', ')}',
           style: muted,
         ),
       ],
@@ -252,7 +244,7 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
           message: backup.unreadableRows == 1
               ? 'One damaged record cannot be read and is left out.'
               : '${backup.unreadableRows} damaged records cannot be read and '
-                  'are left out.',
+                    'are left out.',
         ),
       ],
       const SectionGap(),
@@ -269,13 +261,13 @@ class _DataRestoreScreenState extends ConsumerState<DataRestoreScreen> {
       Text(
         _mode == RestoreMode.merge
             ? 'Adds what this phone does not have. Where both have a record '
-                'for the same day, the one on this phone stays.'
+                  'for the same day, the one on this phone stays.'
             : partial
-                ? 'Swaps your periods, daily logs and cycle settings for the '
-                    'ones in the backup. This older kind of backup holds '
-                    'nothing else, so the rest stays as it is.'
-                : 'Makes this phone match the backup. Records that are only '
-                    'on this phone are removed.',
+            ? 'Swaps your periods, daily logs and cycle settings for the '
+                  'ones in the backup. This older kind of backup holds '
+                  'nothing else, so the rest stays as it is.'
+            : 'Makes this phone match the backup. Records that are only '
+                  'on this phone are removed.',
         style: muted,
       ),
       const SectionGap(),

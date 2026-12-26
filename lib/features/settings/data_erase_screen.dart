@@ -4,6 +4,7 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../app/erase_confirm.dart';
 import 'data_backup_screen.dart';
+import 'presentation/page_intro.dart';
 
 /// "Erase everything", with what it covers in plain words.
 class DataEraseScreen extends StatelessWidget {
@@ -19,14 +20,20 @@ class DataEraseScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final body = AppTextStyles.body(fontSize: 15, height: 1.45)
-        .copyWith(color: context.inkColor);
+    final body = AppTextStyles.body(
+      fontSize: 15,
+      height: 1.45,
+    ).copyWith(color: context.inkColor);
     final muted = body.copyWith(color: context.mutedColor);
     return GlassPageScaffold(
       title: 'Erase everything',
       children: [
-        Text('This cannot be undone.', style: AppTextStyles.title1),
-        const SizedBox(height: AppSpacing.md),
+        const PageIntro(
+          'erase_data',
+          'All of this goes from this phone:',
+          title: 'This cannot be undone.',
+        ),
+        const SizedBox(height: AppSpacing.lg),
         for (final item in _items)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -38,9 +45,7 @@ class DataEraseScreen extends StatelessWidget {
                   child: Icon(
                     AppIcons.close,
                     size: 18,
-                    color: AccentRoles.dangerText(
-                      Theme.of(context).brightness,
-                    ),
+                    color: AccentRoles.dangerText(Theme.of(context).brightness),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),

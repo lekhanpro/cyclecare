@@ -9,11 +9,9 @@ import '../../widgets/widgets.dart';
 
 /// One sentence for the first visit to a screen, in place of a forced tour.
 const Map<String, String> contextualTips = {
-  '/home':
-      'Dates ahead are estimates. They get closer each time you add a '
-      'period start.',
+  '/home': 'Dates ahead are estimates. They get closer as you log.',
   '/calendar': 'Tap any day to see it or add to it.',
-  '/log': 'Everything here is optional. Leave out what you do not track.',
+  '/log': 'Everything here is optional.',
   '/insights': 'Patterns appear after about two full cycles.',
 };
 
@@ -77,9 +75,12 @@ final contextualTipsProvider =
       ContextualTipsController.new,
     );
 
-/// Lays the tip for [path] over [child], above the tab bar, clear of titles
-/// and buttons. Everything outside the small card stays usable.
-class ContextualTipLayer extends ConsumerWidget {
+/// Puts the tip for [path] in a strip of its own under the page.
+///
+/// It takes its few lines from the page instead of lying over it, so it can never
+/// cover a button. It shows on one visit only: it is remembered as seen the moment
+/// it shows, and leaving the screen or opening a sheet ends it.
+class ContextualTipLayer extends ConsumerStatefulWidget {
   const ContextualTipLayer({
     super.key,
     required this.path,
@@ -91,110 +92,113 @@ class ContextualTipLayer extends ConsumerWidget {
   final Widget child;
   final bool enabled;
 
-  /// Room for the floating tab bar and a gap above it.
-  static const double _tabBarSpace = 96;
+  @override
+  ConsumerState<ContextualTipLayer> createState() => _ContextualTipLayerState();
+}
+
+class _ContextualTipLayerState extends ConsumerState<ContextualTipLayer> {
+  /// The path whose tip is in sight.
+  String? _shown;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tip = enabled
-        ? ref.watch(contextualTipsProvider).valueOrNull?.tipFor(path)
-        : null;
-    final motion = Motion.of(context);
-    void dismiss() => ref
-        .read(contextualTipsProvider.notifier)
-        .dismiss(path)
-        .catchError((Object _) {});
+  void initState() {
+    super.initState();
+    GlassSheetRoute.openSheets.addListener(_sheet);
+  }
 
-    return Stack(
+  @override
+  void didUpdateWidget(ContextualTipLayer old) {
+    super.didUpdateWidget(old);
+    if (old.path != widget.path) _shown = null;
+  }
+
+  @override
+  void dispose() {
+    GlassSheetRoute.openSheets.removeListener(_sheet);
+    super.dispose();
+  }
+
+  void _sheet() {
+    if (GlassSheetRoute.openSheets.value == 0 || _shown == null) return;
+    // A sheet can open in the middle of a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _close());
+  }
+
+  void _close() {
+    if (mounted) setState(() => _shown = null);
+  }
+
+  void _offer() {
+    final path = widget.path;
+    if (ref.watch(contextualTipsProvider).valueOrNull?.tipFor(path) == null) {
+      return;
+    }
+    _shown = path;
+    final tips = ref.read(contextualTipsProvider.notifier);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => tips.dismiss(path).catchError((Object _) {}),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final free =
+        widget.enabled &&
+        GlassSheetRoute.openSheets.value == 0 &&
+        MediaQuery.viewInsetsOf(context).bottom == 0;
+    if (free) _offer();
+    final tip = free && _shown == widget.path
+        ? contextualTips[widget.path]
+        : null;
+    final media = MediaQuery.of(context);
+    return Column(
       children: [
-        Positioned.fill(child: child),
+        Expanded(
+          child: MediaQuery(
+            // The strip stands on the edge of the screen now.
+            data: tip == null
+                ? media
+                : media
+                      .removePadding(removeBottom: true)
+                      .removeViewPadding(removeBottom: true),
+            child: widget.child,
+          ),
+        ),
         if (tip != null)
-          Positioned(
-            key: ValueKey(path),
-            bottom: MediaQuery.viewPaddingOf(context).bottom + _tabBarSpace,
-            left: AppSpacing.lg,
-            right: AppSpacing.lg,
-            // The tip floats above every route, so it steps aside for a sheet
-            // instead of covering part of it.
-            child: ValueListenableBuilder<int>(
-              valueListenable: GlassSheetRoute.openSheets,
-              builder: (context, sheets, tip) => Visibility(
-                visible: sheets == 0,
-                maintainState: true,
-                child: tip!,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: motion.reduced ? 1 : 0, end: 1),
-                    duration: motion(AppDurations.modal),
-                    curve: AppCurves.out,
-                    builder: (context, t, card) => Opacity(
-                      opacity: t.clamp(0, 1),
-                      child: Transform.translate(
-                        offset: Offset(0, (1 - t) * 16),
-                        child: card,
-                      ),
-                    ),
-                    child: Dismissible(
-                      key: ValueKey('tip-$path'),
-                      direction: DismissDirection.down,
-                      onDismissed: (_) => dismiss(),
-                      // Its own node, or the close button would claim the
-                      // whole screen for a screen reader.
-                      child: Semantics(
-                        container: true,
-                        explicitChildNodes: true,
-                        child: _TipCard(tip: tip, onDismiss: dismiss),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          Dismissible(
+            key: ValueKey('tip-${widget.path}'),
+            direction: DismissDirection.down,
+            onDismissed: (_) => _close(),
+            child: _TipStrip(tip: tip, onClose: _close),
           ),
       ],
     );
   }
 }
 
-class _TipCard extends StatelessWidget {
-  const _TipCard({required this.tip, required this.onDismiss});
+class _TipStrip extends StatelessWidget {
+  const _TipStrip({required this.tip, required this.onClose});
 
   final String tip;
-  final VoidCallback onDismiss;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) => Material(
     type: MaterialType.transparency,
-    // Its own semantics boundary: above the navigator the close button would
-    // otherwise merge into the screen-wide node and be read as the whole page.
+    // Its own node: above the navigator the close button would otherwise merge
+    // into the screen-wide one and be read as the whole page.
     child: Semantics(
       container: true,
       explicitChildNodes: true,
-      child: GlassSurface(
-        tone: GlassTone.chrome,
-        elevation: GlassElevation.raised,
-        // The tab bar right under it already reads the page.
-        readsBackdrop: false,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.sm,
-          AppSpacing.sm,
-          AppSpacing.sm,
-        ),
+      child: SafeArea(
+        top: false,
         child: Row(
           children: [
+            const SizedBox(width: AppSpacing.xl),
             ExcludeSemantics(
-              child: Icon(
-                AppIcons.bulb,
-                size: AppSpacing.xl,
-                color: context.accentColor,
-              ),
+              child: Icon(AppIcons.bulb, size: 17, color: context.accent.text),
             ),
-            const SizedBox(width: AppSpacing.md),
+            const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Semantics(
                 container: true,
@@ -202,8 +206,8 @@ class _TipCard extends StatelessWidget {
                 child: Text(
                   tip,
                   style: AppTextStyles.body(
-                    fontSize: 14,
-                    height: 1.4,
+                    fontSize: 13,
+                    height: 1.3,
                   ).copyWith(color: context.inkColor),
                 ),
               ),
@@ -211,14 +215,15 @@ class _TipCard extends StatelessWidget {
             // Not an IconButton: this layer sits above the navigator, where a
             // tooltip has no overlay to open in.
             Pressable(
-              onTap: onDismiss,
+              onTap: onClose,
               semanticLabel: 'Close tip',
               excludeChildSemantics: true,
               child: const SizedBox.square(
                 dimension: AppLayout.minTouchTarget,
-                child: Icon(AppIcons.close, size: 18),
+                child: Icon(AppIcons.close, size: 16),
               ),
             ),
+            const SizedBox(width: AppSpacing.xs),
           ],
         ),
       ),

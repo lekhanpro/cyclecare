@@ -313,15 +313,18 @@ class _PartnerCalendarState extends State<PartnerCalendar> {
           children: [
             if (dayEvents.isEmpty)
               const ListRow(
-                icon: AppIcons.calendar,
                 title: 'Nothing shared for this date',
                 showDivider: false,
               ),
             for (final event in dayEvents)
               ListRow(
-                icon: event.estimated ? AppIcons.calendarRange : AppIcons.flow,
-                iconColor: _swatch(context, event.kind).text,
-                iconBackground: _swatch(context, event.kind).surface,
+                symbol: switch (event.kind) {
+                  SharedEventKind.period =>
+                    event.estimated ? 'period_coming' : 'period',
+                  SharedEventKind.fertile => 'fertile_window',
+                  SharedEventKind.ovulation => 'phase_ovulation',
+                  SharedEventKind.pms => 'premenstrual_days',
+                },
                 title: event.title,
                 subtitle: event.estimated
                     ? 'An estimate, not a certainty'

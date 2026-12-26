@@ -9,46 +9,63 @@ import 'domain/partner_share_settings.dart';
 
 // Small pieces shared by the owner's and the partner's screens.
 
-IconData partnerCategoryIcon(PartnerCategory c) => switch (c) {
-  PartnerCategory.phase => AppIcons.cycle,
-  PartnerCategory.periodEstimate => AppIcons.period,
-  PartnerCategory.history => AppIcons.calendarRange,
-  PartnerCategory.tips => AppIcons.lightbulb,
-  PartnerCategory.help => AppIcons.cuddle,
-  PartnerCategory.fertileWindow => AppIcons.fertile,
-  PartnerCategory.ovulation => AppIcons.ovulation,
-  PartnerCategory.pms => AppIcons.pms,
-  PartnerCategory.mood => AppIcons.moodHappy,
-  PartnerCategory.symptoms => AppIcons.symptoms,
-  PartnerCategory.pain => AppIcons.pain,
-  PartnerCategory.name => AppIcons.person,
-  PartnerCategory.note => AppIcons.quote,
+String partnerCategorySymbol(PartnerCategory c) => switch (c) {
+  PartnerCategory.phase => 'cycle_basics',
+  PartnerCategory.periodEstimate => 'period_coming',
+  PartnerCategory.history => 'goal_track_cycle',
+  PartnerCategory.tips => 'library',
+  PartnerCategory.help => 'comfort',
+  PartnerCategory.fertileWindow => 'fertile_window',
+  PartnerCategory.ovulation => 'phase_ovulation',
+  PartnerCategory.pms => 'premenstrual_days',
+  PartnerCategory.mood => 'mood',
+  PartnerCategory.symptoms => 'symptoms',
+  PartnerCategory.pain => 'pain_diary',
+  PartnerCategory.name => 'profile',
+  PartnerCategory.note => 'journal',
 };
 
-/// Each kind of thing keeps one colour, the same as in the log.
-AppTone partnerCategoryTone(PartnerCategory c) => switch (c) {
-  PartnerCategory.phase => AppTone.violet,
-  PartnerCategory.periodEstimate || PartnerCategory.history => AppTone.rose,
-  PartnerCategory.tips || PartnerCategory.help => AppTone.sage,
-  PartnerCategory.fertileWindow || PartnerCategory.ovulation => AppTone.teal,
-  PartnerCategory.pms || PartnerCategory.symptoms => AppTone.violet,
-  PartnerCategory.mood => AppTone.peach,
-  PartnerCategory.pain => AppTone.clay,
-  PartnerCategory.name => AppTone.neutral,
-  PartnerCategory.note => AppTone.magenta,
+/// Null where no drawing shows it yet: [helpIdeaIcon] stands in.
+String? helpIdeaSymbol(HelpIdea idea) => switch (idea) {
+  HelpIdea.heat => 'heat_pad',
+  HelpIdea.food => 'nutrition',
+  HelpIdea.rest => 'resting',
+  HelpIdea.sleep => 'restful_sleep',
+  HelpIdea.company => 'partner',
+  HelpIdea.space => 'peaceful',
+  HelpIdea.hug => 'self_care',
+  HelpIdea.walk => 'walking',
+  HelpIdea.chores || HelpIdea.listen => null,
 };
 
-IconData helpIdeaIcon(HelpIdea idea) => switch (idea) {
-  HelpIdea.heat => AppIcons.temperature,
-  HelpIdea.food => AppIcons.cookie,
-  HelpIdea.rest => AppIcons.selfCare,
-  HelpIdea.sleep => AppIcons.sleep,
+IconData? helpIdeaIcon(HelpIdea idea) => switch (idea) {
   HelpIdea.chores => AppIcons.home,
-  HelpIdea.company => AppIcons.people,
-  HelpIdea.space => AppIcons.waves,
-  HelpIdea.hug => AppIcons.cuddle,
-  HelpIdea.walk => AppIcons.exercise,
   HelpIdea.listen => AppIcons.chat,
+  _ => null,
+};
+
+String partnerReactionSymbol(PartnerReaction reaction) => switch (reaction) {
+  PartnerReaction.thinking => 'in_love',
+  PartnerReaction.proud => 'proud',
+  PartnerReaction.help => 'partner',
+  PartnerReaction.dinner => 'nutrition',
+};
+
+/// The picture of an article on the partner's reading list.
+String partnerArticleSymbol(String id) => switch (id) {
+  'normal-period' => 'period',
+  'predictions-are-ranges' => 'predictions',
+  'cramps' => 'cramps',
+  'pms-pmdd' => 'premenstrual_days',
+  'cycle-headaches' => 'headache',
+  'period-products' => 'bleeding',
+  'irregular-periods' => 'late_period',
+  'heavy-periods' => 'condition_heavy_bleeding',
+  'endometriosis' => 'condition_endometriosis',
+  'pcos' => 'condition_pcos',
+  'perimenopause' => 'goal_perimenopause',
+  'when-to-get-help' => 'help_now',
+  _ => 'cycle_basics',
 };
 
 /// Body copy at one of the three sizes these screens use.
@@ -81,25 +98,6 @@ class PartnerText extends StatelessWidget {
       height: 1.45,
       fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
     ).copyWith(color: muted ? context.mutedColor : context.inkColor),
-  );
-}
-
-/// A rounded icon tile in a phase colour or the accent.
-class PartnerTile extends StatelessWidget {
-  const PartnerTile({super.key, required this.icon, this.swatch});
-  final IconData icon;
-  final PhaseSwatch? swatch;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: swatch?.surface ?? context.accent.surface,
-      borderRadius: BorderRadius.circular(AppRadii.compact + 2),
-    ),
-    child: Icon(icon, size: 20, color: swatch?.text ?? context.accent.text),
   );
 }
 
