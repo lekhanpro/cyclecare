@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
-import '../../pregnancy/application/pregnancy_controller.dart';
+import '../application/urgent_advice_provider.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../domain/urgent_advice.dart';
 import 'get_help_sheet.dart';
@@ -59,20 +59,10 @@ class UrgentAdviceSlot extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final log = this.log;
-    // Read here, not left to callers: the sheets that show this slot did not
-    // pass it, so bleeding in pregnancy went without advice.
-    final pregnant =
-        this.pregnant ||
-        (ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false);
-    final advice = log == null
-        ? null
-        : urgentAdviceFor(log, pregnant: pregnant);
-    if (advice == null ||
-        ref
-            .watch(dismissedAdviceProvider)
-            .contains(DismissedAdviceNotifier.id(log!.date, advice.reason))) {
-      return const SizedBox.shrink();
-    }
+    // Whether they may be pregnant is read by [shownUrgentAdvice], from a
+    // followed pregnancy or a recent positive test, not left to callers.
+    final advice = shownUrgentAdvice(ref, log, pregnant: pregnant);
+    if (log == null || advice == null) return const SizedBox.shrink();
     return UrgentAdviceCard(
       advice: advice,
       onDismiss: () => ref

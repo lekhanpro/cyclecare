@@ -13,6 +13,7 @@ import '../../../core/utils/date_helpers.dart';
 import '../../../core/utils/units.dart';
 import '../../../widgets/widgets.dart';
 import '../../health/application/health_controller.dart';
+import '../../health/application/urgent_advice_provider.dart';
 import '../../health/domain/condition_packs.dart';
 import '../../health/domain/urgent_advice.dart';
 import '../../health/presentation/bleeding_detail_sheet.dart';
@@ -285,7 +286,10 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
     _layout = ref.watch(logLayoutProvider);
     _units = ref.watch(appSettingsSyncProvider.select((s) => s.units));
     _tags = ref.watch(customTagsProvider);
-    final advice = urgentAdviceFor(log, pregnant: pregnant);
+    // Whether they may be pregnant on this day, from a followed pregnancy or
+    // a recent positive test: the same answer as every other screen.
+    final mayBePregnant = ref.watch(mayBePregnantProvider)(widget.day);
+    final advice = shownUrgentAdvice(ref, log);
 
     _pieces = _place(
       [
@@ -318,7 +322,7 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
       ],
       advice,
       log,
-      pregnant,
+      mayBePregnant,
     );
     _announce(advice);
 
@@ -365,28 +369,28 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
     List<_Piece> pieces,
     UrgentAdvice? advice,
     DailyLog log,
-    bool pregnant,
+    bool mayBePregnant,
   ) {
     if (advice == null) return pieces;
-    final section = switch (advice.reason) {
-      UrgentReason.severePain => 'pain',
-      UrgentReason.toxicShock => 'symptoms',
-      _ => log.flow == null ? 'pain' : 'flow',
-    };
+    final sections = urgentSections(log, advice, mayBePregnant: mayBePregnant);
+    // The piece just answered, when it is one of those that raised it.
     var at = pieces.lastIndexWhere(
-      (piece) => piece.id == _touched && piece.section == section,
+      (piece) => piece.id == _touched && sections.contains(piece.section),
     );
-    if (at < 0) {
-      at = section == 'symptoms'
+    String? section = at < 0 ? null : pieces[at].section;
+    for (final next in sections) {
+      if (at >= 0) break;
+      at = next == 'symptoms'
           ? pieces.lastIndexWhere((piece) => piece.id == _lastSymptoms(log))
-          : pieces.lastIndexWhere((piece) => piece.section == section);
+          : pieces.lastIndexWhere((piece) => piece.section == next);
+      if (at >= 0) section = next;
     }
     final slot = _Piece(
       'advice',
       at < 0 ? null : section,
       (_) => KeyedSubtree(
         key: _adviceKey,
-        child: UrgentAdviceSlot(log: log, pregnant: pregnant),
+        child: UrgentAdviceSlot(log: log, pregnant: mayBePregnant),
       ),
     );
     // Its card is switched off: at the top, where it cannot be missed.
