@@ -2,6 +2,7 @@ import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/app/cyclecare_app.dart';
 import 'package:cyclecare/features/health/domain/urgent_advice.dart';
+import 'package:cyclecare/features/pet/presentation/check_in_card.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/presentation/log_day_page.dart';
@@ -148,4 +149,22 @@ void main() {
       await close(tester);
     },
   );
+
+  testWidgets('the companion check-in shows the advice for the day', (
+    tester,
+  ) async {
+    await tester.runAsync(loadShotFonts);
+    await pumpShotScreen(
+      tester,
+      const Scaffold(body: SingleChildScrollView(child: CheckInCard())),
+      prefs: pregnant(
+        logs: [
+          DailyLog(date: today, symptoms: const ['Spotting']),
+        ],
+      ),
+      height: 1600,
+    );
+    expect(find.text(pregnancy), findsOneWidget);
+    await close(tester);
+  });
 }

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../health/application/urgent_advice_provider.dart';
+import '../../health/presentation/urgent_advice_card.dart';
 import '../../journal/domain/record_symbols.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
@@ -152,6 +154,11 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                 ),
             ],
           ),
+          // The day's advice, through the same slot as every logging screen.
+          if (log != null && shownUrgentAdvice(ref, log) != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            UrgentAdviceSlot(log: log),
+          ],
         ],
       ),
     );
