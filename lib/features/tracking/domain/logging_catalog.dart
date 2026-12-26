@@ -386,6 +386,11 @@ LogFieldBinding _list(
 bool _isBuiltInSymptom(String symptom) =>
     catalogueSymptomOptions.contains(canonicalOption('symptoms', symptom));
 
+/// A symptom entry that is the person's own tag: it belongs to the private
+/// "Notes and tags" section, not to a symptom group. A stored 'None' is not.
+bool isCustomTag(String symptom) =>
+    symptom.trim().isNotEmpty && symptom != 'None' && !_isBuiltInSymptom(symptom);
+
 /// The four symptom groups and custom tags share `DailyLog.symptoms`. Each
 /// binding reads and replaces only its own entries. A legacy alias (e.g.
 /// 'Backache') belongs to the group of the option it stands for and is kept

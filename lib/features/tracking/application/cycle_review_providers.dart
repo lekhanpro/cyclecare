@@ -5,8 +5,10 @@ import '../../pregnancy/pregnancy_screen.dart' show pregnancyProvider;
 import '../domain/cycle_deviations.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_story.dart';
+import '../domain/logging_catalog_groups.dart';
 import 'cycle_tracker_controller.dart';
 import 'life_stage_provider.dart';
+import 'log_preferences_controller.dart';
 
 /// Why deviation checks are paused right now, if they are.
 ///
@@ -52,13 +54,17 @@ final cycleDeviationReportProvider = Provider<CycleDeviationReport?>((ref) {
   );
 });
 
-/// The last twelve months, summarised from records only.
+/// The last twelve months, summarised from records only. The person's own
+/// tags are left out while private sections are hidden.
 final cycleStoryProvider = Provider<CycleStory?>((ref) {
   final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
   if (tracker == null) return null;
   return buildCycleStory(
     periods: tracker.periods,
-    logs: tracker.logs,
+    logs: visibleLogs(
+      tracker.logs,
+      hidePrivate: ref.watch(logPrivacyProvider),
+    ),
     preferences: tracker.preferences,
   );
 });

@@ -32,12 +32,16 @@ class QuickChoices {
   static const _commonSymptoms = ['Cramps', 'Headache', 'Bloating', 'Fatigue'];
   static const _commonMoods = ['Calm', 'Happy', 'Irritable', 'Sad'];
 
-  factory QuickChoices.of(List<DailyLog> logs, DateTime today) {
+  factory QuickChoices.of(
+    List<DailyLog> logs,
+    DateTime today, {
+    bool hidePrivate = false,
+  }) {
     // Today is left out, so a chip never jumps while it is being tapped.
-    final recent = [
+    final recent = visibleLogs([
       for (final log in logs)
         if (calendarDaysBetween(log.date, today) case > 0 && <= 90) log,
-    ];
+    ], hidePrivate: hidePrivate);
     List<String> four(Iterable<String> own, List<String> common) =>
         {...own.take(4), ...common}.take(4).toList();
     return QuickChoices(
@@ -188,6 +192,7 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
   int _saving = 0;
   late QuickChoices _choices;
   DateTime? _choicesFor;
+  bool? _choicesPrivate;
 
   @override
   void didUpdateWidget(HomeLogged old) {
@@ -272,9 +277,15 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
   Widget build(BuildContext context) {
     final day = widget.day;
     final today = widget.data.today;
-    if (_choicesFor != day) {
-      _choices = QuickChoices.of(widget.data.logs, day);
+    final hidePrivate = ref.watch(logPrivacyProvider);
+    if (_choicesFor != day || _choicesPrivate != hidePrivate) {
+      _choices = QuickChoices.of(
+        widget.data.logs,
+        day,
+        hidePrivate: hidePrivate,
+      );
       _choicesFor = day;
+      _choicesPrivate = hidePrivate;
     }
     if (day.isAfter(today)) {
       return Text(

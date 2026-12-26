@@ -10,15 +10,18 @@ import '../../modes/domain/conceive_guidance.dart';
 import '../../pregnancy/application/pregnancy_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
+import '../../tracking/application/log_preferences_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/cycle_phase_model.dart';
 import '../../tracking/domain/life_stage.dart';
+import '../../tracking/domain/logging_catalog_groups.dart';
 import '../../tracking/domain/symptom_outlook.dart';
 import '../domain/story.dart';
 import '../domain/story_rules.dart';
 
 /// What came next at this point of past cycles. Empty where cycles are paused
-/// and where the records say too little.
+/// and where the records say too little. The person's own tags are left out
+/// while private sections are hidden.
 final symptomOutlookProvider = Provider<List<SymptomOutlook>>((ref) {
   final data = ref.watch(cycleTrackerControllerProvider).valueOrNull;
   if (data == null) return const [];
@@ -26,9 +29,13 @@ final symptomOutlookProvider = Provider<List<SymptomOutlook>>((ref) {
   if (stage == LifeStage.pregnant || stage == LifeStage.postpartum) {
     return const [];
   }
+  final hidePrivate = ref.watch(logPrivacyProvider);
   return symptomOutlook(
     periods: data.periods,
-    logFor: data.logFor,
+    logFor: (day) => switch (data.logFor(day)) {
+      final log? => visibleLog(log, hidePrivate: hidePrivate),
+      null => null,
+    },
     today: data.today,
   );
 });
@@ -66,6 +73,11 @@ final storiesProvider = Provider<List<Story>>((ref) {
       ? null
       : starts.reduce((a, b) => a.isAfter(b) ? a : b);
   final born = data.preferences.profileBirthYear;
+  // Tests are a private section: while it is hidden, no card says one was
+  // logged.
+  final hidePrivate = ref.watch(logPrivacyProvider);
+  DailyLog? shown(DailyLog? log) =>
+      log == null ? null : visibleLog(log, hidePrivate: hidePrivate);
   return storiesFor(
     StoryFacts(
       today: data.today,
@@ -73,6 +85,7 @@ final storiesProvider = Provider<List<Story>>((ref) {
       afterLoss: paused && !(postpartum?.birth ?? false),
       afterBirth: paused && (postpartum?.birth ?? false),
       positiveTest:
+          !hidePrivate &&
           policy.stage == LifeStage.tryingToConceive &&
           positiveTestDay(
                 periods: data.periods,
@@ -86,8 +99,8 @@ final storiesProvider = Provider<List<Story>>((ref) {
       cycleDay: last == null ? null : calendarDaysBetween(last, data.today) + 1,
       late: late,
       pregnancyWeek: ref.watch(pregnancyProvider).valueOrNull?.weeksPregnant,
-      todayLog: data.logFor(data.today),
-      yesterdayLog: data.logFor(addCalendarDays(data.today, -1)),
+      todayLog: shown(data.logFor(data.today)),
+      yesterdayLog: shown(data.logFor(addCalendarDays(data.today, -1))),
       picks: ref.watch(articlePicksProvider),
       hormonal: policy.pause == EstimatePause.hormonal,
       age: born == null ? null : data.today.year - born,

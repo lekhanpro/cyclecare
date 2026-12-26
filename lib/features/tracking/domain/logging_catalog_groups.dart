@@ -162,6 +162,31 @@ const Set<String> privateLogGroups = {
   'personal',
 };
 
+/// [log] as it may be shown by name while private sections are hidden: the
+/// person's own tags, which live among the symptoms, are left out. Every
+/// screen that names symptoms from many days (quick picks, outlooks, Insights,
+/// the cycle review) reads its days through this.
+DailyLog visibleLog(DailyLog log, {required bool hidePrivate}) {
+  if (!hidePrivate || !log.symptoms.any(isCustomTag)) return log;
+  final shown = [
+    for (final symptom in log.symptoms)
+      if (!isCustomTag(symptom)) symptom,
+  ];
+  return log.copyWith(
+    symptoms: shown,
+    symptomLevels: {
+      for (final MapEntry(:key, :value) in log.symptomLevels.entries)
+        if (!isCustomTag(key)) key: value,
+    },
+  );
+}
+
+/// [visibleLog] for each of [logs].
+List<DailyLog> visibleLogs(
+  Iterable<DailyLog> logs, {
+  required bool hidePrivate,
+}) => [for (final log in logs) visibleLog(log, hidePrivate: hidePrivate)];
+
 LogGroup? logGroupOf(String fieldId) {
   for (final group in LoggingCatalog.groups) {
     if (group.fields.any((field) => field.id == fieldId)) return group;
