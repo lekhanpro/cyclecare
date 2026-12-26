@@ -131,9 +131,11 @@ class CalendarMonthsState extends State<CalendarMonths> {
   /// While editing: no further than the end of this month, and with a whole
   /// week or a month's name at the top.
   double _wholeWeek(double offset) {
-    final end =
-        _heights.of(0) - _viewport + widget.bottomInset + AppSpacing.sm;
-    final wanted = math.min(offset, end);
+    final end = _heights.of(0) - _viewport + widget.bottomInset + AppSpacing.sm;
+    // This month is wanted whole, down to today's week.
+    final wanted = _heights.indexAt(offset + _focus) >= 0
+        ? end
+        : math.min(offset, end);
     final top = _heights.topOf(_heights.indexAt(wanted));
     final name = CycleCalendar.nameHeight(context);
     final past = wanted - top;

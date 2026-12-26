@@ -333,24 +333,28 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final session = _painting;
     final statusFor = ref.watch(markedStatusProvider);
     final likelihoodFor = ref.watch(periodLikelihoodProvider);
-    Widget months(Set<DateTime>? painted) => CalendarMonths(
-      key: _months,
-      today: data.today,
-      openOn: _openOn,
-      selected: painted == null ? _day ?? data.today : null,
-      weekStart: weekStart,
-      statusFor: painted == null ? statusFor : _paintedStatus(painted),
-      likelihoodFor: painted == null ? likelihoodFor : null,
-      hasLogFor: painted == null ? data.hasLogFor : null,
-      onSelected: (day) => setState(() => _day = day),
-      onVisible: _seeMonths,
-      onPaint: session?.paint,
-      gutter: gutter,
-      bottomInset: session == null ? 0 : MediaQuery.paddingOf(context).bottom,
-    );
+    // [inside] the page, whose bottom counts the bar with Save on it.
+    Widget months(BuildContext inside, Set<DateTime>? painted) =>
+        CalendarMonths(
+          key: _months,
+          today: data.today,
+          openOn: _openOn,
+          selected: painted == null ? _day ?? data.today : null,
+          weekStart: weekStart,
+          statusFor: painted == null ? statusFor : _paintedStatus(painted),
+          likelihoodFor: painted == null ? likelihoodFor : null,
+          hasLogFor: painted == null ? data.hasLogFor : null,
+          onSelected: (day) => setState(() => _day = day),
+          onVisible: _seeMonths,
+          onPaint: session?.paint,
+          gutter: gutter,
+          bottomInset: session == null
+              ? 0
+              : MediaQuery.paddingOf(inside).bottom,
+        );
     final list = ValueListenableBuilder<Set<DateTime>?>(
       valueListenable: session?.days ?? _nothingPainted,
-      builder: (_, painted, __) => months(painted),
+      builder: (inside, painted, __) => months(inside, painted),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
