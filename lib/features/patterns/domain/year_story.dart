@@ -71,7 +71,7 @@ class YearStory {
   /// Every day of the window, first to last.
   final List<YearDay> days;
 
-  /// Logged days in each month of the window, oldest first.
+  /// Logged days in each calendar month the window touches, oldest first.
   final List<int> monthDays;
 
   /// Lengths of the finished cycles counted in the story, oldest first.
@@ -134,7 +134,14 @@ YearStory buildYearStory({
     }
   }
   final days = <YearDay>[];
-  final monthDays = List<int>.filled(story.months, 0);
+  // Twelve months from a mid-month day touch thirteen calendar months.
+  final monthDays = List<int>.filled(
+    (story.to.year - story.from.year) * 12 +
+        story.to.month -
+        story.from.month +
+        1,
+    0,
+  );
   for (final date in calendarDayRange(story.from, story.to)) {
     final log = byDay[date];
     final logged = log?.hasObservations ?? false;

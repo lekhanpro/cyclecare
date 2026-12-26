@@ -19,7 +19,8 @@ class SimulatedPerson {
     this.plantWaterBloating = 0,
     this.cycleDriven = true,
     this.steady = false,
-  });
+    DateTime? from,
+  }) : start = from ?? DateTime(2025, 1, 1);
 
   /// Logs nine days in ten, sleep and water on most of them, and sleeps
   /// about six and a half hours, so short nights are common: the person a
@@ -44,10 +45,12 @@ class SimulatedPerson {
   late final List<DailyLog> logs;
   late final List<CycleEvent> periods;
 
-  static final DateTime start = DateTime(2025, 1, 1);
+  /// The first simulated day.
+  final DateTime start;
 
   void build() {
     final r = math.Random(seed);
+    final warm = math.Random(seed + 7919);
     double between(double a, double b) => a + r.nextDouble() * (b - a);
     double normal() {
       final u = 1 - r.nextDouble();
@@ -191,6 +194,12 @@ class SimulatedPerson {
           exerciseTypes: r.nextDouble() < moveChance
               ? const ['Walking']
               : const [],
+          // From its own stream, so adding it changed nothing else.
+          temperatureCelsius: steady && warm.nextDouble() < 0.7
+              ? ((untilNext[d] <= 14 ? 36.65 : 36.3) +
+                        (warm.nextDouble() - 0.5) * 0.2)
+                    .clamp(35.5, 37.5)
+              : null,
           medicineTaken:
               r.nextDouble() <
                   (early ? 0.55 : (period && cycleDriven ? 0.2 : 0.06))

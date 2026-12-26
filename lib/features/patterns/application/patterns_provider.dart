@@ -25,6 +25,15 @@ final patternsProvider = FutureProvider<PatternReport?>((ref) async {
     includePrivate: !ref.watch(logPrivacyProvider),
     includeCycle: !cyclesAreQuiet(ref.watch(estimatePolicyProvider)),
   );
-  if (tracker.logs.length < patternsIsolateFrom) return findPatternsFor(input);
-  return compute(findPatternsFor, input, debugLabel: 'patterns');
+  return ref.watch(patternsRunnerProvider)(input);
 });
+
+/// Runs the finder: on another isolate for a long history. Replaceable in
+/// widget tests, whose fake clock never lets an isolate answer.
+final patternsRunnerProvider =
+    Provider<Future<PatternReport> Function(PatternInput)>(
+      (_) =>
+          (input) async => input.logs.length < patternsIsolateFrom
+          ? findPatternsFor(input)
+          : compute(findPatternsFor, input, debugLabel: 'patterns'),
+    );
