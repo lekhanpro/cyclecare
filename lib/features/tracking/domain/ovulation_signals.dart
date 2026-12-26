@@ -66,10 +66,10 @@ enum OvulationSource {
   temperatureRise;
 
   String get label => switch (this) {
-    OvulationSource.calendar => 'calendar estimate',
-    OvulationSource.lhTest => 'your positive ovulation test',
-    OvulationSource.temperatureRise => 'your temperature rise',
-  };
+        OvulationSource.calendar => 'calendar estimate',
+        OvulationSource.lhTest => 'your positive ovulation test',
+        OvulationSource.temperatureRise => 'your temperature rise',
+      };
 }
 
 /// Where the luteal length used for predictions came from.
@@ -81,7 +81,7 @@ enum LutealSource {
   yourSetting,
 
   /// Learned from the person's own LH tests or temperature rises.
-  learned,
+  learned;
 }
 
 /// An estimate of when ovulation probably happened (or will happen) in one
@@ -245,32 +245,25 @@ List<OvulationEstimate> estimateOvulations({
 
     final firstPositive = _likeliestSurge(positives, nextStart);
     if (firstPositive != null) {
-      estimates.add(
-        OvulationEstimate(
-          cycleStart: cycleStart,
-          date: DateTime(
-            firstPositive.year,
-            firstPositive.month,
-            firstPositive.day + 1,
-          ),
-          source: OvulationSource.lhTest,
-          evidenceDate: firstPositive,
-          nextCycleStart: nextStart,
-        ),
-      );
+      estimates.add(OvulationEstimate(
+        cycleStart: cycleStart,
+        date: DateTime(
+            firstPositive.year, firstPositive.month, firstPositive.day + 1),
+        source: OvulationSource.lhTest,
+        evidenceDate: firstPositive,
+        nextCycleStart: nextStart,
+      ));
       continue;
     }
     final rise = sustainedTemperatureRise(readings);
     if (rise != null) {
-      estimates.add(
-        OvulationEstimate(
-          cycleStart: cycleStart,
-          date: DateTime(rise.year, rise.month, rise.day - 1),
-          source: OvulationSource.temperatureRise,
-          evidenceDate: rise,
-          nextCycleStart: nextStart,
-        ),
-      );
+      estimates.add(OvulationEstimate(
+        cycleStart: cycleStart,
+        date: DateTime(rise.year, rise.month, rise.day - 1),
+        source: OvulationSource.temperatureRise,
+        evidenceDate: rise,
+        nextCycleStart: nextStart,
+      ));
     }
   }
   return estimates;
@@ -291,10 +284,14 @@ DateTime? _likeliestSurge(List<DateTime> positives, DateTime? nextStart) {
   final surges = _surges(positives);
   if (surges.isEmpty) return null;
   if (nextStart == null) return surges.last;
-  return surges.lastWhere((day) {
-    final luteal = calendarDaysBetween(day, nextStart) - 1;
-    return luteal >= kMinObservedLutealDays && luteal <= kMaxObservedLutealDays;
-  }, orElse: () => surges.first);
+  return surges.lastWhere(
+    (day) {
+      final luteal = calendarDaysBetween(day, nextStart) - 1;
+      return luteal >= kMinObservedLutealDays &&
+          luteal <= kMaxObservedLutealDays;
+    },
+    orElse: () => surges.first,
+  );
 }
 
 /// The luteal length to forecast with.
@@ -311,9 +308,8 @@ LutealEstimate estimateLutealLength({
   required List<DailyLog> logs,
   DateTime? through,
 }) {
-  final chosen = preferences.lutealPhaseLengthChosen
-      ? preferences.lutealPhaseLength
-      : null;
+  final chosen =
+      preferences.lutealPhaseLengthChosen ? preferences.lutealPhaseLength : null;
   final excludedStarts = {
     for (final p in periods)
       if (p.excludeFromPredictions) dateOnly(p.startDate),
@@ -342,8 +338,8 @@ LutealEstimate estimateLutealLength({
   final variance = 1 / (1 / between + n / observed);
   final offset =
       variance * differences.fold<double>(0, (a, b) => a + b) / observed;
-  final usual =
-      chosen?.toDouble() ?? typicalLutealDays(preferences.averageCycleLength);
+  final usual = chosen?.toDouble() ??
+      typicalLutealDays(preferences.averageCycleLength);
   return LutealEstimate(
     days: (usual + offset).round().clamp(6, 18),
     source: n > 0
@@ -407,16 +403,13 @@ class OvulationSignals {
             (day: day, log: log),
     ]..sort((a, b) => a.day.compareTo(b.day));
 
-    OvulationEstimate estimate(
-      int ovulation,
-      int evidence,
-      OvulationSource source,
-    ) => OvulationEstimate(
-      cycleStart: start,
-      date: addCalendarDays(start, ovulation),
-      source: source,
-      evidenceDate: addCalendarDays(start, evidence),
-    );
+    OvulationEstimate estimate(int ovulation, int evidence, OvulationSource source) =>
+        OvulationEstimate(
+          cycleStart: start,
+          date: addCalendarDays(start, ovulation),
+          source: source,
+          evidenceDate: addCalendarDays(start, evidence),
+        );
 
     // Positive LH tests. Ovulation follows the urinary surge by 0.81 ± 0.89
     // days (Johnson et al. 2015). Tests can be wrong, so 5% of the belief

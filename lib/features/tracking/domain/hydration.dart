@@ -99,8 +99,7 @@ class HydrationProgress {
           ? 'Water logged today: ${amount(totalMl)} $words. No goal set.'
           : 'No water logged today. No goal set.';
     }
-    final base =
-        'Water logged today: ${amount(totalMl)} of '
+    final base = 'Water logged today: ${amount(totalMl)} of '
         '${amount(goalMl!)} $words, $percent percent of your goal.';
     return goalReached ? '$base Goal reached.' : base;
   }

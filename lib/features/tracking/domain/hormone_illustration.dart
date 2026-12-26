@@ -33,34 +33,34 @@ enum HormoneKind {
   fsh;
 
   String get label => switch (this) {
-    HormoneKind.estrogen => 'Estrogen',
-    HormoneKind.progesterone => 'Progesterone',
-    HormoneKind.lh => 'LH',
-    HormoneKind.fsh => 'FSH',
-  };
+        HormoneKind.estrogen => 'Estrogen',
+        HormoneKind.progesterone => 'Progesterone',
+        HormoneKind.lh => 'LH',
+        HormoneKind.fsh => 'FSH',
+      };
 
   String get patternCopy => switch (this) {
-    HormoneKind.estrogen =>
-      'A larger rise before ovulation and a smaller rise during the luteal phase.',
-    HormoneKind.progesterone =>
-      'Usually low before ovulation, then higher during the luteal phase.',
-    HormoneKind.lh =>
-      'A short, distinct surge around ovulation, rather than a sustained rise.',
-    HormoneKind.fsh =>
-      'Supports follicle development, with a smaller rise around ovulation.',
-  };
+        HormoneKind.estrogen =>
+          'A larger rise before ovulation and a smaller rise during the luteal phase.',
+        HormoneKind.progesterone =>
+          'Usually low before ovulation, then higher during the luteal phase.',
+        HormoneKind.lh =>
+          'A short, distinct surge around ovulation, rather than a sustained rise.',
+        HormoneKind.fsh =>
+          'Supports follicle development, with a smaller rise around ovulation.',
+      };
 }
 
 /// Educational copy for each phase in the pattern note.
 String hormonePhaseCopy(CyclePhase phase) => switch (phase) {
-  CyclePhase.menstrual => 'The period at the start of the cycle.',
-  CyclePhase.follicular =>
-    'Estrogen generally rises as a dominant follicle develops.',
-  CyclePhase.ovulation =>
-    'The short LH surge is associated with ovulation. Timing varies.',
-  CyclePhase.luteal =>
-    'Progesterone generally rises after ovulation and falls before the next period.',
-};
+      CyclePhase.menstrual => 'The period at the start of the cycle.',
+      CyclePhase.follicular =>
+        'Estrogen generally rises as a dominant follicle develops.',
+      CyclePhase.ovulation =>
+        'The short LH surge is associated with ovulation. Timing varies.',
+      CyclePhase.luteal =>
+        'Progesterone generally rises after ovulation and falls before the next period.',
+    };
 
 enum HormoneLevel {
   low,
@@ -68,10 +68,10 @@ enum HormoneLevel {
   high;
 
   String get label => switch (this) {
-    HormoneLevel.low => 'Low',
-    HormoneLevel.mid => 'Mid',
-    HormoneLevel.high => 'High',
-  };
+        HormoneLevel.low => 'Low',
+        HormoneLevel.mid => 'Mid',
+        HormoneLevel.high => 'High',
+      };
 }
 
 enum HormoneDirection {
@@ -80,10 +80,10 @@ enum HormoneDirection {
   steady;
 
   String get label => switch (this) {
-    HormoneDirection.rising => 'Rising',
-    HormoneDirection.falling => 'Falling',
-    HormoneDirection.steady => 'Steady',
-  };
+        HormoneDirection.rising => 'Rising',
+        HormoneDirection.falling => 'Falling',
+        HormoneDirection.steady => 'Steady',
+      };
 }
 
 /// A qualitative reading of one curve on one day.
@@ -98,9 +98,7 @@ class HormoneTrend {
 
   @override
   bool operator ==(Object other) =>
-      other is HormoneTrend &&
-      other.level == level &&
-      other.direction == direction;
+      other is HormoneTrend && other.level == level && other.direction == direction;
 
   @override
   int get hashCode => Object.hash(level, direction);
@@ -158,8 +156,7 @@ class HormoneCurve {
     final t = ((d - x0) / w).clamp(0.0, 1.0);
     final t2 = t * t;
     final t3 = t2 * t;
-    final v =
-        (2 * t3 - 3 * t2 + 1) * points[i].$2 +
+    final v = (2 * t3 - 3 * t2 + 1) * points[i].$2 +
         (t3 - 2 * t2 + t) * w * tangents[i] +
         (-2 * t3 + 3 * t2) * points[i + 1].$2 +
         (t3 - t2) * w * tangents[i + 1];
@@ -170,18 +167,17 @@ class HormoneCurve {
   HormoneTrend trendAt(double day) {
     final v = valueAt(day);
     final delta =
-        valueAt(math.min(28.0, day + 0.35)) -
-        valueAt(math.max(1.0, day - 0.35));
+        valueAt(math.min(28.0, day + 0.35)) - valueAt(math.max(1.0, day - 0.35));
     final level = v < 0.22
         ? HormoneLevel.low
         : v < 0.6
-        ? HormoneLevel.mid
-        : HormoneLevel.high;
+            ? HormoneLevel.mid
+            : HormoneLevel.high;
     final direction = delta.abs() < 0.016
         ? HormoneDirection.steady
         : delta > 0
-        ? HormoneDirection.rising
-        : HormoneDirection.falling;
+            ? HormoneDirection.rising
+            : HormoneDirection.falling;
     return HormoneTrend(level: level, direction: direction);
   }
 }
@@ -189,14 +185,12 @@ class HormoneCurve {
 /// The four illustration curves, resampled onto a user's cycle.
 class HormoneIllustration {
   HormoneIllustration({required int cycleLength, int? ovulationDay})
-    : cycleLength = math.max(2, cycleLength),
-      ovulationDay = _clampOvulation(ovulationDay, math.max(2, cycleLength));
+      : cycleLength = math.max(2, cycleLength),
+        ovulationDay = _clampOvulation(ovulationDay, math.max(2, cycleLength));
 
   /// The default 28-day reference, ovulation on day 15.
-  factory HormoneIllustration.reference() => HormoneIllustration(
-    cycleLength: hormoneReferenceLength,
-    ovulationDay: 15,
-  );
+  factory HormoneIllustration.reference() =>
+      HormoneIllustration(cycleLength: hormoneReferenceLength, ovulationDay: 15);
 
   final int cycleLength;
 

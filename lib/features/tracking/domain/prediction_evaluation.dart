@@ -19,10 +19,11 @@ class PredictionEvaluationPoint {
   final DateTime? predictedLatest;
 
   /// True when the actual start fell inside the forecast range.
-  bool? get withinRange => predictedEarliest == null || predictedLatest == null
-      ? null
-      : !actualStart.isBefore(predictedEarliest!) &&
-            !actualStart.isAfter(predictedLatest!);
+  bool? get withinRange =>
+      predictedEarliest == null || predictedLatest == null
+          ? null
+          : !actualStart.isBefore(predictedEarliest!) &&
+              !actualStart.isAfter(predictedLatest!);
   final DateTime predictedStart;
   final int trainingCycles;
   final DateTime cycleStart;

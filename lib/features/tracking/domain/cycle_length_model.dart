@@ -400,8 +400,7 @@ class LengthPosterior {
 
   double _chanceOfMissedLog(int days) {
     if (days < CycleLengthModel.minDays) return 0;
-    final i =
-        days.clamp(CycleLengthModel.minDays, CycleLengthModel.maxDays) -
+    final i = days.clamp(CycleLengthModel.minDays, CycleLengthModel.maxDays) -
         CycleLengthModel.minDays;
     const skips = CycleLengthModel._skips;
     var result = 0.0;
@@ -410,8 +409,7 @@ class LengthPosterior {
       final skipped = _model._skipped(row, i);
       for (var q = 0; q < skips.length; q++) {
         final missing = skips[q] * skipped;
-        result +=
-            _full[row * skips.length + q] *
+        result += _full[row * skips.length + q] *
             missing /
             (missing + (1 - skips[q]) * real);
       }
@@ -494,8 +492,7 @@ double _normalCdf(double x) {
 /// Abramowitz and Stegun 26.2.17, error below 7.5e-8.
 double _cdf(double x) {
   final t = 1 / (1 + 0.2316419 * x.abs());
-  final upper =
-      0.3989422804 *
+  final upper = 0.3989422804 *
       math.exp(-x * x / 2) *
       t *
       (0.319381530 +

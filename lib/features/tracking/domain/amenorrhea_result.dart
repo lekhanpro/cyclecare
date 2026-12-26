@@ -116,7 +116,8 @@ class AmenorrheaResult {
           ? DateTime.parse(json['lastPeriodDate'] as String)
           : null,
       contributingFactors:
-          (json['contributingFactors'] as List<dynamic>?)?.cast<String>() ?? [],
+          (json['contributingFactors'] as List<dynamic>?)?.cast<String>() ??
+              [],
       recommendations:
           (json['recommendations'] as List<dynamic>?)?.cast<String>() ?? [],
       dismissed: json['dismissed'] as bool? ?? false,

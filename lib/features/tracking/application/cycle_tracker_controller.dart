@@ -137,8 +137,7 @@ class CycleTrackerState {
     if (flow == FlowIntensity.spotting) return DayStatus.spotting;
     if (flow != null && flow != FlowIntensity.none) return DayStatus.period;
 
-    final allowed =
-        policy ??
+    final allowed = policy ??
         resolveEstimatePolicy(
           goal: preferences.goal,
           pregnancyActive: false,
@@ -435,8 +434,9 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
     DateTime date, {
     PeriodDecision? decision,
     FlowIntensity flow = FlowIntensity.medium,
-  }) =>
-      _editPeriods((book) => book.start(date, decision: decision, flow: flow));
+  }) => _editPeriods(
+    (book) => book.start(date, decision: decision, flow: flow),
+  );
 
   /// The same as [startPeriod].
   Future<PeriodChange> logPeriodStart(DateTime date) => startPeriod(date);
@@ -569,7 +569,10 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
   Future<void> acknowledgePeriodMerges() => _write((repository) async {
     final record = repository.loadPeriodMerges();
     await repository.savePeriodMerges(
-      PeriodMergeRecord(merges: record.merges, keepApart: record.keepApart),
+      PeriodMergeRecord(
+        merges: record.merges,
+        keepApart: record.keepApart,
+      ),
     );
   });
 

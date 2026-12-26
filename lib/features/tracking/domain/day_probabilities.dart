@@ -17,8 +17,7 @@ class PeriodLengths {
       0,
       (a, b) => a + (b - mean) * (b - mean),
     );
-    final sd =
-        math.sqrt((3 * 1.5 * 1.5 + squares) / (3 + n)) *
+    final sd = math.sqrt((3 * 1.5 * 1.5 + squares) / (3 + n)) *
         math.sqrt(1 + 1 / (n + 2));
     final chance = Float64List(maxDays + 1);
     var total = 0.0;
