@@ -155,10 +155,9 @@
   const near = new IntersectionObserver((es) => {
     if (es.some((e) => e.isIntersecting)) { near.disconnect(); demo().then(sync).catch(() => {}); }
   }, { rootMargin: '900px' });
-  near.observe($('.range')); near.observe($('.tell'));
 
   const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 300));
-  const begin = () => idle(mode, { timeout: 1800 });
+  const begin = () => idle(() => { mode(); near.observe($('.range')); near.observe($('.tell')); }, { timeout: 1800 });
   document.readyState === 'complete' ? begin() : addEventListener('load', begin);
   root.classList.toggle('calm', calm);
 })();
