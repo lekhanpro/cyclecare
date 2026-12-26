@@ -130,14 +130,28 @@ class _PainSheetState extends ConsumerState<_PainSheet> {
           showDivider: false,
         ),
         const SizedBox(height: AppSpacing.md),
-        HealthHeading(
-          'How bad was it?',
-          note: _severity == 0
-              ? '1 is mild, 10 is the worst'
-              : '$_severity of 10',
+        Row(
+          children: [
+            Expanded(
+              child: HealthHeading(
+                'How bad was it?',
+                note: _severity == 0
+                    ? '1 is mild, 10 is the worst'
+                    : '$_severity of 10',
+              ),
+            ),
+            // Its place is kept, so nothing below moves.
+            SizedBox.square(
+              dimension: 48,
+              child: _severity == 0
+                  ? null
+                  : AppSymbol(painLevelSymbol(_severity), size: 48),
+            ),
+          ],
         ),
         SeveritySelector(
           value: _severity,
+          accent: AppTone.clay.of(context).solid,
           onChanged: (value) => setState(() => _severity = value),
         ),
         gap,
@@ -155,7 +169,7 @@ class _PainSheetState extends ConsumerState<_PainSheet> {
         gap,
         const HealthHeading(
           'Did it come with any of these?',
-          note: 'Private. Left out of reports and exports unless you choose it',
+          note: 'Private. Not in reports or exports unless you say so',
         ),
         _pills(painContextOptions, _contexts),
         gap,
@@ -247,9 +261,21 @@ class _ReliefRatingState extends ConsumerState<_ReliefRating> {
         ),
         for (final use in entry.relief) ...[
           const SizedBox(height: AppSpacing.xl),
-          HealthHeading(
-            use.remedy,
-            note: use.after == null ? null : 'You said ${use.after} of 10',
+          Row(
+            children: [
+              if (reliefSymbol(use.remedy) case final symbol?) ...[
+                AppSymbol(symbol, size: 40),
+                const SizedBox(width: AppSpacing.md),
+              ],
+              Expanded(
+                child: HealthHeading(
+                  use.remedy,
+                  note: use.after == null
+                      ? null
+                      : 'You said ${use.after} of 10',
+                ),
+              ),
+            ],
           ),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -264,6 +290,7 @@ class _ReliefRatingState extends ConsumerState<_ReliefRating> {
           const SizedBox(height: AppSpacing.sm),
           SeveritySelector(
             value: use.after ?? 0,
+            accent: AppTone.clay.of(context).solid,
             // Tapping the chosen level again reports 0, which here would mean
             // "no pain" rather than "cleared".
             onChanged: (value) => value == 0 ? null : _rate(use.remedy, value),

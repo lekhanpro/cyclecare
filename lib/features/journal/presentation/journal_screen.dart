@@ -40,52 +40,60 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
   Widget build(BuildContext context) {
     final tracker = ref.watch(cycleTrackerControllerProvider);
     final tags = ref.watch(customTagsProvider);
+    // Nothing to search, so nothing to search with.
+    final empty = switch (tracker.valueOrNull) {
+      final data? => data.logs.isEmpty && data.periods.isEmpty,
+      null => false,
+    };
     return GlassPageScaffold(
       title: 'Journal',
       children: [
-        _SearchField(
-          controller: _search,
-          onChanged: (text) => _set(_filter.copyWith(text: text)),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            ItemPill(
-              label: 'Notes',
-              symbol: 'journal',
-              tone: AppTone.neutral,
-              selected: _filter.hasNotes,
-              onTap: () => _set(_filter.copyWith(hasNotes: !_filter.hasNotes)),
-            ),
-            ItemPill(
-              label: 'Period days',
-              symbol: 'period',
-              tone: AppTone.rose,
-              selected: _filter.periodDays,
-              onTap: () =>
-                  _set(_filter.copyWith(periodDays: !_filter.periodDays)),
-            ),
-            ItemPill(
-              label: 'Symptoms',
-              symbol: 'symptoms',
-              tone: AppTone.violet,
-              selected: _filter.withSymptoms,
-              onTap: () =>
-                  _set(_filter.copyWith(withSymptoms: !_filter.withSymptoms)),
-            ),
-            ItemPill(
-              label: 'Private details',
-              symbol: 'privacy_lock',
-              tone: AppTone.magenta,
-              selected: _filter.includePrivate,
-              onTap: () => _set(
-                _filter.copyWith(includePrivate: !_filter.includePrivate),
+        if (!empty) ...[
+          _SearchField(
+            controller: _search,
+            onChanged: (text) => _set(_filter.copyWith(text: text)),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              ItemPill(
+                label: 'Notes',
+                symbol: 'journal',
+                tone: AppTone.neutral,
+                selected: _filter.hasNotes,
+                onTap: () =>
+                    _set(_filter.copyWith(hasNotes: !_filter.hasNotes)),
               ),
-            ),
-          ],
-        ),
+              ItemPill(
+                label: 'Period days',
+                symbol: 'period',
+                tone: AppTone.rose,
+                selected: _filter.periodDays,
+                onTap: () =>
+                    _set(_filter.copyWith(periodDays: !_filter.periodDays)),
+              ),
+              ItemPill(
+                label: 'Symptoms',
+                symbol: 'symptoms',
+                tone: AppTone.violet,
+                selected: _filter.withSymptoms,
+                onTap: () =>
+                    _set(_filter.copyWith(withSymptoms: !_filter.withSymptoms)),
+              ),
+              ItemPill(
+                label: 'Private details',
+                symbol: 'privacy_lock',
+                tone: AppTone.magenta,
+                selected: _filter.includePrivate,
+                onTap: () => _set(
+                  _filter.copyWith(includePrivate: !_filter.includePrivate),
+                ),
+              ),
+            ],
+          ),
+        ],
         const SectionGap(),
         // One child for each month, so years of days are built as they are
         // reached.
@@ -256,7 +264,6 @@ class _EntryRow extends StatelessWidget {
           vertical: AppSpacing.md,
         ),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
               width: 44,
@@ -327,7 +334,7 @@ class _EntryRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
-            Icon(AppIcons.forward, size: 18, color: context.subtleColor),
+            Icon(AppIcons.forward, size: 16, color: context.mutedColor),
           ],
         ),
       ),

@@ -11,18 +11,6 @@ import '../domain/condition_packs.dart';
 import 'get_help_sheet.dart';
 import 'health_widgets.dart';
 
-extension on ConditionPack {
-  ArtScene get scene => switch (id) {
-    'pcos' => ArtScene.flower,
-    'endometriosis' => ArtScene.hotWaterBottle,
-    'pmdd' => ArtScene.umbrella,
-    'perimenopause' => ArtScene.leaves,
-    'thyroid' => ArtScene.sunWindow,
-    'heavy_bleeding' => ArtScene.blanket,
-    _ => ArtScene.moonHills,
-  };
-}
-
 /// Marks a condition as the person's own, or takes that back. Saved at once.
 Future<void> toggleCondition(
   BuildContext context,
@@ -56,7 +44,7 @@ class ConditionPills extends ConsumerWidget {
         children: [
           const HealthHeading(
             'Any that apply to you',
-            note: 'It changes what CycleCare suggests. Kept on this phone.',
+            note: 'Shapes your suggestions. Stays on this phone.',
           ),
           const SizedBox(height: AppSpacing.xs),
           // Names of conditions are long: past this they break mid-word.
@@ -162,7 +150,7 @@ class ConditionScreen extends ConsumerWidget {
     return GlassPageScaffold(
       title: 'Condition',
       children: [
-        PictureHeader(scene: pack.scene, tone: AppTone.clay),
+        SymbolHeader(symbol: pack.symbol, tone: AppTone.clay),
         const SizedBox(height: AppSpacing.xl),
         Semantics(
           header: true,

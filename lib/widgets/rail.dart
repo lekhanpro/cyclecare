@@ -135,7 +135,11 @@ class PictureCard extends StatelessWidget {
                 end: AppSpacing.md,
                 bottom: AppSpacing.md,
                 child: symbol != null
-                    ? AppSymbol(symbol!, size: height * 0.38)
+                    // Grows with the card, as the words do.
+                    ? AppSymbol(
+                        symbol!,
+                        size: height * 0.5 * scale.clamp(1.0, 1.4),
+                      )
                     : Icon(icon, size: height * 0.30, color: roles.ink),
               ),
             Padding(

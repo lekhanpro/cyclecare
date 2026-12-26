@@ -258,7 +258,8 @@ void main() {
     expect(find.text('Undo'), findsNothing, reason: 'today is untouched');
     await tapOn(tester, find.text('Taken').last);
     expect(on(9), isTrue);
-    await tapOn(tester, find.text('Clear'));
+    // The same tap again takes it back.
+    await tapOn(tester, find.text('Taken').last);
     expect(on(9), isNull);
     await tapOn(tester, find.text('Missed').last);
     // Days to come cannot be marked.

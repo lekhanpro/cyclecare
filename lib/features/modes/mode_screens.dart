@@ -248,40 +248,46 @@ class ModeDashboardScreen extends ConsumerWidget {
   /// The same short set of ways onward from every mode.
   List<Widget> _tools(BuildContext context) => [
     const SectionGap(large: true),
-    _link(
-      context,
-      'Patterns',
-      'What your records show over time',
-      'insights',
-      '/insights',
-    ),
-    _link(
-      context,
-      'Cycle-health report',
-      'Choose records and preview before sharing',
-      'report_for_doctor',
-      '/health-report',
-    ),
-    _link(
-      context,
-      'Reminders',
-      'Your schedules and permission',
-      'reminders',
-      '/reminders',
-    ),
-    _link(
-      context,
-      'Care',
-      'Check in, breathe, comfort ideas',
-      'self_care',
-      '/pet',
-    ),
-    _link(
-      context,
-      'All cycle tools',
-      'Home, calendar and check-ins',
-      'goal_track_cycle',
-      '/home',
+    GlassGroup(
+      dividerInset: 72,
+      padding: EdgeInsets.zero,
+      children: [
+        _link(
+          context,
+          'Patterns',
+          'What your records show over time',
+          'insights',
+          '/insights',
+        ),
+        _link(
+          context,
+          'Cycle-health report',
+          'Choose records and preview before sharing',
+          'report_for_doctor',
+          '/health-report',
+        ),
+        _link(
+          context,
+          'Reminders',
+          'Your schedules and permission',
+          'reminders',
+          '/reminders',
+        ),
+        _link(
+          context,
+          'Care',
+          'Check in, breathe, comfort ideas',
+          'self_care',
+          '/pet',
+        ),
+        _link(
+          context,
+          'All cycle tools',
+          'Home, calendar and check-ins',
+          'goal_track_cycle',
+          '/home',
+        ),
+      ],
     ),
   ];
 
@@ -295,6 +301,7 @@ class ModeDashboardScreen extends ConsumerWidget {
     title: title,
     subtitle: subtitle,
     leading: AppSymbol(symbol, size: 44),
+    showDivider: false,
     // The tabs are places, not pages on top of this one.
     showChevron: true,
     onTap: () => const {'/home', '/insights', '/pet'}.contains(route)

@@ -45,6 +45,30 @@ class HealthHeading extends StatelessWidget {
   );
 }
 
+/// The picture at the top of a page about one thing.
+class SymbolHeader extends StatelessWidget {
+  const SymbolHeader({super.key, required this.symbol, required this.tone});
+
+  /// By `AppSymbol` name.
+  final String symbol;
+  final AppTone tone;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 176,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(AppRadii.hero),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: tone.of(context).wash,
+      ),
+    ),
+    child: AppSymbol(symbol, size: 128),
+  );
+}
+
 /// A bullet list whose marker scales with the text.
 class HealthBullets extends StatelessWidget {
   const HealthBullets(this.items, {super.key});

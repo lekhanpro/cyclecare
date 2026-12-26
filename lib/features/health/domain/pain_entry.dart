@@ -36,6 +36,8 @@ String? painPlaceSymbol(String place) => switch (place) {
   _ => logSymbols['painLocation|$place'],
 };
 
+String painLevelSymbol(int level) => logSymbols['painLevel|$level']!;
+
 String? reliefSymbol(String remedy) => switch (remedy) {
   'Heat' => 'heat_pad',
   'Rest' => 'resting',

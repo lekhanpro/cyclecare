@@ -15,14 +15,24 @@ import 'movement_screen.dart';
 
 /// Something to do for comfort now, as a card.
 enum ComfortIdea {
-  warmth('Warmth', ArtScene.hotWaterBottle, AppTone.clay),
-  positions('Gentle movement for cramps', ArtScene.childsPose, AppTone.violet),
-  walk('Move a little', ArtScene.path, AppTone.sage),
-  rest('Rest', ArtScene.blanket, AppTone.blue),
-  drink('A warm drink', ArtScene.teaCup, AppTone.honey);
+  warmth('Warmth', 'comfort', ArtScene.hotWaterBottle, AppTone.clay),
+  positions(
+    'Gentle movement for cramps',
+    'stretching',
+    ArtScene.childsPose,
+    AppTone.violet,
+  ),
+  walk('Move a little', 'gentle_movement', ArtScene.path, AppTone.sage),
+  rest('Rest', 'rest_and_relax', ArtScene.bath, AppTone.blue),
+  drink('Something to drink', 'water', ArtScene.teaCup, AppTone.honey);
 
-  const ComfortIdea(this.title, this.scene, this.tone);
+  const ComfortIdea(this.title, this.symbol, this.scene, this.tone);
   final String title;
+
+  /// On the card, by `AppSymbol` name.
+  final String symbol;
+
+  /// On its own page.
   final ArtScene scene;
   final AppTone tone;
 
@@ -65,7 +75,7 @@ class ComfortCard extends StatelessWidget {
     key: ValueKey('comfort-${idea.name}'),
     title: idea.title,
     tone: idea.tone,
-    picture: PaperArt(idea.scene, tone: idea.tone),
+    symbol: idea.symbol,
     width: width,
     height: PictureShelf.height,
     onTap: () => idea == ComfortIdea.positions

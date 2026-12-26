@@ -117,7 +117,7 @@ void main() {
     tester,
   ) async {
     await pumpShotScreen(tester, const HealthScreen(), height: 3000);
-    await _tap(tester, find.text('Self checks'));
+    await _tap(tester, find.text('Checks'));
     for (final check in selfChecks) {
       expect(find.text(check.title), findsOneWidget);
     }
@@ -306,7 +306,7 @@ void main() {
         dark: true,
       );
       if (screen is HealthScreen) {
-        for (final tab in ['Pain', 'Self checks']) {
+        for (final tab in ['Pain', 'Checks']) {
           await tester.tap(find.text(tab));
           await settleShot(tester, frames: 6);
           expect(tester.takeException(), isNull, reason: tab);

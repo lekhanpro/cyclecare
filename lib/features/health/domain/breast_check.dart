@@ -4,24 +4,28 @@ import '../../education/article_sources.dart';
 // Breast and chest check
 //
 // Three steps, about once a month: look, feel, nipples. The order, how often,
-// and when to see a doctor follow the NHS page below. It never says that
-// nothing is wrong, because a check at home cannot know that.
+// the signs and when to see a doctor follow the NHS page below, read again on
+// 26 December 2026. It never says that nothing is wrong, because a check at home
+// cannot know that.
 // ─────────────────────────────────────────────────────────────────────────────
 
 enum BreastCheckStep {
   look(
     'Look',
-    'Use a mirror. Look at both sides for anything that has changed since '
-        'last time.',
+    'Stand at a mirror with your arms down, then raise them. Compare the size, '
+        'shape and skin of each side with last time. Redness can be harder to '
+        'see on brown or black skin.',
   ),
   feel(
     'Feel',
-    'Feel all of each side, a little at a time. Notice a lump, or a place that '
-        'feels different.',
+    'Move your fingers in circles over each side, up to your collarbone and '
+        'into each armpit. Press lightly, then a little more firmly, never so '
+        'hard that it hurts. It can be easier in the shower or lying down.',
   ),
   nipples(
     'Nipples',
-    'Look at each nipple and the skin around it for a change.',
+    'Feel around and over each nipple. Look for a rash, fluid, or a nipple '
+        'that has changed shape or turned inwards.',
   );
 
   const BreastCheckStep(this.title, this.how);
@@ -31,14 +35,19 @@ enum BreastCheckStep {
 
 /// What is worth seeing a doctor about.
 const List<String> breastCheckSigns = [
-  'A lump',
-  'A change in how one side looks or feels',
-  'Pain that stays',
+  'A lump or swelling in your breast, chest or armpit',
+  'A change in size or shape',
+  'Dimpled or red skin, or a sore',
+  'A nipple that turns inwards, changes shape or has a rash',
+  'Fluid from a nipple, if you are not pregnant or breastfeeding',
+  'Pain in your breast or armpit that does not go away',
 ];
 
 const String breastCheckSeeDoctor =
-    'Book an appointment about any lump, any change, or pain that stays. Say '
-    'what you noticed, where it is, and when you first saw or felt it.';
+    'See a GP or another doctor about anything new or unusual for you, even if '
+    'you are not sure. Changes like these are common and often have a harmless '
+    'cause, but they need checking. Say what you noticed, where it is, and when '
+    'it began.';
 
 /// After "Nothing new". Says what to do next, not that all is well.
 const String breastCheckNothingNew =

@@ -22,7 +22,7 @@ void main() {
       await tester.tap(find.text('Pain'));
       await settleShot(tester);
       await captureShot(tester, 'health-pain-$mode');
-      await tester.tap(find.text('Self checks'));
+      await tester.tap(find.text('Checks'));
       await settleShot(tester);
       await captureShot(tester, 'health-checks-$mode');
     });
@@ -130,7 +130,7 @@ void main() {
       textScale: 2,
     );
     await captureShot(tester, 'health-hub-320-large');
-    await tester.tap(find.text('Self checks'));
+    await tester.tap(find.text('Checks'));
     await settleShot(tester);
     await captureShot(tester, 'health-checks-320-large');
     await pumpShotScreen(

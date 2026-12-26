@@ -490,7 +490,7 @@ class _ReminderRow extends ConsumerWidget {
     if (next == null) return 'Setting up';
     final time = TimeOfDay.fromDateTime(next).format(context);
     if (reminder.type == ReminderType.waterReminder) {
-      return 'Every ${reminder.everyHours ?? 3} hours, next at $time';
+      return 'Every ${reminder.everyHours ?? 3} hours, next $time';
     }
     final day = switch (calendarDaysBetween(today, next)) {
       0 => 'today',

@@ -233,31 +233,44 @@ class _TodayCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            liveRegion: true,
-            child: Text(
-              taken
-                  ? 'Taken today'
-                  : recorded == false
-                  ? 'Marked as missed today'
-                  : onBreak
-                  ? 'Break day'
-                  : 'Today’s pill',
-              style: AppTextStyles.heading(
-                fontSize: 28,
-                height: 1.15,
-              ).copyWith(color: context.inkColor),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            position == null
-                ? 'Add your pack below to see which day you are on.'
-                : 'Day $position of ${pack.layout.totalDays}, week '
-                      '${pack.weekOfPack(today)}. '
-                      '${onBreak ? 'No active pill today.' : 'An active pill day.'}',
-            style: careBody(context),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      liveRegion: true,
+                      child: Text(
+                        taken
+                            ? 'Taken today'
+                            : recorded == false
+                            ? 'Marked as missed today'
+                            : onBreak
+                            ? 'Break day'
+                            : 'Today’s pill',
+                        style: AppTextStyles.heading(
+                          fontSize: 28,
+                          height: 1.15,
+                        ).copyWith(color: context.inkColor),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      position == null
+                          ? 'Add your pack below to see which day you are on.'
+                          : 'Day $position of ${pack.layout.totalDays}, week '
+                                '${pack.weekOfPack(today)}. '
+                                '${onBreak ? 'No active pill today.' : 'An active pill day.'}',
+                      style: careBody(context),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              AppSymbol(taken ? 'medicine_taken' : 'pill_pack', size: 64),
+            ],
           ),
           const SizedBox(height: AppSpacing.lg),
           if (taken)
@@ -406,20 +419,36 @@ class _ScheduleCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(next.action.title, style: careBody(context, size: 13)),
-              const SizedBox(height: AppSpacing.xs),
-              Semantics(
-                header: true,
-                child: Text(
-                  DateFormat.yMMMEd().format(next.date),
-                  style: AppTextStyles.heading(
-                    fontSize: 28,
-                    height: 1.15,
-                  ).copyWith(color: context.inkColor),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          next.action.title,
+                          style: careBody(context, size: 13),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            DateFormat.yMMMEd().format(next.date),
+                            style: AppTextStyles.heading(
+                              fontSize: 28,
+                              height: 1.15,
+                            ).copyWith(color: context.inkColor),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(dueInLabel(days), style: careBody(context)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  AppSymbol(method.symbol, size: 64),
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(dueInLabel(days), style: careBody(context)),
               if (days < 0) ...[
                 const SizedBox(height: AppSpacing.sm),
                 Text(

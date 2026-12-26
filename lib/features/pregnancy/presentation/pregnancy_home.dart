@@ -224,8 +224,8 @@ class _WhereYouAre extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              '${pregnancy.dueLabel}. Estimated due date '
-              '${DateFormat.yMMMd().format(due)}.',
+              '${pregnancy.dueLabel}\n'
+              'Estimated due date ${DateFormat.yMMMd().format(due)}',
               style: careBody(context),
             ),
           ],

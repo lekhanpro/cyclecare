@@ -224,10 +224,12 @@ class PostpartumView extends ConsumerWidget {
               runSpacing: AppSpacing.sm,
               children: [
                 for (final type in FeedingType.values)
-                  SelectableChip(
+                  ItemPill(
                     label: type.label,
+                    tone: AppTone.peach,
+                    exclusive: true,
                     selected: records.feeding == type,
-                    onSelected: (_) =>
+                    onTap: () =>
                         trySave(context, () => notifier.setFeeding(type)),
                   ),
               ],

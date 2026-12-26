@@ -112,7 +112,7 @@ class _BreastCheckScreenState extends ConsumerState<BreastCheckScreen> {
     final cycling =
         stage != LifeStage.pregnant && stage != LifeStage.postpartum;
     return [
-      const PictureHeader(scene: ArtScene.flower, tone: _tone),
+      const SymbolHeader(symbol: 'breast_check', tone: _tone),
       const SizedBox(height: AppSpacing.xl),
       _heading('Know what is usual for you'),
       const SizedBox(height: AppSpacing.sm),
