@@ -99,7 +99,12 @@ final storiesProvider = Provider<List<Story>>((ref) {
       phase: phase,
       cycleDay: last == null ? null : calendarDaysBetween(last, data.today) + 1,
       late: late,
-      pregnancyWeek: ref.watch(pregnancyProvider).valueOrNull?.weeksPregnant,
+      // Only a followed pregnancy with dates has a week. Without them none is
+      // made up.
+      pregnancyWeek: switch (ref.watch(pregnancyProvider).valueOrNull) {
+        final p? when p.isActive && p.dueDate != null => p.weeksPregnant,
+        _ => null,
+      },
       todayLog: data.logFor(data.today),
       yesterdayLog: data.logFor(addCalendarDays(data.today, -1)),
       picks: ref.watch(articlePicksProvider),
