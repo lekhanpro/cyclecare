@@ -76,10 +76,11 @@ def encode():
         bg.alpha_composite(im)
         bg.convert("RGB").save(flat / f"{i:02}.png")
     bg.convert("RGB").save(MEDIA / "phone-lock.webp", quality=84, method=6)
-    # Three times the frames by blending motion, then hold on the last one.
-    vf = "minterpolate=fps=48:mi_mode=mci:mc_mode=aobmc:vsbmc=1,format=yuv420p"
-    src = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", "16", "-i", str(flat / "%02d.png"), "-vf", vf]
-    subprocess.run([*src, "-c:v", "libx264", "-crf", "20", "-preset", "slow", "-movflags", "+faststart", str(MEDIA / "phone-lock.mp4")], check=True)
+    # Only rendered frames: blending new ones in between tears the reflections.
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "20", "-i", str(flat / "%02d.png"),
+                    "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709",
+                    "-color_trc", "bt709", "-c:v", "libx264", "-crf", "17", "-preset", "slow", "-movflags", "+faststart",
+                    str(MEDIA / "phone-lock.mp4")], check=True)
 
 
 if __name__ == "__main__":

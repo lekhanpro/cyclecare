@@ -106,7 +106,7 @@
 /* Private */
 .dark>.sec{padding-block:clamp(64px,8vw,124px)}
 .dark{--ink:#fbeef2;--soft:#d9c1cb;--muted:#bfa4b0;--line:#4b2f3e;--plum:#f1c4d3;background:#2a1420;color:var(--ink);margin-block:clamp(32px,4vw,64px)}
-.film video{display:block;width:min(100%,520px);height:auto;aspect-ratio:720/920;margin-inline:auto}
+.film video{display:block;width:min(100%,520px);height:auto;aspect-ratio:720/920;margin-inline:auto;-webkit-mask:var(--edge);mask:var(--edge);--edge:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 .ticks{list-style:none;margin-top:30px;display:grid;gap:14px;font-size:1.125rem}
 .ticks li{position:relative;padding-left:36px}
 .ticks li::before{content:"";position:absolute;left:5px;top:.32em;width:9px;height:15px;border:solid #e59ab2;border-width:0 2.5px 2.5px 0;rotate:42deg}
