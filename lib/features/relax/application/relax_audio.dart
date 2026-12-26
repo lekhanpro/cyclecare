@@ -50,6 +50,10 @@ abstract class RelaxAudio {
 
   Stream<RelaxAudioEvent> get events;
 
+  /// What is playing now, for a screen that opens while a mix plays. Null
+  /// when nothing can play here.
+  Future<RelaxAudioEvent?> current();
+
   /// Starts [mix] from silence, with its sleep timer from the beginning.
   Future<void> play(RelaxMix mix);
 
@@ -148,6 +152,13 @@ class ChannelRelaxAudio implements RelaxAudio {
         ...await _arguments(mix),
         'restartTimer': restartTimer,
       });
+
+  @override
+  Future<RelaxAudioEvent?> current() async {
+    if (!await available) return null;
+    final state = await _channel.invokeMapMethod<Object?, Object?>('state');
+    return state == null ? null : parseRelaxEvent(state);
+  }
 
   @override
   Future<void> pause() => _channel.invokeMethod<void>('pause');

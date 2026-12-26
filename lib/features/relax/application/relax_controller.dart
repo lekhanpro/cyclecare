@@ -81,6 +81,9 @@ class RelaxController extends Notifier<RelaxState> {
       available: available,
       loaded: true,
     );
+    // The sound may have played on while the app was closed.
+    final now = available ? await _audio.current() : null;
+    if (now != null) _onEvent(now);
   }
 
   void _onEvent(RelaxAudioEvent event) {

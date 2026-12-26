@@ -69,6 +69,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        com.lekhanpro.cyclecare.relax.RelaxChannel.register(messenger, this)
 
         MethodChannel(messenger, HOME_WIDGET_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
