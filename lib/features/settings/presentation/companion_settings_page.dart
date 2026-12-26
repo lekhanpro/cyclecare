@@ -86,6 +86,7 @@ class CompanionSettingsPage extends ConsumerWidget {
                 key: const ValueKey('companion-rename'),
                 title: 'Name',
                 value: state.name,
+                showChevron: true,
                 onTap: () async {
                   final name = await askCompanionName(context, state.name);
                   if (name != null && context.mounted) {

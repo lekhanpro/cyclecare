@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/services/haptics.dart';
@@ -516,7 +518,10 @@ class SettingsStepperRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     // The readout keeps a fixed width so the row does not shuffle as the
     // number changes, and that width grows with type so "60 days" never clips.
-    final readoutWidth = MediaQuery.textScalerOf(context).scale(72);
+    final readoutWidth = math.min(
+      104.0, // What a 320 point phone leaves between the buttons.
+      MediaQuery.textScalerOf(context).scale(72),
+    );
     final action = title.toLowerCase();
 
     return _RowShell(

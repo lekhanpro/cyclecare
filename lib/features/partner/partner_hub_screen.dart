@@ -153,6 +153,7 @@ class PartnerHubScreen extends ConsumerWidget {
                       : 'Last sent '
                             '${partnerWhen(settings.lastSharedAt!, ref.read(clockProvider)())}',
                   showDivider: false,
+                  showChevron: true,
                   onTap: () =>
                       _sendSnapshot(context, ref, chosen: sharing.isNotEmpty),
                 ),
@@ -663,6 +664,7 @@ class _WhatTheySee extends ConsumerWidget {
             iconTileSize: 40,
             title: settings.note.isEmpty ? 'Write a message' : settings.note,
             showDivider: false,
+            showChevron: true,
             verticalPadding: 0,
             onTap: () async {
               final text = await _write(context);

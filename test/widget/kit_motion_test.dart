@@ -303,45 +303,6 @@ void main() {
       }
     });
 
-    testWidgets('a sliding selection rebuilds and repaints no label', (
-      tester,
-    ) async {
-      var selected = 0;
-      var builds = 0;
-      late StateSetter set;
-      await tester.pumpWidget(
-        _host(
-          StatefulBuilder(
-            builder: (context, setState) {
-              set = setState;
-              return SizedBox(
-                width: 300,
-                height: 44,
-                child: FluidTrack(
-                  widths: const [100, 100, 100],
-                  selected: selected,
-                  onSelected: (_) {},
-                  pill: const ColoredBox(color: Color(0xFF000000)),
-                  slotBuilder: (context, i, highlighted) {
-                    builds++;
-                    return const SizedBox(height: 44);
-                  },
-                ),
-              );
-            },
-          ),
-        ),
-      );
-      set(() => selected = 2);
-      await tester.pump();
-      final afterChange = builds;
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 8));
-      }
-      expect(builds, afterChange);
-      await tester.pumpAndSettle();
-    });
-
     testWidgets('twenty cards need no backdrop, clip or opacity layer', (
       tester,
     ) async {
@@ -388,67 +349,6 @@ void main() {
       final empty = (await layersWith(0)).where(isCostly).length;
       final full = (await layersWith(20)).where(isCostly).length;
       expect(full, empty);
-    });
-  });
-
-  group('selection', () {
-    Widget track(double start, {double width = 100, Object? index}) => _host(
-      SizedBox(
-        key: const ValueKey('track'),
-        width: 300,
-        height: 40,
-        child: Stack(
-          children: [
-            FluidSelection(
-              index: index,
-              start: start,
-              width: width,
-              child: const ColoredBox(
-                key: ValueKey('lens'),
-                color: Color(0xFF000000),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    final lens = find.byKey(const ValueKey('lens'));
-    double left(WidgetTester tester) =>
-        tester.getTopLeft(lens).dx -
-        tester.getTopLeft(find.byKey(const ValueKey('track'))).dx;
-
-    testWidgets('stretches in flight and settles exactly', (tester) async {
-      await tester.pumpWidget(track(0));
-      await tester.pumpWidget(track(200));
-      await tester.pump(const Duration(milliseconds: 90));
-      expect(tester.getSize(lens).width, greaterThan(110));
-      expect(tester.getSize(lens).height, lessThan(40));
-      await tester.pumpAndSettle();
-      expect(left(tester), 200);
-      expect(tester.getSize(lens), const Size(100, 40));
-    });
-
-    testWidgets('a new width with the same index does not slide', (
-      tester,
-    ) async {
-      await tester.pumpWidget(track(100, index: 1));
-      await tester.pumpWidget(track(140, width: 140, index: 1));
-      await tester.pump();
-      expect(left(tester), 140);
-      expect(tester.getSize(lens).width, 140);
-    });
-
-    testWidgets('turning round in mid flight does not jump', (tester) async {
-      await tester.pumpWidget(track(0, index: 0));
-      await tester.pumpWidget(track(200, index: 2));
-      await tester.pump(const Duration(milliseconds: 100));
-      final caught = left(tester);
-      expect(caught, inExclusiveRange(5, 195));
-      await tester.pumpWidget(track(0, index: 0));
-      await tester.pump(const Duration(milliseconds: 8));
-      expect((left(tester) - caught).abs(), lessThan(25));
-      await tester.pumpAndSettle();
-      expect(left(tester), 0);
     });
   });
 

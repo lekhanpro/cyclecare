@@ -27,8 +27,8 @@ import 'motion.dart';
 // subtitle, then "button" as three separate nodes is how a settings list turns
 // into forty swipes for a screen-reader user.
 //
-// An arrow means "opens a page" and nothing else, so a row draws one only when
-// it is told to. A row that picks something shows a tick instead: [ListRow.selected].
+// An arrow means "opens a page, or a sheet of its own" and nothing else, so a row
+// draws one only when it is told to. A row that picks something shows a tick instead: [ListRow.selected].
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Whether the rows beneath draw their own bottom hairline. A container that
@@ -105,8 +105,9 @@ class ListRow extends StatelessWidget {
   /// Trailing value text, muted, for a row that opens a picker.
   final String? value;
 
-  /// The arrow at the end. True only for a row that opens a page. A sheet, a
-  /// picker or a change made in place has none.
+  /// The arrow at the end. True only for a row that opens a page or a sheet of
+  /// its own. A question, a link out of the app or a change made in place has
+  /// none.
   final bool showChevron;
 
   /// Set on a row that is one choice of several: a tick when true, its space

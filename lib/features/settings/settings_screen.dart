@@ -357,7 +357,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 symbol: 'profile',
                 title: 'Birth year',
                 value: preferences.profileBirthYear?.toString() ?? 'Not set',
-                opens: false,
                 onTap: () => showAboutYouSheet(context, preferences),
               ),
               _row(
@@ -366,7 +365,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 value: settings.hydrationGoalMl == null
                     ? 'Off'
                     : units.volume.show(settings.hydrationGoalMl!),
-                opens: false,
                 onTap: () => showWaterGoalSheet(context, ref),
               ),
             ],
@@ -453,7 +451,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 const double _tile = 36;
 
 /// One settings row: its picture, the name, and what it is set to.
-/// [opens] is false for one that is answered in a sheet on this page.
+/// [opens] is false for one that acts where it is.
 ListRow _row({
   required String title,
   required VoidCallback onTap,
@@ -530,28 +528,29 @@ class _Name extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadii.card),
       child: Column(
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: accent.surface,
-            ),
-            child: SizedBox.square(
-              dimension: 84,
-              child: Center(
-                child: name.isEmpty
-                    ? Icon(AppIcons.person, size: 36, color: accent.onSurface)
-                    : Text(
-                        name.characters.first.toUpperCase(),
-                        textScaler: TextScaler.noScaling,
-                        style: AppTextStyles.body(
-                          fontSize: 36,
-                          height: 1.1,
-                          fontWeight: FontWeight.w600,
-                        ).copyWith(color: accent.onSurface),
-                      ),
+          if (name.isEmpty)
+            const AppSymbol('profile', size: 84)
+          else
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: accent.surface,
+              ),
+              child: SizedBox.square(
+                dimension: 84,
+                child: Center(
+                  child: Text(
+                    name.characters.first.toUpperCase(),
+                    textScaler: TextScaler.noScaling,
+                    style: AppTextStyles.body(
+                      fontSize: 36,
+                      height: 1.1,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(color: accent.onSurface),
+                  ),
+                ),
               ),
             ),
-          ),
           const SizedBox(height: AppSpacing.md),
           Text(
             name.isEmpty ? 'Add your name' : name,

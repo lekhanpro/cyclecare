@@ -63,8 +63,8 @@ The owner's rule from 3.1, and how the leading iOS trackers work.
 - Things to browse (stories, articles, phases) run sideways in a `Rail` whose
   last card is cut by the screen edge.
 - Something long and separate is its own page, opened by a row with an arrow.
-  An arrow means a page and nothing else: `ListRow` draws one only with
-  `showChevron: true`. A row that picks shows a tick (`selected:`).
+  An arrow means a page or a sheet of its own and nothing else: `ListRow` draws
+  one only with `showChevron: true`. A row that picks shows a tick (`selected:`).
 - A few answers that matter are `PictureChoice` cards in a `PictureGrid`. A
   number is a `ValueWheel` on the page; until somebody turns it, it is faint and
   counts as not answered.
@@ -88,6 +88,8 @@ The owner's rule from 3.1, and how the leading iOS trackers work.
   Bodies run off the disc like a portrait. Objects and faces fit inside it whole.
 - Where it hurts is three soft red circles (`hurt1`, `hurt2`, `hurt3`).
 - A thing with an amount (flow, energy) shows the amount.
+- `ListRow`, `SwitchRow`, `PictureChoice`, `PictureCard`, `ItemPill` and
+  `ItemDisc` take `symbol:`. A line icon in a list has a round disc as well.
 - Nothing covers a symbol: the tick sits on the pill's corner.
 - Colours come from `tool/symbols/palette.py`, sources are `tool/symbols/svg`. Look
   with `tool/symbols/sheet.py`, then run `tool/symbols/build_symbols.py`.
@@ -137,7 +139,8 @@ a page scrolls, three on the painted tier.
 - A read of the backdrop is about three passes with the lens and six or more
   with a blur. Only `GlassBackdrop` and the alert may do it, and a test
   (`glass_cost_guard_test.dart`) says so.
-- A tip above the tab bar does not read the page (`readsBackdrop: false`).
+- A first-visit tip and the tour have a strip of their own under the page. They
+  never lie over it.
 - The selection of a tab bar or segmented control is `LiquidTrack`: a painted
   pill at rest, a second lens (`shaders/liquid_lens.frag`) only while it is held
   or travelling.

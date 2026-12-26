@@ -18,7 +18,6 @@ export 'art/picture_shelf.dart';
 export 'cycle_calendar.dart';
 export 'cycle_ring.dart';
 export 'fitting_text.dart';
-export 'fluid_selection.dart';
 export 'glass.dart';
 export 'glass_button.dart';
 export 'glass_card.dart';

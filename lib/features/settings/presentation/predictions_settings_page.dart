@@ -193,7 +193,7 @@ class ExcludedCyclesPage extends ConsumerWidget {
         const SizedBox(height: AppSpacing.lg),
         if (periods.isEmpty)
           const EmptyState(
-            icon: AppIcons.period,
+            symbol: 'period',
             title: 'No periods yet',
             message: 'Recorded periods appear here.',
           )

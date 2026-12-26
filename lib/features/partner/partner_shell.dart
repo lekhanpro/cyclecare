@@ -241,7 +241,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
     final snapshot = source.snapshot!;
     if (partnerEvents(snapshot).isEmpty) {
       return const EmptyState(
-        icon: AppIcons.calendar,
+        symbol: 'goal_track_cycle',
         title: 'No dates here',
         message: 'Dates appear when your partner shares some.',
       );

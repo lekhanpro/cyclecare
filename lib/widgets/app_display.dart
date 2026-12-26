@@ -10,6 +10,7 @@ import '../core/theme/app_text_styles.dart';
 import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
 import 'app_card.dart';
+import 'app_symbol.dart';
 import 'glass_button.dart';
 import 'motion.dart';
 
@@ -574,6 +575,7 @@ class EmptyState extends StatelessWidget {
     required this.title,
     required this.message,
     this.icon,
+    this.symbol,
     this.actionLabel,
     this.onAction,
   });
@@ -582,6 +584,9 @@ class EmptyState extends StatelessWidget {
   final String message;
 
   final IconData? icon;
+
+  /// An `AppSymbol` in place of [icon].
+  final String? symbol;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -598,20 +603,22 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Reveal(
-              child: Container(
-                width: 72,
-                height: 72,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: accent.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon ?? AppIcons.sparkle,
-                  size: 30,
-                  color: accent.onSurface,
-                ),
-              ),
+              child: symbol != null
+                  ? AppSymbol(symbol!, size: 96)
+                  : Container(
+                      width: 72,
+                      height: 72,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: accent.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon ?? AppIcons.sparkle,
+                        size: 30,
+                        color: accent.onSurface,
+                      ),
+                    ),
             ),
             const SizedBox(height: 18),
             Reveal(
