@@ -185,7 +185,7 @@ class _Doors extends StatelessWidget {
         ),
       ),
       const SizedBox(height: AppSpacing.lg),
-      PictureGrid(
+      ChoiceGrid(
         children: [
           PictureCard(
             key: const ValueKey('partner-start'),
@@ -536,7 +536,7 @@ class _ConnectedCard extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
-          PictureGrid(
+          ChoiceGrid(
             gap: AppSpacing.sm,
             children: [
               GlassButton(

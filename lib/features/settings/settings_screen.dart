@@ -570,7 +570,7 @@ class _Pictures extends ConsumerWidget {
     final reminders = ref.watch(remindersControllerProvider).valueOrNull;
     final on = reminders?.where((r) => r.enabled).length;
     final backup = ref.watch(backupStatusProvider);
-    return PictureGrid(
+    return ChoiceGrid(
       children: [
         _picture(
           key: 'partner',

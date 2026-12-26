@@ -11,7 +11,7 @@ import 'motion.dart';
 //
 //   PictureChoice   a white card with a picture in the middle and a few words
 //                   under it. For a handful of answers that matter.
-//   PictureGrid     cards side by side, equally tall, one under another once the
+//   ChoiceGrid     cards side by side, equally tall, one under another once the
 //                   text is large or the phone is narrow.
 //
 // A chosen card keeps its size: a line in the accent and a tick say so.
@@ -218,8 +218,8 @@ class PictureDisc extends StatelessWidget {
   }
 }
 
-class PictureGrid extends StatelessWidget {
-  const PictureGrid({
+class ChoiceGrid extends StatelessWidget {
+  const ChoiceGrid({
     super.key,
     required this.children,
     this.columns = 2,

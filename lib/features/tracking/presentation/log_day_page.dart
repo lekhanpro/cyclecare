@@ -875,14 +875,6 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
 
   // ── Flow and periods ───────────────────────────────────────────────────────
 
-  static double _flowLevel(FlowIntensity flow) => switch (flow) {
-    FlowIntensity.none => 0,
-    FlowIntensity.spotting => 0.2,
-    FlowIntensity.light => 0.36,
-    FlowIntensity.medium => 0.54,
-    FlowIntensity.heavy => 0.76,
-    FlowIntensity.veryHeavy => 1,
-  };
 
   Widget _flow(DailyLog log, bool pregnant, bool wantsDetail) {
     final field = LoggingCatalog.field('flow')!;
@@ -910,12 +902,7 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
                 ItemPill(
                   key: ValueKey('log-option-flow-${option.label}'),
                   label: option.label,
-                  icon: option.value == FlowIntensity.none
-                      ? AppIcons.circle
-                      : AppIcons.flow,
-                  level: option.value == FlowIntensity.none
-                      ? null
-                      : _flowLevel(option.value as FlowIntensity),
+                  symbol: logOptionSymbol(field, option),
                   tone: AppTone.rose,
                   exclusive: true,
                   selected: log.flow == option.value,

@@ -564,7 +564,7 @@ class RecentPregnancyPage extends StatelessWidget {
     title: 'Were you pregnant recently?',
     subtitle: 'Estimates then wait until your periods return.',
     children: [
-      PictureGrid(
+      ChoiceGrid(
         children: [
           PictureChoice(
             title: 'I gave birth',
@@ -642,7 +642,7 @@ class ConditionsPage extends StatelessWidget {
       title: both ? 'Does either apply?' : 'Does this apply?',
       subtitle: 'It changes how wide an estimate has to be.',
       children: [
-        PictureGrid(
+        ChoiceGrid(
           children: [
             PictureChoice(
               wide: !both,
@@ -773,7 +773,7 @@ class RemindersPage extends ConsumerWidget {
       title: 'Shall we remind you?',
       subtitle: 'Choose any. Times can be changed later.',
       children: [
-        PictureGrid(
+        ChoiceGrid(
           children: [
             if (answers.policy.phases)
               PictureChoice(
@@ -838,7 +838,7 @@ class PrivacyPage extends ConsumerWidget {
       title: 'Who else sees your phone?',
       subtitle: 'What you log stays on it unless you share it.',
       children: [
-        PictureGrid(
+        ChoiceGrid(
           children: [
             PictureChoice(
               title: 'Discreet notifications',

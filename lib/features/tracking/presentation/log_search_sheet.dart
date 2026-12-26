@@ -179,7 +179,8 @@ class _LogSearchPanelState extends ConsumerState<LogSearchPanel> {
       key: ValueKey('log-hit-${pick.id}'),
       title: pick.option.label,
       subtitle: _where(pick),
-      icon: logOptionIcon(pick.field, pick.option),
+      symbol: logOptionSymbol(pick.field, pick.option),
+      icon: AppIcons.tag,
       on: on,
       // A list of ticks: on or off, and nothing in between.
       onTap: () => _record(
@@ -199,6 +200,7 @@ class _Result extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.icon,
+    this.symbol,
     required this.on,
     required this.onTap,
     this.favourite = false,
@@ -208,6 +210,7 @@ class _Result extends StatelessWidget {
   final String title;
   final String subtitle;
   final IconData icon;
+  final String? symbol;
   final bool on;
   final VoidCallback onTap;
   final bool favourite;

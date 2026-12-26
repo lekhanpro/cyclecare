@@ -5,6 +5,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/cycle_models.dart';
 import '../domain/log_edit.dart';
+import '../domain/log_symbols.g.dart';
 import '../domain/logging_catalog.dart';
 import '../domain/logging_catalog_groups.dart';
 import 'log_fields.dart';
@@ -36,20 +37,9 @@ AppTone logGroupTone(String groupId) => switch (groupId) {
 AppTone logFieldTone(LogField field) =>
     logGroupTone(logGroupOf(field.id)?.id ?? '');
 
-/// Pictures for options the catalogue gives one icon between them.
-IconData logOptionIcon(LogField field, LogOption option) =>
-    switch ('${field.id}|${option.label}') {
-      'painInterference|No interference' => AppIcons.moodHappy,
-      'painInterference|Some activities harder' => AppIcons.moodNeutral,
-      'painInterference|Unable to do usual activities' => AppIcons.moodSad,
-      'painInterference|Not sure' => AppIcons.help,
-      'temperatureContext|Usual conditions' => AppIcons.check,
-      'temperatureContext|Disrupted sleep' => AppIcons.moonOff,
-      'temperatureContext|Illness or fever' => AppIcons.sick,
-      'temperatureContext|Different measurement time' => AppIcons.clock,
-      'temperatureContext|Other disturbance' => AppIcons.help,
-      _ => AppIcons.named(option.icon),
-    };
+/// The picture of one option. Words a person added themselves have none.
+String? logOptionSymbol(LogField field, LogOption option) =>
+    logSymbols['${field.id}|${option.label}'];
 
 TextStyle logTitleStyle(BuildContext context) => AppTextStyles.body(
   fontSize: 18,
@@ -135,7 +125,8 @@ class LogPill extends StatelessWidget {
       onEdit: onEdit,
       child: ItemPill(
         label: pick.option.label,
-        icon: logOptionIcon(field, pick.option),
+        symbol: logOptionSymbol(field, pick.option),
+        icon: AppIcons.tag,
         tone: logFieldTone(field),
         level: level,
         selected: on,
@@ -247,7 +238,8 @@ class LogDiscs extends StatelessWidget {
         children: [
           ItemDisc(
             key: ValueKey('log-quick-${pick.id}'),
-            icon: logOptionIcon(pick.field, pick.option),
+            symbol: logOptionSymbol(pick.field, pick.option),
+            icon: AppIcons.tag,
             label: name,
             tone: tone,
             width: width,

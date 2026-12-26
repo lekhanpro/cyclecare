@@ -77,7 +77,7 @@ class LandingScreen extends StatelessWidget {
                           const SizedBox(height: AppSpacing.xxl),
                           Reveal(
                             index: 3,
-                            child: PictureGrid(
+                            child: ChoiceGrid(
                               children: [
                                 PictureChoice(
                                   icon: AppIcons.cycle,

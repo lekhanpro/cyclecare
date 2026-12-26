@@ -47,11 +47,11 @@ class GoalCards extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       // One under another they need less height with the picture at the side.
-      final wide = PictureGrid.fit(context, constraints.maxWidth).$1 == 1;
+      final wide = ChoiceGrid.fit(context, constraints.maxWidth).$1 == 1;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PictureGrid(
+          ChoiceGrid(
             children: [
               for (final (goal, icon, tone, title) in _main)
                 PictureChoice(
