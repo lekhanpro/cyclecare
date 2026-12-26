@@ -2,6 +2,7 @@ import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/presentation/calendar_day_sheet.dart';
+import 'package:cyclecare/features/tracking/presentation/log_header.dart';
 import 'package:cyclecare/widgets/week_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,6 +97,27 @@ void main() {
     await settleShot(tester);
     expect(find.text('Estimated ovulation'), findsNothing);
     expect(find.text('Estimated fertile day'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 7));
+  });
+
+  // Sweep after review 3.1: the log's week strip used the raw statuses.
+  testWidgets('the log week strip marks no fertile day while late', (
+    tester,
+  ) async {
+    await tester.runAsync(loadShotFonts);
+    await pumpShotApp(
+      tester,
+      route: AppRoutes.log,
+      prefs: homeSeed(cycleDay: 36, extra: {'cc.show_ovulation': false}),
+    );
+    final statusFor = tester
+        .widget<LogWeekStrip>(find.byType(LogWeekStrip))
+        .statusFor;
+    for (final day in cycleDays(36, ahead: 0)) {
+      expect(statusFor(day), isNot(DayStatus.ovulation), reason: '$day');
+      expect(statusFor(day), isNot(DayStatus.fertile), reason: '$day');
+    }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 7));
   });
