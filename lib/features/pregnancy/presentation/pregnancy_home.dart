@@ -23,6 +23,7 @@ import 'help_screen.dart';
 import 'pregnancy_lists_view.dart';
 import 'week_guide.dart';
 import 'week_object_art.dart';
+import '../../stages/stage_routes.dart';
 
 export 'help_screen.dart' show openHelp;
 
@@ -70,6 +71,28 @@ class PregnancyHome extends ConsumerWidget {
       ),
       const SectionGap(),
       _DailyLogCard(pregnancy: pregnancy),
+      const SectionGap(),
+      GoCard([
+        if (pregnancy.weeksPregnant >= 16)
+          (
+            'baby_movements',
+            'Baby’s movements',
+            'A diary of what is usual for your baby',
+            StageRoutes.babyMovements,
+          ),
+        (
+          'appointment',
+          'Checks and questions',
+          'Appointments week by week',
+          StageRoutes.pregnancyChecklist,
+        ),
+        (
+          'foods_to_avoid',
+          'Foods to avoid',
+          'Look one up',
+          StageRoutes.pregnancyFoods,
+        ),
+      ]),
       const SectionGap(),
       TodoSection(trimester: pregnancy.trimester),
       const SectionGap(),

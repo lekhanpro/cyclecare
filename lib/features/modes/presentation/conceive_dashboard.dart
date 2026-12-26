@@ -15,6 +15,7 @@ import '../../tracking/application/life_stage_provider.dart';
 import '../application/conceive_controller.dart';
 import '../domain/conceive_guidance.dart';
 import 'conceive_chart.dart';
+import '../../stages/stage_routes.dart';
 
 /// Trying to conceive: today, then the chart, then tests and preparation.
 class ConceiveDashboard extends ConsumerWidget {
@@ -184,6 +185,23 @@ class ConceiveDashboard extends ConsumerWidget {
           ConceiveChartCard(chart: chart),
         ],
         if (!onHome || (chart != null && !chart.isEmpty)) const SectionGap(),
+        if (!onHome) ...[
+          const GoCard([
+            (
+              'fertility_chart',
+              'Fertility chart',
+              'Temperature, tests and mucus together',
+              StageRoutes.fertilityChart,
+            ),
+            (
+              'two_week_wait',
+              'The two weeks after',
+              'What is known, and when a test works',
+              StageRoutes.twoWeekWait,
+            ),
+          ]),
+          const SectionGap(),
+        ],
         const SectionHeader(title: 'When to test'),
         if (fertile != null) ...[
           CareCard(

@@ -34,6 +34,8 @@ import 'presentation/goal_cards.dart';
 import 'presentation/predictions_settings_page.dart';
 import 'presentation/setting_spotlight.dart';
 import 'security_settings_screen.dart';
+import '../stages/application/first_period_controller.dart';
+import '../stages/stage_routes.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // You
@@ -412,6 +414,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           _Group(
+            title: 'On your phone',
+            children: [
+              for (final (symbol, title, route) in const [
+                ('health_connect', 'Health Connect', AppRoutes.healthConnect),
+                ('widgets', 'Home screen widgets', AppRoutes.widgets),
+                ('discreet', 'Secret icon and name', AppRoutes.discreet),
+              ])
+                _row(
+                  symbol: symbol,
+                  title: title,
+                  onTap: () => context.push(route),
+                ),
+            ],
+          ),
+          _Group(
             title: 'Your records',
             note: 'They live on this phone only.',
             children: [
@@ -419,7 +436,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               tool('Cycle review'),
               _row(
                 symbol: 'goal_track_cycle',
-                title: 'Import past periods',
+                title: 'Bring your history',
                 onTap: () => _push(const PeriodImportScreen()),
               ),
               link(SettingsSection.data),
@@ -429,6 +446,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Health and learning',
             children: [
               tool('Conditions and pain diary'),
+              _row(
+                symbol: 'first_period',
+                title: 'First periods',
+                value: ref.watch(firstPeriodModeOnProvider) ? 'On' : null,
+                onTap: () => context.push(StageRoutes.firstPeriod),
+              ),
               tool('Pregnancy'),
               tool('Self-care'),
               tool('Library'),

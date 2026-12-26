@@ -14,6 +14,8 @@ import '../application/postpartum_records_controller.dart';
 import 'appointments_section.dart';
 import 'care_widgets.dart';
 import 'help_screen.dart';
+import '../../stages/application/after_birth_controller.dart';
+import '../../stages/stage_routes.dart';
 
 /// The weeks and months after a birth.
 ///
@@ -99,6 +101,17 @@ class PostpartumView extends ConsumerWidget {
         HelpCard(afterBirth: true, onTap: () => openHelp(context)),
         if (afterHero != null) ...[const SectionGap(), afterHero!],
         const SectionGap(),
+        if (ref.watch(afterBirthToolsProvider)) ...[
+          const GoCard([
+            (
+              'bottle_feeding',
+              'Feeds and nappies',
+              'And how your recovery is going',
+              StageRoutes.afterBirth,
+            ),
+          ]),
+          const SizedBox(height: AppSpacing.md),
+        ],
         CareCard(
           symbol: 'mood',
           title: 'How you feel',

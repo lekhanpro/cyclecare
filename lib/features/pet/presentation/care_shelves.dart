@@ -19,6 +19,7 @@ import '../../self_care/presentation/comfort_cards.dart';
 import '../../tracking/domain/life_stage.dart';
 import '../domain/care_shelves.dart';
 import 'breathe_screen.dart';
+import '../../relax/feature_routes.dart';
 
 /// One shelf of the Care tab. Built only when it is scrolled to.
 class CareShelfView extends ConsumerWidget {
@@ -99,8 +100,28 @@ class CareShelfView extends ConsumerWidget {
     return PictureShelf(
       title: shelf.title,
       onSeeAll: () => context.push(AppRoutes.selfCare),
-      itemCount: ideas.length + 1,
-      itemBuilder: (context, i) => i == 1
+      itemCount: ideas.length + 3,
+      itemBuilder: (context, i) => i == 0
+          ? PictureCard(
+              key: const ValueKey('care-relax'),
+              title: 'Rain, waves and other sounds',
+              tone: AppTone.blue,
+              symbol: 'relax_sounds',
+              width: PictureShelf.width,
+              height: PictureShelf.height,
+              onTap: () => context.push(relaxPath),
+            )
+          : i == 2
+          ? PictureCard(
+              key: const ValueKey('care-courses'),
+              title: 'Short courses',
+              tone: AppTone.violet,
+              symbol: 'course',
+              width: PictureShelf.width,
+              height: PictureShelf.height,
+              onTap: () => context.push(coursesPath),
+            )
+          : i == 1
           ? PictureCard(
               key: const ValueKey('care-breathe'),
               title: companion == null ? 'Breathe' : 'Breathe with $companion',
@@ -112,7 +133,7 @@ class CareShelfView extends ConsumerWidget {
                   ? context.push(AppRoutes.selfCare)
                   : BreatheScreen.open(context),
             )
-          : ComfortCard(idea: ideas[i == 0 ? 0 : i - 1]),
+          : ComfortCard(idea: ideas[i - 3]),
     );
   }
 
@@ -152,6 +173,12 @@ class CareShelfView extends ConsumerWidget {
         'pain_diary',
         AppTone.clay,
         () => HealthScreen.open(context, HealthTab.pain),
+      ),
+      card(
+        'Pain map',
+        'pain_map',
+        AppTone.clay,
+        () => context.push(AppRoutes.painMap),
       ),
       card(
         'Bleeding detail',

@@ -36,6 +36,7 @@ import 'home_status.dart';
 import 'home_this_cycle.dart';
 import 'home_tools.dart';
 import 'home_week.dart';
+import '../../period_care/period_care.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Home
@@ -287,7 +288,13 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         HomeLogged(data: data, day: day, showFlow: showFlow),
-        if (isSameDate(day, data.today)) const HomeCareCard(),
+        if (isSameDate(day, data.today)) ...[
+          const Padding(
+            padding: EdgeInsets.only(top: AppSpacing.md),
+            child: PeriodProductsCard(),
+          ),
+          const HomeCareCard(),
+        ],
       ],
     ),
   );

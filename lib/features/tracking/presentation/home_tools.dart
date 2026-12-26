@@ -9,6 +9,9 @@ import '../../partner/application/partner_live_controller.dart';
 import '../../partner/domain/partner_link.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/life_stage.dart';
+import '../../patterns/patterns.dart';
+import '../../relax/feature_routes.dart';
+import '../../stages/stage_routes.dart';
 
 /// Who is connected, only while somebody is.
 class HomePartnerCard extends ConsumerWidget {
@@ -59,6 +62,12 @@ enum _Tool {
   library('Library', 'library', AppRoutes.education),
   reminders('Reminders', 'reminders', AppRoutes.reminders),
   medicines('Medicines', 'medicine', AppRoutes.medicines),
+  products('Pads and cups', 'period_products', AppRoutes.periodProducts),
+  painMap('Pain map', 'pain_map', AppRoutes.painMap),
+  relax('Relax', 'relax_sounds', relaxPath),
+  courses('Courses', 'course', coursesPath),
+  patterns('Patterns', 'patterns', PatternRoutes.patterns),
+  chart('Fertility chart', 'fertility_chart', StageRoutes.fertilityChart),
   contraception('Birth control', 'contraception', AppRoutes.birthControl),
   selfCare('Self-care', 'self_care', AppRoutes.selfCare),
   journal('Journal', 'journal', AppRoutes.journal),
@@ -79,6 +88,7 @@ enum _Tool {
   static List<_Tool> order(LifeStage stage, {required bool loss}) {
     if (loss) {
       return const [
+        relax,
         selfCare,
         partner,
         health,
@@ -90,13 +100,28 @@ enum _Tool {
       ];
     }
     final first = switch (stage) {
-      LifeStage.pregnant => const [pregnancy, partner, reminders, health],
-      LifeStage.tryingToConceive => const [partner, library, health, reminders],
-      LifeStage.perimenopause => const [health, report, library, reminders],
-      LifeStage.postpartum => const [selfCare, health, contraception, partner],
-      LifeStage.cycling => const [partner, health, medicines, library],
+      LifeStage.pregnant => const [pregnancy, partner, reminders, relax],
+      LifeStage.tryingToConceive => const [chart, partner, relax, courses],
+      LifeStage.perimenopause => const [health, relax, patterns, report],
+      LifeStage.postpartum => const [relax, health, contraception, partner],
+      LifeStage.cycling => const [
+        partner,
+        products,
+        relax,
+        painMap,
+        courses,
+        medicines,
+        patterns,
+        health,
+      ],
     };
-    return {...first, ...values}.toList();
+    // Nothing about periods while there are none, and the chart only where a
+    // pregnancy is hoped for.
+    final apart = {
+      if (stage == LifeStage.pregnant) ...[products, contraception, patterns],
+      if (stage != LifeStage.tryingToConceive) chart,
+    };
+    return {...first, ...values}.difference(apart).toList();
   }
 }
 

@@ -39,6 +39,7 @@ import 'log_numbers.dart';
 import 'log_rail.dart';
 import 'log_tiles.dart';
 import 'period_start_prompt.dart';
+import '../../quick_words/presentation/quick_words_screen.dart';
 
 /// Where the numbers live: one card for all of them, whatever group each
 /// belongs to.
@@ -306,6 +307,18 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
             ),
           ),
         ..._quick(log, groups, policy.stage, suggestions),
+        _Piece(
+          'words',
+          null,
+          (_) => const GoCard([
+            (
+              'quick_words',
+              'Say it in your own words',
+              '“Bad cramps, slept 6 hours”',
+              QuickWordsScreen.route,
+            ),
+          ]),
+        ),
         _Piece(
           'tools',
           null,

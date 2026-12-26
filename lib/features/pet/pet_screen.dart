@@ -12,6 +12,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../education/education_screen.dart';
+import '../courses/presentation/fact_or_myth_card.dart';
 import '../education/presentation/article_shelf.dart';
 import '../settings/presentation/companion_settings_page.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
@@ -383,6 +384,7 @@ List<Widget> _sections(
           gap,
         ],
       ),
+      if (i == 1) const _Page(children: [FactOrMythCard(), gap]),
       if (i == 0)
         _Page(
           children: [_SmallThingCard(day: day, state: state)],

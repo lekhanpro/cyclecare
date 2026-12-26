@@ -14,6 +14,7 @@ import '../domain/urgent_advice.dart';
 import 'health_widgets.dart';
 import 'pain_sheet.dart';
 import 'urgent_advice_card.dart';
+import '../../period_care/period_care.dart';
 
 /// Every day with pain recorded, wherever it was recorded.
 class PainTab extends ConsumerStatefulWidget {
@@ -86,6 +87,8 @@ class _PainTabState extends ConsumerState<PainTab> {
             onPressed: _log,
           ),
         ],
+        const SizedBox(height: AppSpacing.lg),
+        const PainMapCard(),
         const SectionGap(),
         const SectionHeader(title: 'What helped'),
         _Relief(summaries: relief),

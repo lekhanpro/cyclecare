@@ -31,6 +31,7 @@ import 'insights_patterns.dart';
 import 'insights_section.dart';
 import 'open_log.dart';
 import 'period_import_screen.dart';
+import '../../patterns/patterns.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Insights
@@ -358,6 +359,29 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           onYear: () => context.push(AppRoutes.cycleReview),
         ),
       ),
+      if (!between)
+        const _Block(
+          GoCard([
+            (
+              'patterns',
+              'What goes together',
+              'Links in your own records',
+              PatternRoutes.patterns,
+            ),
+            (
+              'compare_cycles',
+              'Compare two cycles',
+              'Side by side, day by day',
+              PatternRoutes.compareCycles,
+            ),
+            (
+              'year_review',
+              'Your year as a story',
+              'A few pages, and one to share',
+              PatternRoutes.yourYear,
+            ),
+          ]),
+        ),
       if (cycles.isNotEmpty)
         _Block(CycleHistorySection(cycles: cycles), name: 'Cycles'),
       if (summary.regularity case final regularity?)
