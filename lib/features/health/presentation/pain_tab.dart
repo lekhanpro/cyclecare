@@ -7,6 +7,7 @@ import '../../../widgets/widgets.dart';
 import '../domain/relief_evidence.dart';
 import '../../pregnancy/application/pregnancy_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
+import '../../tracking/application/log_preferences_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../application/health_controller.dart';
 import '../domain/pain_history.dart';
@@ -329,12 +330,16 @@ class _PainDayCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final level = day.level;
+    // When pain came (sex among the choices) and the person's own words are
+    // private, as on the calendar: left out while private is hidden.
+    final hidePrivate = ref.watch(logPrivacyProvider);
     final details = [
       if (day.locations.isNotEmpty) day.locations.join(', '),
       if (day.interference != null) day.interference!,
-      ...day.contexts,
-      for (final entry in day.entries)
-        if (entry.notes.isNotEmpty) entry.notes,
+      if (!hidePrivate) ...day.contexts,
+      if (!hidePrivate)
+        for (final entry in day.entries)
+          if (entry.notes.isNotEmpty) entry.notes,
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
