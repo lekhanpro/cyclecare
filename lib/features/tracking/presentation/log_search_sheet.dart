@@ -131,8 +131,12 @@ class _LogSearchPanelState extends ConsumerState<LogSearchPanel> {
             else
               ListRow(
                 key: ValueKey('log-hit-${hit.field.id}'),
+                leading: switch (logFieldSymbol(hit.field)) {
+                  final symbol? => AppSymbol(symbol, size: 38),
+                  null => null,
+                },
                 icon: AppIcons.named(hit.field.icon),
-                iconTileSize: 36,
+                iconTileSize: 38,
                 verticalPadding: AppSpacing.sm,
                 title: logFieldLabel(hit.field),
                 subtitle: 'In ${logGroupTitle(hit.group)}',
@@ -152,7 +156,7 @@ class _LogSearchPanelState extends ConsumerState<LogSearchPanel> {
             ListRow(
               key: const ValueKey('log-add-tag'),
               icon: AppIcons.plus,
-              iconTileSize: 36,
+              iconTileSize: 38,
               verticalPadding: AppSpacing.sm,
               title: 'Add “$text” as your own tag',
               showDivider: false,
@@ -226,7 +230,7 @@ class _Result extends StatelessWidget {
             child: ListRow(
               leading: symbol == null ? null : AppSymbol(symbol!, size: 38),
               icon: icon,
-              iconTileSize: 36,
+              iconTileSize: 38,
               verticalPadding: AppSpacing.sm,
               title: title,
               subtitle: subtitle,

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../../core/utils/calendar_day.dart';
 import 'cycle_deviations.dart';
 import 'cycle_models.dart';
@@ -7,17 +9,121 @@ import 'life_stage.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // "My cycles" on Home
 //
-// Two averages from recorded cycles and the last three cycles day by day. The
-// usual range comes from the deviation checks, so no screen can quote another.
+// Two averages from recorded cycles and the last three cycles day by day.
+//
+// [UsualLengths] is the one place that says how long cycles and periods are and
+// whether that is usual. Today and Insights both read it, so they cannot
+// disagree. The usual range comes from the deviation checks.
 // ─────────────────────────────────────────────────────────────────────────────
 
 enum UsualMark {
   usual('In the usual range'),
   shorter('Shorter than usual'),
-  longer('Longer than usual');
+  longer('Longer than usual'),
+
+  /// The average is in the range, but the lengths behind it are far apart.
+  varies('Varies more than usual');
 
   const UsualMark(this.label);
   final String label;
+
+  /// With the [range] it was compared with, except where that is not the point.
+  String within(String range) => this == varies ? label : '$label, $range';
+}
+
+/// Average lengths from recorded cycles, and where they stand.
+class UsualLengths {
+  const UsualLengths({
+    required this.finished,
+    required this.cycle,
+    required this.period,
+    required this.cycleMark,
+    required this.periodMark,
+    required this.range,
+  });
+
+  /// [marks] is false when the person hid the pattern checks.
+  factory UsualLengths.of({
+    required List<CycleEvent> periods,
+    required DateTime today,
+    required EstimatePolicy policy,
+    bool marks = true,
+    int? age,
+  }) {
+    final samples = CycleSamples(periods, through: today);
+    final lengths = [for (final s in samples.included.take(12)) s.length];
+    int? mean(List<int> values) => values.isEmpty
+        ? null
+        : (values.reduce((a, b) => a + b) / values.length).round();
+    final cycle = mean(lengths);
+    final period = mean([
+      for (final event in samples.ordered.take(13))
+        if (event.endDate case final end?
+            when !event.excludeFromPredictions &&
+                !end.isAfter(today) &&
+                !end.isBefore(event.startDate))
+          calendarDaysBetween(event.startDate, end) + 1,
+    ]);
+    // Bleeds on hormones and after a pregnancy are not cycles to compare.
+    final compare =
+        marks &&
+        policy.pause != EstimatePause.hormonal &&
+        policy.stage != LifeStage.postpartum &&
+        policy.stage != LifeStage.pregnant;
+    final range = DeviationThresholds.usualCycleDays(age);
+    return UsualLengths(
+      finished: lengths.length,
+      cycle: cycle,
+      period: period,
+      range: range,
+      cycleMark: !compare || cycle == null || lengths.length < enough
+          ? null
+          : cycle < range.$1
+          ? UsualMark.shorter
+          : cycle > range.$2
+          ? UsualMark.longer
+          : _vary(lengths, age)
+          ? UsualMark.varies
+          : UsualMark.usual,
+      periodMark: !compare || period == null
+          ? null
+          : period > DeviationThresholds.notablePeriodDays
+          ? UsualMark.longer
+          : UsualMark.usual,
+    );
+  }
+
+  /// Finished cycles an average needs before it is compared with anything.
+  static const enough = 2;
+
+  /// Cycles behind [cycle].
+  final int finished;
+
+  /// In days. Null until one is known.
+  final int? cycle;
+  final int? period;
+
+  /// Null where the usual range does not apply, such as on hormones.
+  final UsualMark? cycleMark;
+  final UsualMark? periodMark;
+  final (int, int) range;
+
+  String? get cycleWords =>
+      cycleMark?.within('${range.$1} to ${range.$2} days');
+  String? get periodWords =>
+      periodMark?.within('up to ${DeviationThresholds.notablePeriodDays} days');
+
+  /// The spread the irregular-cycles check looks at. In the first years of
+  /// periods cycles are expected to vary.
+  static bool _vary(List<int> newestFirst, int? age) {
+    if (age != null && age < DeviationThresholds.teenAge) return false;
+    final recent = newestFirst
+        .take(DeviationThresholds.irregularCycles)
+        .toList();
+    return recent.length >= 3 &&
+        recent.reduce(math.max) - recent.reduce(math.min) >
+            DeviationThresholds.notableSpreadDays(age);
+  }
 }
 
 /// What one day of a past or running cycle was.
@@ -48,30 +154,14 @@ class GlanceCycle {
 }
 
 class CycleGlance {
-  const CycleGlance({
-    required this.finished,
-    required this.averageCycle,
-    required this.averagePeriod,
-    required this.cycleMark,
-    required this.periodMark,
-    required this.usualCycle,
-    required this.cycles,
-  });
+  const CycleGlance({required this.usual, required this.cycles});
 
-  /// Finished cycles behind [averageCycle].
-  final int finished;
-  final int? averageCycle;
-  final int? averagePeriod;
-
-  /// Null where the usual range does not apply, such as on hormones.
-  final UsualMark? cycleMark;
-  final UsualMark? periodMark;
-  final (int, int) usualCycle;
+  final UsualLengths usual;
 
   /// Newest first, the running one included.
   final List<GlanceCycle> cycles;
 
-  bool get hasEnough => finished >= 2;
+  bool get hasEnough => usual.finished >= UsualLengths.enough;
 
   static CycleGlance of({
     required List<CycleEvent> periods,
@@ -80,30 +170,11 @@ class CycleGlance {
     required int lutealLength,
     bool showFertile = true,
     bool showOvulation = true,
+    bool marks = true,
     CyclePrediction? prediction,
     int? age,
   }) {
     final samples = CycleSamples(periods, through: today);
-    final recent = samples.included.take(12).toList();
-    int? mean(Iterable<int> values) => values.isEmpty
-        ? null
-        : (values.reduce((a, b) => a + b) / values.length).round();
-    final cycle = mean(recent.map((s) => s.length));
-    final period = mean([
-      for (final event in samples.ordered.take(13))
-        if (event.endDate case final end?
-            when !event.excludeFromPredictions &&
-                !end.isAfter(today) &&
-                !end.isBefore(event.startDate))
-          calendarDaysBetween(event.startDate, end) + 1,
-    ]);
-    final usual = DeviationThresholds.usualCycleDays(age);
-    // Bleeds on hormones and after a pregnancy are not cycles to compare.
-    final compare =
-        policy.pause != EstimatePause.hormonal &&
-        policy.stage != LifeStage.postpartum &&
-        policy.stage != LifeStage.pregnant;
-
     final fertility = policy.fertility && policy.phases;
     final cycles = <GlanceCycle>[];
     for (final (i, event) in samples.ordered.take(3).indexed) {
@@ -148,22 +219,13 @@ class CycleGlance {
       );
     }
     return CycleGlance(
-      finished: recent.length,
-      averageCycle: cycle,
-      averagePeriod: period,
-      cycleMark: !compare || cycle == null
-          ? null
-          : cycle < usual.$1
-          ? UsualMark.shorter
-          : cycle > usual.$2
-          ? UsualMark.longer
-          : UsualMark.usual,
-      periodMark: !compare || period == null
-          ? null
-          : period > DeviationThresholds.notablePeriodDays
-          ? UsualMark.longer
-          : UsualMark.usual,
-      usualCycle: usual,
+      usual: UsualLengths.of(
+        periods: periods,
+        today: today,
+        policy: policy,
+        marks: marks,
+        age: age,
+      ),
       cycles: cycles,
     );
   }

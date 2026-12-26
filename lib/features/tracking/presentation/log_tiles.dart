@@ -41,6 +41,39 @@ AppTone logFieldTone(LogField field) =>
 String? logOptionSymbol(LogField field, LogOption option) =>
     logSymbols['${field.id}|${option.label}'];
 
+/// The picture of a category.
+String logGroupSymbol(String groupId) => switch (groupId) {
+  'flow' => 'bleeding',
+  'mood' => 'mood',
+  'symptoms' => 'symptoms',
+  'pain' => 'pain_diary',
+  'fertility' => 'fertility',
+  'body' => 'temperature',
+  'rest' => 'sleep',
+  'movement' => 'gentle_movement',
+  'intimacy' => 'intimacy_partnered',
+  'tests' => 'lh_test_due',
+  'medication' => 'medicine',
+  _ => 'journal',
+};
+
+/// The picture of a whole question, for a number or words that have no option.
+/// Null where nothing drawn means it: height, and a person's own tags.
+String? logFieldSymbol(LogField field) => switch (field.id) {
+  'heightCm' || 'customTags' => null,
+  'waterMl' => 'water',
+  'weightKg' => 'weight',
+  _ => logGroupSymbol(logGroupOf(field.id)?.id ?? ''),
+};
+
+/// The picture of a recorded symptom or mood by its word, for pages that count
+/// them. Null for a person's own words.
+String? recordedSymbol(String word) =>
+    switch (symptomPick(word) ?? LogPick.of('mood', word)) {
+      final pick? => logOptionSymbol(pick.field, pick.option),
+      null => null,
+    };
+
 TextStyle logTitleStyle(BuildContext context) => AppTextStyles.body(
   fontSize: 18,
   height: 1.25,
@@ -89,8 +122,23 @@ class LogWrap extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) =>
-      Wrap(spacing: 8, runSpacing: 1, children: children);
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final wrap = Wrap(spacing: 8, runSpacing: 1, children: children);
+      if (MediaQuery.textScalerOf(context).scale(10) <= 13) return wrap;
+      // Large text stops where the longest word would break in half. The rest
+      // of a pill is its picture and its edges.
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: fittingTextScale(
+          context,
+          labels: const ['Accomplished', 'Disappointed'],
+          style: AppTextStyles.body(fontSize: 15, fontWeight: FontWeight.w500),
+          maxWidth: constraints.maxWidth - 62,
+        ),
+        child: wrap,
+      );
+    },
+  );
 }
 
 /// One option of one field.
@@ -229,7 +277,36 @@ class LogDiscs extends StatelessWidget {
     final tone = logFieldTone(pick.field);
     final level = logOptionLevel(pick.field, pick.option, log) ?? 0;
     final name = logPickName(pick);
-    return LogStrength(
+    // "Energy: Steady" is a letter too long for its line. It gets a little
+    // smaller instead of taking a second one.
+    final painter = TextPainter(
+      text: TextSpan(
+        text: name,
+        style: AppTextStyles.body(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      textDirection: Directionality.of(context),
+    )..layout();
+    final fit = width / painter.width;
+    painter.dispose();
+    final text = MediaQuery.textScalerOf(context).scale(13) / 13;
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        textScaler: text <= 1 && fit < text && fit > text * 0.8
+            ? TextScaler.linear(fit)
+            : null,
+      ),
+      child: _pick(pick, tone, level, name, width),
+    );
+  }
+
+  Widget _pick(
+    LogPick pick,
+    AppTone tone,
+    int level,
+    String name,
+    double width,
+  ) => Builder(
+    builder: (context) => LogStrength(
       pick: pick,
       log: log,
       onEdit: onEdit,
@@ -261,8 +338,8 @@ class LogDiscs extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class LogStrengthDots extends StatelessWidget {
@@ -296,7 +373,7 @@ class LogLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton(
     style: TextButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: EdgeInsets.zero,
       alignment: AlignmentDirectional.centerStart,
       // A capsule would cut into the corners of a second line.
       shape: RoundedRectangleBorder(

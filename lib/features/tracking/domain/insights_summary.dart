@@ -224,8 +224,11 @@ enum FindingKind {
 
 /// The one sentence the page opens with.
 class Finding {
-  const Finding(this.kind, this.text, this.basis);
+  const Finding(this.kind, this.text, this.basis, {this.about});
   final FindingKind kind;
+
+  /// The symptom or mood it is about, if it is about one.
+  final String? about;
   final String text;
 
   /// What it was counted from.
@@ -278,26 +281,6 @@ class InsightsSummary {
   final int chartDays;
 
   int get completed => cycles.where((cycle) => cycle.counts).length;
-
-  /// Average length of the last [kRecentCycles] cycles that count, in whole
-  /// days. Null without one.
-  int? get usualCycle => _average([
-    for (final cycle in cycles)
-      if (cycle.counts) cycle.length!,
-  ]);
-
-  /// The same for periods whose end was recorded.
-  int? get usualPeriod => _average([
-    for (final cycle in cycles)
-      if (cycle.periodEnded && !cycle.excluded) cycle.periodDays,
-  ]);
-
-  static int? _average(List<int> newestFirst) {
-    final recent = newestFirst.take(kRecentCycles).toList();
-    return recent.isEmpty
-        ? null
-        : (recent.reduce((a, b) => a + b) / recent.length).round();
-  }
 }
 
 /// What was logged on one day of a cycle besides the temperature.
@@ -343,65 +326,14 @@ class LaneDay {
       const {'Watery', 'Egg-white', 'Egg white'}.contains(mucus);
 }
 
-/// How a number compares, in the calmest words that are true.
+/// How a check came out, in the calmest words that are true.
 enum Standing {
-  usual('Usual range'),
+  usual('In the usual range'),
   worthNoting('Worth noting'),
   notYet('Not enough yet');
 
   const Standing(this.label);
   final String label;
-}
-
-/// Cycle lengths usually described, by age. 21 is the lower limit the NHS gives
-/// adults and ACOG gives teenagers; 38 is FIGO's upper limit for adults and 45
-/// is ACOG's for the first years. See the sources in cycle_deviations.dart.
-(int, int) usualCycleRange(int? age) => (
-  DeviationThresholds.shortCycleDays,
-  age != null && age < DeviationThresholds.teenAge ? 45 : 38,
-);
-
-/// Where cycles stand, from the record checks. Null while those are paused.
-Standing? cycleStanding(
-  CycleDeviationReport report, {
-  required int? usualCycle,
-  int? age,
-}) {
-  if (report.isSuppressed) return null;
-  final (low, high) = usualCycleRange(age);
-  return _standing(
-    report,
-    needs: CycleDeviationKind.irregularCycles,
-    also: const [
-      CycleDeviationKind.infrequentPeriods,
-      CycleDeviationKind.frequentCycles,
-      CycleDeviationKind.longGap,
-    ],
-    // Steady cycles can still all be long, which no single check looks at.
-    outside: usualCycle != null && (usualCycle < low || usualCycle > high),
-  );
-}
-
-/// The same for how long periods last.
-Standing? periodStanding(CycleDeviationReport report) => report.isSuppressed
-    ? null
-    : _standing(report, needs: CycleDeviationKind.prolongedPeriods);
-
-Standing _standing(
-  CycleDeviationReport report, {
-  required CycleDeviationKind needs,
-  List<CycleDeviationKind> also = const [],
-  bool outside = false,
-}) {
-  final noted = [needs, ...also].any((kind) {
-    final result = report.of(kind);
-    return result.isDetected || result.isWorthNoting;
-  });
-  if (noted) return Standing.worthNoting;
-  if (report.of(needs).status == DeviationStatus.insufficientData) {
-    return Standing.notYet;
-  }
-  return outside ? Standing.worthNoting : Standing.usual;
 }
 
 /// Everything about the cycles themselves. Newest first.
@@ -681,6 +613,7 @@ Finding chooseFinding({
           '$kBeforePeriodDays days before your period in ${row.beforeCycles} of '
           '${row.beforeLogged} cycles.',
       'From the ${row.beforeLogged} finished cycles you logged on those days.',
+      about: row.label,
     );
   }
   if (regularity != null) {

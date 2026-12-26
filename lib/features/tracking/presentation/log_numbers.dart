@@ -11,6 +11,7 @@ import '../domain/cycle_models.dart';
 import '../domain/log_edit.dart';
 import '../domain/logging_catalog.dart';
 import 'log_fields.dart';
+import 'log_tiles.dart' show logFieldSymbol;
 
 /// Every number the log can hold, in the order they are offered.
 const List<String> logNumberFields = [
@@ -132,8 +133,19 @@ class _Cell extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(AppIcons.named(field.icon), size: 20, color: roles.ink),
-            const SizedBox(height: 10),
+            if (logFieldSymbol(field) case final symbol?)
+              AppSymbol(symbol, size: 36)
+            else
+              // Nothing drawn means height.
+              SizedBox.square(
+                dimension: 36,
+                child: Icon(
+                  AppIcons.named(field.icon),
+                  size: 22,
+                  color: roles.ink,
+                ),
+              ),
+            const SizedBox(height: 8),
             Text.rich(
               TextSpan(
                 text: value == null ? '–' : spec.write(value),

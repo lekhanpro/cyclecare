@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
@@ -8,9 +10,13 @@ import '../domain/cycle_models.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // Months down the page
 //
-// One list, a hundred years either way, that opens on today. Every month's
-// height is known without building it, so any day can be reached at once and
-// only the months near the screen exist.
+// One list, a hundred years either way, that opens on this month: its name and
+// all its weeks. It comes to rest with a month's name on top, never half way
+// through a week. Every month's height is known without building it, so any day
+// can be reached at once and only the months near the screen exist.
+//
+// While periods are being edited it ends with this month, because a day ahead
+// cannot be filled in.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// The months on screen, the one being read, and whether today is in sight.
@@ -40,7 +46,11 @@ class CalendarMonths extends StatefulWidget {
 
   final DateTime today;
 
-  /// The day in the middle when the list is first shown.
+  /// A month of six weeks under its name. Give the list at least this much.
+  static double heightOf(BuildContext context) =>
+      CycleCalendar.heightOf(context, CycleCalendar.weekRows);
+
+  /// The day in sight when the list is first shown.
   final DateTime openOn;
   final DateTime? selected;
   final WeekStart weekStart;
@@ -71,7 +81,7 @@ class CalendarMonthsState extends State<CalendarMonths> {
   ScrollController? _scroll;
   late _Heights _heights;
   double _viewport = 0;
-  double _focus = 0;
+  bool _painting = false;
   (int, int, int, bool)? _seen;
 
   @override
@@ -109,14 +119,38 @@ class CalendarMonthsState extends State<CalendarMonths> {
       (CycleCalendar.rowOf(day, widget.weekStart) + 0.5) *
           CycleCalendar.rowHeight;
 
-  /// Where on screen the day being looked at sits. While editing it is low,
-  /// because only days before it can be filled in.
-  double _focusIn(double height) =>
-      (height - widget.bottomInset) * (widget.onPaint == null ? 0.5 : 0.7);
+  /// How far down the screen the month being looked at is read off.
+  double get _focus => _painting
+      ? (_viewport - widget.bottomInset) * 0.55
+      : math.min(_viewport / 2, CalendarMonths.heightOf(context) / 2);
 
-  double _offsetFor(DateTime day) => _middleOf(day) - _focusIn(_viewport);
+  double _offsetFor(DateTime day) => _painting
+      ? _wholeWeek(_middleOf(day) - _focus)
+      : _heights.topOf(_indexOf(day));
 
-  /// Brings [day] to the middle of the list.
+  /// While editing: no further than the end of this month, and with a whole
+  /// week or a month's name at the top.
+  double _wholeWeek(double offset) {
+    final end = _heights.of(0) - _viewport + widget.bottomInset;
+    final wanted = math.min(offset, end);
+    final top = _heights.topOf(_heights.indexAt(wanted));
+    final name = CycleCalendar.nameHeight(context);
+    final past = wanted - top;
+    if (past <= name * 0.4) return top;
+    final weeks = math.max(0, ((past - name) / CycleCalendar.rowHeight).ceil());
+    return top + name + weeks * CycleCalendar.rowHeight;
+  }
+
+  /// The month's start nearest to [offset].
+  double _monthNear(double offset) {
+    final index = _heights.indexAt(offset);
+    final top = _heights.topOf(index);
+    return offset - top > _heights.of(index) / 2
+        ? top + _heights.of(index)
+        : top;
+  }
+
+  /// Brings [day] into sight.
   void show(DateTime day, {bool animate = false}) {
     final scroll = _scroll;
     if (scroll == null || !scroll.hasClients) return;
@@ -154,25 +188,32 @@ class CalendarMonthsState extends State<CalendarMonths> {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      if (_viewport != constraints.maxHeight) {
-        // The same day stays in focus when the list grows or shrinks.
-        final focus = _focus;
+      final painting = widget.onPaint != null;
+      if (_viewport != constraints.maxHeight || _painting != painting) {
+        // The same month stays in focus when the list grows or shrinks.
+        final scroll = _scroll;
+        final focus = scroll == null || !scroll.hasClients
+            ? null
+            : scroll.offset + _focus;
         _viewport = constraints.maxHeight;
-        _focus = _focusIn(_viewport);
-        if (_scroll case final scroll? when scroll.hasClients) {
-          scroll.position.correctBy(focus - _focus);
+        _painting = painting;
+        if (focus != null) {
+          final to = painting
+              ? _wholeWeek(focus - _focus)
+              : _heights.topOf(_heights.indexAt(focus));
+          scroll!.position.correctBy(to - scroll.offset);
         }
         WidgetsBinding.instance.addPostFrameCallback((_) => _look());
       }
       final scroll = _scroll ??= ScrollController(
         initialScrollOffset: _offsetFor(widget.openOn),
       )..addListener(_look);
-      Widget months(int Function(int i) indexOf, {Key? key}) =>
+      Widget months(int Function(int i) indexOf, int count, {Key? key}) =>
           SliverVariedExtentList.builder(
             key: key,
-            itemCount: _years * 12,
+            itemCount: count,
             itemExtentBuilder: (i, _) =>
-                i < _years * 12 ? _heights.of(indexOf(i)) : null,
+                i < count ? _heights.of(indexOf(i)) : null,
             itemBuilder: (context, i) => Padding(
               padding: EdgeInsets.symmetric(horizontal: widget.gutter),
               child: CycleCalendar.page(
@@ -191,14 +232,54 @@ class CalendarMonthsState extends State<CalendarMonths> {
       return CustomScrollView(
         controller: scroll,
         center: _center,
+        physics: painting ? null : _RestOnMonth(_monthNear),
         slivers: [
-          months((i) => -1 - i),
-          months((i) => i, key: _center),
-          SliverPadding(padding: EdgeInsets.only(bottom: widget.bottomInset)),
+          months((i) => -1 - i, _years * 12),
+          months((i) => i, painting ? 1 : _years * 12, key: _center),
+          SliverPadding(
+            padding: EdgeInsets.only(
+              // Room to bring a whole week to the top at the very end.
+              bottom:
+                  widget.bottomInset + (painting ? CycleCalendar.rowHeight : 0),
+            ),
+          ),
         ],
       );
     },
   );
+}
+
+/// Lets go of the list wherever a finger throws it, then settles on a month.
+class _RestOnMonth extends ScrollPhysics {
+  const _RestOnMonth(this.near, {super.parent});
+
+  /// The resting place nearest to an offset.
+  final double Function(double offset) near;
+
+  @override
+  _RestOnMonth applyTo(ScrollPhysics? ancestor) =>
+      _RestOnMonth(near, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final thrown = super.createBallisticSimulation(position, velocity);
+    final to = near(thrown?.x(8) ?? position.pixels);
+    final tolerance = toleranceFor(position);
+    if ((to - position.pixels).abs() < tolerance.distance) return null;
+    return ScrollSpringSimulation(
+      spring,
+      position.pixels,
+      to,
+      velocity,
+      tolerance: tolerance,
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
 }
 
 /// Month heights either side of the first one, worked out once. The list asks

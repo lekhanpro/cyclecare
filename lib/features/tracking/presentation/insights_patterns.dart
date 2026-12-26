@@ -12,7 +12,6 @@ import '../../../widgets/widgets.dart';
 import '../domain/cycle_analytics.dart';
 import '../domain/insights_extras.dart';
 import '../domain/insights_summary.dart';
-import '../domain/logging_catalog_groups.dart' show symptomPick;
 import 'insights_charts.dart';
 import 'insights_section.dart';
 import 'temperature_chart.dart';
@@ -71,12 +70,33 @@ class SymptomTimingSection extends StatelessWidget {
           ),
           for (final row in before)
             Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: Text(
-                '${row.label}: ${row.beforeCycles} of ${row.beforeLogged} '
-                'cycles, usually from ${countOf(row.beforeUsually!, 'day')} '
-                'before',
-                style: insightBody(context),
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              child: MergeSemantics(
+                child: Row(
+                  children: [
+                    WordSymbol(row.label, size: 40),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            row.label,
+                            style: insightBody(
+                              context,
+                            ).copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          Text(
+                            '${row.beforeCycles} of ${row.beforeLogged} cycles, '
+                            'usually from '
+                            '${countOf(row.beforeUsually!, 'day')} before',
+                            style: insightNote(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -128,23 +148,7 @@ class SymptomStrip extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: tone.surface,
-                      shape: BoxShape.circle,
-                    ),
-                    child: SizedBox.square(
-                      dimension: 32,
-                      child: Icon(
-                        switch (symptomPick(row.label)) {
-                          final pick? => AppIcons.named(pick.option.icon),
-                          null => AppIcons.tag,
-                        },
-                        size: 18,
-                        color: tone.ink,
-                      ),
-                    ),
-                  ),
+                  WordSymbol(row.label, size: 40),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Column(
@@ -257,12 +261,14 @@ class PartsSection extends StatelessWidget {
     ];
     const answers = ['Low', 'Steady', 'High'];
     Widget metric(
+      String symbol,
       String title,
       int Function(PartSummary part) days,
       String Function(PartSummary part) value,
       Widget? Function(PartSummary part) bar,
     ) => _enough(summary, days)
         ? _Metric(
+            symbol: symbol,
             title: title,
             rows: [
               for (final MapEntry(key: part, value: s) in summary.parts.entries)
@@ -286,12 +292,14 @@ class PartsSection extends StatelessWidget {
           '“Week before” is the $kWeekBefore days before the next period.',
       children: [
         metric(
+          'sleep',
           'Sleep a night',
           (p) => p.sleepDays,
           (p) => '${p.sleep!.toStringAsFixed(1)} h',
           (p) => LengthBar(fraction: p.sleep! / 10, color: accent),
         ),
         metric(
+          'energy_high',
           'Energy',
           (p) => p.energyDays,
           (p) {
@@ -330,21 +338,60 @@ class PartsSection extends StatelessWidget {
               ],
             ),
           ),
-        metric(
-          'Moods logged most',
-          (p) => p.moodDays,
-          (p) => [
-            for (final (mood, count) in p.moods) '$mood on $count',
-          ].join(', '),
-          (_) => null,
-        ),
+        if (_enough(summary, (p) => p.moodDays)) ...[
+          const _MetricTitle(symbol: 'mood', title: 'Moods logged most'),
+          for (final MapEntry(key: part, value: s) in summary.parts.entries)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    s.moodDays < kMinDaysPerPart
+                        ? '${part.label}, only ${countOf(s.moodDays, 'day')}'
+                        : '${part.label}, ${countOf(s.moodDays, 'day')}',
+                    style: insightNote(context),
+                  ),
+                  if (s.moodDays >= kMinDaysPerPart) ...[
+                    const SizedBox(height: 6),
+                    RecordedCounts(counts: s.moods),
+                  ],
+                ],
+              ),
+            ),
+        ],
       ],
     );
   }
 }
 
+class _MetricTitle extends StatelessWidget {
+  const _MetricTitle({required this.symbol, required this.title});
+  final String symbol;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      AppSymbol(symbol, size: 30),
+      const SizedBox(width: AppSpacing.sm),
+      Expanded(
+        child: Text(
+          title,
+          style: insightBody(context).copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
+    ],
+  );
+}
+
 class _Metric extends StatelessWidget {
-  const _Metric({required this.title, required this.rows});
+  const _Metric({
+    required this.symbol,
+    required this.title,
+    required this.rows,
+  });
+  final String symbol;
   final String title;
   final List<(String part, String value, String days, Widget? bar)> rows;
 
@@ -381,10 +428,7 @@ class _Metric extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: insightBody(context).copyWith(fontWeight: FontWeight.w600),
-          ),
+          _MetricTitle(symbol: symbol, title: title),
           for (final (part, value, days, bar) in rows)
             MergeSemantics(
               child: Padding(
@@ -685,13 +729,13 @@ class PainSection extends StatelessWidget {
             style: insightNote(context),
           ),
         ],
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () => context.push(AppRoutes.health),
-            child: const Text('Open pain diary'),
-          ),
+        const SizedBox(height: AppSpacing.sm),
+        ListRow(
+          leading: const AppSymbol('pain_diary', size: 40),
+          title: 'Open pain diary',
+          showChevron: true,
+          showDivider: false,
+          onTap: () => context.push(AppRoutes.health),
         ),
       ],
     );

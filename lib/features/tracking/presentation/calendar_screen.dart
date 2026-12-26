@@ -317,7 +317,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       // A short screen or large text has no room for two things that scroll:
       // one month at a time, then the day, down a single page.
       final roomy =
-          constraints.maxHeight >= 560 &&
+          constraints.maxHeight >= CalendarMonths.heightOf(context) + 300 &&
           MediaQuery.textScalerOf(context).scale(10) <= 13;
       return roomy
           ? _twoParts(data, gutter, constraints.maxHeight)
@@ -346,11 +346,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       onVisible: _seeMonths,
       onPaint: session?.paint,
       gutter: gutter,
-      bottomInset: session == null
-          ? AppLayout.minTouchTarget + AppSpacing.md
-          : MediaQuery.paddingOf(context).bottom,
+      bottomInset: session == null ? 0 : MediaQuery.paddingOf(context).bottom,
     );
-    final grid = Column(
+    final list = ValueListenableBuilder<Set<DateTime>?>(
+      valueListenable: session?.days ?? _nothingPainted,
+      builder: (_, painted, __) => months(painted),
+    );
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -358,51 +360,41 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           child: CalendarWeekdays(weekStart: weekStart),
         ),
         Divider(height: 7, thickness: 1, color: context.lineColor),
-        Expanded(
-          child: Stack(
-            children: [
-              ValueListenableBuilder<Set<DateTime>?>(
-                valueListenable: session?.days ?? _nothingPainted,
-                builder: (_, painted, __) => months(painted),
-              ),
-              Positioned(
-                left: gutter,
-                right: gutter,
-                bottom: session == null
-                    ? AppSpacing.sm
-                    : MediaQuery.paddingOf(context).bottom + AppSpacing.sm,
-                child: Row(
-                  children: [
-                    const Spacer(),
-                    if (session == null)
-                      _EditButton(
-                        empty: data.periods.isEmpty,
-                        onPressed: () => _startPainting(data),
-                      ),
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: _TodayButton(
-                          inView: _todayInView,
-                          onTap: _toToday,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(flex: 54, child: grid),
+        // One place in the tree while editing and not, so the list keeps its
+        // place.
         if (session == null)
+          SizedBox(
+            height: math.max(CalendarMonths.heightOf(context), height * 0.45),
+            child: list,
+          )
+        else
+          Expanded(child: list),
+        if (session == null) ...[
+          // Under the grid, not over it: every day can be read and tapped.
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpacing.xs,
+              gutter,
+              AppSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                const Spacer(),
+                _EditButton(
+                  empty: data.periods.isEmpty,
+                  onPressed: () => _startPainting(data),
+                ),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: _TodayButton(inView: _todayInView, onTap: _toToday),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(
-            flex: 46,
             child: _DaySurface(
               child: BlurSwap(
                 key: const ValueKey('calendar-day-panel'),
@@ -420,6 +412,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               ),
             ),
           ),
+        ],
       ],
     );
   }

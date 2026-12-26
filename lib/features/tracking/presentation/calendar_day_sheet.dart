@@ -17,6 +17,7 @@ import '../domain/day_probabilities.dart';
 import '../domain/life_stage.dart';
 import 'calendar_entries.dart';
 import 'calendar_period_editor.dart';
+import 'log_tiles.dart' show LogWrap;
 import 'open_log.dart';
 import 'period_start_prompt.dart';
 
@@ -392,13 +393,12 @@ class _Logged extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
+        LogWrap(
           children: [
             for (final entry in entries)
               ItemPill(
                 label: entry.label,
+                symbol: entry.symbol,
                 icon: entry.icon,
                 tone: entry.tone,
                 semanticHint: 'Opens the log',

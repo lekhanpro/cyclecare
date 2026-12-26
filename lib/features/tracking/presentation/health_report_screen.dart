@@ -20,8 +20,8 @@ import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/cycle_health_report.dart';
 import '../domain/cycle_report.dart';
-import '../domain/logging_catalog_groups.dart' show symptomPick;
 import 'cycle_report_preview.dart';
+import 'log_tiles.dart' show LogWrap, recordedSymbol;
 
 /// Hands a finished file to the share sheet. Replaceable in tests.
 final reportSharerProvider =
@@ -233,7 +233,7 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
     ref.watch(painEntriesProvider);
     final report = _report;
     return GlassPageScaffold(
-      title: 'Cycle report',
+      title: 'Report for an appointment',
       bottomBar: !state.hasValue
           ? null
           : report == null
@@ -327,13 +327,13 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
     final hasName = data.preferences.profileName.trim().isNotEmpty;
 
     Widget row(
-      IconData icon,
+      String symbol,
       String title,
       String? subtitle,
       bool value,
       ValueChanged<bool> onChanged,
     ) => ListRow(
-      icon: icon,
+      leading: AppSymbol(symbol, size: 44),
       title: title,
       subtitle: subtitle,
       showDivider: false,
@@ -345,11 +345,6 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
     );
 
     return [
-      Text(
-        'A report for your appointment',
-        style: AppTextStyles.heading(fontSize: 28),
-      ),
-      const SizedBox(height: AppSpacing.xs),
       Text(
         'Made on this phone. Periods, bleeding and pain are always in it.',
         style: _muted(context),
@@ -371,21 +366,20 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
         style: _muted(context),
       ),
       const SectionGap(),
-      const SectionHeader(title: 'Symptoms'),
+      SectionHeader(
+        title: 'Symptoms',
+        subtitle: logged.isEmpty ? null : 'Tap the ones to include',
+      ),
       if (logged.isEmpty)
         Text('No symptoms logged in these dates.', style: _muted(context))
       else
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
+        LogWrap(
           children: [
             for (final symptom in logged)
               ItemPill(
                 label: symptom,
-                icon: switch (symptomPick(symptom)) {
-                  final pick? => AppIcons.named(pick.option.icon),
-                  null => AppIcons.tag,
-                },
+                symbol: recordedSymbol(symptom),
+                icon: AppIcons.tag,
                 tone: AppTone.violet,
                 selected: _symptoms.contains(symptom),
                 onTap: () => setState(
@@ -413,49 +407,43 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
         subtitle: 'Off unless you choose them',
         children: [
           row(
-            AppIcons.medicine,
+            'medicine',
             'Medicines',
             'Names, doses and days taken',
             _medication,
             (v) => setState(() => _medication = v),
           ),
+          row('mood', 'Moods', null, _moods, (v) => setState(() => _moods = v)),
           row(
-            AppIcons.moodCalm,
-            'Moods',
-            null,
-            _moods,
-            (v) => setState(() => _moods = v),
-          ),
-          row(
-            AppIcons.pms,
+            'premenstrual_days',
             'Premenstrual check-in',
             'Averages before and after periods',
             _premenstrual,
             (v) => setState(() => _premenstrual = v),
           ),
           row(
-            AppIcons.pain,
+            'pain_diary',
             'What pain came with',
             'Sex, bowel movements, peeing, missed days',
             _painContext,
             (v) => setState(() => _painContext = v),
           ),
           row(
-            AppIcons.bloodTest,
+            'lh_test_due',
             'Tests and fertility signs',
             'Pregnancy and LH tests, temperature, mucus, test notes',
             _tests,
             (v) => setState(() => _tests = v),
           ),
           row(
-            AppIcons.notes,
+            'journal',
             'My notes',
             'Everything you wrote on days, periods and pain',
             _notes,
             (v) => setState(() => _notes = v),
           ),
           row(
-            AppIcons.calendar,
+            'predictions',
             'Next period estimate',
             null,
             _estimates,
@@ -463,7 +451,7 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
           ),
           if (hasName)
             row(
-              AppIcons.person,
+              'profile',
               'My name',
               data.preferences.profileName.trim(),
               _name,

@@ -287,11 +287,12 @@ class _MonthHeading extends StatelessWidget {
     alignment: AlignmentDirectional.centerStart,
     child: Row(
       children: [
-        Flexible(
+        Expanded(
           child: Semantics(
             header: true,
             child: FittedBox(
               fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
               child: Text(
                 monthLabel(month),
                 maxLines: 1,
@@ -306,14 +307,10 @@ class _MonthHeading extends StatelessWidget {
         const SizedBox(width: AppSpacing.md),
         // Large text needs the line for the month's name.
         if (MediaQuery.textScalerOf(context).scale(10) <= 13)
-          Expanded(
-            child: Text(
-              count,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
-            ),
+          Text(
+            count,
+            maxLines: 1,
+            style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
           ),
       ],
     ),
@@ -338,9 +335,9 @@ class _DayRow extends ConsumerWidget {
     final units = ref.watch(appSettingsSyncProvider.select((s) => s.units));
     final log = data.logFor(day);
     final period = data.periodFor(day);
-    final lines = [
+    final entries = [
       if (log != null)
-        ...dayLines(
+        ...listedEntries(
           log,
           filter: filter,
           units: units,
@@ -349,16 +346,26 @@ class _DayRow extends ConsumerWidget {
     ];
     if (period != null &&
         (filter == DayFilter.all || filter == DayFilter.period)) {
-      final number = calendarDaysBetween(period.startDate, day) + 1;
-      final flow = lines.indexWhere((line) => line.tone == AppTone.rose);
-      final text = 'Period day $number';
+      final text =
+          'Period day ${calendarDaysBetween(period.startDate, day) + 1}';
+      final flow = entries.indexWhere((entry) => entry.group == 'flow');
       flow < 0
-          ? lines.insert(0, (tone: AppTone.rose, text: text))
-          : lines[flow] = (
-              tone: AppTone.rose,
-              text: '$text, ${lines[flow].text.toLowerCase()}',
+          ? entries.insert(
+              0,
+              DayEntry(
+                group: 'flow',
+                tone: AppTone.rose,
+                symbol: 'period',
+                label: text,
+              ),
+            )
+          : entries[flow] = entries[flow].named(
+              '$text, ${entries[flow].label.toLowerCase()}',
             );
     }
+    final note = filter == DayFilter.all || filter == DayFilter.notes
+        ? dayNote(log, hidePrivate: hidePrivate)
+        : null;
     final words = AppTextStyles.body(
       fontSize: 15,
       height: 1.35,
@@ -372,7 +379,8 @@ class _DayRow extends ConsumerWidget {
         growth: -4,
         semanticLabel: [
           DateFormat.yMMMMEEEEd().format(day),
-          for (final line in lines) line.text,
+          for (final entry in entries) entry.label,
+          if (note != null) '“$note”',
         ].join('. '),
         semanticHint: 'Opens this day',
         excludeChildSemantics: true,
@@ -412,37 +420,48 @@ class _DayRow extends ConsumerWidget {
                   ),
                 ),
                 Expanded(
-                  child: Wrap(
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.xs,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final line in lines)
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: Container(
-                                  width: 9,
-                                  height: 9,
-                                  margin: const EdgeInsetsDirectional.only(
-                                    end: 7,
+                      Wrap(
+                        spacing: AppSpacing.md,
+                        runSpacing: 6,
+                        children: [
+                          for (final entry in entries)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (entry.symbol case final symbol?)
+                                  AppSymbol(symbol, size: 30)
+                                else
+                                  SizedBox.square(
+                                    dimension: 30,
+                                    child: Icon(
+                                      entry.icon,
+                                      size: 18,
+                                      color: context.mutedColor,
+                                    ),
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: line.tone.of(context).solid,
-                                    shape: BoxShape.circle,
-                                  ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(entry.label, style: words),
                                 ),
-                              ),
-                              TextSpan(text: line.text),
-                            ],
+                              ],
+                            ),
+                        ],
+                      ),
+                      if (note != null)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            top: entries.isEmpty ? 0 : AppSpacing.sm,
                           ),
                           // A long note is read in full on its day.
-                          maxLines: line.text.startsWith('“') ? 3 : null,
-                          overflow: line.text.startsWith('“')
-                              ? TextOverflow.ellipsis
-                              : null,
-                          style: words,
+                          child: Text(
+                            '“$note”',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: words,
+                          ),
                         ),
                     ],
                   ),

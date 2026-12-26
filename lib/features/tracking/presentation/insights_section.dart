@@ -1,10 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../domain/cycle_glance.dart';
 import '../domain/insights_summary.dart';
+import 'log_tiles.dart' show recordedSymbol;
 
 TextStyle insightBody(BuildContext context) => AppTextStyles.body(
   fontSize: 15,
@@ -79,24 +79,22 @@ class FindingCard extends StatelessWidget {
   final Finding finding;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    key: const ValueKey('insights-finding'),
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.xs,
-      AppSpacing.sm,
-      AppSpacing.xs,
-      AppSpacing.sm,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) {
+    final symbol = switch (finding.about) {
+      final word? => recordedSymbol(word),
+      null => null,
+    };
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
           header: true,
           child: Text(
             finding.text,
             style: AppTextStyles.heading(
-              fontSize: 26,
-              height: 1.22,
+              fontSize: 24,
+              height: 1.24,
             ).copyWith(color: context.inkColor),
           ),
         ),
@@ -105,28 +103,36 @@ class FindingCard extends StatelessWidget {
           Text(finding.basis, style: insightNote(context)),
         ],
       ],
-    ),
-  );
+    );
+    return Padding(
+      key: const ValueKey('insights-finding'),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xs,
+        AppSpacing.sm,
+        AppSpacing.xs,
+        AppSpacing.sm,
+      ),
+      child: symbol == null
+          ? words
+          : Flex(
+              direction: large ? Axis.vertical : Axis.horizontal,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppSymbol(symbol, size: 72),
+                const SizedBox.square(dimension: AppSpacing.md),
+                if (large) words else Expanded(child: words),
+              ],
+            ),
+    );
+  }
 }
 
 /// How long cycles and periods usually are, each with where that stands.
 class UsualNumbers extends StatelessWidget {
-  const UsualNumbers({
-    super.key,
-    required this.cycle,
-    required this.period,
-    required this.cycleStanding,
-    required this.periodStanding,
-    required this.onTap,
-  });
+  const UsualNumbers({super.key, required this.usual, required this.onTap});
 
-  /// In days. Null until one is known.
-  final int? cycle;
-  final int? period;
-
-  /// Null leaves the mark out: the checks are paused or turned off.
-  final Standing? cycleStanding;
-  final Standing? periodStanding;
+  final UsualLengths usual;
 
   /// Opens the page that explains the marks.
   final VoidCallback onTap;
@@ -138,20 +144,20 @@ class UsualNumbers extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _UsualRow(
-          name: 'Cycle',
-          icon: AppIcons.cycle,
-          tone: AppTone.violet,
-          days: cycle,
-          standing: cycleStanding,
+          name: 'Average cycle',
+          symbol: 'cycle_basics',
+          days: usual.cycle,
+          mark: usual.cycleMark,
+          words: usual.cycleWords,
           onTap: onTap,
         ),
-        Divider(height: 1, indent: 70, color: context.lineColor),
+        Divider(height: 1, indent: 74, color: context.lineColor),
         _UsualRow(
-          name: 'Period',
-          icon: AppIcons.period,
-          tone: AppTone.rose,
-          days: period,
-          standing: periodStanding,
+          name: 'Average period',
+          symbol: 'period',
+          days: usual.period,
+          mark: usual.periodMark,
+          words: usual.periodWords,
           onTap: onTap,
         ),
       ],
@@ -162,76 +168,68 @@ class UsualNumbers extends StatelessWidget {
 class _UsualRow extends StatelessWidget {
   const _UsualRow({
     required this.name,
-    required this.icon,
-    required this.tone,
+    required this.symbol,
     required this.days,
-    required this.standing,
+    required this.mark,
+    required this.words,
     required this.onTap,
   });
 
   final String name;
-  final IconData icon;
-  final AppTone tone;
+  final String symbol;
   final int? days;
-  final Standing? standing;
+
+  /// Null leaves the line out: there is nothing to compare, or the checks are
+  /// turned off.
+  final UsualMark? mark;
+  final String? words;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final roles = tone.of(context);
     final days = this.days;
     final number = days == null ? 'Not known yet' : countOf(days, 'day');
-    final standing = this.standing;
     return SpringPressable(
       onTap: onTap,
       growth: -4,
       semanticLabel: '$name, $number',
-      semanticValue: standing?.label,
+      semanticValue: words,
       semanticHint: 'Opens the pattern checks',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.control),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(18, 12, 14, 12),
         child: Row(
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: roles.surface,
-                shape: BoxShape.circle,
-              ),
-              child: SizedBox.square(
-                dimension: 40,
-                child: Icon(icon, size: 21, color: roles.ink),
-              ),
-            ),
+            AppSymbol(symbol, size: 44),
             const SizedBox(width: AppSpacing.md),
             Expanded(
-              // The mark drops under the number when they do not fit.
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.xs,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: insightNote(context)),
-                      Text(
-                        number,
-                        style: AppTextStyles.body(
-                          fontSize: days == null ? 16 : 19,
-                          height: 1.25,
-                          letterSpacing: -0.3,
-                          fontWeight: FontWeight.w700,
-                        ).copyWith(color: context.inkColor),
-                      ),
-                    ],
+                  Text(name, style: insightNote(context)),
+                  Text(
+                    number,
+                    style: AppTextStyles.body(
+                      fontSize: days == null ? 16 : 19,
+                      height: 1.25,
+                      letterSpacing: -0.3,
+                      fontWeight: FontWeight.w700,
+                    ).copyWith(color: context.inkColor),
                   ),
-                  if (standing != null) CalmMark(standing: standing),
+                  if (words != null) ...[
+                    const SizedBox(height: 3),
+                    CalmMark(
+                      standing: mark == UsualMark.usual
+                          ? Standing.usual
+                          : Standing.worthNoting,
+                      label: words,
+                    ),
+                  ],
                 ],
               ),
             ),
+            Icon(AppIcons.forward, size: 18, color: context.mutedColor),
           ],
         ),
       ),
@@ -239,7 +237,7 @@ class _UsualRow extends StatelessWidget {
   }
 }
 
-/// Where something stands: a word, a picture and a quiet colour. Never red.
+/// Where something stands: words, a picture and a quiet colour. Never red.
 class CalmMark extends StatelessWidget {
   const CalmMark({super.key, required this.standing, this.label});
   final Standing standing;
@@ -250,36 +248,25 @@ class CalmMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (tone, icon) = switch (standing) {
-      Standing.usual => (AppTone.sage, AppIcons.check),
+      Standing.usual => (AppTone.sage, AppIcons.checkCircle),
       Standing.worthNoting => (AppTone.honey, AppIcons.flag),
       Standing.notYet => (AppTone.neutral, AppIcons.hourglass),
     };
-    final roles = tone.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: roles.surface,
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-      ),
-      child: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(9, 6, 12, 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: roles.ink),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                label ?? standing.label,
-                style: AppTextStyles.body(
-                  fontSize: 13,
-                  height: 1.25,
-                  fontWeight: FontWeight.w600,
-                ).copyWith(color: context.inkColor),
-              ),
-            ),
-          ],
+    final style = AppTextStyles.body(
+      fontSize: 13,
+      height: 1.3,
+      fontWeight: FontWeight.w500,
+    ).copyWith(color: context.inkColor);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 16, color: tone.of(context).ink),
         ),
-      ),
+        const SizedBox(width: 6),
+        Expanded(child: Text(label ?? standing.label, style: style)),
+      ],
     );
   }
 }
@@ -310,7 +297,7 @@ class FurtherCards extends StatelessWidget {
       final width = stacked
           ? constraints.maxWidth
           : (constraints.maxWidth - AppSpacing.md) / 2;
-      final height = stacked ? 92.0 : 156.0;
+      final height = stacked ? 92.0 : 136.0;
       final cards = [
         PictureCard(
           key: const ValueKey('insights-report'),
@@ -318,7 +305,7 @@ class FurtherCards extends StatelessWidget {
           tone: AppTone.blue,
           width: width / scale,
           height: height,
-          picture: const CustomPaint(painter: _ReportPicture()),
+          symbol: 'report_for_doctor',
           onTap: onReport,
         ),
         PictureCard(
@@ -330,7 +317,7 @@ class FurtherCards extends StatelessWidget {
           tone: AppTone.peach,
           width: width / scale,
           height: height,
-          picture: const CustomPaint(painter: _YearPicture()),
+          symbol: 'year_review',
           onTap: onYear,
         ),
       ];
@@ -347,100 +334,68 @@ class FurtherCards extends StatelessWidget {
   );
 }
 
-/// A sheet of paper with a chart on it, running off the bottom of the card.
-class _ReportPicture extends CustomPainter {
-  const _ReportPicture();
+/// The picture of a recorded symptom or mood, or a tag for a person's own word.
+class WordSymbol extends StatelessWidget {
+  const WordSymbol(this.word, {super.key, this.size = 32});
+  final String word;
+  final double size;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final blue = AppTone.blue.seed;
-    final page = Rect.fromLTWH(
-      size.width - 96,
-      size.height * 0.10,
-      78,
-      size.height,
-    );
-    canvas
-      ..save()
-      ..translate(page.center.dx, page.center.dy)
-      ..rotate(0.09)
-      ..translate(-page.center.dx, -page.center.dy)
-      ..drawRRect(
-        RRect.fromRectAndRadius(page.shift(const Offset(2, 4)), _corner),
-        Paint()..color = blue.withValues(alpha: 0.28),
-      )
-      ..drawRRect(
-        RRect.fromRectAndRadius(page, _corner),
-        Paint()..color = Colors.white.withValues(alpha: 0.96),
-      );
-    void line(double y, double width, Color color) => canvas.drawRRect(
-      RRect.fromLTRBR(
-        page.left + 11,
-        page.top + y,
-        page.left + 11 + width,
-        page.top + y + 5,
-        const Radius.circular(2.5),
-      ),
-      Paint()..color = color,
-    );
-    line(11, 34, blue);
-    line(21, 54, blue.withValues(alpha: 0.25));
-    for (final (i, height) in const [14.0, 22.0, 11.0, 18.0, 26.0].indexed) {
-      final left = page.left + 12 + i * 11.5;
-      canvas.drawRRect(
-        RRect.fromLTRBR(
-          left,
-          page.top + 62 - height,
-          left + 7,
-          page.top + 62,
-          const Radius.circular(2.5),
-        ),
-        Paint()
-          ..color = i == 1 || i == 4
-              ? AppTone.rose.seed
-              : blue.withValues(alpha: 0.55),
-      );
+  Widget build(BuildContext context) {
+    if (recordedSymbol(word) case final symbol?) {
+      return AppSymbol(symbol, size: size);
     }
-    canvas.restore();
+    final roles = AppTone.neutral.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(color: roles.surface, shape: BoxShape.circle),
+      child: SizedBox.square(
+        dimension: size,
+        child: Icon(AppIcons.tag, size: size * 0.5, color: roles.ink),
+      ),
+    );
   }
-
-  static const _corner = Radius.circular(9);
-
-  @override
-  bool shouldRepaint(_ReportPicture old) => false;
 }
 
-/// Twelve months as a ring of dots, one for each period.
-class _YearPicture extends CustomPainter {
-  const _YearPicture();
+/// Symptoms or moods with how many days each was on, side by side.
+class RecordedCounts extends StatelessWidget {
+  const RecordedCounts({super.key, required this.counts});
+  final List<(String word, int days)> counts;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width - 54, size.height * 0.62);
-    final peach = AppTone.peach.seed;
-    canvas.drawCircle(
-      center,
-      46,
-      Paint()..color = Colors.white.withValues(alpha: 0.55),
-    );
-    for (var i = 0; i < 12; i++) {
-      final at = center + Offset.fromDirection(math.pi * (i / 6 - 0.5), 34);
-      canvas.drawCircle(
-        at,
-        i % 3 == 0 ? 6.5 : 4.5,
-        Paint()..color = i % 3 == 0 ? AppTone.rose.seed : peach,
-      );
-    }
-    canvas.drawCircle(center, 14, Paint()..color = peach);
-    canvas.drawCircle(
-      center,
-      7,
-      Paint()..color = Colors.white.withValues(alpha: 0.9),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_YearPicture old) => false;
+  Widget build(BuildContext context) => Wrap(
+    spacing: AppSpacing.lg,
+    runSpacing: AppSpacing.sm,
+    children: [
+      for (final (word, days) in counts)
+        MergeSemantics(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              WordSymbol(word),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    text: word,
+                    style: insightBody(
+                      context,
+                    ).copyWith(fontWeight: FontWeight.w600),
+                    children: [
+                      TextSpan(
+                        text: '  ${countOf(days, 'day')}',
+                        style: insightNote(
+                          context,
+                        ).copyWith(fontWeight: FontWeight.w400),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ],
+  );
 }
 
 class InsightNote extends StatelessWidget {
