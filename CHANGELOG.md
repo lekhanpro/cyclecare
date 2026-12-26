@@ -6,6 +6,23 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.2.0] — 2026-12-27
+
+Release notes: [docs/releases/3.2.0.md](docs/releases/3.2.0.md).
+
+### Security
+- Partner updates and snapshot codes no longer carry sexual moods, intimate
+  symptoms, ovulation (unless chosen), a late period or an exact time.
+
+### Added
+- Together on one phone, offers with steps, ten subjects for partners, About me,
+  Sharing safely, and an encrypted space for two (needs a partner server and
+  migration 005).
+
+### Fixed
+- Care no longer jumps by a line when a feeling is picked.
+- The privacy policy names the background playback and wake lock permissions.
+
 ## [3.1.0] — 2026-12-26
 
 Release notes: [docs/releases/3.1.0.md](docs/releases/3.1.0.md).
