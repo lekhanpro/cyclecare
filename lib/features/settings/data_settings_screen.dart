@@ -8,6 +8,7 @@ import '../../core/router/app_router.dart';
 import '../../core/storage/secure_preferences.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../tracking/presentation/period_import_screen.dart';
 import 'application/full_backup_service.dart';
 import 'data_backup_screen.dart';
 import 'data_erase_screen.dart';
@@ -17,15 +18,16 @@ import 'data_restore_screen.dart';
 class DataSettingsScreen extends ConsumerWidget {
   const DataSettingsScreen({super.key});
 
-  Future<void> _open(BuildContext context, Widget screen) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => screen));
+  Future<void> _open(BuildContext context, Widget screen) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => screen));
 
   Future<void> _undo(BuildContext context, WidgetRef ref) async {
     final confirmed = await confirmAction(
       context,
       title: 'Undo the restore?',
-      message: 'CycleCare goes back to how it was just before. Anything you '
+      message:
+          'CycleCare goes back to how it was just before. Anything you '
           'added since then is lost.',
       confirmLabel: 'Undo restore',
     );
@@ -56,8 +58,10 @@ class DataSettingsScreen extends ConsumerWidget {
         Text(
           'Your records live on this phone only. If it is lost or CycleCare '
           'is uninstalled, a backup file is the only way to get them back.',
-          style: AppTextStyles.body(fontSize: 15, height: 1.45)
-              .copyWith(color: context.mutedColor),
+          style: AppTextStyles.body(
+            fontSize: 15,
+            height: 1.45,
+          ).copyWith(color: context.mutedColor),
         ),
         if (status?.due ?? false) ...[
           const SizedBox(height: AppSpacing.md),
@@ -66,7 +70,7 @@ class DataSettingsScreen extends ConsumerWidget {
             message: status!.lastAt == null
                 ? 'You have records worth keeping and no backup yet.'
                 : 'Your last backup is from '
-                    '${date.format(status.lastAt!)}.',
+                      '${date.format(status.lastAt!)}.',
             actionLabel: 'Remind me later',
             onAction: () async {
               await ref.read(fullBackupServiceProvider).snoozeReminder();
@@ -81,11 +85,11 @@ class DataSettingsScreen extends ConsumerWidget {
             tone: AppColors.warning,
             message: healed == 1
                 ? 'One saved item was damaged. CycleCare used the copy from '
-                    'before its last change, so please check your latest '
-                    'entries.'
+                      'before its last change, so please check your latest '
+                      'entries.'
                 : '$healed saved items were damaged. CycleCare used the '
-                    'copies from before their last change, so please check '
-                    'your latest entries.',
+                      'copies from before their last change, so please check '
+                      'your latest entries.',
           ),
         ],
         const SectionGap(),
@@ -100,9 +104,10 @@ class DataSettingsScreen extends ConsumerWidget {
               subtitle: status == null
                   ? null
                   : status.lastAt == null
-                      ? 'No backup yet'
-                      : 'Last backup ${date.format(status.lastAt!)}',
+                  ? 'No backup yet'
+                  : 'Last backup ${date.format(status.lastAt!)}',
               showDivider: false,
+              showChevron: true,
               onTap: () => _open(context, const DataBackupScreen()),
             ),
             ListRow(
@@ -110,13 +115,23 @@ class DataSettingsScreen extends ConsumerWidget {
               title: 'Restore a backup',
               subtitle: 'See what is in it before anything changes',
               showDivider: false,
+              showChevron: true,
               onTap: () => _open(context, const DataRestoreScreen()),
+            ),
+            ListRow(
+              icon: AppIcons.upload,
+              title: 'Import past periods',
+              subtitle: 'A CSV file from CycleCare or another app',
+              showDivider: false,
+              showChevron: true,
+              onTap: () => _open(context, const PeriodImportScreen()),
             ),
             if (status?.undo case final undo?)
               ListRow(
                 icon: AppIcons.undo,
                 title: 'Undo the last restore',
-                subtitle: 'From ${date.format(undo.takenAt)}. Available for '
+                subtitle:
+                    'From ${date.format(undo.takenAt)}. Available for '
                     '${FullBackupService.undoDays} days.',
                 showDivider: false,
                 onTap: () => _undo(context, ref),
@@ -134,6 +149,7 @@ class DataSettingsScreen extends ConsumerWidget {
               title: 'Export as spreadsheet',
               subtitle: 'Daily logs and periods as a CSV file',
               showDivider: false,
+              showChevron: true,
               onTap: () => context.push(AppRoutes.csvExport),
             ),
             ListRow(
@@ -141,6 +157,7 @@ class DataSettingsScreen extends ConsumerWidget {
               title: 'Report for a clinician',
               subtitle: 'Choose what goes in',
               showDivider: false,
+              showChevron: true,
               onTap: () => context.push(AppRoutes.healthReport),
             ),
           ],
@@ -156,6 +173,7 @@ class DataSettingsScreen extends ConsumerWidget {
               subtitle: 'All records, settings and partner connections',
               danger: true,
               showDivider: false,
+              showChevron: true,
               onTap: () => _open(context, const DataEraseScreen()),
             ),
           ],

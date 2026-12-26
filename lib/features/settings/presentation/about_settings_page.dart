@@ -23,7 +23,8 @@ const String medicalDisclaimer =
 
 /// Opens a page in the browser. Replaced in tests.
 final openLinkProvider = Provider<Future<bool> Function(Uri)>(
-  (_) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+  (_) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
 );
 
 class AboutSettingsPage extends ConsumerWidget {
@@ -51,6 +52,7 @@ class AboutSettingsPage extends ConsumerWidget {
             SettingsNavRow(
               icon: AppIcons.help,
               title: 'Get support',
+              opens: false,
               subtitle: 'Answers and how to reach us',
               onTap: () => _open(context, ref, supportUrl),
             ),
@@ -63,6 +65,7 @@ class AboutSettingsPage extends ConsumerWidget {
             SettingsNavRow(
               icon: AppIcons.bulb,
               title: 'Show tips again',
+              opens: false,
               subtitle: 'One short tip when you first open a screen',
               onTap: () async {
                 final done = await saveSetting(
@@ -87,12 +90,14 @@ class AboutSettingsPage extends ConsumerWidget {
             SettingsNavRow(
               icon: AppIcons.shield,
               title: 'Privacy policy',
+              opens: false,
               hint: 'Opens in your browser',
               onTap: () => _open(context, ref, privacyPolicyUrl),
             ),
             SettingsNavRow(
               icon: AppIcons.gavel,
               title: 'Terms',
+              opens: false,
               hint: 'Opens in your browser',
               onTap: () => _open(context, ref, termsUrl),
             ),
@@ -112,7 +117,8 @@ class AboutSettingsPage extends ConsumerWidget {
           icon: AppIcons.medicalInfo,
           tone: AppColors.info,
           title: 'Medical disclaimer',
-          message: '$medicalDisclaimer\n\n'
+          message:
+              '$medicalDisclaimer\n\n'
               'Estimates come from what you log and can be wrong. Do not use '
               'them as contraception. If something worries you, talk to a '
               'health professional.',

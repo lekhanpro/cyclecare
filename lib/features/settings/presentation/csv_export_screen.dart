@@ -6,7 +6,6 @@ import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
-import '../../tracking/presentation/period_import_screen.dart';
 import '../application/csv_export.dart';
 
 /// Exports daily logs and periods as a spreadsheet file.
@@ -185,20 +184,11 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
         const SizedBox(height: AppSpacing.lg),
         Text(
           'Anyone who receives the file can read it. For a full backup you can '
-          'restore later, use Settings, Your data, Back up instead.',
+          'restore later, use Back up instead.',
           style: AppTextStyles.body(
             fontSize: 13,
             height: 1.45,
           ).copyWith(color: context.mutedColor),
-        ),
-        const SectionGap(),
-        ActionTile(
-          icon: AppIcons.upload,
-          title: 'Import period dates',
-          subtitle: 'From a CSV file made by CycleCare or another app',
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const PeriodImportScreen()),
-          ),
         ),
       ],
     );

@@ -5,7 +5,6 @@ import 'package:cyclecare/features/reminders/application/reminders_controller.da
 import 'package:cyclecare/features/settings/presentation/about_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/appearance_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/predictions_settings_page.dart';
-import 'package:cyclecare/features/settings/presentation/profile_settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,10 +72,21 @@ void main() {
         tester,
         route: '/settings',
         dark: dark,
-        height: 1000,
+        height: 1900,
         overrides: _overrides,
       );
       await captureShot(tester, 'first-settings-$mode');
+      if (!dark) {
+        await pumpShotApp(
+          tester,
+          route: '/settings',
+          width: 320,
+          height: 3800,
+          textScale: 2,
+          overrides: _overrides,
+        );
+        await captureShot(tester, 'first-settings-large');
+      }
       await pumpShotApp(
         tester,
         route: '/reminders',
@@ -90,7 +100,6 @@ void main() {
   }
 
   for (final (name, page) in const <(String, Widget)>[
-    ('profile', ProfileSettingsPage()),
     ('predictions', PredictionsSettingsPage()),
     ('appearance', AppearanceSettingsPage()),
     ('about', AboutSettingsPage()),

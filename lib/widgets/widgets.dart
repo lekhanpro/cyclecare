@@ -28,6 +28,7 @@ export 'motion.dart';
 export 'page_header.dart';
 export 'phase_hero.dart';
 export 'phase_timeline.dart';
+export 'picture_choice.dart';
 export 'primary_button.dart';
 export 'rail.dart';
 export 'segmented_tabs.dart';

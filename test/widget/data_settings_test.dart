@@ -122,7 +122,8 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
-    await tester.ensureVisible(finder);
+    // In the middle: at the top it would lie under the page's bar.
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
     await tester.pumpAndSettle();
     // Backups are made and read on another isolate, which needs real time.
     await tester.runAsync(() async {

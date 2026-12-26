@@ -393,6 +393,7 @@ class _Discretion extends ConsumerWidget {
           SettingsNavRow(
             icon: AppIcons.bellPause,
             title: 'From',
+            opens: false,
             value: clock(settings.quietFrom),
             hint: 'Change when quiet hours start',
             onTap: () => pick(
@@ -403,6 +404,7 @@ class _Discretion extends ConsumerWidget {
           SettingsNavRow(
             icon: AppIcons.bellRing,
             title: 'Until',
+            opens: false,
             value: clock(settings.quietUntil),
             hint: 'Change when quiet hours end',
             onTap: () => pick(
@@ -446,6 +448,7 @@ class _Delivery extends ConsumerWidget {
         SettingsNavRow(
           icon: AppIcons.bellRing,
           title: 'Send a test',
+          opens: false,
           subtitle: 'Appears straight away if notifications work',
           onTap: () => _test(context, ref),
         ),
@@ -453,6 +456,7 @@ class _Delivery extends ConsumerWidget {
           SettingsNavRow(
             icon: AppIcons.settings,
             title: 'Phone settings',
+            opens: false,
             subtitle: 'Notifications and battery saving for CycleCare',
             onTap: () => openPhoneSettings(context, ref),
           ),

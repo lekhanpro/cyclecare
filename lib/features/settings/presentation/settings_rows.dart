@@ -132,9 +132,9 @@ class _RowShell extends StatelessWidget {
     this.destructive = false,
     this.quietTitle = false,
   }) : assert(
-          icon != null || leading != null,
-          'a row needs either an icon or a custom leading widget',
-        );
+         icon != null || leading != null,
+         'a row needs either an icon or a custom leading widget',
+       );
 
   final String title;
   final IconData? icon;
@@ -171,20 +171,21 @@ class _RowShell extends StatelessWidget {
     final titleColor = destructive
         ? scheme.error
         : !enabled
-            ? context.subtleColor
-            : quietTitle
-                ? context.mutedColor
-                : context.inkColor;
+        ? context.subtleColor
+        : quietTitle
+        ? context.mutedColor
+        : context.inkColor;
     final bodyColor = enabled ? context.mutedColor : context.subtleColor;
 
-    final leadingTile = leading ??
+    final leadingTile =
+        leading ??
         Container(
           width: settingsLeadingTile,
           height: settingsLeadingTile,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: tone.withValues(alpha:
-              enabled ? (context.isDark ? 0.20 : 0.11) : 0.07,
+            color: tone.withValues(
+              alpha: enabled ? (context.isDark ? 0.20 : 0.11) : 0.07,
             ),
             borderRadius: BorderRadius.circular(AppRadii.compact),
           ),
@@ -201,16 +202,19 @@ class _RowShell extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final trailingRoom = (control == null ? 0 : controlExtent) +
+        final trailingRoom =
+            (control == null ? 0 : controlExtent) +
             (accessory == null ? 0 : AppSpacing.xl + AppSpacing.sm) +
             (value == null ? 0 : AppSpacing.huge);
-        final labelRoom = constraints.maxWidth -
+        final labelRoom =
+            constraints.maxWidth -
             _rowPadding.horizontal -
             settingsLeadingTile -
             AppSpacing.md -
             trailingRoom;
 
-        final stacked = (control != null || value != null) &&
+        final stacked =
+            (control != null || value != null) &&
             (_typeIsLarge(context) || labelRoom < _minLabelWidth);
 
         final label = Column(
@@ -249,9 +253,7 @@ class _RowShell extends StatelessWidget {
               // the free width from the label even when the value is one
               // word long, leaving a gap and a needlessly wrapped title.
               ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: constraints.maxWidth / 3,
-                ),
+                constraints: BoxConstraints(maxWidth: constraints.maxWidth / 3),
                 child: Text(
                   value!,
                   textAlign: TextAlign.end,
@@ -316,6 +318,7 @@ class SettingsNavRow extends StatelessWidget {
     this.destructive = false,
     this.quietTitle = false,
     this.accessory,
+    this.opens = true,
   });
 
   final String title;
@@ -328,7 +331,11 @@ class SettingsNavRow extends StatelessWidget {
   final bool destructive;
   final bool quietTitle;
 
-  /// Replaces the chevron — a spinner while an export is being prepared.
+  /// False for a row that acts where it is or leaves the app: an arrow means a
+  /// page.
+  final bool opens;
+
+  /// Replaces the chevron: a spinner while an export is being prepared.
   final Widget? accessory;
 
   @override
@@ -352,12 +359,15 @@ class SettingsNavRow extends StatelessWidget {
         enabled: enabled,
         destructive: destructive,
         quietTitle: quietTitle,
-        accessory: accessory ??
-            Icon(
-              AppIcons.forward,
-              size: AppSpacing.xl,
-              color: context.subtleColor,
-            ),
+        accessory:
+            accessory ??
+            (opens
+                ? Icon(
+                    AppIcons.forward,
+                    size: AppSpacing.lg,
+                    color: context.mutedColor,
+                  )
+                : null),
       ),
     );
   }
@@ -439,11 +449,7 @@ class SettingsValueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MergeSemantics(
-      child: _RowShell(
-        icon: icon,
-        title: title,
-        value: value,
-      ),
+      child: _RowShell(icon: icon, title: title, value: value),
     );
   }
 }
@@ -480,8 +486,9 @@ class SettingsStepperRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     // The readout keeps a fixed width so the row does not shuffle as the
     // number changes, and that width grows with type so "60d" never clips.
-    final readoutWidth =
-        MediaQuery.textScalerOf(context).scale(AppSpacing.huge);
+    final readoutWidth = MediaQuery.textScalerOf(
+      context,
+    ).scale(AppSpacing.huge);
     final action = title.toLowerCase();
 
     return _RowShell(
@@ -507,25 +514,25 @@ class SettingsStepperRow extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      '$value',
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: context.inkColor,
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        '$value',
+                        style: text.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: context.inkColor,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'd',
-                      style: text.labelSmall?.copyWith(
-                        color: context.mutedColor,
+                      Text(
+                        'd',
+                        style: text.labelSmall?.copyWith(
+                          color: context.mutedColor,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
                 ),
               ),
             ),

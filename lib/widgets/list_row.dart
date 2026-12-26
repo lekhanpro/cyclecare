@@ -51,6 +51,7 @@ class ListRow extends StatelessWidget {
     this.icon,
     this.iconColor,
     this.iconBackground,
+    this.tone,
     this.leading,
     this.trailing,
     this.value,
@@ -83,6 +84,10 @@ class ListRow extends StatelessWidget {
   /// [PhaseSwatch]'s `text` and `surface` for a phase-coloured row.
   final Color? iconColor;
   final Color? iconBackground;
+
+  /// A tile filled with the tone of a category, white glyph on it. For long lists
+  /// of settings, where colour helps to find a row again.
+  final AppTone? tone;
 
   /// Replaces the icon tile entirely — an avatar, a pet portrait, a swatch.
   final Widget? leading;
@@ -133,6 +138,7 @@ class ListRow extends StatelessWidget {
         ? dangerColor
         : context.inkColor;
 
+    final roles = tone?.of(context);
     Widget? leadingWidget = leading;
     if (leadingWidget == null && icon != null) {
       leadingWidget = Container(
@@ -141,14 +147,20 @@ class ListRow extends StatelessWidget {
         decoration: BoxDecoration(
           color:
               iconBackground ??
+              roles?.solid ??
               (danger ? dangerColor.withOpacity(0.12) : accent.surface),
-          borderRadius: BorderRadius.circular(AppRadii.calendarDay),
+          borderRadius: BorderRadius.circular(
+            iconTileSize < 36 ? 9 : AppRadii.calendarDay,
+          ),
         ),
         child: Center(
           child: Icon(
             icon,
-            size: iconTileSize <= 36 ? 19 : 24,
-            color: iconColor ?? (danger ? dangerColor : accent.onSurface),
+            size: iconTileSize <= 36 ? iconTileSize * 0.6 : 24,
+            color:
+                iconColor ??
+                roles?.onSolid ??
+                (danger ? dangerColor : accent.onSurface),
           ),
         ),
       );
