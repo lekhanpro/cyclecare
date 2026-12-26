@@ -242,14 +242,16 @@ class SymptomChoice extends StatelessWidget {
       48.0,
       MediaQuery.textScalerOf(context).scale(15) * 1.3 + 14,
     );
+    // The tick of a chosen pill stands over its edge.
+    const over = 4.0;
     return Semantics(
       container: true,
       explicitChildNodes: true,
       label: 'Symptom under each cycle',
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md - over),
         child: SizedBox(
-          height: height,
+          height: height + over * 2,
           child: LayoutBuilder(
             builder: (context, constraints) => OverflowBox(
               maxWidth: constraints.maxWidth + bleed * 2,

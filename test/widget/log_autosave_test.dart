@@ -308,7 +308,7 @@ void main() {
       (log) => log.copyWith(pregnancyTest: 'Negative'),
     );
     await tester.pumpAndSettle();
-    expect(key('log-choice-pregnancyTest'), findsOneWidget);
+    expect(key('log-option-pregnancyTest-Negative'), findsOneWidget);
     expect(key('log-rail-tests'), findsOneWidget);
     await tap(tester, key('log-private-toggle'));
     await tester.pumpAndSettle();

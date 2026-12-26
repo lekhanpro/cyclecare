@@ -272,7 +272,7 @@ class CycleCalendar extends StatefulWidget {
   /// then has a ring to fill. A sideways drag draws; up and down still scrolls.
   final void Function(DateTime day, {required bool start})? onPaint;
 
-  /// Rows in the card, so nothing below it moves from month to month.
+  /// The most rows a month needs.
   static const int weekRows = 6;
   static const double rowHeight = 54;
 
@@ -301,9 +301,12 @@ class CycleCalendar extends StatefulWidget {
     return (lead + day.day - 1) ~/ 7;
   }
 
-  /// Height of a bare month's name.
-  static double nameHeight(BuildContext context) =>
-      math.max(46, MediaQuery.textScalerOf(context).scale(18) * 1.3 + 22);
+  /// Height of a bare month's name: a row, so where a month of six weeks fits,
+  /// a shorter one leaves room for exactly the next month's name.
+  static double nameHeight(BuildContext context) => math.max(
+    rowHeight,
+    MediaQuery.textScalerOf(context).scale(18) * 1.3 + 22,
+  );
 
   /// Height of a bare month with [rows] rows.
   static double heightOf(BuildContext context, int rows) =>
@@ -323,9 +326,16 @@ class CycleCalendar extends StatefulWidget {
 
 class _CycleCalendarState extends State<CycleCalendar>
     with SingleTickerProviderStateMixin {
-  late final SpringValue _press = SpringValue(vsync: this);
+  late final SpringValue _press;
   int? _pressed;
   int? _painted;
+
+  // Not where it is first used: a month can go before it was ever drawn.
+  @override
+  void initState() {
+    super.initState();
+    _press = SpringValue(vsync: this);
+  }
 
   @override
   void dispose() {
@@ -355,9 +365,7 @@ class _CycleCalendarState extends State<CycleCalendar>
   Widget build(BuildContext context) {
     final today = widget.today ?? calendarDay(DateTime.now());
     final onMonthChanged = widget.onMonthChanged;
-    final rows = onMonthChanged == null
-        ? CycleCalendar.rowsOf(widget.month, widget.weekStart)
-        : CycleCalendar.weekRows;
+    final rows = CycleCalendar.rowsOf(widget.month, widget.weekStart);
     final cells = [
       for (final day in CycleCalendar.visibleDays(
         widget.month,
@@ -950,6 +958,9 @@ class CalendarWeekdays extends StatelessWidget {
   const CalendarWeekdays({super.key, required this.weekStart});
 
   final WeekStart weekStart;
+
+  static double heightOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(CycleCalendar._weekdaySize) * 1.5;
 
   @override
   Widget build(BuildContext context) {

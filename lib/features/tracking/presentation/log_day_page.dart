@@ -550,12 +550,15 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
                     ).copyWith(color: context.inkColor),
                   ),
                   const SizedBox(height: 6),
-                  _SymbolRow([
-                    for (final field in same.keys)
-                      for (final option in field.options)
-                        if (logOptionSelected(field, option, yesterday))
-                          ?logOptionSymbol(field, option),
-                  ]),
+                  // Cramps and pain in the lower belly are one picture.
+                  _SymbolRow(
+                    {
+                      for (final field in same.keys)
+                        for (final option in field.options)
+                          if (logOptionSelected(field, option, yesterday))
+                            ?logOptionSymbol(field, option),
+                    }.toList(),
+                  ),
                 ],
               ),
             ),

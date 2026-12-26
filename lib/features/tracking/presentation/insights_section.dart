@@ -62,7 +62,7 @@ class InsightSection extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ).copyWith(color: context.inkColor),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        if (children.isNotEmpty) const SizedBox(height: AppSpacing.lg),
         ...children,
         if (note != null) ...[
           const SizedBox(height: AppSpacing.md),
@@ -285,6 +285,14 @@ class FurtherCards extends StatelessWidget {
   final VoidCallback onReport;
   final VoidCallback onYear;
 
+  static Widget _picture(String symbol, double height) => Align(
+    alignment: AlignmentDirectional.bottomEnd,
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: AppSymbol(symbol, size: height * 0.44),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -305,7 +313,7 @@ class FurtherCards extends StatelessWidget {
           tone: AppTone.blue,
           width: width / scale,
           height: height,
-          symbol: 'report_for_doctor',
+          picture: _picture('report_for_doctor', height),
           onTap: onReport,
         ),
         PictureCard(
@@ -317,7 +325,7 @@ class FurtherCards extends StatelessWidget {
           tone: AppTone.peach,
           width: width / scale,
           height: height,
-          symbol: 'year_review',
+          picture: _picture('year_review', height),
           onTap: onYear,
         ),
       ];
@@ -395,6 +403,62 @@ class RecordedCounts extends StatelessWidget {
           ),
         ),
     ],
+  );
+}
+
+/// Nothing recorded yet: what the page needs and ways to begin.
+class NothingYet extends StatelessWidget {
+  const NothingYet({
+    super.key,
+    required this.symbol,
+    required this.title,
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+    this.other,
+  });
+
+  final String symbol;
+  final String title;
+  final String message;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  /// A quieter second way.
+  final Widget? other;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.xxxl,
+    ),
+    child: Column(
+      children: [
+        AppSymbol(symbol, size: 104),
+        const SizedBox(height: AppSpacing.xl),
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.heading(
+              fontSize: 24,
+              height: 1.24,
+            ).copyWith(color: context.inkColor),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: insightBody(context).copyWith(color: context.mutedColor),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        GlassButton(label: actionLabel, onPressed: onAction),
+        if (other != null) ...[const SizedBox(height: AppSpacing.sm), other!],
+      ],
+    ),
   );
 }
 

@@ -388,6 +388,39 @@ void main() {
     expect(calendarDayCell(DateTime(2026, 1, 10)), findsOneWidget);
   });
 
+  testWidgets('opens on this month: its name, every week, nothing over them', (
+    tester,
+  ) async {
+    await pump(tester, size: const Size(390, 760));
+    void whole(String name, DateTime month) {
+      final grid = tester.getRect(find.byType(CalendarMonths));
+      expect(tester.getRect(find.text(name)).top, greaterThan(grid.top));
+      for (final day in [month, DateTime(month.year, month.month + 1, 0)]) {
+        final cell = tester.getRect(calendarDayCell(day));
+        expect(cell.top, greaterThanOrEqualTo(grid.top), reason: '$day');
+        expect(cell.bottom, lessThanOrEqualTo(grid.bottom), reason: '$day');
+      }
+      final edit = find.byKey(const ValueKey('calendar-edit-periods'));
+      expect(tester.getRect(edit).top, greaterThanOrEqualTo(grid.bottom));
+      expect(
+        tester.getRect(find.byType(DayPanel)).top,
+        greaterThan(tester.getRect(edit).bottom),
+      );
+    }
+
+    whole('June', june(1));
+    // Wherever it is thrown, it comes to rest on a whole month.
+    await tester.drag(find.byType(CalendarMonths), const Offset(0, 260));
+    await tester.pumpAndSettle();
+    whole('May', DateTime(2026, 5));
+    // Back from editing, too.
+    await edit(tester);
+    expect(calendarDayCell(DateTime(2026, 7, 1)), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    whole('May', DateTime(2026, 5));
+  });
+
   testWidgets('while editing, up and down still scrolls the months', (
     tester,
   ) async {
@@ -395,7 +428,7 @@ void main() {
     await edit(tester);
     await tester.timedDrag(
       find.byType(CalendarMonths),
-      const Offset(0, 560),
+      const Offset(0, 240),
       const Duration(milliseconds: 500),
     );
     await tester.pumpAndSettle();
@@ -472,7 +505,8 @@ void main() {
     await tester.tap(find.bySemanticsLabel(RegExp('^Friday, April 10')));
     await tester.pumpAndSettle();
     expect(find.text('Friday, Apr 10'), findsOneWidget);
-    expect(find.text('“Slept badly”'), findsOneWidget);
+    // In the list, and on the day over it.
+    expect(find.text('“Slept badly”'), findsNWidgets(2));
   });
 
   testWidgets('ten years of days open at once and stay lazy', (tester) async {

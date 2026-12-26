@@ -84,14 +84,13 @@ class _StorySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!story.hasData) {
-      return EmptyStateView(
-        icon: AppIcons.story,
+      return NothingYet(
+        symbol: 'year_review',
         title: 'Your story starts with a log',
         message:
             'Record a period or log a day and a summary of the last '
             'twelve months appears here.',
         actionLabel: 'Log today',
-        actionIcon: AppIcons.plus,
         onAction: () => openLog(context, ref),
       );
     }

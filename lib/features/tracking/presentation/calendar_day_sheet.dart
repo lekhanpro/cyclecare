@@ -239,10 +239,26 @@ class DayPanel extends ConsumerWidget {
     ).copyWith(color: context.mutedColor);
     final facts = _facts(status, chance, period);
 
+    // Beside the button there is no room for a large title.
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final title = !showTitle
+        ? null
+        : Semantics(
+            header: true,
+            child: Text(
+              dayTitle(day, data.today),
+              style: AppTextStyles.heading(
+                fontSize: 22,
+                height: 1.25,
+              ).copyWith(color: context.inkColor),
+            ),
+          );
+
     final parts = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (large && title != null) title,
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -250,17 +266,7 @@ class DayPanel extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (showTitle)
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        dayTitle(day, data.today),
-                        style: AppTextStyles.heading(
-                          fontSize: 22,
-                          height: 1.25,
-                        ).copyWith(color: context.inkColor),
-                      ),
-                    ),
+                  if (!large) ?title,
                   if (place != null)
                     Text(
                       place.phase == null

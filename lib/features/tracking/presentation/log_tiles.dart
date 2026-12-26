@@ -266,7 +266,7 @@ class LogDiscs extends StatelessWidget {
           for (final pick in picks)
             SizedBox(
               width: (slot * 100).floorToDouble() / 100,
-              child: _disc(context, pick, (slot - 4) / scale),
+              child: _disc(context, pick, slot / scale),
             ),
         ],
       );
@@ -282,7 +282,12 @@ class LogDiscs extends StatelessWidget {
     final painter = TextPainter(
       text: TextSpan(
         text: name,
-        style: AppTextStyles.body(fontSize: 13, fontWeight: FontWeight.w600),
+        style: AppTextStyles.body(
+          fontSize: 13,
+          fontWeight: logOptionSelected(pick.field, pick.option, log)
+              ? FontWeight.w600
+              : FontWeight.w500,
+        ),
       ),
       textDirection: Directionality.of(context),
     )..layout();

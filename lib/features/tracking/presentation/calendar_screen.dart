@@ -359,63 +359,71 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           padding: EdgeInsets.symmetric(horizontal: gutter),
           child: CalendarWeekdays(weekStart: weekStart),
         ),
-        Divider(height: 7, thickness: 1, color: context.lineColor),
-        // One place in the tree while editing and not, so the list keeps its
-        // place.
+        Divider(height: _rule, thickness: 1, color: context.lineColor),
+        Expanded(child: list),
         if (session == null)
           SizedBox(
-            height: math.max(CalendarMonths.heightOf(context), height * 0.45),
-            child: list,
-          )
-        else
-          Expanded(child: list),
-        if (session == null) ...[
-          // Under the grid, not over it: every day can be read and tapped.
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              gutter,
-              AppSpacing.xs,
-              gutter,
-              AppSpacing.sm,
-            ),
-            child: Row(
+            height:
+                height -
+                CalendarWeekdays.heightOf(context) -
+                _rule -
+                math.max(CalendarMonths.heightOf(context), height * 0.45),
+            child: Column(
               children: [
-                const Spacer(),
-                _EditButton(
-                  empty: data.periods.isEmpty,
-                  onPressed: () => _startPainting(data),
+                // Under the grid, not over it: every day can be read and tapped.
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    gutter,
+                    AppSpacing.xs,
+                    gutter,
+                    AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      const Spacer(),
+                      _EditButton(
+                        empty: data.periods.isEmpty,
+                        onPressed: () => _startPainting(data),
+                      ),
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: _TodayButton(
+                            inView: _todayInView,
+                            onTap: _toToday,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 Expanded(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: _TodayButton(inView: _todayInView, onTap: _toToday),
+                  child: _DaySurface(
+                    child: BlurSwap(
+                      key: const ValueKey('calendar-day-panel'),
+                      child: ListView(
+                        key: ValueKey(_day ?? data.today),
+                        primary: false,
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          AppSpacing.lg,
+                          AppSpacing.xl,
+                          _pageEnd(context),
+                        ),
+                        children: _dayParts(data),
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          Expanded(
-            child: _DaySurface(
-              child: BlurSwap(
-                key: const ValueKey('calendar-day-panel'),
-                child: ListView(
-                  key: ValueKey(_day ?? data.today),
-                  primary: false,
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.xl,
-                    AppSpacing.lg,
-                    AppSpacing.xl,
-                    _pageEnd(context),
-                  ),
-                  children: _dayParts(data),
-                ),
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }
+
+  /// Height of the line under the names of the days.
+  static const double _rule = 7;
 
   static final _nothingPainted = ValueNotifier<Set<DateTime>?>(null);
 

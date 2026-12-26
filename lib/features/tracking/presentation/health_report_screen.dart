@@ -373,22 +373,25 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
       if (logged.isEmpty)
         Text('No symptoms logged in these dates.', style: _muted(context))
       else
-        LogWrap(
-          children: [
-            for (final symptom in logged)
-              ItemPill(
-                label: symptom,
-                symbol: recordedSymbol(symptom),
-                icon: AppIcons.tag,
-                tone: AppTone.violet,
-                selected: _symptoms.contains(symptom),
-                onTap: () => setState(
-                  () => _symptoms.contains(symptom)
-                      ? _symptoms.remove(symptom)
-                      : _symptoms.add(symptom),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: LogWrap(
+            children: [
+              for (final symptom in logged)
+                ItemPill(
+                  label: symptom,
+                  symbol: recordedSymbol(symptom),
+                  icon: AppIcons.tag,
+                  tone: AppTone.violet,
+                  selected: _symptoms.contains(symptom),
+                  onTap: () => setState(
+                    () => _symptoms.contains(symptom)
+                        ? _symptoms.remove(symptom)
+                        : _symptoms.add(symptom),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       if (!suggestions.isEmpty) ...[
         const SizedBox(height: AppSpacing.md),
