@@ -97,8 +97,11 @@ void main() {
       ],
     [
       for (final o in p.view.opened)
-        '${o.question.id} ${(p.isOwner ? o.mine : o.theirs)} '
-            '${(p.isOwner ? o.theirs : o.mine)}',
+        [
+          o.question.id,
+          '${p.isOwner ? o.mine : o.theirs}',
+          '${p.isOwner ? o.theirs : o.mine}',
+        ].join(' '),
     ]..sort(),
     for (final a in p.view.asks) [a.id, a.wish.name, a.reply?.name],
   ]);
@@ -602,7 +605,7 @@ void main() {
         's': 50,
         'on': 1,
         'an': [
-          [q.id, q.picks[0], 'a‮b\u0000c\n${'x' * 400}', 9],
+          [q.id, q.picks[0], 'a\u202Eb\u0000c\n${'x' * 400}', 9],
           [q.id],
           ['q999', 'x', '', 1],
           [spaceQuestions[1].id, 'nope', '', 1],
@@ -707,8 +710,8 @@ void main() {
 
   test('lines keep other scripts whole and lose only what is not text', () {
     expect(cleanLine('  शुक्रवार को ठीक है\n ', 140), 'शुक्रवार को ठीक है');
-    expect(cleanLine('क्‍ष', 140), 'क्‍ष', reason: 'joiners stay');
-    expect(cleanLine('a⁦b⁩‏', 140), 'ab');
+    expect(cleanLine('क्\u200Dष', 140), 'क्\u200Dष', reason: 'joiners stay');
+    expect(cleanLine('a\u2066b\u2069\u200F', 140), 'ab');
     expect(cleanLine('  ', 140), '');
   });
 }

@@ -211,7 +211,7 @@ void main() {
       await pairAndOpen(share: {...PartnerCategory.values});
       await owner.settings.agree(
         PartnerShareSettings(
-          categories: {...PartnerCategory.values},
+          categories: PartnerCategory.values.toSet(),
           note: 'hello',
           helps: const {HelpIdea.hug},
         ),
