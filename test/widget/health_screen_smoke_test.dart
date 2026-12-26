@@ -329,19 +329,6 @@ void main() {
         dark: true,
       );
       if (screen is HealthScreen) {
-        // A whole word on one line in each tab.
-        for (final tab in ['Overview', 'Pain', 'Checks']) {
-          final paragraph = tester.renderObject<RenderParagraph>(
-            find.descendant(
-              of: find.byType(SegmentedTabs<HealthTab>),
-              matching: find.text(tab),
-            ),
-          );
-          final line = paragraph.getFullHeightForCaret(
-            const TextPosition(offset: 0),
-          );
-          expect(paragraph.size.height, lessThan(line * 1.6), reason: tab);
-        }
         for (final tab in ['Pain', 'Checks']) {
           await tester.tap(find.text(tab));
           await settleShot(tester, frames: 6);
@@ -367,4 +354,28 @@ void main() {
       await _finish(tester);
     });
   }
+
+  // Last: the real letters stay loaded for the rest of the file.
+  testWidgets('the tabs of Health keep each word on one line', (tester) async {
+    await tester.runAsync(loadShotFonts);
+    await pumpShotScreen(
+      tester,
+      const HealthScreen(),
+      width: 320,
+      height: 1400,
+      textScale: 2,
+    );
+    for (final tab in ['Overview', 'Pain', 'Checks']) {
+      final words = find.descendant(
+        of: find.byType(SegmentedTabs<HealthTab>),
+        matching: find.text(tab),
+      );
+      final paragraph = tester.renderObject<RenderParagraph>(words);
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: tab.length),
+      );
+      expect({for (final box in boxes) box.top}, hasLength(1), reason: tab);
+    }
+    await _finish(tester);
+  });
 }
