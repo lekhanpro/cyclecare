@@ -235,7 +235,7 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
         (_) => gap,
       ],
       for (final (label, categories) in _shelves)
-        if (!afterLoss || !kNotAfterLoss.containsAll(categories)) ...[
+        if (!afterLoss || !categories.any(kNotAfterLoss.contains)) ...[
           (_) => ArticleShelf(
             title: label,
             articles: [
