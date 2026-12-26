@@ -47,7 +47,7 @@ for name in NAMES:
         size = 0
         for w in WIDTHS:
             small = im.resize((w, round(w * RATIO)), Image.LANCZOS)
-            for ext, opts in (("avif", dict(quality=58, speed=3)), ("webp", dict(quality=80, method=6))):
+            for ext, opts in (("avif", dict(quality=58, speed=7)), ("webp", dict(quality=80, method=6))):
                 p = OUT / f"{name}-{theme}-{w}.{ext}"
                 small.save(p, **opts)
                 size += p.stat().st_size

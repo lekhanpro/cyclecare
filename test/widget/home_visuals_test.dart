@@ -97,6 +97,11 @@ class _LinkedState extends State<_Linked> {
 }
 
 void main() {
+  // Every test here taps by place. In the placeholder font the words are wide
+  // enough to lie over the ring, so a test run alone would tap those instead.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadShotFonts);
+
   testWidgets('compact enlarged chart range and cycle heading remain readable', (tester) async {
     await tester.runAsync(loadShotFonts);
     tester.view.physicalSize = const Size(320, 1400);
