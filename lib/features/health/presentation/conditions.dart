@@ -70,7 +70,7 @@ class ConditionPills extends ConsumerWidget {
                   ItemPill(
                     key: ValueKey('condition-${pack.id}'),
                     label: pack.name,
-                    icon: pack.icon,
+                    symbol: pack.symbol,
                     tone: AppTone.clay,
                     selected: mine.contains(pack.id),
                     onTap: () => toggleCondition(context, ref, pack.id),
@@ -108,7 +108,7 @@ class ConditionShelf extends ConsumerWidget {
           title: pack.name,
           eyebrow: mine.contains(pack.id) ? 'Yours' : null,
           tone: AppTone.clay,
-          picture: PaperArt(pack.scene, tone: AppTone.clay),
+          symbol: pack.symbol,
           width: PictureShelf.width,
           height: PictureShelf.height,
           onTap: () => Navigator.of(context, rootNavigator: true).push(
@@ -191,7 +191,7 @@ class ConditionScreen extends ConsumerWidget {
         HealthBullets(pack.signs),
         const SectionGap(),
         InfoBanner(
-          icon: AppIcons.clinician,
+          symbol: 'appointment',
           title: 'When to see someone',
           message: pack.seeSomeone,
           actionLabel: 'Get help now',

@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../journal/domain/record_symbols.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
-import '../../tracking/domain/logging_catalog_groups.dart';
 import '../../tracking/domain/tracking_options.dart';
 import '../../tracking/presentation/open_log.dart';
 import '../domain/check_in.dart';
@@ -80,11 +80,6 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
   static Set<String> _toggled(Set<String> from, String item) =>
       from.contains(item) ? ({...from}..remove(item)) : {...from, item};
 
-  static IconData? _icon(String field, String label) {
-    final name = LogPick.of(field, label)?.option.icon;
-    return name == null ? null : AppIcons.named(name);
-  }
-
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
@@ -112,7 +107,7 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                 ItemPill(
                   key: ValueKey('check-in-$mood'),
                   label: mood,
-                  icon: _icon('mood', mood),
+                  symbol: moodSymbol(mood),
                   tone: AppTone.peach,
                   selected: now.moods.contains(mood),
                   onTap: () => _change(
@@ -124,12 +119,11 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
           _Row(
             label: 'Energy',
             pills: [
-              for (final (i, energy) in energyOptions.indexed)
+              for (final energy in energyOptions)
                 ItemPill(
                   key: ValueKey('check-in-$energy'),
                   label: energy,
-                  icon: AppIcons.energy,
-                  level: (i + 1) / energyOptions.length,
+                  symbol: energySymbol(energy),
                   tone: AppTone.honey,
                   exclusive: true,
                   selected: now.energy == energy,
@@ -148,10 +142,7 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                 ItemPill(
                   key: ValueKey('check-in-$symptom'),
                   label: symptom,
-                  icon:
-                      _icon('symptomsBody', symptom) ??
-                      _icon('symptomsDigestion', symptom) ??
-                      _icon('symptomsRest', symptom),
+                  symbol: symptomSymbol(symptom),
                   tone: AppTone.violet,
                   selected: now.symptoms.contains(symptom),
                   onTap: () => _change(

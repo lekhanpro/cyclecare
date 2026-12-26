@@ -260,7 +260,7 @@ class _Body extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         CareCard(
-          icon: AppIcons.medicalInfo,
+          symbol: 'help_now',
           title: 'Call straight away if',
           children: [
             const SizedBox(height: AppSpacing.xs),

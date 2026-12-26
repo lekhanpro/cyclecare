@@ -10,25 +10,25 @@ import '../../widgets/widgets.dart';
 import '../birth_control/application/birth_control_controller.dart';
 import 'application/reminders_controller.dart';
 
-/// One glyph per kind, shared with the rest of the app's registry.
-IconData reminderIcon(ReminderType type) => switch (type) {
-  ReminderType.periodReminder => AppIcons.period,
-  ReminderType.latePeriodReminder => AppIcons.calendarEvent,
-  ReminderType.periodEndReminder => AppIcons.calendarAvailable,
-  ReminderType.pmsReminder => AppIcons.pms,
-  ReminderType.fertileWindowReminder => AppIcons.fertile,
-  ReminderType.ovulationReminder => AppIcons.ovulation,
-  ReminderType.ovulationTestReminder => AppIcons.science,
-  ReminderType.temperatureReminder => AppIcons.temperature,
-  ReminderType.pillReminder => AppIcons.pill,
-  ReminderType.patchReminder => AppIcons.patch,
-  ReminderType.ringReminder => AppIcons.ring,
-  ReminderType.injectionReminder => AppIcons.injection,
-  ReminderType.medicationReminder => AppIcons.medicine,
-  ReminderType.waterReminder => AppIcons.water,
-  ReminderType.dailyLogReminder => AppIcons.notes,
-  ReminderType.breastCheckReminder => AppIcons.breast,
-  ReminderType.customReminder => AppIcons.reminders,
+/// The picture of each kind, by `AppSymbol` name.
+String reminderSymbol(ReminderType type) => switch (type) {
+  ReminderType.periodReminder => 'period_coming',
+  ReminderType.latePeriodReminder => 'late_period',
+  ReminderType.periodEndReminder => 'period_ended',
+  ReminderType.pmsReminder => 'premenstrual_days',
+  ReminderType.fertileWindowReminder => 'fertile_window',
+  ReminderType.ovulationReminder => 'phase_ovulation',
+  ReminderType.ovulationTestReminder => 'lh_test_due',
+  ReminderType.temperatureReminder => 'temperature',
+  ReminderType.pillReminder => 'pill_pack',
+  ReminderType.patchReminder => 'patch',
+  ReminderType.ringReminder => 'vaginal_ring',
+  ReminderType.injectionReminder => 'injection',
+  ReminderType.medicationReminder => 'medicine',
+  ReminderType.waterReminder => 'water',
+  ReminderType.dailyLogReminder => 'log',
+  ReminderType.breastCheckReminder => 'breast_check',
+  ReminderType.customReminder => 'reminders',
 };
 
 /// The colour of each kind, the same as its records have elsewhere.

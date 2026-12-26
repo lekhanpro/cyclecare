@@ -274,7 +274,7 @@ class WeekPage extends StatelessWidget {
       children: [
         if (entry.callNote != null) ...[
           InfoBanner(
-            icon: AppIcons.medicalInfo,
+            symbol: 'help_now',
             tone: AppColors.warning,
             title: 'When this needs a call',
             message: entry.callNote!,
@@ -288,25 +288,18 @@ class WeekPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         CareCard(
-          icon: AppIcons.baby,
-          tone: AppTone.peach,
+          symbol: 'pregnancy_week',
           title: 'Your baby',
           lines: [entry.babyUpdate],
         ),
         const SizedBox(height: AppSpacing.md),
         CareCard(
-          icon: AppIcons.person,
-          tone: AppTone.violet,
+          symbol: 'goal_pregnancy',
           title: 'Your body',
           lines: [entry.bodyUpdate],
         ),
         const SizedBox(height: AppSpacing.md),
-        CareCard(
-          icon: AppIcons.lightbulb,
-          tone: AppTone.honey,
-          title: 'Worth knowing',
-          lines: [entry.tip],
-        ),
+        CareCard(symbol: 'library', title: 'Worth knowing', lines: [entry.tip]),
       ],
     );
   }

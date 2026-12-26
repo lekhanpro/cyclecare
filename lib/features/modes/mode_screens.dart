@@ -124,10 +124,9 @@ class ModeIntroductionScreen extends ConsumerWidget {
           final mode = describeTrackingMode(data.preferences.goal);
           return _ModePage(
             children: [
-              Icon(
-                mode.icon,
-                size: 52,
-                color: Theme.of(context).colorScheme.primary,
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppSymbol(mode.symbol, size: 88),
               ),
               const SizedBox(height: 24),
               Text(mode.title, style: AppTextStyles.heading(fontSize: 32)),
@@ -253,35 +252,35 @@ class ModeDashboardScreen extends ConsumerWidget {
       context,
       'Patterns',
       'What your records show over time',
-      AppIcons.insights,
+      'insights',
       '/insights',
     ),
     _link(
       context,
       'Cycle-health report',
       'Choose records and preview before sharing',
-      AppIcons.notes,
+      'report_for_doctor',
       '/health-report',
     ),
     _link(
       context,
       'Reminders',
       'Your schedules and permission',
-      AppIcons.reminders,
+      'reminders',
       '/reminders',
     ),
     _link(
       context,
       'Care',
       'Check in, breathe, comfort ideas',
-      AppIcons.selfCare,
+      'self_care',
       '/pet',
     ),
     _link(
       context,
       'All cycle tools',
       'Home, calendar and check-ins',
-      AppIcons.home,
+      'goal_track_cycle',
       '/home',
     ),
   ];
@@ -290,12 +289,12 @@ class ModeDashboardScreen extends ConsumerWidget {
     BuildContext context,
     String title,
     String subtitle,
-    IconData icon,
+    String symbol,
     String route,
   ) => ListRow(
     title: title,
     subtitle: subtitle,
-    icon: icon,
+    leading: AppSymbol(symbol, size: 44),
     // The tabs are places, not pages on top of this one.
     showChevron: true,
     onTap: () => const {'/home', '/insights', '/pet'}.contains(route)
@@ -345,10 +344,7 @@ class PregnancyModeView extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   HelpCard(onTap: () => openHelp(context)),
-                  if (afterHero != null) ...[
-                    const SectionGap(),
-                    afterHero!,
-                  ],
+                  if (afterHero != null) ...[const SectionGap(), afterHero!],
                 ],
               ),
       );
@@ -411,7 +407,8 @@ class _ModePage extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.all(AppSpacing.xl) +
+    padding:
+        const EdgeInsets.all(AppSpacing.xl) +
         EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
     child: Center(
       child: ConstrainedBox(

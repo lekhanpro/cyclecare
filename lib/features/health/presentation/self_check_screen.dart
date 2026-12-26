@@ -42,7 +42,7 @@ class SelfCheckCard extends StatelessWidget {
   Widget build(BuildContext context) => PictureCard(
     title: check.title,
     tone: check.tone,
-    picture: PaperArt(check.scene, tone: check.tone),
+    symbol: check.symbol,
     width: width,
     height: PictureShelf.height,
     onTap: () => SelfCheckScreen.open(context, check),

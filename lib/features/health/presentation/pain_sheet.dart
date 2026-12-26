@@ -6,6 +6,7 @@ import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
+import '../../tracking/domain/log_symbols.g.dart';
 import '../../tracking/domain/tracking_options.dart';
 import '../application/health_controller.dart';
 import 'health_widgets.dart';
@@ -89,16 +90,25 @@ class _PainSheetState extends ConsumerState<_PainSheet> {
     });
   }
 
-  Widget _chips(List<String> options, Set<String> picked) => Wrap(
+  Widget _pills(
+    List<String> options,
+    Set<String> picked, {
+    String? Function(String option)? symbol,
+    AppTone tone = AppTone.clay,
+  }) => Wrap(
     spacing: AppSpacing.sm,
-    runSpacing: AppSpacing.sm,
+    runSpacing: AppSpacing.xs,
     children: [
       for (final option in options)
-        SelectableChip(
+        ItemPill(
           label: option,
+          symbol: symbol?.call(option),
+          tone: tone,
           selected: picked.contains(option),
-          onSelected: (selected) => setState(
-            () => selected ? picked.add(option) : picked.remove(option),
+          onTap: () => setState(
+            () => picked.contains(option)
+                ? picked.remove(option)
+                : picked.add(option),
           ),
         ),
     ],
@@ -132,11 +142,13 @@ class _PainSheetState extends ConsumerState<_PainSheet> {
         ),
         gap,
         const HealthHeading('Where'),
-        _chips(diaryLocationOptions, _locations),
+        _pills(diaryLocationOptions, _locations, symbol: painPlaceSymbol),
         gap,
         const HealthHeading('Your usual activities'),
         ChoiceChips<String>(
           options: {for (final o in painInterferenceOptions) o: o},
+          symbol: (o) => logSymbols['painInterference|$o'],
+          tone: AppTone.clay,
           value: _interference,
           onChanged: (value) => setState(() => _interference = value),
         ),
@@ -145,13 +157,18 @@ class _PainSheetState extends ConsumerState<_PainSheet> {
           'Did it come with any of these?',
           note: 'Private. Left out of reports and exports unless you choose it',
         ),
-        _chips(painContextOptions, _contexts),
+        _pills(painContextOptions, _contexts),
         gap,
         const HealthHeading(
           'What did you try?',
           note: 'Rate your pain again in 1 to 2 hours',
         ),
-        _chips(reliefOptions, _relief),
+        _pills(
+          reliefOptions,
+          _relief,
+          symbol: reliefSymbol,
+          tone: AppTone.sage,
+        ),
         gap,
         const HealthHeading('Notes'),
         TextField(
@@ -234,10 +251,15 @@ class _ReliefRatingState extends ConsumerState<_ReliefRating> {
             use.remedy,
             note: use.after == null ? null : 'You said ${use.after} of 10',
           ),
-          SelectableChip(
-            label: 'No pain left',
-            selected: use.after == 0,
-            onSelected: (_) => _rate(use.remedy, 0),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ItemPill(
+              label: 'No pain left',
+              symbol: 'pain_none',
+              tone: AppTone.sage,
+              selected: use.after == 0,
+              onTap: () => _rate(use.remedy, 0),
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           SeveritySelector(

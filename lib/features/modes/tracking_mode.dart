@@ -1,13 +1,17 @@
-import 'package:flutter/material.dart';
-
-import '../../core/theme/app_icons.dart';
 import '../tracking/domain/cycle_models.dart';
 
 class TrackingModeDescription {
-  const TrackingModeDescription(this.title, this.intro, this.focus, this.icon);
+  const TrackingModeDescription(
+    this.title,
+    this.intro,
+    this.focus,
+    this.symbol,
+  );
   final String title, intro;
   final List<String> focus;
-  final IconData icon;
+
+  /// By `AppSymbol` name.
+  final String symbol;
 }
 
 TrackingModeDescription describeTrackingMode(
@@ -21,7 +25,7 @@ TrackingModeDescription describeTrackingMode(
       'Daily check-ins and reminders',
       'Cycle history and reports',
     ],
-    AppIcons.goalTrack,
+    'goal_track_cycle',
   ),
   TrackingGoal.tryingToConceive => const TrackingModeDescription(
     'Your fertility journal',
@@ -31,7 +35,7 @@ TrackingModeDescription describeTrackingMode(
       'Temperature, LH, mucus and sex on one chart',
       'When a test is worth taking, and when to ask for help',
     ],
-    AppIcons.goalConceive,
+    'goal_conceive',
   ),
   TrackingGoal.pregnancy => const TrackingModeDescription(
     'Your pregnancy space',
@@ -41,7 +45,7 @@ TrackingModeDescription describeTrackingMode(
       'Appointments with questions to ask',
       'Lists, birth preferences and a contraction timer',
     ],
-    AppIcons.goalPregnancy,
+    'goal_pregnancy',
   ),
   TrackingGoal.perimenopause => const TrackingModeDescription(
     'Your changing patterns',
@@ -51,7 +55,7 @@ TrackingModeDescription describeTrackingMode(
       'Sleep, and months since your last period',
       'What your cycles show, in plain words',
     ],
-    AppIcons.goalPerimenopause,
+    'goal_perimenopause',
   ),
   TrackingGoal.symptomWellness => const TrackingModeDescription(
     'Your daily wellbeing',
@@ -61,7 +65,7 @@ TrackingModeDescription describeTrackingMode(
       'Coverage and patterns from recorded days',
       'Pain diary and care-team reports',
     ],
-    AppIcons.goalWellness,
+    'wellbeing',
   ),
 };
 

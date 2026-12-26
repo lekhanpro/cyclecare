@@ -66,7 +66,7 @@ class _PainTabState extends ConsumerState<PainTab> {
         ],
         if (history.isEmpty)
           EmptyState(
-            icon: AppIcons.pain,
+            symbol: 'pain_diary',
             title: 'No pain recorded',
             message:
                 'Log it while you remember. Pain from your daily log shows '
@@ -356,7 +356,7 @@ class _PainDayCard extends ConsumerWidget {
                   if (entry.relief.isNotEmpty)
                     TextButton.icon(
                       onPressed: () => showReliefRatingSheet(context, entry),
-                      icon: const Icon(AppIcons.wellbeing, size: 18),
+                      icon: const AppSymbol('comfort', size: 28),
                       label: Text(
                         entry.relief.any((use) => use.after == null)
                             ? 'Rate what you tried'

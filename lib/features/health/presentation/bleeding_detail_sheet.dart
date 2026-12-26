@@ -6,6 +6,7 @@ import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
+import '../../journal/domain/record_symbols.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/tracking_options.dart';
@@ -123,6 +124,8 @@ class _BleedingDetailState extends ConsumerState<_BleedingDetail> {
         gap,
         const HealthHeading('Flow'),
         ChoiceChips<FlowIntensity>(
+          tone: AppTone.rose,
+          symbol: flowSymbol,
           options: {for (final flow in FlowIntensity.values) flow: flow.label},
           value: log.flow,
           onChanged: (v) => _edit((l) => l.copyWith(flow: v)),
@@ -130,6 +133,7 @@ class _BleedingDetailState extends ConsumerState<_BleedingDetail> {
         gap,
         const HealthHeading('On your heaviest hours, you changed'),
         ChoiceChips<String>(
+          tone: AppTone.rose,
           options: {for (final rate in changeRateOptions) rate: rate},
           value: log.changeRate,
           onChanged: (v) => _edit((l) => l.copyWith(changeRate: v)),
@@ -137,6 +141,7 @@ class _BleedingDetailState extends ConsumerState<_BleedingDetail> {
         gap,
         const HealthHeading('Clots larger than 2.5 cm'),
         ChoiceChips<bool>(
+          tone: AppTone.rose,
           options: yesNo,
           value: log.largeClots,
           onChanged: (v) => _edit((l) => l.copyWith(largeClots: v)),
@@ -144,6 +149,7 @@ class _BleedingDetailState extends ConsumerState<_BleedingDetail> {
         gap,
         const HealthHeading('Bled through to clothes or bedding'),
         ChoiceChips<bool>(
+          tone: AppTone.rose,
           options: yesNo,
           value: log.leaks,
           onChanged: (v) => _edit((l) => l.copyWith(leaks: v)),
@@ -151,6 +157,7 @@ class _BleedingDetailState extends ConsumerState<_BleedingDetail> {
         gap,
         const HealthHeading('Bleeding stopped you doing something'),
         ChoiceChips<bool>(
+          tone: AppTone.rose,
           options: yesNo,
           value: log.bleedingMissed,
           onChanged: (v) => _edit((l) => l.copyWith(bleedingMissed: v)),

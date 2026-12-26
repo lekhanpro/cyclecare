@@ -116,7 +116,7 @@ class ComfortGuidance extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InfoBanner(
     title: ComfortCareGuidance.title,
-    icon: AppIcons.clinician,
+    symbol: 'help_now',
     message: [
       ...ComfortCareGuidance.points,
       ComfortCareGuidance.disclaimer,

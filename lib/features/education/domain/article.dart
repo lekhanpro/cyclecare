@@ -20,21 +20,23 @@ import 'article_block.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 enum ArticleCategory {
-  basics('Cycle basics', AppIcons.basics),
-  fertility('Fertility', AppIcons.fertile),
-  symptoms('Symptoms', AppIcons.symptoms),
-  nutrition('Nutrition', AppIcons.nutrition),
-  conditions('Conditions', AppIcons.conditions),
-  wellbeing('Wellbeing', AppIcons.wellbeing),
-  contraception('Contraception', AppIcons.pill),
-  pregnancy('Pregnancy', AppIcons.pregnancy),
-  lifeStages('Life stages', AppIcons.goalPerimenopause),
-  sexualHealth('Sexual health', AppIcons.shield);
+  basics('Cycle basics', 'cycle_basics'),
+  fertility('Fertility', 'fertility'),
+  symptoms('Symptoms', 'symptoms'),
+  nutrition('Nutrition', 'nutrition'),
+  conditions('Conditions', 'conditions'),
+  wellbeing('Wellbeing', 'wellbeing'),
+  contraception('Contraception', 'contraception'),
+  pregnancy('Pregnancy', 'goal_pregnancy'),
+  lifeStages('Life stages', 'life_stages'),
+  sexualHealth('Sexual health', 'sexual_health');
 
-  const ArticleCategory(this.label, this.icon);
+  const ArticleCategory(this.label, this.symbol);
 
   final String label;
-  final IconData icon;
+
+  /// By `AppSymbol` name.
+  final String symbol;
 
   /// A distinct hue per category so the list is scannable without reading.
   ///
@@ -101,7 +103,7 @@ class Article {
     required this.id,
     required this.title,
     required this.category,
-    required this.icon,
+    required this.symbol,
     required this.readMinutes,
     required this.standfirst,
     required this.body,
@@ -126,10 +128,10 @@ class Article {
   String get reviewedLabel =>
       'Reviewed ${_kMonths[reviewed.month - 1]} ${reviewed.year}';
 
-  /// The article's own glyph, distinct from its category's. Two articles in one
-  /// category are told apart by this before the title is read, which is what
-  /// keeps a filtered list from reading as four identical rows.
-  final IconData icon;
+  /// What the article is about, by `AppSymbol` name: the same picture the log and
+  /// the health pages use for it. Two in one category are told apart by it before
+  /// the title is read.
+  final String symbol;
 
   /// Rounded reading-time estimate. Set by hand rather than computed from word
   /// count — some of these are dense and read slower than their length says.

@@ -21,6 +21,8 @@ double fittingTextScale(
   // word measure narrower here than it is once scaled.
   final loose = style.copyWith(
     letterSpacing: math.max(0, style.letterSpacing ?? 0),
+    // The phone's Bold text setting is applied later, by [Text] itself.
+    fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
   );
   var widest = 1.0;
   for (final label in labels) {
@@ -41,12 +43,7 @@ double fittingTextScale(
 /// A heading that never breaks a word in half: enlarged text stops growing
 /// where its longest word fills the line.
 class WholeWords extends StatelessWidget {
-  const WholeWords(
-    this.text, {
-    super.key,
-    required this.style,
-    this.textAlign,
-  });
+  const WholeWords(this.text, {super.key, required this.style, this.textAlign});
 
   final String text;
   final TextStyle style;

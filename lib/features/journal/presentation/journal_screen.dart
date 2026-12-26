@@ -9,6 +9,8 @@ import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/presentation/open_log.dart';
 import '../domain/journal_query.dart';
+import '../domain/record_symbols.dart';
+import 'symbol_fact.dart';
 
 /// Journal: every logged day and period start as a searchable timeline.
 ///
@@ -52,14 +54,14 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
           children: [
             ItemPill(
               label: 'Notes',
-              icon: AppIcons.notes,
+              symbol: 'journal',
               tone: AppTone.neutral,
               selected: _filter.hasNotes,
               onTap: () => _set(_filter.copyWith(hasNotes: !_filter.hasNotes)),
             ),
             ItemPill(
               label: 'Period days',
-              icon: AppIcons.period,
+              symbol: 'period',
               tone: AppTone.rose,
               selected: _filter.periodDays,
               onTap: () =>
@@ -67,7 +69,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             ),
             ItemPill(
               label: 'Symptoms',
-              icon: AppIcons.symptoms,
+              symbol: 'symptoms',
               tone: AppTone.violet,
               selected: _filter.withSymptoms,
               onTap: () =>
@@ -75,7 +77,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             ),
             ItemPill(
               label: 'Private details',
-              icon: AppIcons.privacy,
+              symbol: 'privacy_lock',
               tone: AppTone.magenta,
               selected: _filter.includePrivate,
               onTap: () => _set(
@@ -106,7 +108,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             if (index.entries.isEmpty) {
               return [
                 EmptyStateView(
-                  icon: AppIcons.journal,
+                  artwork: const AppSymbol('journal', size: 112),
                   title: 'Nothing here yet',
                   message:
                       'Days you log appear here as a timeline you can '
@@ -229,12 +231,14 @@ class _EntryRow extends StatelessWidget {
     final entry = match.entry;
     final log = entry.log;
     final flow = log?.flow;
-    final chips = <String>[
-      if (entry.isPeriodStart) 'Period started',
-      if (flow != null && flow != FlowIntensity.none) '${flow.label} flow',
-      ...entry.moods.take(2),
-      ...entry.symptoms.take(3),
-      ...entry.customTags.take(2),
+    final chips = <(String?, String)>[
+      if (entry.isPeriodStart) ('period', 'Period started'),
+      if (flow != null && flow != FlowIntensity.none)
+        (flowSymbol(flow), '${flow.label} flow'),
+      for (final mood in entry.moods.take(2)) (moodSymbol(mood), mood),
+      for (final symptom in entry.symptoms.take(3))
+        (symptomSymbol(symptom), symptom),
+      for (final tag in entry.customTags.take(2)) (null, tag),
     ];
     final note = (log?.notes.trim().isNotEmpty ?? false)
         ? log!.notes.trim()
@@ -243,7 +247,7 @@ class _EntryRow extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       semanticLabel:
-          '${DateFormat.yMMMMEEEEd().format(day)}. ${chips.join(', ')}. $note',
+          '${DateFormat.yMMMMEEEEd().format(day)}. ${chips.map((c) => c.$2).join(', ')}. $note',
       semanticHint: 'Opens this day in the log',
       excludeChildSemantics: true,
       child: Padding(
@@ -283,12 +287,13 @@ class _EntryRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (chips.isNotEmpty)
-                    Text(
-                      chips.join('  ·  '),
-                      style: AppTextStyles.body(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ).copyWith(color: context.inkColor),
+                    Wrap(
+                      spacing: AppSpacing.md,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final (symbol, label) in chips)
+                          SymbolFact(symbol: symbol, label: label),
+                      ],
                     ),
                   if (note.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.xxs),

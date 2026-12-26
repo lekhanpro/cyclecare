@@ -75,7 +75,7 @@ class _GetHelpContentState extends ConsumerState<GetHelpContent> {
         ],
         if (region.emergency == null)
           const InfoBanner(
-            icon: AppIcons.help,
+            symbol: 'help_now',
             tone: AppColors.error,
             title: 'Call your local emergency number',
             message:
@@ -86,10 +86,11 @@ class _GetHelpContentState extends ConsumerState<GetHelpContent> {
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: ActionTile(
-              icon: AppIcons.help,
+              symbol: 'help_now',
               title: '${number.label}: ${number.number}',
               subtitle: number.note,
-              accent: number == region.emergency ? AppColors.error : null,
+              // It opens the phone, not a page.
+              trailing: const SizedBox.shrink(),
               onTap: () => _open(
                 Uri(scheme: 'tel', path: number.dialable),
                 'Could not open the phone app. Dial ${number.number}.',
@@ -102,6 +103,7 @@ class _GetHelpContentState extends ConsumerState<GetHelpContent> {
             icon: AppIcons.external,
             title: 'Find a crisis line',
             subtitle: 'findahelpline.com, opens in your browser',
+            trailing: const SizedBox.shrink(),
             onTap: () => _open(
               Uri.parse(findAHelplineUrl),
               'Could not open the page. Go to findahelpline.com.',

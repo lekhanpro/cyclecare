@@ -25,7 +25,7 @@ class BreastCheckCard extends StatelessWidget {
     key: const ValueKey('breast-check'),
     title: 'Breast and chest check',
     tone: _tone,
-    picture: const PaperArt(ArtScene.flower, tone: _tone),
+    symbol: 'breast_check',
     width: width,
     height: PictureShelf.height,
     onTap: () => context.push(AppRoutes.breastCheck),
@@ -226,7 +226,6 @@ class _BreastCheckScreenState extends ConsumerState<BreastCheckScreen> {
     const SizedBox(height: AppSpacing.xl),
     GlassButton(
       label: 'Get help',
-      icon: AppIcons.help,
       expand: true,
       onPressed: () => showGetHelpSheet(context),
     ),

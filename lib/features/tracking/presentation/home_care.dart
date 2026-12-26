@@ -388,7 +388,19 @@ class _MedicineRows extends ConsumerWidget {
       for (final entry in ref.watch(medicineEntriesProvider))
         if (entry.medicine.whenNeeded || entry.medicine.isDueOn(today)) entry,
     ];
-    if (due.isEmpty) return const SizedBox.shrink();
+    if (due.isEmpty) {
+      // Always a way in, also before there is a first one.
+      return ListRow(
+        key: const ValueKey('home-medicines'),
+        leading: const AppSymbol('medicine', size: 44),
+        title: 'Medicines',
+        subtitle: ref.watch(medicineEntriesProvider).isEmpty
+            ? 'Add one and tick it off here'
+            : 'None due today',
+        showChevron: true,
+        onTap: () => context.push(AppRoutes.medicines),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -444,10 +456,7 @@ class _MedicineRow extends ConsumerWidget {
       if (medicine.whenNeeded)
         'when needed'
       else if (reminder != null && reminder.enabled)
-        TimeOfDay(
-          hour: reminder.hour,
-          minute: reminder.minute,
-        ).format(context),
+        TimeOfDay(hour: reminder.hour, minute: reminder.minute).format(context),
     ].join(', ');
     return _CareRow(
       title: medicine.name,

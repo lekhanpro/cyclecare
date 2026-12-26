@@ -7,6 +7,8 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
+import '../../journal/domain/record_symbols.dart';
+import '../../journal/presentation/symbol_fact.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../application/movement_controller.dart';
 import '../domain/pregnancy_lists.dart';
@@ -77,7 +79,7 @@ class PregnancyHome extends ConsumerWidget {
         padding: EdgeInsets.zero,
         children: [
           ListRow(
-            icon: AppIcons.inventory,
+            leading: const AppSymbol('hospital_bag', size: 44),
             title: 'Hospital bag',
             subtitle: 'For you, the baby and your partner',
             showDivider: false,
@@ -85,7 +87,11 @@ class PregnancyHome extends ConsumerWidget {
             onTap: () => _open(context, const HospitalBagScreen()),
           ),
           ListRow(
-            icon: AppIcons.notes,
+            leading: const ToneDisc(
+              icon: AppIcons.notes,
+              tone: AppTone.peach,
+              diameter: 44,
+            ),
             title: 'Birth preferences',
             subtitle: 'In your own words, to copy or show',
             showDivider: false,
@@ -95,7 +101,7 @@ class PregnancyHome extends ConsumerWidget {
           if (!_nearBirth)
             ListRow(
               key: const ValueKey('open-contraction-timer'),
-              icon: AppIcons.timer,
+              leading: const AppSymbol('contraction_timer', size: 44),
               title: 'Contraction timer',
               subtitle: 'Timings to share with your care team',
               showDivider: false,
@@ -118,6 +124,7 @@ class PregnancyHome extends ConsumerWidget {
                 ? 'From your due date'
                 : 'From ${pregnancy.dating!.label.toLowerCase()}',
             showDivider: false,
+            showChevron: true,
             onTap: () => openPregnancyDates(context, ref),
           ),
           ListRow(
@@ -126,6 +133,7 @@ class PregnancyHome extends ConsumerWidget {
             title: 'Stop pregnancy tracking',
             subtitle: 'My baby is here, it has ended, or a mistake',
             showDivider: false,
+            showChevron: true,
             onTap: () => openEndPregnancy(context),
           ),
         ],
@@ -292,6 +300,7 @@ class MovementCard extends ConsumerWidget {
     ];
     final early = pregnancy.weeksPregnant < 24;
     return CareCard(
+      symbol: 'baby_kicks',
       title: 'Your baby’s movements',
       lines: [
         if (early)
@@ -309,7 +318,6 @@ class MovementCard extends ConsumerWidget {
         PrimaryButton(
           key: const ValueKey('movement-different'),
           label: early ? 'I am worried' : 'Movement feels different',
-          icon: AppIcons.bellRing,
           onPressed: () => openHelp(context),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -380,21 +388,39 @@ class _DailyLogCard extends ConsumerWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
     final weights = logs.where((l) => l.weightKg != null).toList();
     String kg(double value) => '${value.toStringAsFixed(1)} kg';
+    final weight = weights.firstOrNull;
+    final first = weights.lastOrNull;
     return CareCard(
       title: 'How you are doing',
       lines: [
-        common.isEmpty
-            ? 'No symptoms logged in the last 7 days.'
-            : 'Last 7 days: ${common.take(4).map((e) => '${e.key} (${e.value} ${e.value == 1 ? 'day' : 'days'})').join(', ')}.',
-        if (weights.isNotEmpty)
-          weights.length == 1
-              ? 'Weight: ${kg(weights.first.weightKg!)} on '
-                    '${DateFormat.MMMd().format(weights.first.date)}.'
-              : 'Weight: ${kg(weights.first.weightKg!)} on '
-                    '${DateFormat.MMMd().format(weights.first.date)}. First '
-                    'in this pregnancy: ${kg(weights.last.weightKg!)}.',
+        if (common.isEmpty)
+          'No symptoms logged in the last 7 days.'
+        else
+          'In the last 7 days',
       ],
       children: [
+        if (common.isNotEmpty || weight != null)
+          const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.lg,
+          runSpacing: AppSpacing.md,
+          children: [
+            for (final MapEntry(:key, :value) in common.take(4))
+              SymbolFact(
+                symbol: symptomSymbol(key),
+                label: key,
+                detail: '$value ${value == 1 ? 'day' : 'days'}',
+              ),
+            if (weight != null)
+              SymbolFact(
+                symbol: 'weight',
+                label: kg(weight.weightKg!),
+                detail:
+                    '${DateFormat.MMMd().format(weight.date)}'
+                    '${weights.length == 1 ? '' : ', first ${kg(first!.weightKg!)}'}',
+              ),
+          ],
+        ),
         const SizedBox(height: AppSpacing.lg),
         OutlinedButton.icon(
           onPressed: () => openTodayLog(context, ref),

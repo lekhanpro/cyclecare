@@ -165,10 +165,14 @@ class _MissedDose extends StatelessWidget {
     borderColor: AppColors.warning.withValues(alpha: 0.4),
     child: ListRow(
       key: const ValueKey('missed-dose'),
-      icon: AppIcons.clinician,
+      leading: AppSymbol(
+        method.isDailyPill ? 'medicine_not_taken' : method.symbol,
+        size: 44,
+      ),
       title: method.isDailyPill ? 'I missed a pill' : 'I am late with a change',
       subtitle: 'What to tell your pharmacist',
       showDivider: false,
+      showChevron: true,
       onTap: () => showAppSheet<void>(
         context: context,
         title: 'What to tell your pharmacist',
@@ -187,8 +191,7 @@ class _AboutMethod extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CareCard(
-    icon: method.icon,
-    tone: AppTone.sage,
+    symbol: method.symbol,
     title: method.label,
     lines: [
       method.summary,
@@ -441,13 +444,14 @@ class _ScheduleCard extends ConsumerWidget {
           padding: EdgeInsets.zero,
           children: [
             ListRow(
-              icon: AppIcons.edit,
+              icon: AppIcons.calendar,
               title: 'Date and interval',
               subtitle:
                   '${DateFormat.yMMMd().format(schedule.start)}, '
                   '${schedule.interval.every}'
                   '${schedule.hasBreakChoice && schedule.withBreak ? ', with a break week' : ''}',
               showDivider: false,
+              showChevron: true,
               onTap: () => _edit(context, schedule),
             ),
             Padding(
@@ -763,7 +767,7 @@ class _MethodPictures extends StatelessWidget {
     if (MediaQuery.textScalerOf(context).scale(10) > 12) {
       return ItemPill(
         key: key,
-        icon: method.icon,
+        symbol: method.symbol,
         label: method.label,
         tone: AppTone.sage,
         selected: method == current,
@@ -774,7 +778,7 @@ class _MethodPictures extends StatelessWidget {
     }
     return ItemDisc(
       key: key,
-      icon: method.icon,
+      symbol: method.symbol,
       label: method.label,
       tone: AppTone.sage,
       selected: method == current,

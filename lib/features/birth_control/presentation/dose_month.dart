@@ -89,7 +89,9 @@ class _DoseMonthState extends ConsumerState<DoseMonth> {
                   header: true,
                   liveRegion: true,
                   child: Text(
-                    (large ? DateFormat.yMMM() : DateFormat.yMMMM()).format(month),
+                    (large ? DateFormat.yMMM() : DateFormat.yMMMM()).format(
+                      month,
+                    ),
                     key: const ValueKey('dose-month-title'),
                     textAlign: TextAlign.center,
                     style: careTitle(context),
@@ -180,7 +182,7 @@ class _DayChoice extends ConsumerWidget {
             children: [
               ItemPill(
                 label: 'Taken',
-                icon: AppIcons.pill,
+                symbol: 'medicine_taken',
                 tone: AppTone.sage,
                 selected: taken == true,
                 exclusive: true,
@@ -188,7 +190,7 @@ class _DayChoice extends ConsumerWidget {
               ),
               ItemPill(
                 label: 'Missed',
-                icon: AppIcons.close,
+                symbol: 'medicine_not_taken',
                 tone: AppTone.honey,
                 selected: taken == false,
                 exclusive: true,

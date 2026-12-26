@@ -1,4 +1,3 @@
-import '../../../core/theme/app_icons.dart';
 import 'article.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -16,7 +15,7 @@ final List<Article> kLibraryArticles = List.unmodifiable(<Article>[
     id: 'normal-period',
     title: 'What a Normal Period Looks Like',
     category: ArticleCategory.basics,
-    icon: AppIcons.flow,
+    symbol: 'period',
     readMinutes: 5,
     standfirst: 'The four measures clinicians use, with the actual numbers.',
     body:
@@ -46,7 +45,7 @@ CycleCare's cycle-review checks use the same kinds of measures. They describe yo
     id: 'predictions-are-ranges',
     title: 'Why Your Predictions Are Ranges',
     category: ArticleCategory.basics,
-    icon: AppIcons.chart,
+    symbol: 'predictions',
     readMinutes: 4,
     standfirst:
         'What the research says about predicting periods and ovulation.',
@@ -74,7 +73,7 @@ A predicted fertile window is not contraception, and a predicted period date is 
     id: 'missed-periods',
     title: 'Missed or Late Periods',
     category: ArticleCategory.basics,
-    icon: AppIcons.calendarOff,
+    symbol: 'late_period',
     readMinutes: 4,
     standfirst: 'The common causes, and when to get it checked.',
     body:
@@ -109,7 +108,7 @@ Gaps of 60 days or more without a period are one of the markers researchers use 
     id: 'spotting',
     title: 'Spotting and Bleeding Between Periods',
     category: ArticleCategory.symptoms,
-    icon: AppIcons.spotting,
+    symbol: 'flow_spotting',
     readMinutes: 4,
     standfirst: 'When light bleeding is expected, and when to get it checked.',
     body:
@@ -136,7 +135,7 @@ Logging spotting as its own entry, separate from your period, helps keep your cy
     id: 'ovulation-pain',
     title: 'Ovulation Pain',
     category: ArticleCategory.symptoms,
-    icon: AppIcons.ovulation,
+    symbol: 'ovulation_pain',
     readMinutes: 3,
     standfirst: 'A mid-cycle twinge that is usually nothing to worry about.',
     body:
@@ -162,7 +161,7 @@ Conditions such as endometriosis, ovarian cysts, some infections like chlamydia,
     id: 'discharge',
     title: 'Discharge Through Your Cycle',
     category: ArticleCategory.symptoms,
-    icon: AppIcons.discharge,
+    symbol: 'discharge_creamy',
     readMinutes: 4,
     standfirst: 'What is normal, how it changes, and signs of infection.',
     body:
@@ -194,7 +193,7 @@ These are possibilities, not a diagnosis.
     id: 'adenomyosis',
     title: 'Adenomyosis',
     category: ArticleCategory.conditions,
-    icon: AppIcons.pelvis,
+    symbol: 'pelvic_discomfort',
     readMinutes: 4,
     standfirst: 'When the womb lining grows into the muscle wall.',
     body:
@@ -223,7 +222,7 @@ See a doctor if periods become more painful, heavier or irregular, if you have p
     id: 'fibroids',
     title: 'Fibroids',
     category: ArticleCategory.conditions,
-    icon: AppIcons.conditions,
+    symbol: 'conditions',
     readMinutes: 4,
     standfirst: 'Common, non-cancerous growths in or around the womb.',
     body:
@@ -254,7 +253,7 @@ See a doctor if you have symptoms, if they affect your daily life, or if painkil
     id: 'first-periods',
     title: 'First Periods',
     category: ArticleCategory.lifeStages,
-    icon: AppIcons.school,
+    symbol: 'period_coming',
     readMinutes: 4,
     standfirst: 'What to expect, and when to ask for help.',
     body:
@@ -285,7 +284,7 @@ Aspirin should not be taken by anyone under 16.''',
     id: 'first-three-years',
     title: 'Your First Three Years of Periods',
     category: ArticleCategory.lifeStages,
-    icon: AppIcons.calendar,
+    symbol: 'goal_track_cycle',
     readMinutes: 3,
     standfirst: 'Why early cycles jump around, and when to ask about them.',
     body:
@@ -316,7 +315,7 @@ You can bring someone with you, and you can ask to speak to the doctor on your o
     id: 'periods-at-school',
     title: 'Periods at School',
     category: ArticleCategory.lifeStages,
-    icon: AppIcons.school,
+    symbol: 'library',
     readMinutes: 3,
     standfirst: 'Leaks, cramps, sport, and who to tell.',
     body: '''## If it starts and you have nothing with you
@@ -347,7 +346,7 @@ Missing school because of period pain is common, but it is not something you hav
     id: 'menopause-hrt',
     title: 'Menopause and HRT',
     category: ArticleCategory.lifeStages,
-    icon: AppIcons.goalPerimenopause,
+    symbol: 'goal_perimenopause',
     readMinutes: 6,
     standfirst: 'What changes, what helps, and the current view on HRT risks.',
     body:
@@ -377,7 +376,7 @@ HRT may not be suitable after breast, ovarian or womb cancer, or with untreated 
     id: 'contraception-effectiveness',
     title: 'How Well Contraception Works',
     category: ArticleCategory.contraception,
-    icon: AppIcons.shield,
+    symbol: 'regular_method',
     readMinutes: 5,
     standfirst: 'Effectiveness with perfect use, and with everyday use.',
     body:
@@ -412,7 +411,7 @@ Using a condom every time is the best way to protect against HIV and other sexua
     id: 'emergency-contraception',
     title: 'Emergency Contraception',
     category: ArticleCategory.contraception,
-    icon: AppIcons.clock,
+    symbol: 'morning_after_pill',
     readMinutes: 3,
     standfirst: 'The options, the time limits, and where to get it.',
     body:
@@ -447,7 +446,7 @@ Emergency contraception is not a regular method. A clinic can help you find one 
     id: 'pregnancy-tests',
     title: 'When to Take a Pregnancy Test',
     category: ArticleCategory.pregnancy,
-    icon: AppIcons.bloodTest,
+    symbol: 'pregnancy_test_not_taken',
     readMinutes: 3,
     standfirst: 'Timing, how tests work, and reading the result.',
     body:
@@ -474,7 +473,7 @@ From pharmacies and supermarkets, or free from some sexual health services.''',
     id: 'early-pregnancy',
     title: 'Early Signs of Pregnancy',
     category: ArticleCategory.pregnancy,
-    icon: AppIcons.pregnancy,
+    symbol: 'nausea',
     readMinutes: 4,
     standfirst: 'Common early symptoms, and the ones that need help.',
     body:
@@ -507,7 +506,7 @@ Around 1 in 90 pregnancies in the UK is ectopic, where the pregnancy implants ou
     id: 'pregnancy-week-guide',
     title: 'Pregnancy, Week by Week',
     category: ArticleCategory.pregnancy,
-    icon: AppIcons.weekByWeek,
+    symbol: 'pregnancy_week',
     readMinutes: 3,
     standfirst:
         'How pregnancy is divided, and where our weekly notes come from.',
@@ -533,7 +532,7 @@ If you are worried about your health or your baby's health at any time, contact 
     id: 'after-birth',
     title: 'Periods and Fertility After Birth',
     category: ArticleCategory.pregnancy,
-    icon: AppIcons.baby,
+    symbol: 'goal_postpartum',
     readMinutes: 4,
     standfirst: 'Bleeding after birth, when periods return, and contraception.',
     body: '''## Bleeding after birth
@@ -561,7 +560,7 @@ CycleCare can start predicting again once you log your first period after birth.
     id: 'period-products',
     title: 'Period Products and Toxic Shock Syndrome',
     category: ArticleCategory.wellbeing,
-    icon: AppIcons.box,
+    symbol: 'bleeding',
     readMinutes: 4,
     standfirst: 'Choosing products, and a rare risk worth knowing.',
     body: '''## The main options
@@ -588,7 +587,7 @@ TSS is rare but life-threatening. It can happen when using a tampon or menstrual
     id: 'cycle-syncing',
     title: 'Cycle Syncing: What the Research Shows',
     category: ArticleCategory.wellbeing,
-    icon: AppIcons.science,
+    symbol: 'phase_ovulation',
     readMinutes: 4,
     standfirst: 'Plans built around phases are popular. The evidence is thin.',
     body:
@@ -619,7 +618,7 @@ Log energy, sleep and how exercise felt for three cycles. If the same days are h
     id: 'sexual-health',
     title: 'Sexual Health Basics',
     category: ArticleCategory.sexualHealth,
-    icon: AppIcons.shield,
+    symbol: 'sexual_health',
     readMinutes: 4,
     standfirst: 'STIs, testing and screening, in plain terms.',
     body:
@@ -653,7 +652,7 @@ Cervical screening checks for high-risk types of HPV that can cause cell changes
     id: 'when-to-get-help',
     title: 'When to See a Doctor About Your Cycle',
     category: ArticleCategory.wellbeing,
-    icon: AppIcons.clinician,
+    symbol: 'appointment',
     readMinutes: 4,
     standfirst: 'A single checklist drawn from NHS guidance.',
     body:

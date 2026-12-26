@@ -61,7 +61,8 @@ class UrgentAdviceSlot extends ConsumerWidget {
     final log = this.log;
     // Read here, not left to callers: the sheets that show this slot did not
     // pass it, so bleeding in pregnancy went without advice.
-    final pregnant = this.pregnant ||
+    final pregnant =
+        this.pregnant ||
         (ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false);
     final advice = log == null
         ? null
@@ -98,7 +99,6 @@ class UrgentAdviceCard extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         PrimaryButton(
           label: 'Get help',
-          icon: AppIcons.help,
           onPressed: () => showGetHelpSheet(context, reason: advice.reason),
         ),
         if (onDismiss != null) ...[

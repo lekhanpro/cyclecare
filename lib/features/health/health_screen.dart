@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../education/application/library_rules.dart';
@@ -54,7 +56,7 @@ class _HealthScreenState extends State<HealthScreen> {
       IconButton(
         tooltip: 'Get help',
         onPressed: () => showGetHelpSheet(context),
-        icon: const Icon(AppIcons.help),
+        icon: const AppSymbol('help_now', size: 32),
       ),
     ],
     children: [
@@ -63,7 +65,7 @@ class _HealthScreenState extends State<HealthScreen> {
         segments: const [
           SegmentOption(value: HealthTab.overview, label: 'Overview'),
           SegmentOption(value: HealthTab.pain, label: 'Pain'),
-          SegmentOption(value: HealthTab.checks, label: 'Self checks'),
+          SegmentOption(value: HealthTab.checks, label: 'Checks'),
         ],
         value: _tab,
         onChanged: (tab) => setState(() => _tab = tab),
@@ -108,14 +110,14 @@ class _Overview extends ConsumerWidget {
       (
         suggestions.report.contains(ReportFocus.pain),
         'Pain history',
-        ArtScene.hotWaterBottle,
+        'pain_diary',
         AppTone.clay,
         onOpenPain,
       ),
       (
         suggestions.bleedingDetail,
         'Bleeding detail',
-        ArtScene.notebook,
+        'bleeding',
         AppTone.rose,
         () => showBleedingDetailSheet(context),
       ),
@@ -123,14 +125,21 @@ class _Overview extends ConsumerWidget {
         (
           suggestions.premenstrualCheckIn,
           'Premenstrual check-in',
-          ArtScene.umbrella,
+          'premenstrual_days',
           AppTone.peach,
           () => push(const PremenstrualScreen()),
         ),
       (
         false,
+        'Medicines',
+        'medicine',
+        AppTone.blue,
+        () => context.push(AppRoutes.medicines),
+      ),
+      (
+        false,
         'Report for an appointment',
-        ArtScene.book,
+        'report_for_doctor',
         AppTone.sage,
         () => push(const HealthReportScreen()),
       ),
@@ -144,11 +153,11 @@ class _Overview extends ConsumerWidget {
           title: 'Keep a record',
           itemCount: ordered.length,
           itemBuilder: (context, i) {
-            final (_, title, scene, tone, open) = ordered[i];
+            final (_, title, symbol, tone, open) = ordered[i];
             return PictureCard(
               title: title,
               tone: tone,
-              picture: PaperArt(scene, tone: tone),
+              symbol: symbol,
               width: PictureShelf.width,
               height: PictureShelf.height,
               onTap: open,
