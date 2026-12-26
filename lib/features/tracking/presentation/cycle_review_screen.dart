@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
-import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_review_providers.dart';
 import '../domain/cycle_deviations.dart';
 import '../domain/cycle_story.dart';
+import '../domain/insights_summary.dart' show Standing;
+import 'insights_section.dart' show CalmMark;
+import 'open_log.dart';
 
 /// Cycle review: twelve months of records in plain numbers, and the record checks
 /// modelled on Apple Health's cycle-deviation notices.
@@ -17,64 +18,73 @@ import '../domain/cycle_story.dart';
 /// Nothing here is a diagnosis. "Not enough records" is a separate state from
 /// "checked, nothing found", and every finding ends with the care note.
 class CycleReviewScreen extends ConsumerWidget {
-  const CycleReviewScreen({super.key});
+  const CycleReviewScreen({super.key, this.checksFirst = false});
+
+  /// Opened from a number the checks put a mark on, so they come first.
+  final bool checksFirst;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final story = ref.watch(cycleStoryProvider);
     final report = ref.watch(cycleDeviationReportProvider);
     final showChecks = ref.watch(appSettingsSyncProvider).showDeviationNotices;
+    final year = [
+      Text(
+        'Only what you recorded. No estimates.',
+        style: AppTextStyles.body(
+          fontSize: 15,
+          height: 1.45,
+        ).copyWith(color: context.mutedColor),
+      ),
+      const SectionGap(),
+      if (story == null)
+        const SkeletonListRows()
+      else
+        _StorySection(story: story),
+    ];
+    final checks = [
+      Semantics(
+        header: true,
+        child: const SectionHeader(
+          title: 'Cycle pattern checks',
+          subtitle: 'From your recorded periods',
+        ),
+      ),
+      if (!showChecks)
+        InfoBanner(
+          icon: AppIcons.eyeOff,
+          message:
+              'Pattern checks are hidden. You can show them again in '
+              'Settings, under predictions.',
+          actionLabel: 'Show checks',
+          onAction: () => ref
+              .read(appSettingsProvider.notifier)
+              .setShowDeviationNotices(true),
+        )
+      else if (report == null)
+        const SkeletonListRows()
+      else
+        _ChecksSection(report: report),
+    ];
     return GlassPageScaffold(
       title: 'Cycle review',
       children: [
-        Text(
-          'Only what you recorded. No estimates.',
-          style: AppTextStyles.body(
-            fontSize: 15,
-            height: 1.45,
-          ).copyWith(color: context.mutedColor),
-        ),
-        const SectionGap(),
-        if (story == null)
-          const SkeletonListRows()
-        else
-          _StorySection(story: story),
+        ...checksFirst ? checks : year,
         const SectionGap(large: true),
-        Semantics(
-          header: true,
-          child: const SectionHeader(
-            title: 'Cycle pattern checks',
-            subtitle: 'From your recorded periods',
-          ),
-        ),
-        if (!showChecks)
-          InfoBanner(
-            icon: AppIcons.eyeOff,
-            message:
-                'Pattern checks are hidden. You can show them again in '
-                'Settings, under predictions.',
-            actionLabel: 'Show checks',
-            onAction: () => ref
-                .read(appSettingsProvider.notifier)
-                .setShowDeviationNotices(true),
-          )
-        else if (report == null)
-          const SkeletonListRows()
-        else
-          _ChecksSection(report: report),
+        ...checksFirst ? year : checks,
       ],
     );
   }
 }
 
-class _StorySection extends StatelessWidget {
+class _StorySection extends ConsumerWidget {
   const _StorySection({required this.story});
   final CycleStory story;
 
   String _days(double value) => value.toStringAsFixed(value % 1 == 0 ? 0 : 1);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (!story.hasData) {
       return EmptyStateView(
         icon: AppIcons.story,
@@ -84,7 +94,7 @@ class _StorySection extends StatelessWidget {
             'twelve months appears here.',
         actionLabel: 'Log today',
         actionIcon: AppIcons.plus,
-        onAction: () => context.go(AppRoutes.log),
+        onAction: () => openLog(context, ref),
       );
     }
     final range =
@@ -198,12 +208,22 @@ class _ChecksSection extends StatelessWidget {
     CycleDeviationKind.longGap => AppIcons.calendar,
   };
 
-  static String _status(DeviationStatus status) => switch (status) {
-    DeviationStatus.detected => 'Pattern found',
-    DeviationStatus.worthNoting => 'Worth noting',
-    DeviationStatus.notDetected => 'Usual range',
-    DeviationStatus.insufficientData => 'Not enough records yet',
-    DeviationStatus.suppressed => 'Paused',
+  static CalmMark _mark(DeviationStatus status) => switch (status) {
+    DeviationStatus.detected => const CalmMark(
+      standing: Standing.worthNoting,
+      label: 'Pattern found',
+    ),
+    DeviationStatus.worthNoting => const CalmMark(
+      standing: Standing.worthNoting,
+    ),
+    DeviationStatus.notDetected => const CalmMark(standing: Standing.usual),
+    DeviationStatus.insufficientData => const CalmMark(
+      standing: Standing.notYet,
+    ),
+    DeviationStatus.suppressed => const CalmMark(
+      standing: Standing.notYet,
+      label: 'Paused',
+    ),
   };
 
   @override
@@ -223,7 +243,7 @@ class _ChecksSection extends StatelessWidget {
           _CheckCard(
             result: result,
             icon: _icon(result.kind),
-            status: _status(result.status),
+            mark: _mark(result.status),
           ),
           const SizedBox(height: AppSpacing.md),
         ],
@@ -243,20 +263,15 @@ class _CheckCard extends StatelessWidget {
   const _CheckCard({
     required this.result,
     required this.icon,
-    required this.status,
+    required this.mark,
   });
 
   final CycleDeviationResult result;
   final IconData icon;
-  final String status;
+  final CalmMark mark;
 
   @override
   Widget build(BuildContext context) {
-    final detected = result.isDetected;
-    final tone = detected ? AppColors.warning : context.accent.text;
-    final toneSurface = detected
-        ? AppColors.warning.withValues(alpha: context.isDark ? 0.24 : 0.12)
-        : context.accent.surface;
     return MergeSemantics(
       child: AppCard(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -269,10 +284,14 @@ class _CheckCard extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: toneSurface,
+                    color: context.accent.surface,
                     borderRadius: BorderRadius.circular(AppRadii.tile + 2),
                   ),
-                  child: Icon(icon, size: 18, color: tone),
+                  child: Icon(
+                    icon,
+                    size: 18,
+                    color: context.accent.text,
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -284,7 +303,8 @@ class _CheckCard extends StatelessWidget {
                     ).copyWith(color: context.inkColor),
                   ),
                 ),
-                ListRowBadge(label: status),
+                const SizedBox(width: AppSpacing.sm),
+                Flexible(child: mark),
               ],
             ),
             if (result.status != DeviationStatus.suppressed &&

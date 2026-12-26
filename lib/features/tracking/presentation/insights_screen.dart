@@ -23,6 +23,7 @@ import '../domain/insights_summary.dart';
 import '../domain/life_stage.dart';
 import 'calendar_screen.dart' show calendarEditRequestProvider;
 import 'calendar_tone_chip.dart';
+import 'cycle_review_screen.dart';
 import 'insights_cycles.dart';
 import 'insights_patterns.dart';
 import 'insights_section.dart';
@@ -315,7 +316,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       for (final row in repeating)
         for (final count in row.byDay) count,
     ].fold(1, math.max);
-    void review() => context.push(AppRoutes.cycleReview);
     return [
       _Block(
         FindingCard(
@@ -337,7 +337,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                     age: age,
                   ),
             periodStanding: report == null ? null : periodStanding(report),
-            onTap: review,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const CycleReviewScreen(checksFirst: true),
+              ),
+            ),
           ),
         ),
       _Block(
@@ -346,7 +350,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               ? 0
               : report.detected.length + report.worthNoting.length,
           onReport: () => context.push(AppRoutes.healthReport),
-          onYear: review,
+          onYear: () => context.push(AppRoutes.cycleReview),
         ),
       ),
       if (cycles.isNotEmpty)

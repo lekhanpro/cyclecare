@@ -228,7 +228,7 @@ class _UsualRow extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (standing != null) _StandingMark(standing: standing),
+                  if (standing != null) CalmMark(standing: standing),
                 ],
               ),
             ),
@@ -239,9 +239,13 @@ class _UsualRow extends StatelessWidget {
   }
 }
 
-class _StandingMark extends StatelessWidget {
-  const _StandingMark({required this.standing});
+/// Where something stands: a word, a picture and a quiet colour. Never red.
+class CalmMark extends StatelessWidget {
+  const CalmMark({super.key, required this.standing, this.label});
   final Standing standing;
+
+  /// In place of the usual words.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -265,7 +269,7 @@ class _StandingMark extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                standing.label,
+                label ?? standing.label,
                 style: AppTextStyles.body(
                   fontSize: 13,
                   height: 1.25,
@@ -322,7 +326,7 @@ class FurtherCards extends StatelessWidget {
           eyebrow: patterns == 0
               ? null
               : countOf(patterns, 'pattern to note', 'patterns to note'),
-          title: 'Your year',
+          title: 'Your year in review',
           tone: AppTone.peach,
           width: width / scale,
           height: height,

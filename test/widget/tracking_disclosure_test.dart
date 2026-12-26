@@ -39,7 +39,7 @@ void main() {
       'Across your cycle',
       'Basal temperature',
       'Pain',
-      'Your year',
+      'Your year in review',
       'Report for an appointment',
     ]) {
       // Some names are also in the row on top.

@@ -100,6 +100,25 @@ void main() {
       },
     ),
   );
+  testShot('review and report', (t) async {
+    for (final (route, name, height) in [
+      ('/cycle-review', 'review', 1700.0),
+      ('/health-report', 'report', 1500.0),
+    ]) {
+      for (final dark in [false, true]) {
+        await pumpShotApp(
+          t,
+          route: route,
+          prefs: cyclesSeed(irregular),
+          dark: dark,
+          height: height,
+        );
+        await captureShot(t, 'insights-$name-${dark ? 'dark' : 'light'}');
+        await t.pumpWidget(const SizedBox.shrink());
+      }
+    }
+    expect(t.takeException(), isNull);
+  });
   testShot(
     'cycle details',
     (t) => insights(
