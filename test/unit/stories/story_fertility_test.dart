@@ -37,7 +37,9 @@ void main() {
   test('logged ovulation pain is still explained', () {
     final logged = picks(
       fertility: false,
-      logs: [DailyLog(date: today, symptoms: const ['Ovulation pain'])],
+      logs: [
+        DailyLog(date: today, symptoms: const ['Ovulation pain']),
+      ],
     );
     expect(logged.map((p) => p.article.id), contains('ovulation-pain'));
   });

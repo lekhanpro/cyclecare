@@ -17,19 +17,33 @@ import '../../tracking/domain/symptom_outlook.dart';
 import '../domain/story.dart';
 import '../domain/story_rules.dart';
 
-/// What came next at this point of past cycles. Empty where cycles are paused
-/// and where the records say too little.
+/// What came next at this point of past cycles. A dated statement about the
+/// days ahead, so it follows the estimate policy: nothing where estimates
+/// are paused or turned off, or while the period is later than expected,
+/// and no ovulation sign where ovulation is not estimated or hidden.
 final symptomOutlookProvider = Provider<List<SymptomOutlook>>((ref) {
   final data = ref.watch(cycleTrackerControllerProvider).valueOrNull;
   if (data == null) return const [];
-  final stage = ref.watch(estimatePolicyProvider.select((p) => p.stage));
-  if (stage == LifeStage.pregnant || stage == LifeStage.postpartum) {
+  final policy = ref.watch(estimatePolicyProvider);
+  if (!policy.period || policy.pause != EstimatePause.none) return const [];
+  final prediction = data.prediction;
+  if (prediction != null &&
+      !prediction.isTimingUnknown &&
+      prediction.isLate) {
     return const [];
   }
+  final quiet =
+      ref.watch(conceiveChoicesProvider).valueOrNull?.isQuietOn(data.today) ??
+      false;
+  final ovulation =
+      policy.fertility &&
+      !quiet &&
+      ref.watch(appSettingsSyncProvider.select((s) => s.showOvulation));
   return symptomOutlook(
     periods: data.periods,
     logFor: data.logFor,
     today: data.today,
+    leaveOut: ovulation ? const {} : ovulationSigns,
   );
 });
 
