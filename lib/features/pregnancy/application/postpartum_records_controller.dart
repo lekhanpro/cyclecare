@@ -29,8 +29,8 @@ enum BleedingAmount {
   /// Heavy bleeding or large clots after birth need a call (CDC, NHS).
   bool get needsCall => this == heavy || this == clots;
 
-  /// The same pictures as flow in the log. Nobody has drawn clots.
-  String? get symbol => this == clots ? null : 'flow_$name';
+  /// The same pictures as flow in the log, and clots of their own.
+  String get symbol => this == clots ? 'large_clots' : 'flow_$name';
 }
 
 class PostpartumNote {

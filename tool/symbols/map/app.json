@@ -130,6 +130,7 @@
   "pregnancy|Breast or chest milk": "breastfeeding",
   "pregnancy|Formula": "bottle_feeding",
   "pregnancy|Another way": "care_other",
+  "pregnancy|Large clots": "large_clots",
   "birthControl|Progestin-only pill": "mini_pill",
   "logNumber|Height": "height",
   "painPlace|Lower belly": "lower_belly_pain",
