@@ -22,26 +22,20 @@ String partnerCategorySymbol(PartnerCategory c) => switch (c) {
   PartnerCategory.symptoms => 'symptoms',
   PartnerCategory.pain => 'pain_diary',
   PartnerCategory.name => 'profile',
-  PartnerCategory.note => 'journal',
+  PartnerCategory.note => 'a_message',
 };
 
-/// Null where no drawing shows it yet: [helpIdeaIcon] stands in.
-String? helpIdeaSymbol(HelpIdea idea) => switch (idea) {
+String helpIdeaSymbol(HelpIdea idea) => switch (idea) {
   HelpIdea.heat => 'heat_pad',
   HelpIdea.food => 'nutrition',
   HelpIdea.rest => 'resting',
   HelpIdea.sleep => 'restful_sleep',
   HelpIdea.company => 'partner',
-  HelpIdea.space => 'peaceful',
+  HelpIdea.space => 'some_space',
   HelpIdea.hug => 'self_care',
   HelpIdea.walk => 'walking',
-  HelpIdea.chores || HelpIdea.listen => null,
-};
-
-IconData? helpIdeaIcon(HelpIdea idea) => switch (idea) {
-  HelpIdea.chores => AppIcons.home,
-  HelpIdea.listen => AppIcons.chat,
-  _ => null,
+  HelpIdea.chores => 'help_with_chores',
+  HelpIdea.listen => 'someone_to_listen',
 };
 
 String partnerReactionSymbol(PartnerReaction reaction) => switch (reaction) {

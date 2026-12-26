@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="teal">
+<rect class="white" x="5" y="9" width="38" height="30" rx="4"/><path class="l-sky" stroke-width="1.2" d="M9 26H39"/><path class="l-silver" stroke-width="1" d="M9 16H39M9 34H39"/><path class="l-violet" stroke-width="1.6" d="M10 31L14 30L18 32L22 30.5L26 31.5L30 20L34 18.5L38 19.5"/><circle class="violet" cx="10" cy="31" r="2"/><circle class="violet" cx="14" cy="30" r="2"/><circle class="violet" cx="18" cy="32" r="2"/><circle class="violet" cx="22" cy="30.5" r="2"/><circle class="violet" cx="26" cy="31.5" r="2"/><circle class="pink" cx="30" cy="20" r="2"/><circle class="pink" cx="34" cy="18.5" r="2"/><circle class="pink" cx="38" cy="19.5" r="2"/>
+</svg>

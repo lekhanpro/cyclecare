@@ -142,7 +142,7 @@ const Map<String, String> logSymbols = {
   'painLocation|Head': 'headache',
   'painLocation|Joints': 'joint_pain',
   'painLocation|Lower back': 'back_pain',
-  'painLocation|Lower belly': 'cramps',
+  'painLocation|Lower belly': 'lower_belly_pain',
   'painLocation|Other': 'other_pain_place',
   'pregnancyTest|Negative': 'pregnancy_test_negative',
   'pregnancyTest|Not taken': 'pregnancy_test_not_taken',

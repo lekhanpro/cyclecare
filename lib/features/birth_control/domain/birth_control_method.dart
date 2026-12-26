@@ -106,10 +106,11 @@ enum BirthControlMethod {
     BirthControlMethod.none => AppIcons.methodNone,
   };
 
-  /// The picture of the thing itself, by `AppSymbol` name. The two kinds of
-  /// pill share one: both come in a pack like it.
+  /// The picture of the thing itself, by `AppSymbol` name. The mini-pill has
+  /// its own: a round pack of pills that are all alike, with no break.
   String get symbol => switch (this) {
-    BirthControlMethod.pill || BirthControlMethod.progestinPill => 'pill_pack',
+    BirthControlMethod.pill => 'pill_pack',
+    BirthControlMethod.progestinPill => 'mini_pill',
     BirthControlMethod.patch => 'patch',
     BirthControlMethod.ring => 'vaginal_ring',
     BirthControlMethod.iud => 'hormonal_iud',

@@ -474,11 +474,7 @@ class _WhatHelps extends StatelessWidget {
             runSpacing: AppSpacing.sm,
             children: [
               for (final pick in picks.skip(1))
-                _Word(
-                  symbol: helpIdeaSymbol(pick),
-                  icon: helpIdeaIcon(pick),
-                  text: pick.label,
-                ),
+                _Word(symbol: helpIdeaSymbol(pick), text: pick.label),
             ],
           ),
         ],
@@ -487,11 +483,10 @@ class _WhatHelps extends StatelessWidget {
   );
 }
 
-/// An icon and a word in a pill that is read, not pressed.
+/// A symbol and a word in a pill that is read, not pressed.
 class _Word extends StatelessWidget {
-  const _Word({required this.symbol, required this.icon, required this.text});
-  final String? symbol;
-  final IconData? icon;
+  const _Word({required this.symbol, required this.text});
+  final String symbol;
   final String text;
 
   @override
@@ -507,13 +502,7 @@ class _Word extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (symbol != null)
-              AppSymbol(symbol!, size: 34)
-            else
-              SizedBox.square(
-                dimension: 34,
-                child: Icon(icon, size: 19, color: roles.ink),
-              ),
+            AppSymbol(symbol, size: 34),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text(
@@ -573,7 +562,7 @@ class PartnerMiniPreview extends StatelessWidget {
     if (s.helps != null)
       ('comfort', 'Helps: ${s.helps!.map((h) => h.label).join(', ')}'),
     if (s.supportTip != null) ('library', 'Ideas for support'),
-    if (s.note != null) ('journal', s.note!),
+    if (s.note != null) ('a_message', s.note!),
     if (s.fertileStart != null) ('fertile_window', 'Fertile-window estimate'),
     if (s.ovulation != null) ('phase_ovulation', 'Ovulation estimate'),
     if (s.pmsStart != null) ('premenstrual_days', 'PMS-window estimate'),

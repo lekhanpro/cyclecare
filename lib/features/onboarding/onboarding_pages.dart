@@ -363,7 +363,7 @@ class NumbersPage extends ConsumerWidget {
             ),
             ItemPill(
               label: 'It varies a lot',
-              symbol: 'late_period',
+              symbol: 'cycle_varies',
               exclusive: true,
               selected: answers.varies,
               onTap: () => onChanged(

@@ -215,7 +215,7 @@ class PostpartumView extends ConsumerWidget {
         ),
         const SectionGap(),
         CareCard(
-          symbol: 'goal_postpartum',
+          symbol: 'breastfeeding',
           title: 'Feeding',
           children: [
             const SizedBox(height: AppSpacing.md),
@@ -226,6 +226,7 @@ class PostpartumView extends ConsumerWidget {
                 for (final type in FeedingType.values)
                   ItemPill(
                     label: type.label,
+                    symbol: feedingSymbol(type),
                     tone: AppTone.peach,
                     exclusive: true,
                     selected: records.feeding == type,
@@ -346,3 +347,12 @@ String sinceBirthLabel(int days) {
   if (days < 7 * 16) return '${days ~/ 7} weeks since the birth';
   return '${days ~/ 30} months since the birth';
 }
+
+/// The picture of a way of feeding. "Both" has none of its own: either of
+/// the two drawings would say only half of it.
+String? feedingSymbol(FeedingType type) => switch (type) {
+  FeedingType.breast => 'breastfeeding',
+  FeedingType.formula => 'bottle_feeding',
+  FeedingType.mixed => null,
+  FeedingType.other => 'care_other',
+};
