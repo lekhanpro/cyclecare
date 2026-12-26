@@ -51,7 +51,21 @@ void main() {
       height: 760,
       textScale: 2,
     );
-    await tester.drag(find.byType(ListView).first, const Offset(0, -560));
+    final card = find.byKey(const ValueKey('story-day'));
+    final page = tester
+        .state<ScrollableState>(
+          find
+              .byWidgetPredicate(
+                (w) => w is Scrollable && w.axis == Axis.vertical,
+              )
+              .first,
+        )
+        .position;
+    for (var at = 300.0; card.evaluate().isEmpty; at += 200) {
+      page.jumpTo(at);
+      await tester.pump();
+    }
+    await Scrollable.ensureVisible(tester.element(card), alignment: 0.5);
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('story-day')));
     await settleShot(tester);

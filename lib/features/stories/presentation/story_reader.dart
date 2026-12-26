@@ -384,6 +384,7 @@ class _Bars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     label: 'Page ${page + 1} of $count',
     child: Row(
       children: [
