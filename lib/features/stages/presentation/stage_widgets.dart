@@ -161,13 +161,11 @@ class UrgentCard extends StatelessWidget {
 /// Shown in place of a page that does not belong to the person's life right
 /// now. It names nothing, so it is safe after any ending.
 class StageUnavailable extends StatelessWidget {
-  const StageUnavailable({super.key, required this.title});
-
-  final String title;
+  const StageUnavailable({super.key});
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
-    title: title,
+    title: 'Put away',
     children: [
       const SectionGap(),
       CareCard(

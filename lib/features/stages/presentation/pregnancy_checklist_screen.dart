@@ -24,7 +24,7 @@ class PregnancyChecklistScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pregnancy = ref.watch(pregnancyProvider).valueOrNull;
     if (pregnancy == null || !pregnancy.isActive) {
-      return const StageUnavailable(title: title);
+      return const StageUnavailable();
     }
     final choices =
         ref.watch(antenatalChoicesProvider).valueOrNull ??
@@ -192,7 +192,9 @@ class _Packing extends ConsumerWidget {
             children: [
               const AppSymbol('hospital_bag', size: 28),
               const SizedBox(width: AppSpacing.sm),
-              Text(kind.title, style: careTitle(context, size: 14)),
+              Expanded(
+                child: Text(kind.title, style: careTitle(context, size: 14)),
+              ),
             ],
           ),
           for (final s in items)

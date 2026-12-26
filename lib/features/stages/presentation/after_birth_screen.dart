@@ -24,7 +24,7 @@ class AfterBirthScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(afterBirthToolsProvider)) {
-      return const StageUnavailable(title: title);
+      return const StageUnavailable();
     }
     final birth = ref.watch(postpartumRecordsProvider).valueOrNull?.birth;
     bool since(DateTime at) => birth == null || !at.isBefore(birth);

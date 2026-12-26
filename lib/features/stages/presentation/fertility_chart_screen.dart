@@ -59,7 +59,7 @@ class _FertilityChartScreenState extends ConsumerState<FertilityChartScreen> {
   Widget build(BuildContext context) {
     final policy = ref.watch(estimatePolicyProvider);
     if (!fertilityChartAllowed(policy)) {
-      return const StageUnavailable(title: FertilityChartScreen.title);
+      return const StageUnavailable();
     }
     if (ref.watch(logPrivacyProvider)) {
       return const GlassPageScaffold(

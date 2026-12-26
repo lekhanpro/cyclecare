@@ -22,7 +22,7 @@ class FirstPeriodScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false) {
-      return const StageUnavailable(title: title);
+      return const StageUnavailable();
     }
     final mode =
         ref.watch(firstPeriodModeProvider).valueOrNull ??

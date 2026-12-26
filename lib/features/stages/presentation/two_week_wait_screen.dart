@@ -24,7 +24,7 @@ class TwoWeekWaitScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final policy = ref.watch(estimatePolicyProvider);
     if (!fertilityChartAllowed(policy)) {
-      return const StageUnavailable(title: title);
+      return const StageUnavailable();
     }
     final tracker = ref.watch(cycleTrackerControllerProvider).valueOrNull;
     final today = ref.watch(todayProvider);

@@ -24,7 +24,7 @@ class BabyMovementsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Gone at once when a pregnancy ends, whatever the reason.
     if (!ref.watch(movementDiaryAvailableProvider)) {
-      return const StageUnavailable(title: title);
+      return const StageUnavailable();
     }
     final pregnancy = ref.watch(pregnancyProvider).valueOrNull!;
     final sessions = ref.watch(currentMovementSessionsProvider);
