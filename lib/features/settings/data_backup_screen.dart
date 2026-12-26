@@ -111,7 +111,7 @@ class _DataBackupScreenState extends ConsumerState<DataBackupScreen> {
           dividerInset: 72,
           children: [
             ListRow(
-              icon: _protect ? AppIcons.locked : AppIcons.unlock,
+              symbol: 'privacy_lock',
               title: 'Protect with a passphrase',
               subtitle: _protect
                   ? 'The file is encrypted'

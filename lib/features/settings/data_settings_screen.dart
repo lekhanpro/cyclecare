@@ -66,7 +66,6 @@ class DataSettingsScreen extends ConsumerWidget {
         if (status?.due ?? false) ...[
           const SizedBox(height: AppSpacing.md),
           InfoBanner(
-            icon: AppIcons.download,
             message: status!.lastAt == null
                 ? 'You have records worth keeping and no backup yet.'
                 : 'Your last backup is from '
@@ -99,7 +98,7 @@ class DataSettingsScreen extends ConsumerWidget {
           title: 'Backup',
           children: [
             ListRow(
-              icon: AppIcons.download,
+              symbol: 'backup',
               title: 'Back up',
               subtitle: status == null
                   ? null
@@ -111,7 +110,7 @@ class DataSettingsScreen extends ConsumerWidget {
               onTap: () => _open(context, const DataBackupScreen()),
             ),
             ListRow(
-              icon: AppIcons.restore,
+              symbol: 'import',
               title: 'Restore a backup',
               subtitle: 'See what is in it before anything changes',
               showDivider: false,
@@ -119,7 +118,7 @@ class DataSettingsScreen extends ConsumerWidget {
               onTap: () => _open(context, const DataRestoreScreen()),
             ),
             ListRow(
-              icon: AppIcons.upload,
+              symbol: 'goal_track_cycle',
               title: 'Import past periods',
               subtitle: 'A CSV file from CycleCare or another app',
               showDivider: false,
@@ -145,7 +144,7 @@ class DataSettingsScreen extends ConsumerWidget {
           title: 'Export',
           children: [
             ListRow(
-              icon: AppIcons.csv,
+              symbol: 'export',
               title: 'Export as spreadsheet',
               subtitle: 'Daily logs and periods as a CSV file',
               showDivider: false,
@@ -153,7 +152,7 @@ class DataSettingsScreen extends ConsumerWidget {
               onTap: () => context.push(AppRoutes.csvExport),
             ),
             ListRow(
-              icon: AppIcons.report,
+              symbol: 'report_for_doctor',
               title: 'Report for a clinician',
               subtitle: 'Choose what goes in',
               showDivider: false,
@@ -168,7 +167,7 @@ class DataSettingsScreen extends ConsumerWidget {
           dividerInset: 72,
           children: [
             ListRow(
-              icon: AppIcons.deleteForever,
+              symbol: 'erase_data',
               title: 'Erase everything',
               subtitle: 'All records, settings and partner connections',
               danger: true,

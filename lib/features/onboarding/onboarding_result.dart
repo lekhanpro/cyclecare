@@ -22,8 +22,11 @@ class ResultPage extends ConsumerWidget {
     final note = ageNote(answers.birthYear, today.year);
 
     return OnboardingPage(
-      icon: answers.isPregnant ? AppIcons.goalPregnancy : AppIcons.calendar,
-      tone: answers.isPregnant ? AppTone.peach : AppTone.rose,
+      symbol: answers.isPregnant
+          ? 'goal_pregnancy'
+          : result.headline == null
+          ? 'self_care'
+          : 'predictions',
       title: result.title,
       children: [
         GlassCard(
@@ -98,7 +101,8 @@ FirstEstimate describeFirstEstimate(OnboardingAnswers answers, DateTime today) {
     return (
       title: 'Your pregnancy',
       headline: 'Week ${day ~/ 7}, day ${day % 7}',
-      body: 'Due around ${DateFormat('d MMMM yyyy').format(due)}. Period and '
+      body:
+          'Due around ${DateFormat('d MMMM yyyy').format(due)}. Period and '
           'fertile estimates are paused.',
     );
   }
@@ -119,7 +123,8 @@ FirstEstimate describeFirstEstimate(OnboardingAnswers answers, DateTime today) {
     return (
       title: 'You’re all set',
       headline: null,
-      body: 'Add the first day of your next period and your first estimate '
+      body:
+          'Add the first day of your next period and your first estimate '
           'appears.',
     );
   }
@@ -127,7 +132,8 @@ FirstEstimate describeFirstEstimate(OnboardingAnswers answers, DateTime today) {
     return (
       title: 'You’re all set',
       headline: null,
-      body: 'Your last date was a while ago, so there is no estimate yet. Add '
+      body:
+          'Your last date was a while ago, so there is no estimate yet. Add '
           'your next period when it starts.',
     );
   }
@@ -147,7 +153,8 @@ FirstEstimate describeFirstEstimate(OnboardingAnswers answers, DateTime today) {
     headline: from.month == to.month
         ? '${from.day} to ${long.format(to)}'
         : '${long.format(from)} to ${long.format(to)}',
-    body: 'Your next period may start in this range, most likely around '
+    body:
+        'Your next period may start in this range, most likely around '
         '${long.format(prediction.nextPeriodStart)}. $basis',
   );
 }

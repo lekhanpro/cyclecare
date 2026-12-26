@@ -31,8 +31,7 @@ class OnboardingPage extends StatelessWidget {
     required this.title,
     required this.children,
     this.subtitle,
-    this.icon,
-    this.tone = AppTone.rose,
+    this.symbol,
   });
 
   final String title;
@@ -40,8 +39,7 @@ class OnboardingPage extends StatelessWidget {
 
   /// The picture over the question. Left out where the answers need the room or
   /// are pictures themselves.
-  final IconData? icon;
-  final AppTone tone;
+  final String? symbol;
   final List<Widget> children;
 
   @override
@@ -58,10 +56,8 @@ class OnboardingPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (icon != null) ...[
-                Center(
-                  child: PictureDisc(icon: icon!, tone: tone, size: 112),
-                ),
+              if (symbol != null) ...[
+                Center(child: AppSymbol(symbol!, size: 112)),
                 const SizedBox(height: AppSpacing.lg),
               ],
               Semantics(
@@ -293,7 +289,7 @@ class _PeriodsPageState extends ConsumerState<PeriodsPage> {
               for (final start in starts)
                 ItemPill(
                   label: onboardingDay(start, today),
-                  icon: AppIcons.flow,
+                  symbol: 'period',
                   tone: AppTone.rose,
                   selected: true,
                   semanticHint: 'Removes this date',
@@ -307,10 +303,10 @@ class _PeriodsPageState extends ConsumerState<PeriodsPage> {
   }
 }
 
-/// "Not sure" is the state both length pages open in: a pre-filled 28 would be
-/// accepted without being read.
-class CycleLengthPage extends StatelessWidget {
-  const CycleLengthPage({
+/// The three numbers an estimate starts from. "Not sure" is the state each opens
+/// in: a pre-filled 28 would be accepted without being read.
+class NumbersPage extends ConsumerWidget {
+  const NumbersPage({
     super.key,
     required this.answers,
     required this.onChanged,
@@ -320,38 +316,41 @@ class CycleLengthPage extends StatelessWidget {
   final AnswersChanged onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final observed = answers.observedLengths;
+    final thisYear = ref.watch(todayProvider).year;
     return OnboardingPage(
-      icon: AppIcons.cycle,
-      title: 'How long is your cycle?',
-      subtitle: observed.isEmpty
-          ? 'From the first day of one period to the next. A rough idea is '
-                'enough.'
-          : 'Your dates are ${observed.join(', ')} days apart.',
+      title: 'What is usual for you?',
+      subtitle: 'A rough idea is enough. What you log takes over.',
       children: [
-        ValueWheel(
-          key: const ValueKey('wheel-cycle'),
-          semanticLabel: 'Cycle length',
-          value: answers.cycleLength,
-          initial: 28,
-          min: 18,
-          max: 90,
-          format: (v) => '$v days',
-          onChanged: (v) => onChanged(
-            answers.copyWith(
-              cycleLength: () => v,
-              varies: false,
-              predict: true,
+        _NumberCard(
+          symbol: 'goal_track_cycle',
+          title: 'How long is your cycle?',
+          help: observed.isEmpty
+              ? 'First day to first day'
+              : 'Your dates are ${observed.join(', ')} days apart.',
+          wheel: ValueWheel(
+            key: const ValueKey('wheel-cycle'),
+            semanticLabel: 'Cycle length',
+            rows: 3,
+            value: answers.cycleLength,
+            initial: 28,
+            min: 18,
+            max: 90,
+            format: (v) => '$v days',
+            onChanged: (v) => onChanged(
+              answers.copyWith(
+                cycleLength: () => v,
+                varies: false,
+                predict: true,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        _Pills(
-          children: [
+          pills: [
             ItemPill(
+              key: const ValueKey('unsure-cycle'),
               label: 'Not sure',
-              icon: AppIcons.help,
+              symbol: 'not_sure',
               exclusive: true,
               selected: !answers.varies && answers.cycleLength == null,
               onTap: () => onChanged(
@@ -364,8 +363,7 @@ class CycleLengthPage extends StatelessWidget {
             ),
             ItemPill(
               label: 'It varies a lot',
-              icon: AppIcons.waves,
-              tone: AppTone.violet,
+              symbol: 'late_period',
               exclusive: true,
               selected: answers.varies,
               onTap: () => onChanged(
@@ -377,68 +375,180 @@ class CycleLengthPage extends StatelessWidget {
               ),
             ),
           ],
+          more: answers.varies
+              ? SwitchRow(
+                  title: 'Estimate my next period anyway',
+                  description:
+                      'You get a range of dates, and it may be wide. '
+                      'Switch it off to keep records without estimates.',
+                  value: answers.predict,
+                  showDivider: false,
+                  onChanged: (on) => onChanged(answers.copyWith(predict: on)),
+                )
+              : null,
         ),
-        if (answers.varies) ...[
-          const SizedBox(height: AppSpacing.lg),
-          GlassGroup(
-            children: [
-              SwitchRow(
-                title: 'Estimate my next period anyway',
-                description:
-                    'You get a range of dates, and it may be wide. '
-                    'Switch it off to keep records without estimates.',
-                value: answers.predict,
-                showDivider: false,
-                onChanged: (on) => onChanged(answers.copyWith(predict: on)),
-              ),
-            ],
+        const SizedBox(height: AppSpacing.md),
+        _NumberCard(
+          symbol: 'period',
+          title: 'How long is your period?',
+          help: 'Days of bleeding',
+          wheel: ValueWheel(
+            key: const ValueKey('wheel-period'),
+            semanticLabel: 'Period length',
+            rows: 3,
+            value: answers.periodLength,
+            initial: 5,
+            min: 1,
+            max: 14,
+            format: (v) => v == 1 ? '1 day' : '$v days',
+            onChanged: (v) =>
+                onChanged(answers.copyWith(periodLength: () => v)),
           ),
-        ],
+          pills: [
+            ItemPill(
+              key: const ValueKey('unsure-period'),
+              label: 'Not sure',
+              symbol: 'not_sure',
+              exclusive: true,
+              selected: answers.periodLength == null,
+              onTap: () =>
+                  onChanged(answers.copyWith(periodLength: () => null)),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _NumberCard(
+          symbol: 'profile',
+          title: 'Which year were you born?',
+          help: 'Cycles change with age',
+          wheel: ValueWheel(
+            key: const ValueKey('wheel-year'),
+            semanticLabel: 'Birth year',
+            rows: 3,
+            value: answers.birthYear,
+            initial: thisYear - 28,
+            min: 1920,
+            max: thisYear,
+            onChanged: (v) => onChanged(answers.copyWith(birthYear: () => v)),
+          ),
+          pills: [
+            ItemPill(
+              label: 'Rather not say',
+              symbol: 'prefer_not_to_say',
+              exclusive: true,
+              selected: answers.birthYear == null,
+              onTap: () => onChanged(answers.copyWith(birthYear: () => null)),
+            ),
+          ],
+        ),
       ],
     );
   }
 }
 
-class PeriodLengthPage extends StatelessWidget {
-  const PeriodLengthPage({
-    super.key,
-    required this.answers,
-    required this.onChanged,
+/// A question on the left, its wheel on the right. Under one another once the
+/// words are large.
+class _NumberCard extends StatelessWidget {
+  const _NumberCard({
+    required this.symbol,
+    required this.title,
+    required this.help,
+    required this.wheel,
+    required this.pills,
+    this.more,
   });
 
-  final OnboardingAnswers answers;
-  final AnswersChanged onChanged;
+  final String symbol;
+  final String title;
+  final String help;
+  final Widget wheel;
+  final List<Widget> pills;
+
+  /// What a choice in this card asks next.
+  final Widget? more;
 
   @override
-  Widget build(BuildContext context) => OnboardingPage(
-    icon: AppIcons.flow,
-    title: 'How long is your period?',
-    subtitle: 'Days of bleeding. What you log takes over.',
-    children: [
-      ValueWheel(
-        key: const ValueKey('wheel-period'),
-        semanticLabel: 'Period length',
-        value: answers.periodLength,
-        initial: 5,
-        min: 1,
-        max: 14,
-        format: (v) => v == 1 ? '1 day' : '$v days',
-        onChanged: (v) => onChanged(answers.copyWith(periodLength: () => v)),
+  Widget build(BuildContext context) {
+    final question = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: AppTextStyles.body(
+            fontSize: 16,
+            height: 1.25,
+            letterSpacing: -0.2,
+            fontWeight: FontWeight.w600,
+          ).copyWith(color: context.inkColor),
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        Text(
+          help,
+          style: AppTextStyles.body(
+            fontSize: 13,
+            height: 1.35,
+          ).copyWith(color: context.mutedColor),
+        ),
+      ],
+    );
+    final answers = Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
+      children: pills,
+    );
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (large || box.maxWidth < 280) ...[
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppSymbol(symbol, size: 40),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                question,
+                const SizedBox(height: AppSpacing.md),
+                wheel,
+                const SizedBox(height: AppSpacing.md),
+                answers,
+              ] else
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              AppSymbol(symbol, size: 40),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(child: question),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          answers,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    SizedBox(width: 112, child: wheel),
+                  ],
+                ),
+              if (more != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                more!,
+              ],
+            ],
+          );
+        },
       ),
-      const SizedBox(height: AppSpacing.lg),
-      _Pills(
-        children: [
-          ItemPill(
-            label: 'Not sure',
-            icon: AppIcons.help,
-            exclusive: true,
-            selected: answers.periodLength == null,
-            onTap: () => onChanged(answers.copyWith(periodLength: () => null)),
-          ),
-        ],
-      ),
-    ],
-  );
+    );
+  }
 }
 
 class MethodPage extends StatelessWidget {
@@ -461,17 +571,15 @@ class MethodPage extends StatelessWidget {
               'estimated while you use one.'
         : 'Hormonal methods change what an estimate can tell you.',
     children: [
-      _Pills(
-        children: [
-          ItemPill(
-            label: 'None, or rather not say',
-            icon: AppIcons.methodNone,
-            exclusive: true,
-            selected: answers.method == BirthControlMethod.none,
-            onTap: () =>
-                onChanged(answers.copyWith(method: BirthControlMethod.none)),
-          ),
-        ],
+      Center(
+        child: ItemPill(
+          label: 'None, or rather not say',
+          symbol: 'none',
+          exclusive: true,
+          selected: answers.method == BirthControlMethod.none,
+          onTap: () =>
+              onChanged(answers.copyWith(method: BirthControlMethod.none)),
+        ),
       ),
       for (final group in MethodGroup.values)
         if (group != MethodGroup.unset) ...[
@@ -505,7 +613,7 @@ class MethodPage extends StatelessWidget {
                       for (final method in BirthControlMethod.values)
                         if (method.group == group)
                           ItemPill(
-                            icon: method.icon,
+                            symbol: _methodSymbol(method),
                             label: method.label,
                             tone: AppTone.sage,
                             exclusive: true,
@@ -522,7 +630,7 @@ class MethodPage extends StatelessWidget {
                         for (final method in BirthControlMethod.values)
                           if (method.group == group)
                             ItemDisc(
-                              icon: method.icon,
+                              symbol: _methodSymbol(method),
                               label: method.label,
                               tone: AppTone.sage,
                               selected: answers.method == method,
@@ -543,8 +651,24 @@ class MethodPage extends StatelessWidget {
   );
 }
 
-class RecentPregnancyPage extends StatelessWidget {
-  const RecentPregnancyPage({
+String _methodSymbol(BirthControlMethod method) => switch (method) {
+  BirthControlMethod.pill || BirthControlMethod.progestinPill => 'pill_pack',
+  BirthControlMethod.patch => 'patch',
+  BirthControlMethod.ring => 'vaginal_ring',
+  BirthControlMethod.iud => 'hormonal_iud',
+  BirthControlMethod.copperIud => 'copper_iud',
+  BirthControlMethod.implant => 'implant',
+  BirthControlMethod.injection => 'injection',
+  BirthControlMethod.condom => 'condom',
+  BirthControlMethod.naturalFam => 'fertility_awareness',
+  BirthControlMethod.other => 'other',
+  BirthControlMethod.none => 'none',
+};
+
+/// What makes a usual estimate wrong or too narrow: a condition, or a recent
+/// pregnancy and about when it was.
+class SituationPage extends ConsumerWidget {
+  const SituationPage({
     super.key,
     required this.answers,
     required this.onChanged,
@@ -553,166 +677,87 @@ class RecentPregnancyPage extends StatelessWidget {
   final OnboardingAnswers answers;
   final AnswersChanged onChanged;
 
-  void _choose(RecentPregnancy kind) => onChanged(
-    kind == answers.recent
-        ? answers
-        : answers.copyWith(recent: kind, recentDate: () => null),
+  /// One recent pregnancy at a time; the chosen one can be taken back.
+  void _recent(RecentPregnancy kind) => onChanged(
+    answers.copyWith(
+      recent: kind == answers.recent ? RecentPregnancy.none : kind,
+      recentDate: () => null,
+    ),
   );
-
-  @override
-  Widget build(BuildContext context) => OnboardingPage(
-    title: 'Were you pregnant recently?',
-    subtitle: 'Estimates then wait until your periods return.',
-    children: [
-      ChoiceGrid(
-        children: [
-          PictureChoice(
-            title: 'I gave birth',
-            subtitle: 'Or I am breastfeeding',
-            icon: AppIcons.baby,
-            tone: AppTone.peach,
-            selected: answers.recent == RecentPregnancy.birth,
-            onTap: () => _choose(RecentPregnancy.birth),
-          ),
-          PictureChoice(
-            title: 'A pregnancy ended',
-            icon: AppIcons.selfCare,
-            tone: AppTone.violet,
-            selected: answers.recent == RecentPregnancy.ended,
-            onTap: () => _choose(RecentPregnancy.ended),
-          ),
-        ],
-      ),
-      const SizedBox(height: AppSpacing.md),
-      PictureChoice(
-        title: 'Neither',
-        icon: AppIcons.minus,
-        wide: true,
-        selected: answers.recent == RecentPregnancy.none,
-        onTap: () => _choose(RecentPregnancy.none),
-      ),
-    ],
-  );
-}
-
-class RecentDatePage extends ConsumerWidget {
-  const RecentDatePage({
-    super.key,
-    required this.answers,
-    required this.onChanged,
-  });
-
-  final OnboardingAnswers answers;
-  final AnswersChanged onChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
     return OnboardingPage(
-      title: 'About when was that?',
-      subtitle: 'A rough day is enough.',
-      children: [
-        _DayPicker(
-          selected: answers.recentDate,
-          first: DateTime(today.year - 3, today.month, today.day),
-          last: today,
-          opensOn: today,
-          onSelected: (day) =>
-              onChanged(answers.copyWith(recentDate: () => day)),
-        ),
-      ],
-    );
-  }
-}
-
-class ConditionsPage extends StatelessWidget {
-  const ConditionsPage({
-    super.key,
-    required this.answers,
-    required this.onChanged,
-  });
-
-  final OnboardingAnswers answers;
-  final AnswersChanged onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final both = answers.goal != TrackingGoal.perimenopause;
-    return OnboardingPage(
-      title: both ? 'Does either apply?' : 'Does this apply?',
-      subtitle: 'It changes how wide an estimate has to be.',
+      title: 'Does any of this apply?',
+      subtitle: 'It changes what an estimate can say.',
       children: [
         ChoiceGrid(
           children: [
             PictureChoice(
-              wide: !both,
               title: 'PMOS (also called PCOS)',
               subtitle: 'Cycles can be long or skip',
-              icon: AppIcons.conditions,
-              tone: AppTone.clay,
+              symbol: 'condition_pcos',
               exclusive: false,
               selected: answers.pcos,
               onTap: () => onChanged(answers.copyWith(pcos: !answers.pcos)),
             ),
-            if (both)
+            // Already the goal otherwise.
+            if (answers.goal != TrackingGoal.perimenopause)
               PictureChoice(
                 title: 'Perimenopause',
                 subtitle: 'A missed period is not called late',
-                icon: AppIcons.goalPerimenopause,
-                tone: AppTone.violet,
+                symbol: 'goal_perimenopause',
                 exclusive: false,
                 selected: answers.perimenopause,
                 onTap: () => onChanged(
                   answers.copyWith(perimenopause: !answers.perimenopause),
                 ),
               ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class BirthYearPage extends ConsumerWidget {
-  const BirthYearPage({
-    super.key,
-    required this.answers,
-    required this.onChanged,
-  });
-
-  final OnboardingAnswers answers;
-  final AnswersChanged onChanged;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final thisYear = ref.watch(todayProvider).year;
-    return OnboardingPage(
-      icon: AppIcons.calendarEvent,
-      tone: AppTone.violet,
-      title: 'Which year were you born?',
-      subtitle: 'What is usual for a cycle changes with age.',
-      children: [
-        ValueWheel(
-          key: const ValueKey('wheel-year'),
-          semanticLabel: 'Birth year',
-          value: answers.birthYear,
-          initial: thisYear - 28,
-          min: 1920,
-          max: thisYear,
-          onChanged: (v) => onChanged(answers.copyWith(birthYear: () => v)),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        _Pills(
-          children: [
-            ItemPill(
-              label: 'Rather not say',
-              icon: AppIcons.eyeClosed,
-              exclusive: true,
-              selected: answers.birthYear == null,
-              onTap: () => onChanged(answers.copyWith(birthYear: () => null)),
+            PictureChoice(
+              title: 'I gave birth',
+              subtitle: 'Or I am breastfeeding',
+              symbol: 'goal_postpartum',
+              exclusive: false,
+              selected: answers.recent == RecentPregnancy.birth,
+              onTap: () => _recent(RecentPregnancy.birth),
+            ),
+            PictureChoice(
+              title: 'A pregnancy ended',
+              subtitle: 'Estimates wait for your periods',
+              symbol: 'self_care',
+              exclusive: false,
+              selected: answers.recent == RecentPregnancy.ended,
+              onTap: () => _recent(RecentPregnancy.ended),
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.md),
+        PictureChoice(
+          title: 'None of these',
+          symbol: 'none',
+          wide: true,
+          selected: !answers.hasSituation,
+          onTap: () => onChanged(answers.withoutSituation()),
+        ),
+        if (answers.recent != RecentPregnancy.none) ...[
+          const SizedBox(height: AppSpacing.xl),
+          _Question(
+            'About when was that?',
+            help:
+                'A rough day is enough. Estimates wait until your periods '
+                'return.',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _DayPicker(
+            selected: answers.recentDate,
+            first: DateTime(today.year - 3, today.month, today.day),
+            last: today,
+            opensOn: today,
+            onSelected: (day) =>
+                onChanged(answers.copyWith(recentDate: () => day)),
+          ),
+        ],
       ],
     );
   }
@@ -768,7 +813,6 @@ class RemindersPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (:period, :pill, :checkIn) = reminders;
-    final alone = !answers.policy.phases && !answers.method.isDailyPill;
     return OnboardingPage(
       title: 'Shall we remind you?',
       subtitle: 'Choose any. Times can be changed later.',
@@ -779,8 +823,7 @@ class RemindersPage extends ConsumerWidget {
               PictureChoice(
                 title: 'Before my period',
                 subtitle: 'Two days ahead of the estimate',
-                icon: AppIcons.period,
-                tone: AppTone.rose,
+                symbol: 'period_coming',
                 exclusive: false,
                 selected: period,
                 onTap: () => _set(context, ref, !period, (
@@ -793,8 +836,7 @@ class RemindersPage extends ConsumerWidget {
               PictureChoice(
                 title: 'My pill',
                 subtitle: 'Every day at 21:00',
-                icon: AppIcons.pill,
-                tone: AppTone.sage,
+                symbol: 'pill_pack',
                 exclusive: false,
                 selected: pill,
                 onTap: () => _set(context, ref, !pill, (
@@ -804,11 +846,9 @@ class RemindersPage extends ConsumerWidget {
                 )),
               ),
             PictureChoice(
-              wide: alone,
               title: 'A daily check-in',
               subtitle: 'One quiet nudge in the evening',
-              icon: AppIcons.reminders,
-              tone: AppTone.honey,
+              symbol: 'log',
               exclusive: false,
               selected: checkIn,
               onTap: () => _set(context, ref, !checkIn, (
@@ -819,13 +859,16 @@ class RemindersPage extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.xxl),
+        const _PrivacyChoices(),
       ],
     );
   }
 }
 
-class PrivacyPage extends ConsumerWidget {
-  const PrivacyPage({super.key});
+/// Who else can see it. Set on the phone as it is chosen.
+class _PrivacyChoices extends ConsumerWidget {
+  const _PrivacyChoices();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -834,17 +877,20 @@ class PrivacyPage extends ConsumerWidget {
         const ReminderSettings();
     final discreet = reminders.privacy != ReminderPrivacy.full;
     final locked = ref.watch(lockStatusProvider).valueOrNull?.enabled ?? false;
-    return OnboardingPage(
-      title: 'Who else sees your phone?',
-      subtitle: 'What you log stays on it unless you share it.',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const _Question(
+          'Who else sees your phone?',
+          help: 'What you log stays on it unless you share it.',
+        ),
+        const SizedBox(height: AppSpacing.lg),
         ChoiceGrid(
           children: [
             PictureChoice(
               title: 'Discreet notifications',
               subtitle: 'They say “You have a reminder.” and nothing more.',
-              icon: AppIcons.eyeOff,
-              tone: AppTone.blue,
+              symbol: 'prefer_not_to_say',
               exclusive: false,
               selected: discreet,
               onTap: () => saveSetting(
@@ -863,8 +909,7 @@ class PrivacyPage extends ConsumerWidget {
             PictureChoice(
               title: 'App lock',
               subtitle: 'A PIN or fingerprint to open CycleCare',
-              icon: AppIcons.locked,
-              tone: AppTone.teal,
+              symbol: 'privacy_lock',
               exclusive: false,
               selected: locked,
               onTap: () => Navigator.of(context).push(
@@ -904,17 +949,32 @@ class CompanionPage extends StatelessWidget {
   );
 }
 
-/// A few pills in the middle of the page, under a wheel.
-class _Pills extends StatelessWidget {
-  const _Pills({required this.children});
-  final List<Widget> children;
+/// A second question on a page, smaller than the page's own.
+class _Question extends StatelessWidget {
+  const _Question(this.text, {required this.help});
+  final String text;
+  final String help;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.center,
-    spacing: AppSpacing.sm,
-    runSpacing: AppSpacing.sm,
-    children: children,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.body(
+            fontSize: 20,
+            height: 1.25,
+            letterSpacing: -0.4,
+            fontWeight: FontWeight.w700,
+          ).copyWith(color: context.inkColor),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.xs),
+      _Note(help),
+    ],
   );
 }
 

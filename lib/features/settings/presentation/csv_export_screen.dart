@@ -159,7 +159,7 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
           subtitle: 'Off unless you choose them for this export',
           children: [
             ListRow(
-              icon: AppIcons.notes,
+              symbol: 'journal',
               title: 'Notes',
               subtitle: 'Your free-text notes on days and periods',
               showDivider: false,
@@ -170,7 +170,7 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
               ),
             ),
             ListRow(
-              icon: AppIcons.privacy,
+              symbol: 'privacy_lock',
               title: 'Private observations',
               subtitle:
                   'Intimacy, protection, sex drive, what pain came with, '

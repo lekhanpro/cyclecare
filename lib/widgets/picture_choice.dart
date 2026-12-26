@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/cyclecare_theme.dart';
+import 'app_symbol.dart';
 import 'fitting_text.dart';
 import 'glass.dart';
 import 'motion.dart';
@@ -22,17 +25,21 @@ class PictureChoice extends StatelessWidget {
     super.key,
     required this.title,
     required this.onTap,
-    required this.icon,
+    this.symbol,
+    this.icon,
     this.subtitle,
     this.tone = AppTone.neutral,
     this.selected = false,
     this.exclusive = true,
     this.wide = false,
-  });
+  }) : assert(symbol != null || icon != null, 'A picture choice has a picture');
 
   final String title;
   final String? subtitle;
-  final IconData icon;
+
+  /// A picture of the thing itself, by `AppSymbol` name. Prefer it to [icon].
+  final String? symbol;
+  final IconData? icon;
   final AppTone tone;
   final bool selected;
   final VoidCallback? onTap;
@@ -40,11 +47,14 @@ class PictureChoice extends StatelessWidget {
   /// False when several cards may be chosen together.
   final bool exclusive;
 
-  /// The picture beside the words, for a card that has a row to itself.
+  /// The picture beside the words. A [ChoiceGrid] asks for it by itself where a
+  /// card has the row to itself.
   final bool wide;
 
   @override
   Widget build(BuildContext context) {
+    final cell = _CellWidth.of(context);
+    final wide = this.wide || (cell?.wide ?? false);
     final accent = context.accent;
     final radius = BorderRadius.circular(AppRadii.card);
     final titleStyle = AppTextStyles.body(
@@ -54,7 +64,7 @@ class PictureChoice extends StatelessWidget {
       fontWeight: FontWeight.w600,
     ).copyWith(color: context.inkColor);
     // Beside a picture there is less of the card left for the words.
-    final width = _CellWidth.of(context);
+    final width = cell?.width;
     final room = width == null
         ? null
         : width -
@@ -96,6 +106,9 @@ class PictureChoice extends StatelessWidget {
           ),
       ],
     );
+    final picture = symbol != null
+        ? AppSymbol(symbol!, size: wide ? 48 : 72)
+        : PictureDisc(icon: icon!, tone: tone, size: wide ? 48 : 72);
     return SpringPressable(
       onTap: onTap == null
           ? null
@@ -120,7 +133,7 @@ class PictureChoice extends StatelessWidget {
             child: wide
                 ? Row(
                     children: [
-                      PictureDisc(icon: icon, tone: tone, size: 48),
+                      picture,
                       const SizedBox(width: AppSpacing.md),
                       Expanded(child: words),
                       // Room for the tick.
@@ -130,7 +143,7 @@ class PictureChoice extends StatelessWidget {
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      PictureDisc(icon: icon, tone: tone),
+                      picture,
                       const SizedBox(height: AppSpacing.md),
                       words,
                     ],
@@ -185,7 +198,7 @@ class PictureDisc extends StatelessWidget {
     super.key,
     required this.icon,
     this.tone = AppTone.neutral,
-    this.size = 68,
+    this.size = 72,
   });
 
   final IconData icon;
@@ -253,18 +266,25 @@ class ChoiceGrid extends StatelessWidget {
       final (across, cell) = fit(
         context,
         constraints.maxWidth,
-        columns: columns,
+        // One card alone has the row to itself.
+        columns: math.min(columns, children.length),
         gap: gap,
       );
       return _CellWidth(
         width: cell,
+        wide: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var i = 0; i < children.length; i += across) ...[
               if (i > 0) SizedBox(height: gap),
-              if (across == 1)
-                children[i]
+              // Alone in its row, a card fills it: no hole beside the last one.
+              if (across == 1 || i == children.length - 1)
+                _CellWidth(
+                  width: constraints.maxWidth,
+                  wide: true,
+                  child: children[i],
+                )
               else
                 IntrinsicHeight(
                   child: Row(
@@ -293,13 +313,19 @@ class ChoiceGrid extends StatelessWidget {
 /// card could not say how tall it wants to be, and the cards of a row are made
 /// equally tall.
 class _CellWidth extends InheritedWidget {
-  const _CellWidth({required this.width, required super.child});
+  const _CellWidth({
+    required this.width,
+    required this.wide,
+    required super.child,
+  });
 
   final double width;
+  final bool wide;
 
-  static double? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_CellWidth>()?.width;
+  static _CellWidth? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_CellWidth>();
 
   @override
-  bool updateShouldNotify(_CellWidth old) => old.width != width;
+  bool updateShouldNotify(_CellWidth old) =>
+      old.width != width || old.wide != wide;
 }

@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/cyclecare_theme.dart';
+import 'app_symbol.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10,7 +13,7 @@ import 'motion.dart';
 // the settings spec, which twenty other rows across the pack match exactly:
 //
 //   button.list-row   342x69, padding 12 0, gap 12, bottom hairline
-//     span.icon-tile  44x44, radius 14, accent-soft fill, accent 24pt glyph
+//     span.icon-tile  44x44 disc: a symbol, or an accent glyph on an accent wash
 //     span            strong 16/600  +  small 13/17.5 muted, 4 above
 //     svg.forward     16x24, muted
 //
@@ -48,6 +51,7 @@ class ListRow extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.symbol,
     this.icon,
     this.iconColor,
     this.iconBackground,
@@ -75,9 +79,13 @@ class ListRow extends StatelessWidget {
   /// setting in words ("Understand my cycle"), not for help text.
   final String? subtitle;
 
-  /// The glyph inside the soft tile. Null and with no [leading] the row has
-  /// no tile and the copy starts at the gutter, which is how the design's
-  /// plainer rows (language, about) are drawn.
+  /// A picture of the thing itself, by `AppSymbol` name. Prefer it to [icon]
+  /// wherever the row stands for something a person records, reads or opens.
+  final String? symbol;
+
+  /// The glyph on a soft disc, for what is only the interface. Null and with no
+  /// [symbol] or [leading] the copy starts at the gutter, which is how the
+  /// design's plainer rows (language, about) are drawn.
   final IconData? icon;
 
   /// Defaults to the active accent on its own soft wash. Pass a
@@ -85,11 +93,10 @@ class ListRow extends StatelessWidget {
   final Color? iconColor;
   final Color? iconBackground;
 
-  /// A tile filled with the tone of a category, white glyph on it. For long lists
-  /// of settings, where colour helps to find a row again.
+  /// The disc filled with the tone of a category, white glyph on it.
   final AppTone? tone;
 
-  /// Replaces the icon tile entirely — an avatar, a pet portrait, a swatch.
+  /// Replaces the disc entirely — an avatar, a pet portrait, a swatch.
   final Widget? leading;
 
   /// Trailing control: an [AppToggle], a badge. Takes precedence over [value].
@@ -140,7 +147,13 @@ class ListRow extends StatelessWidget {
 
     final roles = tone?.of(context);
     Widget? leadingWidget = leading;
-    if (leadingWidget == null && icon != null) {
+    if (leadingWidget == null && symbol != null) {
+      leadingWidget = AppSymbol(
+        symbol!,
+        size: math.max(28, iconTileSize),
+        muted: !enabled,
+      );
+    } else if (leadingWidget == null && icon != null) {
       leadingWidget = Container(
         width: iconTileSize,
         height: iconTileSize,
@@ -149,14 +162,13 @@ class ListRow extends StatelessWidget {
               iconBackground ??
               roles?.solid ??
               (danger ? dangerColor.withOpacity(0.12) : accent.surface),
-          borderRadius: BorderRadius.circular(
-            iconTileSize < 36 ? 9 : AppRadii.calendarDay,
-          ),
+          // Round like the symbols, which it may stand beside.
+          shape: BoxShape.circle,
         ),
         child: Center(
           child: Icon(
             icon,
-            size: iconTileSize <= 36 ? iconTileSize * 0.6 : 24,
+            size: iconTileSize * 0.52,
             color:
                 iconColor ??
                 roles?.onSolid ??

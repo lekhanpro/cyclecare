@@ -10,6 +10,7 @@ export 'app_display.dart';
 export 'app_feedback.dart';
 export 'app_symbol.dart';
 export 'app_toggle.dart';
+export 'brand_mark.dart';
 export 'content_states.dart';
 export 'controls.dart';
 export 'art/paper_art.dart' show ArtScene, PaperArt;
