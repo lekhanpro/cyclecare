@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="rose">
+<rect class="red" x="13.5" y="5" width="21" height="38" rx="4.5"/><rect class="white" x="15.7" y="8.4" width="16.6" height="31.2" rx="2.2"/><path class="red" d="M22.05 15.5H25.95V19.05H29.5V22.95H25.95V26.5H22.05V22.95H18.5V19.05H22.05Z"/><rect class="silver" x="18.5" y="32.5" width="11" height="3" rx="1.5"/><path class="l-red" stroke-width="2.5" d="M8.500 17C6.500 21 6.500 27 8.500 31M39.500 17C41.500 21 41.500 27 39.500 31"/>
+</svg>

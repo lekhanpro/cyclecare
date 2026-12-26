@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="peach">
+<circle class="silver" cx="24" cy="24" r="13"/><circle class="white" cx="24" cy="24" r="11.4"/><path class="l-grey" stroke-width="1.9" d="M4.500 13.500V18.500C4.500 22 10 22 10 18.500V13.500M7.250 13.500V20"/><path class="l-grey" stroke-width="2.7" d="M7.250 21.500V34.500"/><path class="grey" d="M39.500 12.500C43 14 44.300 20 43.500 26H41.900V34.400A1.400 1.400 0 0 1 39.100 34.400V13C39.100 12.500 39.300 12.400 39.500 12.500Z"/><path class="l-green2" stroke-width="3" d="M19.300 30.500V18.500M15.800 21.500 19.300 17.800 22.800 21.500"/><path class="l-orange" stroke-width="3" d="M28.700 17.500V29.500M25.200 26.500 28.700 30.200 32.200 26.500"/>
+</svg>
