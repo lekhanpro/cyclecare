@@ -98,6 +98,8 @@ enum SettingsSection {
     (title: 'App lock', words: 'pin password fingerprint face biometric'),
     (title: 'Hide in recent apps', words: 'screenshot privacy mode'),
     (title: 'Discreet widgets', words: 'home screen'),
+    (title: 'Widgets and tile', words: 'home screen quick settings'),
+    (title: 'App icon and name', words: 'discreet hide change disguise'),
   ]),
   data('Your data', 'backup', [
     (title: 'Back up', words: 'save copy new phone'),

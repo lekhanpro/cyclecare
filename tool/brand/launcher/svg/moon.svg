@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="30" y1="6" x2="80" y2="104"><stop offset="0" stop-color="#3A4A66"/><stop offset="1" stop-color="#1B2438"/></linearGradient>
+  <linearGradient id="moon" gradientUnits="userSpaceOnUse" x1="34" y1="30" x2="66" y2="82"><stop offset="0" stop-color="#FFFBEF"/><stop offset="1" stop-color="#D9DDE8"/></linearGradient>
+  <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="46" cy="56" r="44"><stop offset="0" stop-color="#DCE6FF" stop-opacity="0.22"/><stop offset="1" stop-color="#DCE6FF" stop-opacity="0"/></radialGradient>
+  <g id="background">
+    <rect x="0" y="0" width="108" height="108" rx="0" fill="url(#bg)"/>
+    <rect x="0" y="0" width="108" height="108" rx="0" fill="url(#halo)"/>
+  </g>
+  <g id="foreground">
+    <path d="M61,27A28,28 0 1,0 81.5,63.5A23.5,23.5 0 1,1 61,27Z" fill="url(#moon)"/>
+    <circle cx="38" cy="58" r="3.2" fill="#C4CAD8" opacity="0.7"/>
+    <circle cx="46" cy="70.5" r="2.4" fill="#C4CAD8" opacity="0.7"/>
+    <circle cx="41" cy="46" r="1.8" fill="#C4CAD8" opacity="0.6"/>
+    <circle cx="57" cy="75" r="1.6" fill="#B9C0D0" opacity="0.6"/>
+  </g>
+  <g id="monochrome">
+    <path d="M61,27A28,28 0 1,0 81.5,63.5A23.5,23.5 0 1,1 61,27Z" fill="#000000"/>
+  </g><!--/monochrome-->
+</svg>

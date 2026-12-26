@@ -343,7 +343,9 @@ class PluginNotificationGateway implements NotificationGateway {
 
   /// Called when a notification is tapped while the app is running.
   final DidReceiveNotificationResponseCallback? onResponse;
-  bool _initialized = false;
+
+  /// The icon it was started with. Another one means starting it again.
+  String? _startedWith;
 
   bool get _isAndroid => !kIsWeb && Platform.isAndroid;
   bool get _isIOS => !kIsWeb && (Platform.isIOS || Platform.isMacOS);
@@ -365,7 +367,8 @@ class PluginNotificationGateway implements NotificationGateway {
   Future<void> initialize() async {
     final zone = await FlutterTimezone.getLocalTimezone();
     tz.setLocalLocation(notificationTimeZone(zone.identifier));
-    if (_initialized) return;
+    final icon = notificationIcon;
+    if (_startedWith == icon) return;
 
     Future<void> start(String icon) => _plugin.initialize(
       notificationSettings(icon),
@@ -373,12 +376,12 @@ class PluginNotificationGateway implements NotificationGateway {
       onDidReceiveBackgroundNotificationResponse: handleNotificationAction,
     );
     try {
-      await start(notificationIcon);
+      await start(icon);
     } on PlatformException {
       // A build without the drawable must still remind people.
       await start('@mipmap/ic_launcher');
     }
-    _initialized = true;
+    _startedWith = icon;
   }
 
   @override

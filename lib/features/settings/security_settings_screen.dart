@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/providers/app_settings_provider.dart';
+import '../../core/router/app_router.dart';
 import '../../core/services/security_service.dart';
 import '../../core/storage/secure_preferences.dart';
 import '../../core/theme/cyclecare_theme.dart';
@@ -243,6 +245,8 @@ class _SecuritySettingsScreenState
                     : ref.read(homeWidgetDiscreetProvider.notifier).setDiscreet,
               ),
             ),
+            ListRow(icon: AppIcons.widget, title: 'Widgets and tile', showDivider: false, showChevron: true, onTap: () => context.push(AppRoutes.widgets)),
+            ListRow(icon: AppIcons.sparkle, title: 'App icon and name', showDivider: false, showChevron: true, onTap: () => context.push(AppRoutes.discreet)),
           ],
         ),
         const SectionGap(),

@@ -1,0 +1,17 @@
+<!-- Only with -P cyclecareRun=true, for `flutter run`. Flutter's tool looks for a
+     launcher icon on an activity and does not know activity-aliases, so this
+     gives the app a second icon it can start. Never part of a release. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity
+            android:name=".AppActivity"
+            android:exported="true"
+            tools:replace="android:exported">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

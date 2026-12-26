@@ -19,6 +19,7 @@ import 'features/app/storage_recovery_screen.dart';
 import 'features/partner/application/partner_erase.dart';
 import 'features/settings/application/backup_transport.dart';
 import 'features/settings/application/full_backup_service.dart';
+import 'features/system/application/look_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,6 +48,9 @@ Future<void> main() async {
   // Before the first frame: every screen reads its settings from here, so
   // waiting now is what avoids a flash of the wrong theme.
   var problem = await _openStorage();
+
+  // Which icon and name the app has. Notifications carry them.
+  await loadCurrentLook();
 
   runApp(
     AppRestart(

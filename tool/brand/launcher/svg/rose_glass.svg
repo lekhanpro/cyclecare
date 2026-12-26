@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="18" y1="14" x2="92" y2="96"><stop offset="0" stop-color="#FFC9D6"/><stop offset="0.45" stop-color="#EE86A6"/><stop offset="1" stop-color="#B94A7C"/></linearGradient>
+  <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="34" cy="28" r="46"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.75"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+  <radialGradient id="warm" gradientUnits="userSpaceOnUse" cx="84" cy="88" r="44"><stop offset="0" stop-color="#FFB38A" stop-opacity="0.8"/><stop offset="1" stop-color="#FFB38A" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="34" y1="30" x2="74" y2="80"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/><stop offset="0.55" stop-color="#FFE3EC" stop-opacity="0.72"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.88"/></linearGradient>
+  <linearGradient id="lens" gradientUnits="userSpaceOnUse" x1="30" y1="26" x2="78" y2="84"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.42"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.08"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.26"/></linearGradient>
+  <linearGradient id="heart" gradientUnits="userSpaceOnUse" x1="44" y1="42" x2="64" y2="66"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFD3DF" stop-opacity="0.92"/></linearGradient>
+  <g id="background">
+    <rect x="0" y="0" width="108" height="108" rx="0" fill="url(#bg)"/>
+    <rect x="0" y="0" width="108" height="108" rx="0" fill="url(#glow)"/>
+    <rect x="0" y="0" width="108" height="108" rx="0" fill="url(#warm)"/>
+  </g>
+  <g id="foreground">
+    <circle cx="54" cy="54" r="33" fill="url(#lens)"/>
+    <path d="M25.94,70.20A32.4,32.4 0 0,1 70.20,25.94" fill="none" stroke="#FFFFFF" stroke-width="1.1" opacity="0.75"/>
+    <path d="M85.91,48.37A32.4,32.4 0 0,1 59.63,85.91" fill="none" stroke="#FFFFFF" stroke-width="0.9" opacity="0.45"/>
+    <path d="M73.51,66.19A23,23 0 1,1 73.51,41.81" fill="none" stroke="#8E2F5E" stroke-width="9.4" opacity="0.16"/>
+    <path d="M73.51,66.19A23,23 0 1,1 73.51,41.81" fill="none" stroke="url(#ring)" stroke-width="7.6"/>
+    <path d="M28.99,49.59A25.4,25.4 0 0,1 51.79,28.70" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.95"/>
+    <circle cx="77" cy="54" r="3.8" fill="#FFFFFF"/>
+    <path d="M54.00,65.69C47.36,60.64 41.36,55.90 41.36,50.21C41.36,46.10 44.52,43.57 48.00,43.57C50.84,43.57 53.05,45.47 54.00,47.68C54.95,45.47 57.16,43.57 60.00,43.57C63.48,43.57 66.64,46.10 66.64,50.21C66.64,55.90 60.64,60.64 54.00,65.69Z" fill="url(#heart)"/>
+    <ellipse cx="47.6" cy="47.6" rx="2.6" ry="1.7" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+  <g id="monochrome">
+    <path d="M73.51,66.19A23,23 0 1,1 73.51,41.81" fill="none" stroke="#000000" stroke-width="7.4"/>
+    <circle cx="77" cy="54" r="3.7" fill="#000000"/>
+    <path d="M54.00,65.69C47.36,60.64 41.36,55.90 41.36,50.21C41.36,46.10 44.52,43.57 48.00,43.57C50.84,43.57 53.05,45.47 54.00,47.68C54.95,45.47 57.16,43.57 60.00,43.57C63.48,43.57 66.64,46.10 66.64,50.21C66.64,55.90 60.64,60.64 54.00,65.69Z" fill="#000000"/>
+  </g><!--/monochrome-->
+</svg>

@@ -12,4 +12,8 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+    <!-- Under another name, without our mark. -->
+    <style name="LaunchThemePlain" parent="LaunchTheme">
+        <item name="android:windowBackground">@color/launch_background</item>
+    </style>
 </resources>

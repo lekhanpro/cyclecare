@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
@@ -19,9 +20,12 @@
         android:enableOnBackInvokedCallback="true"
         android:supportsRtl="true">
 
+        <!-- Opened only through the aliases below, or by our own explicit
+             intents. An alias does not inherit meta-data, and Flutter reads it
+             from whichever name the app was opened by, so each one repeats it. -->
         <activity
-            android:name=".MainActivity"
-            android:exported="true"
+            android:name=".AppActivity"
+            android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -34,24 +38,210 @@
               />
             <!-- Widget, shortcut and notification routes are explicit
                  intents checked against a Dart allow-list after the app lock
-                 (MainActivity + lib/core/platform). Flutter's own deep-link
+                 (AppActivity + lib/core/platform). Flutter's own deep-link
                  handling would hand the raw URI straight to the router, so
                  it is switched off. There is no VIEW/BROWSABLE filter. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+        </activity>
+
+        <!-- Not in any build. `flutter run` reads this file before it builds and
+             gives up without an activity that has an icon; see src/dev. -->
+        <activity
+            android:name=".OnlyForFlutterRun"
+            tools:node="remove">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The icons somebody can choose (system/LauncherLooks.kt). Exactly one
+             is enabled. A launcher remembers an icon by its name here, so never
+             rename or remove one; "MainActivity" was the activity's own name up
+             to version 3.0, and icons placed then still point at it. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
             <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="false" />
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookRoseGlass"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_rose_glass"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookNightGarden"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_night_garden"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookPlumDrop"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_plum_drop"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookPaperFlower"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_paper_flower"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookCalendar"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_calendar"
+            android:label="@string/look_calendar"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookNotes"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_notes"
+            android:label="@string/look_notes"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookWeather"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_weather"
+            android:label="@string/look_weather"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookMoon"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_moon"
+            android:label="@string/look_moon"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Home screen widgets. Not exported: the system widget host and
-             system time broadcasts still reach them. -->
+             system time broadcasts still reach them. The first two redraw
+             the others as well. -->
         <receiver
             android:name=".widget.CountdownWidgetProvider"
             android:exported="false"
@@ -81,6 +271,75 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/cyclecare_widget_overview_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.RingWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_ring_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ring_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WeekWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_week_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_week_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.QuickLogWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_quick_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.CompanionWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_companion_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_companion_info" />
+        </receiver>
+        <!-- A tap on the quick log widget. -->
+        <receiver
+            android:name=".widget.QuickLogReceiver"
+            android:exported="false" />
+
+        <!-- Quick settings: Log today. Only the system may bind to it. -->
+        <service
+            android:name=".system.LogTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_log"
+            android:label="@string/widget_action_log"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".system.AppUpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
 
         <meta-data

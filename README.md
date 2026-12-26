@@ -170,7 +170,7 @@ Requires Flutter 3.41.6 (Dart 3.11.4), Java 17 and the Android SDK.
 git clone https://github.com/lekhanpro/cyclecare.git
 cd cyclecare
 flutter pub get --enforce-lockfile
-flutter run
+flutter run -P cyclecareRun=true # The app's icons are aliases, which Flutter cannot start by itself.
 ```
 
 Checks that CI runs on every pull request:

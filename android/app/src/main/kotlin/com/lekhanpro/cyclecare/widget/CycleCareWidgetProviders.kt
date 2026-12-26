@@ -4,13 +4,26 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 
 /**
- * Shared behaviour of both widget sizes: every update, date, time, timezone or
- * locale change redraws all CycleCare widgets from the stored snapshot.
+ * Shared by every widget: an update, a new size, or a change of date, time, time
+ * zone or language redraws all CycleCare widgets from the stored snapshot.
+ *
+ * The class names are what a home screen remembers a placed widget by. Never
+ * rename one.
  */
 abstract class CycleCareWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        HomeWidgetRenderer.refreshAll(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        id: Int,
+        options: Bundle,
+    ) {
         HomeWidgetRenderer.refreshAll(context)
     }
 
@@ -28,8 +41,30 @@ abstract class CycleCareWidgetProvider : AppWidgetProvider() {
     }
 }
 
-/** 2x2: days until the estimated next period. */
+/** Days until the estimated next period. */
 class CountdownWidgetProvider : CycleCareWidgetProvider()
 
-/** 4x2: countdown, cycle day and phase, with a "Log today" button. */
+/** The ring, the countdown and the week together, with a button to log today. */
 class OverviewWidgetProvider : CycleCareWidgetProvider()
+
+/** The cycle day in its ring. */
+class RingWidgetProvider : CycleCareWidgetProvider()
+
+/** Seven days with their marks. */
+class WeekWidgetProvider : CycleCareWidgetProvider()
+
+/** Moods and symptoms that are recorded with one tap. */
+class QuickLogWidgetProvider : CycleCareWidgetProvider()
+
+/** The companion, and a line. */
+class CompanionWidgetProvider : CycleCareWidgetProvider()
+
+/** [id] is the name the Dart side uses. */
+enum class WidgetKind(val id: String, val provider: Class<out CycleCareWidgetProvider>) {
+    Countdown("countdown", CountdownWidgetProvider::class.java),
+    Overview("overview", OverviewWidgetProvider::class.java),
+    Ring("ring", RingWidgetProvider::class.java),
+    Week("week", WeekWidgetProvider::class.java),
+    QuickLog("quickLog", QuickLogWidgetProvider::class.java),
+    Companion("companion", CompanionWidgetProvider::class.java),
+}

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One day of the week. WidgetFaces.kt adds one for each. -->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1">
+    <ImageView
+        android:id="@+id/widget_day_today"
+        android:layout_width="34dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="center"
+        android:scaleType="fitXY"
+        android:visibility="gone"
+        android:importantForAccessibility="no"
+        android:src="@drawable/widget_mark_today" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+        <TextView
+            android:id="@+id/widget_day_letter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="12sp"
+            android:text="M" />
+        <FrameLayout
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginTop="3dp">
+            <ImageView
+                android:id="@+id/widget_day_mark"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/widget_day_number"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="14sp"
+                android:fontFamily="sans-serif-medium"
+                android:text="16" />
+        </FrameLayout>
+        <ImageView
+            android:id="@+id/widget_day_logged"
+            android:layout_width="4dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="3dp"
+            android:visibility="invisible"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_mark_logged" />
+    </LinearLayout>
+</FrameLayout>

@@ -41,6 +41,10 @@ android {
 
     sourceSets {
         main.java.srcDirs += 'src/main/kotlin'
+        // flutter run -P cyclecareRun=true. See the file for why.
+        if (project.findProperty('cyclecareRun') == 'true') {
+            debug.manifest.srcFile 'src/dev/AndroidManifest.xml'
+        }
     }
 
     signingConfigs {

@@ -41,6 +41,9 @@ import '../../features/period_care/period_care.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/relax/feature_routes.dart';
 import '../../features/stages/stage_routes.dart';
+import '../../features/system/presentation/breathe_entry.dart';
+import '../../features/system/presentation/discreet_screen.dart';
+import '../../features/system/presentation/widgets_screen.dart';
 import '../../features/tracking/application/cycle_tracker_controller.dart';
 import '../theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
@@ -84,6 +87,9 @@ class AppRoutes {
   static const breastCheck = '/breast-check';
   static const periodProducts = '/period-products';
   static const painMap = '/pain-map';
+  static const discreet = '/discreet';
+  static const widgets = '/widgets';
+  static const breathe = '/breathe';
 }
 
 final _partnerRoleStoreProvider = FutureProvider<SharedPreferences>(
@@ -366,6 +372,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...stageRoutes,
       GoRoute(path: AppRoutes.periodProducts, pageBuilder: (_, __) => pushPage(child: const PeriodProductsScreen())),
       GoRoute(path: AppRoutes.painMap, pageBuilder: (_, __) => pushPage(child: const PainMapScreen())),
+      GoRoute(path: AppRoutes.discreet, pageBuilder: (_, __) => pushPage(child: const DiscreetScreen())),
+      GoRoute(path: AppRoutes.widgets, pageBuilder: (_, __) => pushPage(child: const WidgetsScreen())),
+      GoRoute(path: AppRoutes.breathe, pageBuilder: (_, __) => pushPage(child: const BreatheEntry())),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(

@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/reminders/domain/reminder.dart' show ReminderPrivacy;
+import '../../features/system/domain/app_look.dart' show CurrentLook;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Taken and Snooze, without opening the app
@@ -24,7 +25,8 @@ import '../../features/reminders/domain/reminder.dart' show ReminderPrivacy;
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Drawn white on transparent, as Android requires for the status bar.
-const String notificationIcon = '@drawable/ic_stat_cyclecare';
+/// Follows the app's own icon.
+String get notificationIcon => CurrentLook.value.statusIcon;
 
 const String doneActionId = 'done';
 const String snoozeActionId = 'snooze';
