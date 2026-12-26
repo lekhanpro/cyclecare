@@ -88,3 +88,42 @@ class PictureHeader extends StatelessWidget {
     child: PaperArt(scene, tone: tone),
   );
 }
+
+/// Cards side by side, as many as the width and the text size allow, for a
+/// handful of things that should all be in sight.
+class PictureGrid extends StatelessWidget {
+  const PictureGrid({
+    super.key,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
+
+  final int itemCount;
+
+  /// Give the width to [PictureCard.width].
+  final Widget Function(BuildContext context, int index, double width)
+  itemBuilder;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      const gap = AppSpacing.md;
+      final wanted = PictureShelf.widthOf(context, 140);
+      final columns = ((box.maxWidth + gap) / (wanted + gap)).floor().clamp(
+        1,
+        4,
+      );
+      final cell = ((box.maxWidth - gap * (columns - 1)) / columns)
+          .floorToDouble();
+      // The card grows by itself with the text, up to this much.
+      final width = cell / (wanted / 140);
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (var i = 0; i < itemCount; i++) itemBuilder(context, i, width),
+        ],
+      );
+    },
+  );
+}

@@ -156,6 +156,11 @@ class ArticleReaderScreenState extends ConsumerState<ArticleReaderScreen> {
                               header: true,
                               child: Text(
                                 article.title,
+                                // Already large: at twice the size a long
+                                // word would break in two.
+                                textScaler: MediaQuery.textScalerOf(
+                                  context,
+                                ).clamp(maxScaleFactor: 1.6),
                                 style: AppTextStyles.heading(
                                   fontSize: 30,
                                 ).copyWith(color: context.inkColor),
