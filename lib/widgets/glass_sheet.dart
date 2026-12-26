@@ -123,6 +123,9 @@ class GlassSheetRoute<T> extends PopupRoute<T> {
   /// True while the sheet is anywhere but fully open.
   bool get isPulled => (controller?.value ?? 1) < 1;
 
+  /// How far it is open, 0 shut to 1 fully open.
+  double get openness => controller?.value ?? 1;
+
   @override
   Simulation? createSimulation({required bool forward}) {
     if (reduced) return null;
@@ -601,6 +604,24 @@ class _SheetScrollPosition extends ScrollPositionWithSingleContext {
   @override
   void applyUserOffset(double delta) {
     final atTop = pixels <= minScrollExtent;
+    final route = sheet._route;
+    if (delta < 0 &&
+        route != null &&
+        (sheet._isPulled || (atTop && sheet._opensFirst))) {
+      // Upward: the sheet opens the rest of the way, then lets go of the
+      // finger, and what is left scrolls the list.
+      final room = (1 - route.openness) * sheet._reach;
+      if (-delta < room) {
+        sheet._pull(delta);
+        return;
+      }
+      if (room > 0) sheet._pull(-room);
+      sheet._holding = true;
+      sheet._letGo();
+      final rest = delta + room;
+      if (rest < 0) super.applyUserOffset(rest);
+      return;
+    }
     if (sheet._isPulled || (atTop && (delta > 0 || sheet._opensFirst))) {
       sheet._pull(delta);
       return;
