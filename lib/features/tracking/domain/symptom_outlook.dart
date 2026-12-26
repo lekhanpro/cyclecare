@@ -49,12 +49,18 @@ class SymptomOutlook {
   String get count => '$cycles of $outOf cycles';
 }
 
+/// Signs that say ovulation is near. Naming one ahead of time is an
+/// ovulation estimate under another name, so they are only named where
+/// ovulation may be estimated.
+const ovulationSigns = {'Ovulation pain'};
+
 /// Symptoms that came in the days from [today] in past cycles, soonest first.
-/// What is already logged today is left out.
+/// What is already logged today is left out, and so is [leaveOut].
 List<SymptomOutlook> symptomOutlook({
   required List<CycleEvent> periods,
   required DailyLog? Function(DateTime day) logFor,
   required DateTime today,
+  Set<String> leaveOut = const {},
   int limit = 3,
 }) {
   final samples = CycleSamples(periods, through: today);
@@ -91,7 +97,8 @@ List<SymptomOutlook> symptomOutlook({
     for (final MapEntry(key: symptom, value: days) in firstSeen.entries)
       if (days.length >= kOutlookMinimum &&
           days.length * 2 >= watched &&
-          !already.contains(symptom))
+          !already.contains(symptom) &&
+          !leaveOut.contains(symptom))
         SymptomOutlook(
           symptom: symptom,
           cycles: days.length,

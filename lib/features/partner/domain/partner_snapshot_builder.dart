@@ -50,15 +50,21 @@ PartnerSnapshot buildPartnerSnapshot({
       policy.pause != EstimatePause.pregnancy &&
       policy.pause != EstimatePause.postpartum;
   final p = cycling ? prediction : null;
-  final estimate = policy.period ? p : null;
-  final fertility = policy.fertility ? p : null;
+  // The owner's screens give no date when the cycles vary too much to
+  // estimate, and name no phase or fertile days once the period is late. The
+  // partner sees no more than that: only the cycle day stays.
+  final timed = p != null && !p.isTimingUnknown ? p : null;
+  final lateCycle = timed != null && timed.isLate;
+  final estimate = policy.period ? timed : null;
+  final fertility = policy.fertility && !lateCycle ? timed : null;
 
   final range = estimate == null ? null : partnerPeriodRange(estimate);
   final shareRange = options.shareNextPeriod && range != null;
   final late = estimate != null && estimate.isLate;
 
   final cycleStart = p == null ? null : addCalendarDays(today, 1 - p.cycleDay);
-  final phases = options.sharePhase && policy.phases && p != null;
+  final phases =
+      options.sharePhase && policy.phases && timed != null && !lateCycle;
   final knownUntil = options.sharePhase && p != null
       ? _knownUntil(today, range, wholeCycle: options.shareNextPeriod)
       : null;
@@ -68,10 +74,10 @@ PartnerSnapshot buildPartnerSnapshot({
     expiresAt: now.add(lifetime),
     day: today,
     ownerName: ownerName.trim().isEmpty ? null : ownerName.trim(),
-    phase: phases ? p.currentPhase.label : null,
+    phase: phases ? timed.currentPhase.label : null,
     cycleDay: options.sharePhase && p != null ? p.cycleDay : null,
     cycleStart: options.sharePhase ? cycleStart : null,
-    phaseStarts: phases ? _phaseStarts(p, today, knownUntil!) : null,
+    phaseStarts: phases ? _phaseStarts(timed, today, knownUntil!) : null,
     knownUntil: knownUntil,
     nextPeriod: shareRange ? estimate!.nextPeriodStart : null,
     daysLate: shareRange && late && policy.late ? estimate.daysLate : null,
@@ -107,7 +113,7 @@ PartnerSnapshot buildPartnerSnapshot({
     supportTip: !options.shareSupportTip
         ? null
         : phases
-        ? supportTipFor(p.currentPhase)
+        ? supportTipFor(timed.currentPhase)
         : partnerTipsFor(null).first.text,
     note: note.isEmpty ? null : note,
     noteDay: note.isEmpty || options.noteAt == null

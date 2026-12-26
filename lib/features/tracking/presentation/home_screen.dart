@@ -252,7 +252,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
         HomeWeek(data: data, day: _day, bleed: gutter, quiet: quiet),
         if (pregnant || afterBirth) ...[
           _BackToToday(day: _day, today: data.today),
-          HomeInsight(data: data, pregnant: pregnant),
+          _insight(pregnant: pregnant),
           if (pregnant)
             PregnancyModeView(afterHero: _daily(gutter, showFlow: false))
           else
@@ -299,6 +299,17 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     ),
   );
 
+  /// The note of the day. Today's advice is left to the log while the log is
+  /// on today, where it sits under the picks that raise it.
+  Widget _insight({bool pregnant = false, bool notes = true}) => _onDay(
+    (day) => HomeInsight(
+      data: data,
+      pregnant: pregnant,
+      notes: notes,
+      showAdvice: !isSameDate(day, data.today),
+    ),
+  );
+
   /// A part of the page that is about the chosen day.
   Widget _onDay(Widget Function(DateTime day) build) => ValueListenableBuilder(
     valueListenable: _day.settled,
@@ -336,17 +347,18 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
     // A positive test changes what matters: a countdown to a period would be
     // the wrong thing to lead with.
     final positive = conceiving
-        ? positiveTestDay(
+        ? openPositiveTest(
             periods: data.periods,
             logs: data.logs,
             today: data.today,
+            dismissed: choices?.dismissedTest,
           )
         : null;
-    if (positive != null &&
-        (choices?.dismissedTest == null ||
-            !isSameDate(choices!.dismissedTest!, positive))) {
+    if (positive != null) {
       return [
         _BackToToday(day: _day, today: data.today),
+        // Today's advice, when the log below is on another day.
+        _insight(notes: false),
         ConceiveDashboard(data: data, onHome: true),
         _gap,
         _daily(gutter),
@@ -405,7 +417,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
       const SizedBox(height: AppSpacing.md),
       _onDay((day) => HomeActions(data: data, day: day, status: status)),
       const SizedBox(height: AppSpacing.lg),
-      HomeInsight(data: data),
+      _insight(),
       StoryRail(bleed: gutter, title: cycles ? 'For you today' : 'For you'),
       _gap,
       _log(),

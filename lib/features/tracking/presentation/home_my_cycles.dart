@@ -47,6 +47,7 @@ class HomeMyCycles extends ConsumerWidget {
       showOvulation: fertility && settings.showOvulation,
       marks: settings.showDeviationNotices,
       age: born == null ? null : data.today.year - born,
+      context: data.context,
     );
     if (!glance.hasEnough) return _first(context, ref);
     final cycles = [
@@ -187,7 +188,11 @@ class _Average extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final good = mark == UsualMark.usual;
-    final tone = (good ? AppTone.sage : AppTone.honey).of(context);
+    final tone = switch (mark) {
+      UsualMark.usual => AppTone.sage,
+      UsualMark.notYet => AppTone.neutral,
+      _ => AppTone.honey,
+    }.of(context);
     return MergeSemantics(
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -230,7 +235,11 @@ class _Average extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      good ? AppIcons.checkCircle : AppIcons.info,
+                      good
+                          ? AppIcons.checkCircle
+                          : mark == UsualMark.notYet
+                          ? AppIcons.hourglass
+                          : AppIcons.info,
                       size: 17,
                       color: tone.ink,
                     ),

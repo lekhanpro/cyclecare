@@ -75,13 +75,28 @@ void main() {
   });
 
   test('ordinary cycles still get their countdown', () {
-    final words = text(build(resolveEstimatePolicy(
+    // Recent cycles: the shared history above ends in May, which is long
+    // enough ago that no date is estimated at all (sweep after review 3.1).
+    final recent = [
+      for (var i = 0; i <= 6; i++)
+        CycleEvent(
+          id: 'r$i',
+          startDate: DateTime(2026, 12, 15 - 28 * i),
+          endDate: DateTime(2026, 12, 19 - 28 * i),
+        ),
+    ];
+    final words = text(builder.build(
+      periods: recent,
+      preferences: preferences,
+      today: today,
+      days: 40,
+      policy: resolveEstimatePolicy(
       goal: TrackingGoal.trackPeriods,
       pregnancyActive: false,
       postpartum: false,
       hormonalContraception: false,
       predictPeriods: true,
     )));
-    expect(words, contains('Period'));
+    expect(words, contains('Period in'));
   });
 }

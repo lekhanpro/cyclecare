@@ -1,4 +1,5 @@
 import '../../tracking/domain/cycle_models.dart';
+import '../../tracking/domain/tracking_options.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Urgent advice
@@ -162,14 +163,14 @@ UrgentAdvice urgentAdvice(UrgentReason reason) => _advice[reason]!;
 /// notification: the words would appear on a locked phone.
 UrgentAdvice? urgentAdviceFor(DailyLog log, {bool pregnant = false}) {
   final flow = log.flow;
-  final bleeding = flow != null && flow != FlowIntensity.none;
   final pain = log.painLevel ?? 0;
   final mayBePregnant = pregnant || log.pregnancyTest == 'Positive';
 
-  if (mayBePregnant && (bleeding || pain >= 7)) {
+  if (mayBePregnant &&
+      urgentPregnancySections(log, mayBePregnant: true).isNotEmpty) {
     return urgentAdvice(UrgentReason.pregnancy);
   }
-  if (log.symptoms.contains('Fever') &&
+  if (_symptoms(log).contains('Fever') &&
       ((log.tamponCount ?? 0) > 0 ||
           (log.cupEmpties ?? 0) > 0 ||
           (log.cupMl ?? 0) > 0)) {
@@ -180,9 +181,88 @@ UrgentAdvice? urgentAdviceFor(DailyLog log, {bool pregnant = false}) {
       log.changeRate == 'Two or more an hour') {
     return urgentAdvice(UrgentReason.heavyBleeding);
   }
+  // Outside pregnancy only the 0 to 10 scale can say "severe". A symptom's
+  // "strong" is the top of three steps and covers what that scale calls 7 to
+  // 10, so on its own it is not read as severe (see cloud-fix-health.md).
   if (pain >= 9) return urgentAdvice(UrgentReason.severePain);
   return null;
 }
+
+/// Symptoms that are bleeding, by their catalogue label. In pregnancy any
+/// bleeding is a reason to get advice (NHS "Vaginal bleeding in pregnancy",
+/// "Ectopic pregnancy").
+const urgentBleedingSymptoms = {'Bleeding', 'Spotting'};
+
+/// Symptoms that are pain in the belly, pelvis, back, shoulder or head. At
+/// "strong" they count as the strong pain of the pregnancy rule, like 7 or
+/// more on the pain scale (NHS "Ectopic pregnancy", "Miscarriage",
+/// "Pre-eclampsia": tummy, pelvic or back pain, and a bad headache).
+const urgentPainSymptoms = {
+  'Cramps',
+  'Stomach pain',
+  'Pelvic discomfort',
+  'Pelvic pressure',
+  'Ovulation pain',
+  'Back pain',
+  'Lower back tension',
+  'Shoulder pain',
+  'Headache',
+  'Migraine',
+};
+
+/// Pain in the tip of the shoulder can come from bleeding inside the belly in
+/// an ectopic pregnancy (NHS "Ectopic pregnancy"), so in pregnancy it counts
+/// at any strength.
+const _anyStrengthInPregnancy = {'Shoulder pain'};
+
+/// The day's symptoms by catalogue label, so older spellings count too.
+List<String> _symptoms(DailyLog log) => [
+  for (final symptom in log.symptoms) canonicalOption('symptoms', symptom),
+];
+
+/// The parts of the log that call for the pregnancy advice, as catalogue
+/// group ids ('flow', 'pain', 'symptoms'), most direct first. Empty when
+/// nothing does, or when [mayBePregnant] is false.
+///
+/// The log uses this to put the advice beside what brought it up.
+List<String> urgentPregnancySections(
+  DailyLog log, {
+  required bool mayBePregnant,
+}) {
+  if (!mayBePregnant) return const [];
+  final flow = log.flow;
+  final levels = <String, int>{
+    for (final MapEntry(:key, :value) in log.symptomLevels.entries)
+      canonicalOption('symptoms', key): value,
+  };
+  final symptoms = _symptoms(log);
+  return [
+    if (flow != null && flow != FlowIntensity.none) 'flow',
+    if ((log.painLevel ?? 0) >= 7) 'pain',
+    if (symptoms.any(
+      (s) =>
+          urgentBleedingSymptoms.contains(s) ||
+          _anyStrengthInPregnancy.contains(s) ||
+          (urgentPainSymptoms.contains(s) && (levels[s] ?? 0) >= 3),
+    ))
+      'symptoms',
+  ];
+}
+
+/// Where in the log [advice] was brought up, most direct first.
+List<String> urgentSections(
+  DailyLog log,
+  UrgentAdvice advice, {
+  required bool mayBePregnant,
+}) => switch (advice.reason) {
+  UrgentReason.pregnancy => urgentPregnancySections(
+    log,
+    mayBePregnant: mayBePregnant || log.pregnancyTest == 'Positive',
+  ),
+  UrgentReason.severePain => const ['pain'],
+  UrgentReason.toxicShock => const ['symptoms'],
+  _ => log.flow == null ? const ['pain'] : const ['flow'],
+};
 
 /// Advice for a typed question. Checked before any answer is looked up or
 /// requested, so an urgent question is never sent to a model.

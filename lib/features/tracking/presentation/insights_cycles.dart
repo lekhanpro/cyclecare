@@ -13,7 +13,7 @@ import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
-import '../domain/cycle_deviations.dart' show DeviationThresholds;
+import '../domain/cycle_deviations.dart';
 import '../domain/cycle_models.dart';
 import '../domain/insights_extras.dart';
 import '../domain/insights_summary.dart';
@@ -399,6 +399,8 @@ class CycleRow extends StatelessWidget {
         : countOf(length, 'day');
     final aside = cycle.excluded
         ? 'Left out'
+        : cycle.hormonal
+        ? 'On hormones'
         : maybeGap
         ? 'Maybe a gap'
         : length != null && !cycle.counts
@@ -588,7 +590,16 @@ class CycleDetailPanel extends ConsumerWidget {
                 .read(cycleTrackerControllerProvider.notifier)
                 .confirmCycleLength(event.id),
           ),
-        ] else if (length != null && !cycle.counts && !cycle.excluded)
+        ] else if (cycle.hormonal)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(
+              'This began while you used hormonal contraception, so it is '
+              'not counted as a cycle and no ovulation is placed in it.',
+              style: insightNote(context),
+            ),
+          )
+        else if (length != null && !cycle.counts && !cycle.excluded)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.sm),
             child: Text(
@@ -630,11 +641,17 @@ class CycleDetailPanel extends ConsumerWidget {
 }
 
 /// How long each cycle was, over the range usually described.
+///
+/// The band and the sentence that judges the spread follow the pattern
+/// checks: left out where they are paused (hormonal contraception, pregnancy,
+/// after a birth or loss) or hidden, and in the first years of periods worded
+/// as the check words it, with 21 to 45 days.
 class RegularitySection extends StatelessWidget {
   const RegularitySection({
     super.key,
     required this.regularity,
     required this.cycles,
+    this.report,
     this.age,
   });
 
@@ -642,6 +659,9 @@ class RegularitySection extends StatelessWidget {
 
   /// The counted ones, newest first.
   final List<InsightCycle> cycles;
+
+  /// The pattern checks. Null when the person hid them.
+  final CycleDeviationReport? report;
   final int? age;
 
   @override
@@ -649,18 +669,26 @@ class RegularitySection extends StatelessWidget {
     final spread = regularity.longest - regularity.shortest;
     final band = DeviationThresholds.usualCycleDays(age);
     final oldestFirst = cycles.take(regularity.cycles).toList().reversed;
+    final report = this.report;
+    final judged = report != null && !report.isSuppressed;
+    final teen = age != null && age! < DeviationThresholds.teenAge;
     return InsightSection(
       title: 'How regular they are',
       answer: spread == 0
           ? 'All ${regularity.longest} days long.'
           : '${regularity.shortest} to ${regularity.longest} days, so they '
                 'vary by up to ${countOf(spread, 'day')}.',
-      note:
-          '${spread <= 7
-              ? 'A difference of up to 7 to 9 days is usually described as regular.'
-              : spread <= 9
-              ? 'A difference of up to 7 to 9 days is usually described as regular, depending on age.'
-              : 'That is more than the 7 to 9 days usually described as regular. It is often harmless, but worth mentioning at an appointment, sooner if it is new for you.'}',
+      note: !judged
+          ? report?.suppression.explanation
+          : teen
+          ? 'In the first years of periods, ${band.$1} to ${band.$2} days is '
+                'usual, and cycles often vary.'
+                '${report.of(CycleDeviationKind.irregularCycles).isWorthNoting ? ' $deviationNoteCare' : ''}'
+          : spread <= 7
+          ? 'A difference of up to 7 to 9 days is usually described as regular.'
+          : spread <= 9
+          ? 'A difference of up to 7 to 9 days is usually described as regular, depending on age.'
+          : 'That is more than the 7 to 9 days usually described as regular. It is often harmless, but worth mentioning at an appointment, sooner if it is new for you.',
       children: [
         TrendLine(
           values: [for (final cycle in oldestFirst) cycle.length!],
@@ -669,30 +697,33 @@ class RegularitySection extends StatelessWidget {
               DateFormat.MMM().format(cycle.start),
           ],
           band: band,
+          showBand: judged,
         ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            ExcludeSemantics(
-              child: Container(
-                width: 18,
-                height: 11,
-                decoration: BoxDecoration(
-                  color: PhaseColors.of(context).fertile.surface,
-                  borderRadius: BorderRadius.circular(3),
+        if (judged) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              ExcludeSemantics(
+                child: Container(
+                  width: 18,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: PhaseColors.of(context).fertile.surface,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                'Usual range${age != null && age! < 18 ? ' at your age' : ''}, '
-                '${band.$1} to ${band.$2} days',
-                style: insightNote(context),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Usual range${teen ? ' at your age' : ''}, '
+                  '${band.$1} to ${band.$2} days',
+                  style: insightNote(context),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
   }

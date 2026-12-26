@@ -265,6 +265,12 @@ String buildCycleHealthReport({
     report.writeln(
       prediction == null
           ? 'No estimate available.'
+          : prediction.isTimingUnknown
+          ? 'No date can be estimated from the recorded cycles. '
+                '${prediction.estimateExplanation}'
+          : prediction.isLate
+          ? 'The next period is ${prediction.daysLate == 1 ? '1 day' : '${prediction.daysLate} days'} later than '
+                'estimated from past dates.'
           : 'Next period estimate ${day(prediction.nextPeriodStart)}. ${prediction.estimateExplanation}',
     );
   }

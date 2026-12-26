@@ -252,13 +252,18 @@ void main() {
 
     test('steady cycles are in the usual range', () {
       expect(usual([28, 27, 29, 28, 28, 28, 28]).cycleMark, UsualMark.usual);
-      expect(usual([28, 29]).cycleWords, 'In the usual range, 24 to 38 days');
+      expect(
+        usual([28, 27, 29, 28, 28, 28, 28]).cycleWords,
+        'In the usual range, 24 to 38 days',
+      );
       expect(usual([28, 29]).periodWords, 'In the usual range, up to 8 days');
     });
     test('too few cycles is not a finding', () {
       expect(usual([28]).cycleMark, isNull);
-      // Two cycles far apart say little about how much they vary.
-      expect(usual([26, 36]).cycleMark, UsualMark.usual);
+      // Two cycles say little about how much they vary, so they are not called
+      // usual until the pattern check has its six (review 3.1, finding 11).
+      expect(usual([26, 36]).cycleMark, UsualMark.notYet);
+      expect(usual([28, 29]).cycleWords, 'Not enough cycles yet to say more');
     });
     test('cycles that vary a lot, or are all long, are never called usual', () {
       final varied = usual([24, 41, 26, 40, 25, 39, 28]);
@@ -270,7 +275,11 @@ void main() {
         usual([43, 44, 43, 44, 43, 44, 43], age: 15).cycleMark,
         UsualMark.usual,
       );
-      expect(usual([24, 41, 26, 40], age: 15).cycleMark, UsualMark.usual);
+      expect(
+        usual([24, 41, 26, 40, 30, 35, 28], age: 15).cycleMark,
+        UsualMark.usual,
+      );
+      expect(usual([24, 41, 26, 40], age: 15).cycleMark, UsualMark.notYet);
     });
     test('nothing is said while the checks are paused or hidden', () {
       for (final quiet in [

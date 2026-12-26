@@ -8,6 +8,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
 import '../../health/presentation/urgent_advice_card.dart';
+import '../../modes/application/conceive_controller.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../application/log_preferences_controller.dart';
@@ -63,8 +64,15 @@ final markedStatusProvider = Provider<DayStatus Function(DateTime day)>((ref) {
       },
     ),
   );
+  final showOvulation = ref.watch(
+    appSettingsSyncProvider.select((s) => s.showOvulation),
+  );
   return (day) {
     var status = statusFor(day);
+    // With the ovulation day hidden, its day is one of the fertile days.
+    if (status == DayStatus.ovulation && !showOvulation) {
+      status = DayStatus.fertile;
+    }
     if (lateUntil != null &&
         !day.isAfter(lateUntil) &&
         _fertility.contains(status)) {
@@ -87,7 +95,25 @@ class DayPlace {
   final CyclePhase? phase;
 
   /// Null before the first recorded period and past the current cycle's end.
+  ///
+  /// [ovulation] is false where ovulation may not be named (fertility not
+  /// estimated, the ovulation day hidden, or a quiet day): its day is then
+  /// follicular. While the period is late, the current cycle has no phase
+  /// to name, as on Home's ring.
   static DayPlace? of(
+    CycleTrackerState data,
+    DateTime day,
+    EstimatePolicy policy, {
+    bool ovulation = true,
+  }) {
+    final place = _of(data, day, policy);
+    if (place?.phase == CyclePhase.ovulation && !ovulation) {
+      return DayPlace(cycleDay: place!.cycleDay, phase: CyclePhase.follicular);
+    }
+    return place;
+  }
+
+  static DayPlace? _of(
     CycleTrackerState data,
     DateTime day,
     EstimatePolicy policy,
@@ -119,7 +145,11 @@ class DayPlace {
       if (day.isAfter(data.today) && segment == null) return null;
       return DayPlace(
         cycleDay: cycleDay,
-        phase: policy.phases && !(forecast?.isTimingUnknown ?? true)
+        phase:
+            policy.phases &&
+                forecast != null &&
+                !forecast.isTimingUnknown &&
+                !forecast.isLate
             ? segment?.phase
             : null,
       );
@@ -142,6 +172,27 @@ class DayPlace {
     );
   }
 }
+
+/// The cycle day and nameable phase of any day, with the person's settings
+/// and quiet days. The day panel and Home read this, so they agree.
+final dayPlaceProvider = Provider<DayPlace? Function(DateTime day)>((ref) {
+  final data = ref.watch(cycleTrackerControllerProvider).valueOrNull;
+  final policy = ref.watch(estimatePolicyProvider);
+  final showOvulation = ref.watch(
+    appSettingsSyncProvider.select((s) => s.showOvulation),
+  );
+  final quiet =
+      policy.stage == LifeStage.tryingToConceive &&
+      (data != null &&
+          (ref.watch(conceiveChoicesProvider).valueOrNull?.isQuietOn(
+                data.today,
+              ) ??
+              false));
+  final ovulation = policy.fertility && showOvulation && !quiet;
+  return (day) => data == null
+      ? null
+      : DayPlace.of(data, calendarDay(day), policy, ovulation: ovulation);
+});
 
 /// What can be done about a day.
 enum DayAction { log, periodOn, periodOff, details, remove }
@@ -231,7 +282,7 @@ class DayPanel extends ConsumerWidget {
     final future = day.isAfter(data.today);
     final log = data.logFor(day);
     final period = data.periodFor(day);
-    final place = DayPlace.of(data, day, policy);
+    final place = ref.watch(dayPlaceProvider)(day);
 
     final muted = AppTextStyles.body(
       fontSize: 15,

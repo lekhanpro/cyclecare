@@ -62,9 +62,19 @@ class AIContextBuilder {
     if (prediction != null && policy.period) {
       lines
         ..add('Estimates:')
-        ..add('- Cycle day: ${prediction.cycleDay}')
-        ..add('- Days until next period: ${prediction.daysUntilPeriod}');
-      if (policy.fertility) {
+        ..add('- Cycle day: ${prediction.cycleDay}');
+      // What the person's own screens say, no more: no date when the cycles
+      // vary too much, and no fertile window once the period is late.
+      if (prediction.isTimingUnknown) {
+        lines.add('- Next period: no date can be estimated from the records');
+      } else if (prediction.isLate && policy.late) {
+        lines.add('- Next period: later than estimated');
+      } else {
+        lines.add('- Days until next period: ${prediction.daysUntilPeriod}');
+      }
+      if (policy.fertility &&
+          !prediction.isTimingUnknown &&
+          !prediction.isLate) {
         lines.add(
           '- Fertile window: ${day(prediction.fertileWindowStart)} to '
           '${day(prediction.fertileWindowEnd)}',

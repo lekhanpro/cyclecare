@@ -19,6 +19,7 @@ import '../application/log_preferences_controller.dart';
 import '../domain/log_edit.dart';
 import '../domain/logging_catalog.dart';
 import '../domain/period_editing.dart';
+import 'calendar_day_sheet.dart' show markedStatusProvider;
 import 'log_day_page.dart';
 import 'log_fields.dart';
 import 'log_header.dart';
@@ -388,7 +389,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
                         weekStart: ref.watch(
                           appSettingsSyncProvider.select((s) => s.weekStart),
                         ),
-                        statusFor: ref.watch(dayStatusProvider),
+                        // The marks the calendar and Home use: no fertile days
+                        // while late, no hidden ovulation day.
+                        statusFor: ref.watch(markedStatusProvider),
                         hasLogFor: data.hasLogFor,
                         onSelected: _goTo,
                       ),
