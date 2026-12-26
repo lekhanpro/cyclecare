@@ -37,6 +37,7 @@ class LogAutosaveState {
     this.saved = const {},
     this.failed = false,
     this.event,
+    this.offers = const {},
   });
 
   /// Edits not written yet, by day.
@@ -52,6 +53,12 @@ class LogAutosaveState {
   final bool failed;
 
   final LogBleedingEvent? event;
+
+  /// Questions about bleeding that have not been answered, by day. Kept here,
+  /// not in the log screen, so closing the log before the answer (or before
+  /// the write that asks it) does not lose them. Cleared by an answer or by a
+  /// new value for the flow.
+  final Map<DateTime, PeriodOffer> offers;
 
   /// [stored] as the person sees it: with the edits still on their way.
   DailyLog view(DateTime day, DailyLog? stored) =>
@@ -70,12 +77,14 @@ class LogAutosaveState {
     Set<DateTime>? saved,
     bool? failed,
     LogBleedingEvent? event,
+    Map<DateTime, PeriodOffer>? offers,
   }) => LogAutosaveState(
     pending: pending ?? this.pending,
     undo: undo ?? this.undo,
     saved: saved ?? this.saved,
     failed: failed ?? this.failed,
     event: event ?? this.event,
+    offers: offers ?? this.offers,
   );
 }
 
@@ -168,9 +177,21 @@ class LogAutosaveController extends Notifier<LogAutosaveState> {
     _queue(day, step, steps);
   }
 
+  /// The question about [date]'s bleeding was answered, either way.
+  void settleOffer(DateTime date) {
+    final day = calendarDay(date);
+    if (!state.offers.containsKey(day)) return;
+    state = state.copyWith(offers: {...state.offers}..remove(day));
+  }
+
   void _queue(DateTime day, List<LogEdit> edits, List<List<LogEdit>> steps) {
     final keys = {for (final edit in edits) edit.key};
+    // A new flow makes any question about the old one moot.
+    final offers = edits.any((edit) => edit.field.id == 'flow')
+        ? ({...state.offers}..remove(day))
+        : null;
     state = state.copyWith(
+      offers: offers,
       pending: {
         ...state.pending,
         day: [
@@ -234,7 +255,16 @@ class LogAutosaveController extends Notifier<LogAutosaveState> {
         }
         if (_disposed) return true;
         _written(day, edits);
-        state = state.copyWith(saved: {...state.saved, day}, event: event);
+        // A flow tapped while this was written has the last word.
+        final newer = (state.pending[day] ?? const <LogEdit>[]).any(
+          (edit) => edit.field.id == 'flow',
+        );
+        final offer = taken == null && !newer ? result.offer : null;
+        state = state.copyWith(
+          saved: {...state.saved, day},
+          event: event,
+          offers: offer == null ? null : {...state.offers, day: offer},
+        );
       } on InvalidDailyLogException catch (error) {
         if (_disposed) return false;
         // Checked when queued, so only a day that changed underneath gets

@@ -18,7 +18,6 @@ import '../application/log_autosave_controller.dart';
 import '../application/log_preferences_controller.dart';
 import '../domain/log_edit.dart';
 import '../domain/logging_catalog.dart';
-import '../domain/period_editing.dart';
 import 'log_day_page.dart';
 import 'log_fields.dart';
 import 'log_header.dart';
@@ -73,8 +72,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   /// than that means something was changed on this visit.
   late final Map<DateTime, int> _undoAtOpen;
 
-  /// Questions about bleeding, by day, until they are answered.
-  final _offers = <DateTime, PeriodOffer>{};
+  /// Questions about bleeding live in [LogAutosaveState.offers], so they
+  /// outlast this screen.
   final _keptOpen = <DateTime>{};
 
   /// Why the last change to a field was refused, by field id.
@@ -124,10 +123,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       _teaching = first;
       for (final edit in edits) {
         _errors.remove(edit.field.id);
-        if (edit.field.id == 'flow') {
-          _offers.remove(day);
-          _keptOpen.remove(day);
-        }
+        if (edit.field.id == 'flow') _keptOpen.remove(day);
       }
       if (issue != null &&
           (edits.first.field.kind == LogFieldKind.text ||
@@ -140,18 +136,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
 
   void _undo(DateTime day) {
     Haptics.selection();
-    setState(() {
-      _errors.clear();
-      _offers.remove(day);
-    });
+    setState(_errors.clear);
     _autosave.undo(day);
   }
 
   void _onBleeding(LogBleedingEvent event) {
     final change = event.change;
     if (change != null) showPeriodChangeToast(context, _tracker, change);
-    final offer = event.offer;
-    if (offer != null) setState(() => _offers[event.day] = offer);
   }
 
   /// Writes what is waiting once the page has gone from the router's own
@@ -454,14 +445,14 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       data: data,
       side: side,
       active: day == _day ? _active : _idle,
-      offer: _offers[day],
+      offer: ref.read(logAutosaveProvider).offers[day],
       keptOpen: _keptOpen.contains(day),
       errors: day == _day ? _errors : const {},
       openAt: openAt,
       onEdit: (edits) => _edit(day, edits),
-      onOfferAnswered: () => setState(() => _offers.remove(day)),
+      onOfferAnswered: () => _autosave.settleOffer(day),
       onKeepOpen: () => setState(() => _keptOpen.add(day)),
-      onDeleted: () => setState(() => _offers.remove(day)),
+      onDeleted: () => _autosave.settleOffer(day),
     );
   }
 

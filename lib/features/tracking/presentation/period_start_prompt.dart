@@ -83,6 +83,50 @@ Future<bool> recordPeriodStart(
   );
 }
 
+/// Bleeding came at a time that may or may not be a new period: asks over the
+/// page in view, and records the start on a yes. True or false once answered,
+/// null when the sheet was put away.
+Future<bool?> askPeriodStart(
+  BuildContext context,
+  WidgetRef ref,
+  DateTime day,
+) async {
+  final yes = await showAppSheet<bool>(
+    context: context,
+    title: 'Is this a period?',
+    child: Builder(
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Your bleeding is saved. If this is a period, your dates will '
+            'be worked out from this day.',
+            style: AppTextStyles.body(
+              fontSize: 15,
+              height: 1.45,
+            ).copyWith(color: sheet.mutedColor),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          PrimaryButton(
+            label: 'Yes, a period',
+            onPressed: () => Navigator.of(sheet).pop(true),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          PrimaryButton(
+            label: 'No, just bleeding',
+            outlined: true,
+            onPressed: () => Navigator.of(sheet).pop(false),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (yes == true && context.mounted)
+    await recordPeriodStart(context, ref, day);
+  return yes;
+}
+
 /// Turns one day into a period day or back, with an undo.
 Future<bool> recordPeriodDay(
   BuildContext context,

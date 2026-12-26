@@ -234,43 +234,9 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
         if (change != null) await controller.undoPeriodChange(change);
       },
     );
-    if (result.offer?.kind == PeriodOfferKind.start) await _offerStart(day);
-  }
-
-  /// Bleeding came at a time that may or may not be a new period.
-  Future<void> _offerStart(DateTime day) async {
-    final yes = await showAppSheet<bool>(
-      context: context,
-      title: 'Is this a period?',
-      child: Builder(
-        builder: (sheet) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Your bleeding is saved. If this is a period, your dates will '
-              'be worked out from this day.',
-              style: AppTextStyles.body(
-                fontSize: 15,
-                height: 1.45,
-              ).copyWith(color: sheet.mutedColor),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            PrimaryButton(
-              label: 'Yes, a period',
-              onPressed: () => Navigator.of(sheet).pop(true),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            PrimaryButton(
-              label: 'No, just bleeding',
-              outlined: true,
-              onPressed: () => Navigator.of(sheet).pop(false),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (yes == true && mounted) await recordPeriodStart(context, ref, day);
+    if (result.offer?.kind == PeriodOfferKind.start) {
+      await askPeriodStart(context, ref, day);
+    }
   }
 
   DailyLog get _log =>
