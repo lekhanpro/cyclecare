@@ -41,9 +41,7 @@ void main() {
   test('undoing an import never removes a period recorded before it', () async {
     final world = TestWorld(today.add(const Duration(hours: 9)));
     seed(
-      periods: [
-        CycleEvent(id: 'mine', startDate: june(1), endDate: june(5)),
-      ],
+      periods: [CycleEvent(id: 'mine', startDate: june(1), endDate: june(5))],
     );
     final container = world.container();
     final tracker = container.read(cycleTrackerControllerProvider.notifier);
@@ -55,8 +53,10 @@ void main() {
     );
     // What "Undo import" does with the batch's ids.
     await tracker.deletePeriod('import-1-0');
-    final periods =
-        container.read(cycleTrackerControllerProvider).requireValue.periods;
+    final periods = container
+        .read(cycleTrackerControllerProvider)
+        .requireValue
+        .periods;
     expect(periods.map((p) => p.id), ['mine']);
   });
 }
