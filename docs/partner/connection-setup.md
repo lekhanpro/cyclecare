@@ -65,7 +65,9 @@ There is no switch for intimacy, protection, sex drive, pregnancy or ovulation t
 | Hormonal contraception | Cycle day and period range; no phase or fertile days |
 | Predictions off | Cycle day and recorded periods |
 
-When a pregnancy starts or ends, sharing pauses by itself and the owner is asked first. The partner sees "No update right now", as on any quiet day.
+When a pregnancy starts or ends, sharing pauses by itself and the owner is asked first. The partner sees "No update right now", as on any quiet day. First period mode does the same, and so does starting or stopping hormonal contraception for somebody who shares a fertility estimate.
+
+A pause, a hold, a stop and an update that has run out look the same to the partner on every tab. Without a fertility estimate a message only says "Period", "Between periods" or "Before the period". Once the estimated range is over it says "No estimate right now", with no cycle day, as it does for cycles that vary too much. The rules are in `test/unit/partner/partner_privacy_test.dart`.
 
 ## The partner's dashboard
 

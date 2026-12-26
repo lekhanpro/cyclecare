@@ -7,6 +7,7 @@ import '../data/partner_space_store.dart';
 import '../domain/partner_help.dart';
 import '../domain/partner_link.dart';
 import '../domain/shared_space.dart';
+import 'partner_closed.dart';
 import 'partner_erase.dart';
 import 'partner_live_controller.dart';
 import 'partner_policy.dart';
@@ -72,9 +73,13 @@ final partnerSpacesProvider =
     );
 
 /// What the person on this phone may see of the space of one link. Null when
-/// there is no such thing: no server in this build, or no such link.
+/// there is no such thing: no server in this build, no such link, or a phone
+/// where partner features are closed.
 final partnerSpaceProvider = Provider.family<SpaceView?, String>((ref, id) {
-  if (!ref.watch(partnerConfigProvider).valid) return null;
+  if (!ref.watch(partnerConfigProvider).valid ||
+      ref.watch(partnerClosedProvider) != null) {
+    return null;
+  }
   final link = ref.watch(
     partnerLiveProvider.select((s) {
       for (final l in s.valueOrNull?.links ?? const <PartnerLink>[]) {

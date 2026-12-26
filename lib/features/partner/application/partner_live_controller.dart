@@ -11,8 +11,9 @@ import '../data/partner_storage.dart';
 import '../domain/partner_help.dart';
 import '../domain/partner_link.dart';
 import '../domain/partner_share_code.dart';
-import '../domain/shared_space.dart';
 import '../domain/partner_snapshot_builder.dart' show liveSnapshotLifetime;
+import '../domain/shared_space.dart';
+import 'partner_closed.dart';
 import 'partner_erase.dart';
 import 'partner_policy.dart';
 import 'partner_providers.dart';
@@ -258,6 +259,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
       : steadyInterval;
 
   Future<PartnerLink?> createCode() async {
+    if (ref.read(partnerClosedProvider) != null) return null;
     final link = await _act(_repository.createCode);
     if (link != null) expectAnswer();
     return link;
@@ -270,6 +272,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
   }
 
   Future<bool> answer(String id, {required bool approve}) async {
+    if (approve && ref.read(partnerClosedProvider) != null) return false;
     final ok = await _act(() async {
       await _repository.respond(id, approve: approve);
       if (approve) await _reconcile();
@@ -385,8 +388,10 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
     final all = await ref.read(partnerSpacesProvider.future);
     if (link == null || all[id] == null || !all[id]!.everOn) return null;
     final refused = link.spaceRefusedAt;
+    // On the owner's side a phone where this is closed is held already.
     if (!link.isOwner &&
-        (all[id]!.theirsAsReceived == null ||
+        (ref.read(partnerClosedProvider) != null ||
+            all[id]!.theirsAsReceived == null ||
             (refused != null &&
                 _now().difference(refused) < const Duration(days: 1)))) {
       return null;

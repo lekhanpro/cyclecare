@@ -29,6 +29,8 @@ import '../../features/pregnancy/pregnancy_screen.dart';
 import '../../features/pregnancy/presentation/help_screen.dart';
 import '../../features/partner/partner_hub_screen.dart';
 import '../../features/partner/partner_shell.dart';
+import '../../features/partner/safety/partner_gate.dart';
+import '../../features/partner/safety/sharing_safely_screen.dart';
 import '../../features/partner/application/partner_start.dart';
 import '../../features/partner/data/partner_storage.dart';
 import '../../features/health/health_screen.dart';
@@ -80,6 +82,7 @@ class AppRoutes {
   static const tour = '/tour';
   static const aiConnection = '/ai-connection';
   static const partnerDashboard = '/partner-dashboard';
+  static const partnerSafety = '/partner/safety';
   static const journal = '/journal';
   static const selfCare = '/self-care';
   static const contractions = '/contractions';
@@ -143,7 +146,10 @@ class _RouterNotifier extends ChangeNotifier {
     }
 
     final onboarded = data.preferences.onboardingCompleted;
-    if (loc == AppRoutes.partnerDashboard) return null;
+    if (loc == AppRoutes.partnerDashboard ||
+        loc == AppRoutes.partnerSafety) {
+      return null;
+    }
     // Onboarding stays reachable: a supporter may start tracking too.
     if (_startsAsPartner &&
         (loc == AppRoutes.splash || loc == AppRoutes.landing)) {
@@ -319,14 +325,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.partner,
-        pageBuilder: (_, __) => pushPage(child: const PartnerHubScreen()),
+        pageBuilder: (_, __) =>
+            pushPage(child: const PartnerGate(child: PartnerHubScreen())),
+      ),
+      GoRoute(
+        path: AppRoutes.partnerSafety,
+        pageBuilder: (_, __) => pushPage(child: const SharingSafelyScreen()),
       ),
       // The v1 one-off share screen is part of the partner hub now; old
       // links land there.
       GoRoute(path: '/partner-snapshot',
-        pageBuilder: (_, __) => pushPage(child: const PartnerHubScreen())),
+        pageBuilder: (_, __) =>
+            pushPage(child: const PartnerGate(child: PartnerHubScreen()))),
       GoRoute(path: AppRoutes.partnerDashboard,
-        pageBuilder: (_, __) => pushPage(child: const PartnerShell())),
+        pageBuilder: (_, __) =>
+            pushPage(child: const PartnerGate(child: PartnerShell()))),
       GoRoute(
         path: AppRoutes.health,
         pageBuilder: (_, __) => pushPage(child: const HealthScreen()),

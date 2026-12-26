@@ -1,4 +1,5 @@
 import '../../tracking/domain/cycle_models.dart';
+import 'partner_share_code.dart' show PartnerPart;
 
 // What the partner's "What would help" card says. The owner's own picks come
 // first; the general ideas after them never claim to know how somebody feels.
@@ -37,9 +38,11 @@ class PartnerTip {
 
 /// What a phase is, for someone who has never tracked a cycle.
 ///
-/// Large reviews find no phase effect on mood or energy that holds for most
-/// people (McNulty 2020, doi:10.1007/s40279-020-01319-3), so nothing here says
-/// how a phase feels.
+/// Nothing here says how a phase feels. In a review of 47 studies with daily
+/// records from people who had not asked for help, 18 found no link between mood
+/// and any phase and 7 found low mood before the period only (Romans 2012,
+/// doi:10.1016/j.genm.2012.07.003). That is the general population: PMS and
+/// PMDD are real for the people who have them.
 String phaseMeaningFor(CyclePhase phase) => switch (phase) {
   CyclePhase.menstrual =>
     'These are the days of the period. Some people have cramps or feel tired. '
@@ -51,6 +54,24 @@ String phaseMeaningFor(CyclePhase phase) => switch (phase) {
   CyclePhase.luteal =>
     'The days between ovulation and the next period. Some people notice '
         'changes before a period. Others do not.',
+};
+
+/// What a part of the cycle is, without a word about ovulation.
+String partMeaningFor(PartnerPart part) => switch (part) {
+  PartnerPart.period => phaseMeaningFor(CyclePhase.menstrual),
+  PartnerPart.between =>
+    'The days after one period and before the next. Their number varies, also '
+        'for the same person.',
+  PartnerPart.before =>
+    'The next period may be a few days away. Some people notice changes now. '
+        'Others do not.',
+};
+
+/// General ideas for a part of the cycle, as [partnerTipsFor].
+List<PartnerTip> partnerTipsForPart(PartnerPart? part) => switch (part) {
+  PartnerPart.period => partnerTipsFor(CyclePhase.menstrual),
+  PartnerPart.before => partnerTipsFor(CyclePhase.luteal),
+  PartnerPart.between || null => partnerTipsFor(null),
 };
 
 /// General ideas for a phase, offered after the owner's own picks.

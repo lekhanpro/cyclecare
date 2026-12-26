@@ -20,6 +20,7 @@ import '../../pregnancy/application/postpartum_records_controller.dart';
 import '../../pregnancy/presentation/postpartum_view.dart';
 import '../../stories/presentation/story_rail.dart';
 import '../application/cycle_tracker_controller.dart';
+import '../../partner/application/partner_closed.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/cycle_phase_model.dart';
 import '../domain/life_stage.dart';
@@ -559,14 +560,14 @@ class EstimateReasons extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({required this.data, required this.day});
 
   final CycleTrackerState data;
   final DateTime day;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final name = data.preferences.profileName.trim();
     final date = Semantics(
       header: true,
@@ -586,13 +587,15 @@ class _Header extends StatelessWidget {
       ),
     );
     final buttons = [
-      HeaderIconButton(
-        key: const ValueKey('home-partner'),
-        icon: AppIcons.partnerPair,
-        semanticLabel: 'Partner',
-        onTap: () => context.push(AppRoutes.partner),
-      ),
-      const SizedBox(width: AppSpacing.xs),
+      if (ref.watch(partnerClosedProvider) == null) ...[
+        HeaderIconButton(
+          key: const ValueKey('home-partner'),
+          icon: AppIcons.partnerPair,
+          semanticLabel: 'Partner',
+          onTap: () => context.push(AppRoutes.partner),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+      ],
       HeaderIconButton(
         icon: AppIcons.ai,
         semanticLabel: 'Ask the CycleCare assistant',

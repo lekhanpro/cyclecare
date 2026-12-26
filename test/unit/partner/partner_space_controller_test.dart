@@ -2,6 +2,7 @@
 // what and when, and what is left when it ends.
 import 'dart:convert';
 
+import 'package:cyclecare/features/partner/application/partner_closed.dart';
 import 'package:cyclecare/features/partner/application/partner_erase.dart';
 import 'package:cyclecare/features/partner/application/partner_live_controller.dart';
 import 'package:cyclecare/features/partner/application/partner_policy.dart';
@@ -204,6 +205,25 @@ void main() {
       await syncBoth(owner, partner);
       expect(partner.view()!.gate, SpaceGate.open);
       expect(partner.view()!.opened, hasLength(1));
+    });
+
+    test('first period mode or an age under 18 closes it on either phone',
+        () async {
+      await pairAndOpen();
+      await partner.act().addPlan('walk');
+      partner.container.read(phoneClosed.notifier).state =
+          PartnerClosed.under18;
+      final replies = server.count('react');
+      await syncBoth(owner, partner);
+      expect(partner.view(id), isNull);
+      expect(await partner.act(id).addPlan('film'), isNotNull);
+      expect(server.count('react'), replies);
+
+      owner.container.read(phoneClosed.notifier).state =
+          PartnerClosed.firstPeriods;
+      await owner.live.sync();
+      expect(owner.view(id), isNull);
+      expect(server.links[id]!['ciphertext'], isNull);
     });
 
     test('it is in no code and no preview, with everything switched on',

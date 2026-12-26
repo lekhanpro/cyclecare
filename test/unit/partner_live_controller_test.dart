@@ -10,6 +10,7 @@ import 'package:cyclecare/features/partner/data/partner_repository.dart';
 import 'package:cyclecare/features/partner/data/partner_storage.dart';
 import 'package:cyclecare/features/partner/domain/partner_help.dart';
 import 'package:cyclecare/features/partner/domain/partner_link.dart';
+import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_settings.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
@@ -281,7 +282,8 @@ void main() {
     await partner.live.sync();
     expect(partner.link.snapshot!.mood, isNull);
     expect(partner.link.snapshot!.nextPeriod, isNull);
-    expect(partner.link.snapshot!.phase, isNotNull);
+    expect(partner.link.snapshot!.phase, isNull, reason: 'no fertility');
+    expect(partner.link.snapshot!.part, PartnerPart.between);
   });
 
   test('regression B5: records can always be deleted', () async {
@@ -519,12 +521,19 @@ void main() {
         .read(partnerReminderProvider.notifier)
         .save(const PartnerReminderSettings(enabled: true, daysBefore: 2));
     await partner.live.rescheduleReminders();
+    // Day 10: the reminder is more than two weeks away, and by then nobody knows
+    // whether today's dates still hold.
+    expect(partner.reminders.last, isEmpty);
+
+    // One reminder, and only the next.
+    await partner.container
+        .read(partnerReminderProvider.notifier)
+        .save(const PartnerReminderSettings(enabled: true, daysBefore: 5));
+    await partner.live.rescheduleReminders();
     final first = partner.link.snapshot!.nextPeriodEarliest!;
-    expect(
-      partner.reminders.last!.first,
-      DateTime(first.year, first.month, first.day - 2, 9),
-    );
-    expect(partner.reminders.last, hasLength(3));
+    expect(partner.reminders.last, [
+      DateTime(first.year, first.month, first.day - 5, 9),
+    ]);
     await owner.settings.setPaused(true);
     await owner.live.sync();
     await partner.live.sync();

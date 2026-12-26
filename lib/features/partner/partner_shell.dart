@@ -26,6 +26,7 @@ import 'partner_flows.dart';
 import 'partner_join_screen.dart';
 import 'partner_kit.dart';
 import 'partner_view.dart';
+import 'safety/sharing_safely_screen.dart';
 
 enum _Tab {
   today('Today', AppIcons.home),
@@ -129,11 +130,14 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
             : () => context.go(AppRoutes.landing),
       );
     }
-    // Something that still works comes before something that has ended.
+    // Something to look at comes first. Not "what has not ended": that would
+    // tell a stop from a pause.
     final source =
         sources.where((s) => s.id == _selected).firstOrNull ??
         sources
-            .where((s) => s.link?.state != PartnerLinkState.ended)
+            .where(
+              (s) => !(s.snapshot?.isExpiredAt(DateTime.now()) ?? true),
+            )
             .firstOrNull ??
         sources.first;
     final today = ref.watch(todayProvider);
@@ -199,13 +203,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
     final link = source.link;
     final snapshot = source.snapshot;
     return switch (link?.state) {
-      PartnerLinkState.ended => EmptyState(
-        icon: AppIcons.linkOff,
-        title: 'Not connected any more',
-        message: 'To connect again you need a new code.',
-        actionLabel: 'Enter a code',
-        onAction: _enterCode,
-      ),
+      PartnerLinkState.ended => const PartnerNoUpdate(),
       PartnerLinkState.requested ||
       PartnerLinkState.invited => _Waiting(link: link!),
       _ when snapshot == null || snapshot.isExpiredAt(DateTime.now()) =>
@@ -239,7 +237,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
     final blocked = _unavailable(source);
     if (blocked != null) return blocked;
     final snapshot = source.snapshot!;
-    if (partnerEvents(snapshot).isEmpty) {
+    if (partnerEvents(snapshot.asOf(today)).isEmpty) {
       return const EmptyState(
         symbol: 'goal_track_cycle',
         title: 'No dates here',
@@ -395,11 +393,13 @@ class _UsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final link = source.link;
     final local = source.local;
-    final active = link?.isActive ?? false;
     final snapshot = source.snapshot;
     final current = snapshot != null && !snapshot.isExpiredAt(DateTime.now())
         ? snapshot
         : null;
+    // Without an update everything about the link goes, so that a pause, a hold
+    // and a stop leave the same page.
+    final active = (link?.isActive ?? false) && current != null;
     final shared = current == null
         ? const <PartnerCategory>[]
         : _shared(current);
@@ -473,15 +473,15 @@ class _UsTab extends ConsumerWidget {
               icon: link == null ? AppIcons.trash : AppIcons.linkOff,
               title: link == null
                   ? 'Delete this snapshot'
-                  : active
-                  ? 'Disconnect'
-                  : 'Remove this dashboard',
+                  : 'Disconnect',
               danger: true,
               showDivider: false,
               onTap: () => _remove(context, ref, link, local),
             ),
           ],
         ),
+        const SectionGap(),
+        const SharingSafelyRow(),
         const SectionGap(),
         PartnerGroup(
           title: 'Your own cycle',
@@ -540,8 +540,7 @@ class _UsTab extends ConsumerWidget {
     PartnerLink? link,
     LocalPartnerUpdate? local,
   ) async {
-    if ((link == null || link.isActive) &&
-        !await confirmAction(
+    if (!await confirmAction(
           context,
           title: link == null ? 'Delete this snapshot?' : 'Disconnect?',
           message: link == null
@@ -668,7 +667,8 @@ class _ReminderGroup extends ConsumerWidget {
           symbol: 'period_coming',
           title: 'Before the estimated period',
           description:
-              'Set on this phone. It says only that you asked for a reminder.',
+              'Set on this phone. It says only that you asked for a reminder, '
+              'and needs an update from the last two weeks.',
           value: settings.enabled,
           showDivider: false,
           onChanged: (on) => save(settings.copyWith(enabled: on)),

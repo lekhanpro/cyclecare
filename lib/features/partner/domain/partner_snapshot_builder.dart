@@ -3,6 +3,7 @@ import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/cycle_phase_model.dart';
 import '../../tracking/domain/life_stage.dart';
 import '../../tracking/domain/logging_catalog.dart';
+import '../../tracking/domain/tracking_options.dart';
 import '../application/partner_sharing_controller.dart';
 import 'partner_help.dart';
 import 'partner_share_code.dart';
@@ -50,38 +51,82 @@ PartnerSnapshot buildPartnerSnapshot({
   final cycling =
       policy.pause != EstimatePause.pregnancy &&
       policy.pause != EstimatePause.postpartum;
-  final p = cycling ? prediction : null;
-  // The owner's screens give no date when the cycles vary too much to
-  // estimate, and name no phase or fertile days once the period is late. The
-  // partner sees no more than that: only the cycle day stays.
-  final timed = p != null && !p.isTimingUnknown ? p : null;
-  final lateCycle = timed != null && timed.isLate;
-  final estimate = policy.period ? timed : null;
-  final fertility = policy.fertility && !lateCycle ? timed : null;
+  // Nothing at all about the cycle once it varies too much for a date or the
+  // estimated range is over. A cycle day of 40 announces a late period as well
+  // as the words would, and the person may not have told anybody yet.
+  final p =
+      cycling &&
+          prediction != null &&
+          !prediction.isTimingUnknown &&
+          !_rangeOver(prediction, today)
+      ? prediction
+      : null;
+  final estimate = policy.period ? p : null;
+  final fertility = policy.fertility ? p : null;
 
   final range = estimate == null ? null : partnerPeriodRange(estimate);
   final shareRange = options.shareNextPeriod && range != null;
-  final late = estimate != null && estimate.isLate;
 
-  final cycleStart = p == null ? null : addCalendarDays(today, 1 - p.cycleDay);
+  // Phase names and their dates give the fertile days away, so they travel only
+  // with a fertility estimate. Otherwise it is the part of the cycle, which looks
+  // the same whether or not hormonal contraception is used.
   final phases =
-      options.sharePhase && policy.phases && timed != null && !lateCycle;
-  final knownUntil = options.sharePhase && p != null
-      ? _knownUntil(today, range, wholeCycle: options.shareNextPeriod)
+      options.sharePhase &&
+      (options.shareFertileWindow || options.shareOvulation) &&
+      policy.phases &&
+      p != null;
+  final part = options.sharePhase && !phases && estimate != null
+      ? _partOn(estimate, today)
       : null;
+  final cycleDay = options.sharePhase ? p?.cycleDay : null;
+  final knownUntil = cycleDay == null
+      ? null
+      : _knownUntil(today, range, wholeCycle: options.shareNextPeriod);
+  final fertileStart = options.shareFertileWindow
+      ? fertility?.fertileWindowStart
+      : null;
+  final ovulation = options.shareOvulation ? fertility?.ovulationDate : null;
+  final pmsStart = options.sharePms ? estimate?.pmsWindowStart : null;
+  final aboutCycle =
+      options.sharePhase ||
+      options.shareNextPeriod ||
+      options.shareFertileWindow ||
+      options.shareOvulation ||
+      options.sharePms;
 
+  final symptoms = [
+    if (options.shareSymptoms)
+      for (final symptom in log?.symptoms ?? const <String>[])
+        if (_mayShareSymptom(symptom)) symptom,
+  ];
+  final moods = [
+    if (options.shareMood)
+      for (final mood in log?.moods ?? const <String>[])
+        if (_mayShareMood(mood)) mood,
+  ];
+
+  // Noon, whatever the time is: an update must not say when the phone was in
+  // somebody's hand.
+  final made = DateTime(today.year, today.month, today.day, 12);
   return PartnerSnapshot(
-    createdAt: now,
-    expiresAt: now.add(lifetime),
+    createdAt: made,
+    expiresAt: made.add(lifetime),
     day: today,
     ownerName: ownerName.trim().isEmpty ? null : ownerName.trim(),
-    phase: phases ? timed.currentPhase.label : null,
-    cycleDay: options.sharePhase && p != null ? p.cycleDay : null,
-    cycleStart: options.sharePhase ? cycleStart : null,
-    phaseStarts: phases ? _phaseStarts(timed, today, knownUntil!) : null,
+    phase: phases
+        ? p.currentPhase.label
+        : part == PartnerPart.period
+        ? CyclePhase.menstrual.label
+        : null,
+    part: part,
+    cycleDay: cycleDay,
+    cycleStart: cycleDay == null ? null : addCalendarDays(today, 1 - cycleDay),
+    phaseStarts: phases ? _phaseStarts(p, today, knownUntil!) : null,
+    partStarts: part == null
+        ? null
+        : _partStarts(estimate!, part, today, knownUntil!),
     knownUntil: knownUntil,
     nextPeriod: shareRange ? estimate!.nextPeriodStart : null,
-    daysLate: shareRange && late && policy.late ? estimate.daysLate : null,
     nextPeriodEarliest: shareRange ? range.$1 : null,
     nextPeriodLatest: shareRange ? range.$2 : null,
     forecasts: shareRange
@@ -96,32 +141,27 @@ PartnerSnapshot buildPartnerSnapshot({
     periods: options.shareHistory && cycling
         ? sharedPeriodsWithin(periods, historyWindow, now)
         : null,
-    fertileStart: options.shareFertileWindow
-        ? fertility?.fertileWindowStart
-        : null,
+    fertileStart: fertileStart,
     fertileEnd: options.shareFertileWindow ? fertility?.fertileWindowEnd : null,
-    ovulation: options.shareOvulation ? fertility?.ovulationDate : null,
-    pmsStart: options.sharePms ? estimate?.pmsWindowStart : null,
+    ovulation: ovulation,
+    pmsStart: pmsStart,
     pmsEnd: options.sharePms ? estimate?.pmsWindowEnd : null,
+    noEstimate:
+        aboutCycle &&
+        cycleDay == null &&
+        !shareRange &&
+        fertileStart == null &&
+        ovulation == null &&
+        pmsStart == null,
     // Every mood of the day travels in the one mood field, as it always has.
-    mood: options.shareMood && log != null && log.moods.isNotEmpty
-        ? log.moods.join(', ')
-        : null,
-    // The person's own tags are private, like notes: never shared.
-    symptoms: switch ([
-      if (options.shareSymptoms)
-        for (final symptom in log?.symptoms ?? const <String>[])
-          if (!isCustomTag(symptom)) symptom,
-    ]) {
-      final shown when shown.isNotEmpty => shown,
-      _ => null,
-    },
+    mood: moods.isEmpty ? null : moods.join(', '),
+    symptoms: symptoms.isEmpty ? null : symptoms,
     painLevel: options.sharePain && log != null ? log.painLevel : null,
     supportTip: !options.shareSupportTip
         ? null
         : phases
-        ? supportTipFor(timed.currentPhase)
-        : partnerTipsFor(null).first.text,
+        ? supportTipFor(p.currentPhase)
+        : partnerTipsForPart(part).first.text,
     note: note.isEmpty ? null : note,
     noteDay: note.isEmpty || options.noteAt == null
         ? null
@@ -133,6 +173,75 @@ PartnerSnapshot buildPartnerSnapshot({
               if (options.helps.contains(idea)) idea,
           ],
   );
+}
+
+/// Moods that never leave the phone. They are about sex.
+const Set<String> neverSharedMoods = {'Sexy', 'Horny'};
+
+/// Symptoms that never leave the phone. They are about sex or intimate parts,
+/// give ovulation away, tell of bleeding outside a period (which can mean new
+/// contraception or a pregnancy), or name weight, which we say is never shared.
+const Set<String> neverSharedSymptoms = {
+  'Vaginal dryness',
+  'Vaginal irritation',
+  'Ovulation pain',
+  'Breast texture changes',
+  'Bleeding',
+  'Spotting',
+  'Weight gain',
+};
+
+/// Only moods the app offers. A word from an import could say anything.
+bool _mayShareMood(String mood) {
+  final known = canonicalOption('mood', mood);
+  return catalogueMoodOptions.contains(known) &&
+      !neverSharedMoods.contains(known);
+}
+
+/// Nor the person's own tags, which are private like notes.
+bool _mayShareSymptom(String symptom) =>
+    !isCustomTag(symptom) &&
+    !neverSharedSymptoms.contains(canonicalOption('symptoms', symptom));
+
+/// The range moves on as days pass without a period, so the one first given is
+/// what counts.
+bool _rangeOver(CyclePrediction p, DateTime today) =>
+    p.originalPeriodLatest != null
+    ? p.isBeyondRange(today)
+    : today.isAfter(partnerPeriodRange(p).$2);
+
+/// The first day of "Before the period": the days in which some people have PMS,
+/// counted back from the estimate and never from ovulation.
+DateTime _beforeFrom(CyclePrediction p) =>
+    p.pmsWindowStart ?? addCalendarDays(p.nextPeriodStart, -5);
+
+PartnerPart _partOn(CyclePrediction p, DateTime today) =>
+    p.currentPhase == CyclePhase.menstrual
+    ? PartnerPart.period
+    : today.isBefore(_beforeFrom(p))
+    ? PartnerPart.between
+    : PartnerPart.before;
+
+/// The part in effect today, then each later one that starts by [until].
+List<PartStart> _partStarts(
+  CyclePrediction p,
+  PartnerPart now,
+  DateTime today,
+  DateTime until,
+) {
+  final periodOver = addCalendarDays(
+    today,
+    1 - p.cycleDay + p.averagePeriodLength,
+  );
+  return [
+    PartStart(now, today),
+    for (final next in [
+      if (now == PartnerPart.period) PartStart(PartnerPart.between, periodOver),
+      if (now != PartnerPart.before)
+        PartStart(PartnerPart.before, _beforeFrom(p)),
+    ])
+      if (next.start.isAfter(today) && !next.start.isAfter(until)) next,
+  ];
 }
 
 /// The last day the other phone may advance the cycle by itself. With the

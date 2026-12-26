@@ -11,6 +11,7 @@ import '../ai/ai_connection.dart';
 import '../birth_control/application/birth_control_controller.dart';
 import '../birth_control/domain/birth_control_method.dart';
 import '../modes/mode_screens.dart' show showModeChange;
+import '../partner/application/partner_closed.dart';
 import '../partner/application/partner_live_controller.dart';
 import '../partner/application/partner_policy.dart';
 import '../partner/application/partner_share_settings_controller.dart';
@@ -627,20 +628,22 @@ class _Pictures extends ConsumerWidget {
     );
     return ChoiceGrid(
       children: [
-        picture(
-          key: 'partner',
-          title: 'Partner',
-          eyebrow: linked == null
-              ? 'Not linked'
-              : (sharing?.paused ?? false) || held
-              ? 'Paused'
-              : linked.name.isEmpty
-              ? 'Connected'
-              : linked.name,
-          symbol: 'partner',
-          tone: AppTone.magenta,
-          onTap: () => context.push(AppRoutes.partner),
-        ),
+        // A link made before can still be ended there.
+        if (linked != null || ref.watch(partnerClosedProvider) == null)
+          picture(
+            key: 'partner',
+            title: 'Partner',
+            eyebrow: linked == null
+                ? 'Not linked'
+                : (sharing?.paused ?? false) || held
+                ? 'Paused'
+                : linked.name.isEmpty
+                ? 'Connected'
+                : linked.name,
+            symbol: 'partner',
+            tone: AppTone.magenta,
+            onTap: () => context.push(AppRoutes.partner),
+          ),
         picture(
           key: 'reminders',
           title: 'Reminders',

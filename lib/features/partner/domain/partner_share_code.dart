@@ -83,6 +83,42 @@ String _day(DateTime v) =>
     '${v.month.toString().padLeft(2, '0')}-'
     '${v.day.toString().padLeft(2, '0')}';
 
+/// Where the cycle is, said without anything about ovulation. This is all the
+/// other phone learns unless a fertility estimate is shared as well: phase names
+/// and their dates give the fertile days away. Names are on the wire.
+enum PartnerPart {
+  period('Period'),
+  between('Between periods'),
+  before('Before the period');
+
+  const PartnerPart(this.label);
+  final String label;
+
+  static PartnerPart? fromId(Object? id) {
+    for (final part in values) {
+      if (part.name == id) return part;
+    }
+    return null;
+  }
+}
+
+/// The first day of a [PartnerPart].
+class PartStart {
+  const PartStart(this.part, this.start);
+  final PartnerPart part;
+  final DateTime start;
+
+  String encode() => '${part.name}/${_day(start)}';
+
+  static PartStart? decode(Object? value) {
+    if (value is! String) return null;
+    final [id, ...rest] = value.split('/');
+    final part = PartnerPart.fromId(id);
+    final start = rest.length == 1 ? DateTime.tryParse(rest.single) : null;
+    return part == null || start == null ? null : PartStart(part, start);
+  }
+}
+
 /// What one code carries. Every field except the timestamps is optional.
 class PartnerSnapshot {
   const PartnerSnapshot({
@@ -92,7 +128,6 @@ class PartnerSnapshot {
     this.phase,
     this.cycleDay,
     this.nextPeriod,
-    this.daysLate,
     this.nextPeriodEarliest,
     this.nextPeriodLatest,
     this.periods,
@@ -113,19 +148,20 @@ class PartnerSnapshot {
     this.knownUntil,
     this.forecasts,
     this.helps,
+    this.part,
+    this.partStarts,
+    this.noEstimate = false,
   }) : _dayOverride = day;
 
   final DateTime createdAt;
   final DateTime expiresAt;
   final String? ownerName;
 
-  /// Phase label, e.g. "Luteal".
+  /// Phase label, e.g. "Luteal". Without a fertility estimate it is only ever
+  /// "Menstrual", during a period, which versions before 3.2 show as "Period".
   final String? phase;
   final int? cycleDay;
   final DateTime? nextPeriod;
-
-  /// Set when the period was already late at the time the code was made.
-  final int? daysLate;
 
   /// The likely range around [nextPeriod]; null in older codes.
   final DateTime? nextPeriodEarliest;
@@ -173,6 +209,37 @@ class PartnerSnapshot {
   /// What the owner says helps them.
   final List<HelpIdea>? helps;
 
+  /// Set instead of the phase names while no fertility estimate is shared.
+  final PartnerPart? part;
+  final List<PartStart>? partStarts;
+
+  /// Something about the cycle is shared, and there is nothing to say about it.
+  /// The same for a late period, cycles that vary too much, a pregnancy, the time
+  /// after one and predictions that are off, so that it names none of them.
+  final bool noEstimate;
+
+  /// What this says on [today]. Once the estimated range is over it says nothing
+  /// about the cycle any more, just like an update made that day.
+  PartnerSnapshot asOf(DateTime today) {
+    final last = nextPeriodLatest ?? nextPeriod;
+    if (last == null || calendarDaysBetween(today, last) >= 0) return this;
+    return PartnerSnapshot(
+      createdAt: createdAt,
+      expiresAt: expiresAt,
+      ownerName: ownerName,
+      periods: periods,
+      mood: mood,
+      symptoms: symptoms,
+      painLevel: painLevel,
+      supportTip: supportTip,
+      note: note,
+      noteDay: noteDay,
+      day: day,
+      helps: helps,
+      noEstimate: true,
+    );
+  }
+
   bool isExpiredAt(DateTime now) => !now.isBefore(expiresAt);
 
   /// Says nothing but when it was made. Sent when the shared space is on and
@@ -187,7 +254,6 @@ class PartnerSnapshot {
       if (phase != null) 'ph': phase!,
       if (cycleDay != null) 'cd': cycleDay!,
       if (nextPeriod != null) 'np': _day(nextPeriod!),
-      if (daysLate != null) 'dl': daysLate!,
       if (nextPeriodEarliest != null) 'ne': _day(nextPeriodEarliest!),
       if (nextPeriodLatest != null) 'nl': _day(nextPeriodLatest!),
       if (periods != null) 'hp': [for (final p in periods!) p.encode()],
@@ -208,11 +274,15 @@ class PartnerSnapshot {
       if (knownUntil != null) 'pv': _day(knownUntil!),
       if (forecasts != null) 'fc': [for (final f in forecasts!) f.encode()],
       if (helps != null) 'h': [for (final h in helps!) h.name],
+      if (part != null) 'cp': part!.name,
+      if (partStarts != null) 'cb': [for (final p in partStarts!) p.encode()],
+      if (noEstimate) 'q': 1,
     };
   }
 
   /// Reads a snapshot. A field this version cannot read is treated as not
-  /// shared, so one odd value never costs the rest of the dashboard.
+  /// shared, so one odd value never costs the rest of the dashboard. Versions
+  /// before 3.2 also sent `dl`, the days a period was late. It is not read.
   static PartnerSnapshot fromJson(Map<String, dynamic> j) {
     T? read<T>(String k) => j[k] is T ? j[k] as T : null;
     DateTime? d(String k) => DateTime.tryParse(read<String>(k) ?? '');
@@ -235,7 +305,6 @@ class PartnerSnapshot {
       phase: read('ph'),
       cycleDay: read<num>('cd')?.toInt(),
       nextPeriod: d('np'),
-      daysLate: read<num>('dl')?.toInt(),
       nextPeriodEarliest: d('ne'),
       nextPeriodLatest: d('nl'),
       periods: list('hp', SharedPeriod.decode),
@@ -256,6 +325,9 @@ class PartnerSnapshot {
       knownUntil: d('pv'),
       forecasts: list('fc', SharedPeriod.decode),
       helps: list('h', HelpIdea.fromId),
+      part: PartnerPart.fromId(j['cp']),
+      partStarts: list('cb', PartStart.decode),
+      noEstimate: j['q'] == 1,
     );
   }
 }

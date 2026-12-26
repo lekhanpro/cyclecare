@@ -7,7 +7,6 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../core/utils/calendar_day.dart';
 import '../../widgets/widgets.dart';
 import '../education/education_screen.dart';
-import '../tracking/domain/cycle_models.dart';
 import 'domain/partner_day.dart';
 import 'domain/partner_help.dart';
 import 'domain/partner_share_code.dart';
@@ -51,7 +50,7 @@ class PartnerTodayView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = snapshot;
+    final s = snapshot.asOf(today);
     final day = PartnerDay.of(s, today);
     final name = s.ownerName ?? 'Your partner';
     final outlook = PartnerPeriodOutlook.of(s, today);
@@ -61,14 +60,14 @@ class PartnerTodayView extends StatelessWidget {
         (s.mood != null || s.symptoms != null || s.painLevel != null);
     final tips = s.supportTip == null
         ? const <PartnerTip>[]
-        : partnerTipsFor(day.phase);
+        : day.tips;
     final picks = s.helps ?? const <HelpIdea>[];
     final windows = _windows();
     final sections = <Widget>[
       if (s.note != null) _NoteCard(name: name, note: s.note!, day: s.noteDay),
       if (felt) _FeelingsCard(snapshot: s),
       if (outlook != null) _PeriodCard(outlook: outlook),
-      if (day.phase case final phase?) _PhaseCard(phase: phase),
+      if (day.meaning case final meaning?) _PhaseCard(meaning: meaning),
       // The first idea is the large line already.
       if (picks.isNotEmpty ? tips.isNotEmpty : tips.length > 1)
         _IdeasCard(tips: picks.isNotEmpty ? tips : tips.sublist(1)),
@@ -158,10 +157,9 @@ class PartnerHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final phase = day.phase;
     final swatch = PhaseColors.of(
       context,
-    ).phase(phase ?? CyclePhase.follicular);
+    ).phase(day.colours);
     final ink = HeroInk.of(context);
     final words = PartnerCycleWords.of(snapshot, day);
     Text line(String text, double size, {bool strong = false}) => Text(
@@ -212,21 +210,15 @@ class PartnerCycleWords {
   const PartnerCycleWords._(this.title, this.day, this.basis);
 
   factory PartnerCycleWords.of(PartnerSnapshot snapshot, PartnerDay day) {
-    final phase = day.phase;
+    final named = day.phase != null || day.part != null;
     final cycleDay = day.cycleDay == null ? null : 'Cycle day ${day.cycleDay}';
     return PartnerCycleWords._(
-      phase != null
-          ? phase == CyclePhase.menstrual
-                ? 'Period'
-                : '${phase.label} phase'
-          : day.waiting
-          ? 'Waiting for an update'
-          : cycleDay ?? 'Shared with you',
-      phase == null ? null : cycleDay,
-      phase == null && cycleDay == null
+      day.title ?? 'Shared with you',
+      named ? cycleDay : null,
+      !named && cycleDay == null
           ? null
           : day.isSnapshotDay
-          ? (phase == null ? null : 'Estimated')
+          ? (named ? 'Estimated' : null)
           : 'Estimated from ${DateFormat('d MMM').format(snapshot.day)}',
     );
   }
@@ -283,7 +275,7 @@ class PartnerRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = PartnerCycleWords.of(snapshot, day);
     final phases = PhaseColors.of(context);
-    final swatch = phases.phase(day.phase ?? CyclePhase.follicular);
+    final swatch = phases.phase(day.colours);
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
     Text line(String text, double size, {Color? color, bool strong = false}) =>
         Text(
@@ -522,8 +514,8 @@ class _Word extends StatelessWidget {
 }
 
 class _PhaseCard extends StatelessWidget {
-  const _PhaseCard({required this.phase});
-  final CyclePhase phase;
+  const _PhaseCard({required this.meaning});
+  final String meaning;
 
   @override
   Widget build(BuildContext context) => AppCard(
@@ -536,7 +528,7 @@ class _PhaseCard extends StatelessWidget {
           child: const PartnerText('These days', size: 17, strong: true),
         ),
         const SizedBox(height: AppSpacing.xs),
-        PartnerText(phaseMeaningFor(phase)),
+        PartnerText(meaning),
       ],
     ),
   );
@@ -574,7 +566,7 @@ class PartnerMiniPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = lines(snapshot, today);
     final day = PartnerDay.of(snapshot, today);
-    final empty = rows.isEmpty && day.phase == null && day.cycleDay == null;
+    final empty = rows.isEmpty && day.title == null;
     return Semantics(
       container: true,
       label: 'Preview of what they would see',

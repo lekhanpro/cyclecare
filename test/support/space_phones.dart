@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cyclecare/core/providers/today_provider.dart';
+import 'package:cyclecare/features/partner/application/partner_closed.dart';
 import 'package:cyclecare/features/partner/application/partner_erase.dart';
 import 'package:cyclecare/features/partner/application/partner_live_controller.dart';
 import 'package:cyclecare/features/partner/application/partner_policy.dart';
@@ -31,6 +32,9 @@ final phoneClock = StateProvider<DateTime>((_) {
   return DateTime(now.year, now.month, now.day, 10);
 });
 
+/// Why partner features are closed on this phone, if they are.
+final phoneClosed = StateProvider<PartnerClosed?>((_) => null);
+
 class _NoReminders extends PartnerReminders {
   @override
   Future<bool> apply(List<DateTime> times) async => true;
@@ -60,6 +64,7 @@ class SpacePhone {
         partnerPolicyProvider.overrideWith(
           (ref) => ref.watch(testPolicyProvider),
         ),
+        partnerClosedProvider.overrideWith((ref) => ref.watch(phoneClosed)),
         clockProvider.overrideWith((ref) => () => ref.read(phoneClock)),
       ],
     );
