@@ -393,6 +393,26 @@ class PeriodBook {
     return _apply(PeriodOutcome.updated, remove: [period], add: [next]);
   }
 
+  /// Applies a painting session to the periods recorded now: [added] days
+  /// become period days and [removed] days stop being ones, between [from]
+  /// and [to]. Every other day stays as it is stored, so a period recorded
+  /// elsewhere while the session was open is kept.
+  PeriodEdit paintDays({
+    required Set<DateTime> added,
+    required Set<DateTime> removed,
+    DateTime? from,
+    DateTime? to,
+    PeriodDecision? decision,
+  }) {
+    final recorded = {
+      for (final period in _periods)
+        ...calendarDayRange(period.startDate, period.lastRecordedDay),
+    };
+    final target = {...recorded, for (final day in added) calendarDay(day)}
+      ..removeAll({for (final day in removed) calendarDay(day)});
+    return replaceDays(target, from: from, to: to, decision: decision);
+  }
+
   /// Makes the recorded period days between [from] and [to] exactly [days],
   /// for painting on the calendar. Without bounds, [days] is the whole
   /// history. Runs of days become one period each, and a period keeps its

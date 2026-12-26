@@ -60,7 +60,16 @@ mixin _PressMotion<T extends StatefulWidget> on State<T>, TickerProvider {
   /// True once nothing else can claim the touch, so the control may follow it.
   bool get mayFollow;
 
-  bool get _reduced => Motion.of(context).reduced;
+  /// Kept from the last time the surroundings changed: a press can be let go
+  /// while the control is being taken out of the tree (its recognizer is
+  /// rejected as it is disposed), when nothing above may be looked up.
+  bool _reduced = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = Motion.of(context).reduced;
+  }
 
   void pressDown(PointerDownEvent event) {
     if (_claimedPointer == event.pointer) return;
@@ -85,7 +94,8 @@ mixin _PressMotion<T extends StatefulWidget> on State<T>, TickerProvider {
   }
 
   void pressMove(PointerMoveEvent event) {
-    if (event.pointer != _pointer) return;
+    // The rest of a touch arrives even after this has left the tree.
+    if (!mounted || event.pointer != _pointer) return;
     final delta = event.localPosition - _origin;
     if (!mayFollow) {
       // Still contested. Past the slop this is a scroll or a drag.
@@ -112,7 +122,7 @@ mixin _PressMotion<T extends StatefulWidget> on State<T>, TickerProvider {
   }
 
   void pressUp(PointerUpEvent event) {
-    if (event.pointer != _pointer) return;
+    if (!mounted || event.pointer != _pointer) return;
     final held = event.timeStamp - _downAt;
     if (held < _minimumHold && !_reduced) {
       _pointer = null;

@@ -318,8 +318,11 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
       slotBuilder: (context, index, highlighted) {
         return Listener(
           onPointerDown: small ? (_) => _peek.value = index : null,
-          onPointerUp: small ? (_) => _peek.value = null : null,
-          onPointerCancel: small ? (_) => _peek.value = null : null,
+          // The bar can leave under a finger, as the keyboard opens.
+          onPointerUp: small ? (_) => mounted ? _peek.value = null : null : null,
+          onPointerCancel: small
+              ? (_) => mounted ? _peek.value = null : null
+              : null,
           child: _NavItem(
             key: ValueKey(widget.tabs[index].id),
             destination: widget.tabs[index],

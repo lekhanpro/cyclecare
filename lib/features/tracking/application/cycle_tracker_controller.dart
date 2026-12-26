@@ -468,6 +468,24 @@ class CycleTrackerController extends AsyncNotifier<CycleTrackerState> {
     (book) => book.replaceDays(days, from: from, to: to, decision: decision),
   );
 
+  /// Applies what was painted on the calendar to the periods stored at the
+  /// moment of writing. See [PeriodBook.paintDays].
+  Future<PeriodChange> paintPeriodDays({
+    required Set<DateTime> added,
+    required Set<DateTime> removed,
+    DateTime? from,
+    DateTime? to,
+    PeriodDecision? decision,
+  }) => _editPeriods(
+    (book) => book.paintDays(
+      added: added,
+      removed: removed,
+      from: from,
+      to: to,
+      decision: decision,
+    ),
+  );
+
   /// Takes back any change these methods returned. False when the period was
   /// edited again since, in which case nothing changes.
   Future<bool> undoPeriodChange(PeriodChange change) =>

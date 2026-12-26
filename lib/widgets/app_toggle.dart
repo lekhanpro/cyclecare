@@ -126,8 +126,13 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
     );
   }
 
+  /// A drag is under way: its end lowers the lens, after sending the knob.
+  bool _dragging = false;
+
   void _held(bool held) {
-    if (!widget.enabled) return;
+    // The rest of a touch still arrives after the switch has left the tree.
+    if (!mounted || !widget.enabled) return;
+    if (!held && _dragging) return;
     if (held) {
       _lens.raise(animate: !_reduced);
     } else {
@@ -155,6 +160,7 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
     _drag = _knob.value.clamp(0.0, 1.0);
     _side = widget.value;
     _held(true);
+    _dragging = true;
   }
 
   void _dragUpdate(DragUpdateDetails details) {
@@ -174,7 +180,7 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
   }
 
   void _dragEnd(DragEndDetails details) {
-    _held(false);
+    _dragging = false;
     final speed = details.velocity.pixelsPerSecond.dx * _forward / _travel;
     final next = speed.abs() > 6 ? speed > 0 : _drag > 0.5;
     if (_reduced) {
@@ -186,6 +192,8 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
         velocity: speed.clamp(-20.0, 20.0),
       );
     }
+    // Only now: with the knob on its way, the lens waits for it to arrive.
+    _held(false);
     if (next == widget.value) return;
     if (next != _side) Haptics.tap();
     widget.onChanged!(next);
@@ -260,7 +268,12 @@ class _DragSwitchState extends State<DragSwitch> with TickerProviderStateMixin {
           onHorizontalDragStart: enabled ? _dragStart : null,
           onHorizontalDragUpdate: enabled ? _dragUpdate : null,
           onHorizontalDragEnd: enabled ? _dragEnd : null,
-          onHorizontalDragCancel: enabled ? () => _held(false) : null,
+          onHorizontalDragCancel: enabled
+              ? () {
+                  _dragging = false;
+                  _held(false);
+                }
+              : null,
           child: SizedBox(
             width: DragSwitch.trackWidth,
             height: AppLayout.minTouchTarget,

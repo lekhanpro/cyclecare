@@ -77,6 +77,15 @@ class _WeekStripState extends State<WeekStrip> {
   /// strip makes by itself must not choose days on the way.
   bool _byHand = false;
 
+  /// The last day this strip chose itself. A selected day that differs from it
+  /// came from elsewhere, even in the middle of a glide.
+  DateTime? _reported;
+
+  /// Days passed under the halo this frame, told once the frame is built. A
+  /// day chosen elsewhere in that frame comes first and cancels them: the
+  /// glide's ticks run before the build that brings the outside choice in.
+  final _passing = <DateTime>[];
+
   int _pageOf(DateTime day) =>
       (calendarDaysBetween(widget.today, day) + _back).clamp(0, _back + _ahead);
 
@@ -87,7 +96,11 @@ class _WeekStripState extends State<WeekStrip> {
     if (old.today != widget.today) {
       // Midnight: every day moved one place along.
       _pages.jumpToPage(_pageOf(widget.selected));
-    } else if (old.selected != widget.selected && !_byHand) {
+    } else if (old.selected != widget.selected &&
+        (!_byHand || !isSameDate(widget.selected, _reported ?? old.selected))) {
+      // Chosen elsewhere: it wins over a glide still under way.
+      _byHand = false;
+      _passing.clear();
       _bring(widget.selected);
     }
   }
@@ -111,8 +124,45 @@ class _WeekStripState extends State<WeekStrip> {
       _byHand = notice.dragDetails != null;
     } else if (notice is ScrollEndNotification) {
       _byHand = false;
+      // Whatever happened on the way, a strip that chooses rests on the day
+      // that is chosen.
+      // Checked a frame on, once the days told on the way are built in.
+      if (!widget.tapsOnly) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
+          WidgetsBinding.instance.ensureVisualUpdate();
+        });
+      }
     }
     return true;
+  }
+
+  void _settle() {
+    if (!mounted || !_pages.hasClients || _byHand || _passing.isNotEmpty) {
+      return;
+    }
+    final position = _pages.position;
+    if (position.isScrollingNotifier.value) return;
+    if (_pages.page?.round() != _pageOf(widget.selected)) {
+      _bring(widget.selected);
+    }
+  }
+
+  void _pass(DateTime day) {
+    if (_passing.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final days = [..._passing];
+        _passing.clear();
+        if (!mounted || days.isEmpty) return;
+        for (final day in days) {
+          Haptics.scrub();
+          _reported = day;
+          widget.onSelected(day);
+        }
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
+    _passing.add(day);
   }
 
   @override
@@ -149,10 +199,7 @@ class _WeekStripState extends State<WeekStrip> {
                   itemCount: _back + _ahead + 1,
                   onPageChanged: (page) {
                     if (!_byHand || widget.tapsOnly) return;
-                    Haptics.scrub();
-                    widget.onSelected(
-                      addCalendarDays(widget.today, page - _back),
-                    );
+                    _pass(addCalendarDays(widget.today, page - _back));
                   },
                   itemBuilder: (context, page) => _day(page, letter),
                 ),
@@ -176,6 +223,7 @@ class _WeekStripState extends State<WeekStrip> {
       letterHeight: letter,
       onTap: () {
         Haptics.selection();
+        _reported = day;
         widget.onSelected(day);
         if (!widget.tapsOnly) _bring(day);
       },

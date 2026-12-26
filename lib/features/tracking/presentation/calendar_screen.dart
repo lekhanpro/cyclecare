@@ -9,6 +9,7 @@ import '../../../core/providers/today_provider.dart';
 import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
+import '../../../widgets/edge_swipe_guard.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
@@ -94,6 +95,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _open(day);
       setState(() => _day = day);
     });
+    // A period recorded elsewhere while editing (the log can open over the
+    // calendar) shows on the grid, and Save keeps it.
+    ref.listenManual(
+      cycleTrackerControllerProvider.select((s) => s.valueOrNull?.periods),
+      (_, periods) {
+        if (periods != null) _painting?.rebase(periods);
+      },
+    );
   }
 
   @override
@@ -171,17 +180,60 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => session?.dispose());
   }
 
+  /// System back while editing. Unsaved days are only dropped once the
+  /// person says so: an edge swipe can come by accident in the middle of a
+  /// drag.
+  Future<void> _leavePainting() async {
+    final session = _painting;
+    if (session == null) return;
+    if (!session.changed) return _stopPainting();
+    final discard = await showAppSheet<bool>(
+      context: context,
+      title: 'Discard your changes?',
+      child: Builder(
+        builder: (sheet) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'The period days you changed have not been saved.',
+              style: AppTextStyles.body(
+                fontSize: 15,
+                height: 1.45,
+              ).copyWith(color: sheet.mutedColor),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            PrimaryButton(
+              label: 'Keep editing',
+              onPressed: () => Navigator.of(sheet).pop(false),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            PrimaryButton(
+              label: 'Discard',
+              outlined: true,
+              onPressed: () => Navigator.of(sheet).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (discard == true && mounted && identical(_painting, session)) {
+      _stopPainting();
+    }
+  }
+
   Future<void> _savePainting() async {
     final session = _painting!;
     if (!session.changed) return _stopPainting();
     final saved = await recordPeriodDays(
       context,
       ref,
-      session.days.value,
+      added: session.added,
+      removed: session.removed,
       from: session.from,
       to: session.to,
     );
-    if (saved && mounted) _stopPainting();
+    if (saved && mounted && identical(_painting, session)) _stopPainting();
   }
 
   @override
@@ -192,7 +244,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       canPop: !painting && _view == _View.month,
       onPopInvokedWithResult: (popped, _) {
         if (popped) return;
-        painting ? _stopPainting() : _setView(_View.month);
+        painting ? _leavePainting() : _setView(_View.month);
       },
       child: Scaffold(
         extendBody: true,
@@ -247,21 +299,27 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               ),
                       ),
                       Expanded(
-                        child: state.when(
-                          skipLoadingOnReload: true,
-                          loading: () => const _CalendarLoading(),
-                          error: (_, __) => _CalendarError(
-                            onRetry: () =>
-                                ref.invalidate(cycleTrackerControllerProvider),
-                          ),
-                          data: (data) => switch (_view) {
-                            _View.month => _monthView(data, gutter),
-                            _View.year => _yearView(data, gutter),
-                            _View.list => Padding(
-                              padding: EdgeInsets.symmetric(horizontal: gutter),
-                              child: CalendarListView(data: data),
+                        child: EdgeSwipeGuard(
+                          active: painting,
+                          child: state.when(
+                            skipLoadingOnReload: true,
+                            loading: () => const _CalendarLoading(),
+                            error: (_, __) => _CalendarError(
+                              onRetry: () => ref.invalidate(
+                                cycleTrackerControllerProvider,
+                              ),
                             ),
-                          },
+                            data: (data) => switch (_view) {
+                              _View.month => _monthView(data, gutter),
+                              _View.year => _yearView(data, gutter),
+                              _View.list => Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: gutter,
+                                ),
+                                child: CalendarListView(data: data),
+                              ),
+                            },
+                          ),
                         ),
                       ),
                     ],
@@ -582,17 +640,43 @@ class _DaySurface extends StatelessWidget {
   }
 }
 
-/// Period days while they are being painted. Nothing is stored until Save.
+/// Period days while they are being painted. Nothing is stored until Save,
+/// and Save sends only what was painted: the days [added] and [removed], laid
+/// over what is stored by then.
 class _PaintSession {
   _PaintSession(List<CycleEvent> periods, {required this.today})
-    : _before = {
-        for (final period in periods)
-          ...calendarDayRange(period.startDate, period.lastRecordedDay),
-      };
+    : _before = _daysOf(periods);
+
+  static Set<DateTime> _daysOf(List<CycleEvent> periods) => {
+    for (final period in periods)
+      ...calendarDayRange(period.startDate, period.lastRecordedDay),
+  };
 
   final DateTime today;
-  final Set<DateTime> _before;
+
+  /// The recorded days the painting is laid over.
+  Set<DateTime> _before;
   late final ValueNotifier<Set<DateTime>> days = ValueNotifier({..._before});
+
+  Set<DateTime> get added => days.value.difference(_before);
+  Set<DateTime> get removed => _before.difference(days.value);
+
+  /// The stored periods changed under the session: keep what was painted,
+  /// over the new records.
+  void rebase(List<CycleEvent> periods) {
+    final now = _daysOf(periods);
+    if (now.length == _before.length && now.containsAll(_before)) return;
+    final old = _before;
+    final plus = added;
+    final minus = removed;
+    _before = now;
+    // A stroke under way goes on over the new records too.
+    if (_anchor != null) {
+      _base = {...now, ..._base.difference(old)}
+        ..removeAll(old.difference(_base));
+    }
+    days.value = {...now, ...plus}..removeAll(minus);
+  }
 
   /// The months that were on screen. Saving never touches any others.
   DateTime? _first;

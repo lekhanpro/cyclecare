@@ -101,6 +101,21 @@ class RisingScreenRoute<T> extends PageRoute<T> {
     c.value = (c.value - points / height).clamp(0.0, 1.0);
   }
 
+  /// Points the screen can still move up before it is fully up again.
+  double roomUp(double height) {
+    final c = controller;
+    return c == null ? 0 : (1 - c.value) * height;
+  }
+
+  /// The finger brought the screen all the way back up: it is no longer held,
+  /// and what the finger does next belongs to the list again.
+  void handBack() {
+    final c = controller;
+    if (!_held || c == null) return;
+    _held = false;
+    c.value = 1;
+  }
+
   /// Lets go at [speed] points per second, downward positive: shuts on a flick
   /// or past a third of the way, otherwise springs back.
   void release(double speed, double height) {
@@ -333,6 +348,18 @@ class _RisingScrollPosition extends ScrollPositionWithSingleContext {
   @override
   void applyUserOffset(double delta) {
     final route = _route;
+    if (route != null && route.isHeld && delta < 0) {
+      // Upward: the screen first goes back up, then the list scrolls.
+      final room = route.roomUp(_height);
+      if (-delta < room) {
+        route.pull(delta, _height);
+        return;
+      }
+      route.handBack();
+      final rest = delta + room;
+      if (rest < 0) super.applyUserOffset(rest);
+      return;
+    }
     if (route != null &&
         (route.isHeld || (pixels <= minScrollExtent && delta > 0))) {
       route.pull(delta, _height);

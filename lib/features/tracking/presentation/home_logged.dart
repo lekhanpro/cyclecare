@@ -18,6 +18,7 @@ import '../../health/presentation/urgent_advice_card.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/log_preferences_controller.dart';
 import '../domain/cycle_models.dart';
+import '../domain/log_edit.dart';
 import '../domain/log_symbols.g.dart';
 import '../domain/logging_catalog.dart';
 import '../domain/logging_catalog_groups.dart';
@@ -39,12 +40,16 @@ class QuickChoices {
   static const _commonSymptoms = ['Cramps', 'Headache', 'Bloating', 'Fatigue'];
   static const _commonMoods = ['Calm', 'Happy', 'Irritable', 'Sad'];
 
-  factory QuickChoices.of(List<DailyLog> logs, DateTime today) {
+  factory QuickChoices.of(
+    List<DailyLog> logs,
+    DateTime today, {
+    bool hidePrivate = false,
+  }) {
     // Today is left out, so a chip never jumps while it is being tapped.
-    final recent = [
+    final recent = visibleLogs([
       for (final log in logs)
         if (calendarDaysBetween(log.date, today) case > 0 && <= 90) log,
-    ];
+    ], hidePrivate: hidePrivate);
     List<String> four(Iterable<String> own, List<String> common) =>
         {...own.take(4), ...common}.take(4).toList();
     return QuickChoices(
@@ -195,6 +200,7 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
   int _saving = 0;
   late QuickChoices _choices;
   DateTime? _choicesFor;
+  bool? _choicesPrivate;
 
   /// Around the advice for the chosen day, so it can be brought into view.
   final _adviceKey = GlobalKey(debugLabel: 'home-advice');
@@ -248,43 +254,9 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
         if (change != null) await controller.undoPeriodChange(change);
       },
     );
-    if (result.offer?.kind == PeriodOfferKind.start) await _offerStart(day);
-  }
-
-  /// Bleeding came at a time that may or may not be a new period.
-  Future<void> _offerStart(DateTime day) async {
-    final yes = await showAppSheet<bool>(
-      context: context,
-      title: 'Is this a period?',
-      child: Builder(
-        builder: (sheet) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Your bleeding is saved. If this is a period, your dates will '
-              'be worked out from this day.',
-              style: AppTextStyles.body(
-                fontSize: 15,
-                height: 1.45,
-              ).copyWith(color: sheet.mutedColor),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            PrimaryButton(
-              label: 'Yes, a period',
-              onPressed: () => Navigator.of(sheet).pop(true),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            PrimaryButton(
-              label: 'No, just bleeding',
-              outlined: true,
-              onPressed: () => Navigator.of(sheet).pop(false),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (yes == true && mounted) await recordPeriodStart(context, ref, day);
+    if (result.offer?.kind == PeriodOfferKind.start) {
+      await askPeriodStart(context, ref, day);
+    }
   }
 
   DailyLog get _log =>
@@ -292,37 +264,49 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
       widget.data.logFor(widget.day) ??
       DailyLog(date: widget.day);
 
-  void _flow(FlowIntensity? next, FlowIntensity? before) => _save(
+  void _flow(FlowIntensity? next) => _write(
     next == null ? 'Bleeding removed' : '${next.label} bleeding saved',
-    (log) => log.copyWith(flow: next),
-    (log) => log.copyWith(flow: before),
+    LogEdit.set(LoggingCatalog.field('flow')!, next),
   );
 
-  void _toggle(
-    String label, {
-    required bool on,
-    required List<String> Function(DailyLog) read,
-    required DailyLog Function(DailyLog, List<String>) write,
-  }) {
-    DailyLog set(DailyLog log, bool wanted) => write(log, [
-      for (final item in read(log))
-        if (item != label) item,
-      if (wanted) label,
-    ]);
+  /// Both ways go through [LogEdit], as in the log: the undo is worked out
+  /// from the day as stored when the tap is written, so it brings back
+  /// everything the tap took away, a symptom's strength included.
+  void _toggle(LogField field, String label, {required bool on}) => _write(
+    on ? '$label saved' : '$label removed',
+    LogEdit.toggle(field, label, on: on),
+  );
+
+  /// Saves [edit] with an undo that takes back only what it changed, and
+  /// leaves a later change to the same thing alone.
+  void _write(String message, LogEdit edit) {
+    var back = const <LogEdit>[];
     _save(
-      on ? '$label saved' : '$label removed',
-      (log) => set(log, on),
-      (log) => set(log, !on),
+      message,
+      (log) {
+        back = edit.inverse(log);
+        return edit.apply(log);
+      },
+      (log) => back.fold(log, (log, edit) => edit.apply(log)),
     );
   }
+
+  static LogField _symptomField(String label) =>
+      symptomPick(label)?.field ?? LoggingCatalog.field('customTags')!;
 
   @override
   Widget build(BuildContext context) {
     final day = widget.day;
     final today = widget.data.today;
-    if (_choicesFor != day) {
-      _choices = QuickChoices.of(widget.data.logs, day);
+    final hidePrivate = ref.watch(logPrivacyProvider);
+    if (_choicesFor != day || _choicesPrivate != hidePrivate) {
+      _choices = QuickChoices.of(
+        widget.data.logs,
+        day,
+        hidePrivate: hidePrivate,
+      );
       _choicesFor = day;
+      _choicesPrivate = hidePrivate;
     }
     if (day.isAfter(today)) {
       return Text(
@@ -364,7 +348,7 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
               symbol: logSymbols['flow|${flow.label}']!,
               tone: AppTone.rose,
               selected: log.flow == flow,
-              onTap: () => _flow(log.flow == flow ? null : flow, log.flow),
+              onTap: () => _flow(log.flow == flow ? null : flow),
             ),
         ]),
       _group('Symptoms', [
@@ -376,10 +360,9 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
             tone: AppTone.violet,
             selected: log.symptoms.contains(symptom),
             onTap: () => _toggle(
+              _symptomField(symptom),
               symptom,
               on: !log.symptoms.contains(symptom),
-              read: (log) => log.symptoms,
-              write: (log, items) => log.copyWith(symptoms: items),
             ),
           ),
       ]),
@@ -392,10 +375,9 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
             tone: AppTone.peach,
             selected: log.moods.contains(mood),
             onTap: () => _toggle(
+              LoggingCatalog.field('mood')!,
               mood,
               on: !log.moods.contains(mood),
-              read: (log) => log.moods,
-              write: (log, items) => log.copyWith(moods: items),
             ),
           ),
       ]),

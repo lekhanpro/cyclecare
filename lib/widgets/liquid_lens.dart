@@ -612,19 +612,22 @@ class _LiquidTrackState extends State<LiquidTrack>
     _motion.press(_slotAt(_down.dx));
   }
 
+  // A touch that began here goes on arriving after the track has left the
+  // tree (the tab bar goes when the keyboard opens). It is ignored then.
+
   void _pointerMove(PointerMoveEvent event) {
-    if (event.pointer != _pointer || _dragging) return;
+    if (!mounted || event.pointer != _pointer || _dragging) return;
     // Scrolling the page or pulling away, not choosing.
     if ((event.localPosition.dy - _down.dy).abs() > 24) _abandon();
   }
 
   void _pointerUp(PointerUpEvent event) {
-    if (event.pointer != _pointer || _dragging) return;
+    if (!mounted || event.pointer != _pointer || _dragging) return;
     _letGo(_slotAt(event.localPosition.dx));
   }
 
   void _pointerCancel(PointerCancelEvent event) {
-    if (event.pointer == _pointer) _abandon();
+    if (mounted && event.pointer == _pointer) _abandon();
   }
 
   void _abandon() {
@@ -637,6 +640,7 @@ class _LiquidTrackState extends State<LiquidTrack>
   /// follow, it goes back after all.
   void _letGo(int? slot) {
     _pointer = null;
+    if (!mounted) return;
     _show(null);
     _motion.release(slot ?? widget.selected);
     if (slot == null || slot == widget.selected) return;
