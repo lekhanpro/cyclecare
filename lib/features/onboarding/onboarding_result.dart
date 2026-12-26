@@ -24,6 +24,8 @@ class ResultPage extends ConsumerWidget {
     return OnboardingPage(
       symbol: answers.isPregnant
           ? 'goal_pregnancy'
+          : answers.firstPeriods
+          ? 'first_period'
           : result.headline == null
           ? 'self_care'
           : 'predictions',
@@ -70,8 +72,10 @@ class ResultPage extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.xl),
         Text(
-          'Estimates can be wrong. They are not contraception and not medical '
-          'advice.',
+          answers.firstPeriods
+              ? 'Estimates can be wrong, and are not medical advice.'
+              : 'Estimates can be wrong. They are not contraception and not '
+                    'medical advice.',
           textAlign: TextAlign.center,
           style: AppTextStyles.body(
             fontSize: 13,
@@ -110,7 +114,8 @@ FirstEstimate describeFirstEstimate(OnboardingAnswers answers, DateTime today) {
   final policy = answers.policy;
   // On hormonal contraception a bleed follows the pack, so no cycle date is
   // offered as a first impression either.
-  if (!policy.phases) {
+  // First period mode has no phases either, but has a date once it has enough.
+  if (!policy.phases && !(policy.firstPeriods && policy.period)) {
     return (
       title: 'You’re all set',
       headline: null,

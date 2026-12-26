@@ -19,6 +19,7 @@ import '../../pregnancy/presentation/postpartum_view.dart';
 import '../../stories/presentation/story_rail.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
+import '../application/log_preferences_controller.dart';
 import '../domain/cycle_phase_model.dart';
 import '../domain/life_stage.dart';
 import 'calendar_day_sheet.dart' show DayPlace;
@@ -34,6 +35,7 @@ import 'home_status.dart';
 import 'home_this_cycle.dart';
 import 'home_tools.dart';
 import 'home_week.dart';
+import 'home_year.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Home
@@ -256,6 +258,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
           _gap,
           HomeTools(bleed: gutter),
           _gap,
+          const HomeYear(),
         ] else
           ..._cycle(context, policy, gutter, quiet: quiet),
         const HomePartnerCard(),
@@ -334,8 +337,9 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
           );
 
     // A positive test changes what matters: a countdown to a period would be
-    // the wrong thing to lead with.
-    final positive = conceiving
+    // the wrong thing to lead with. Tests are a private section: while those
+    // are hidden, Home is the same as with no test logged.
+    final positive = conceiving && !ref.watch(logPrivacyProvider)
         ? openPositiveTest(
             periods: data.periods,
             logs: data.logs,
@@ -418,6 +422,8 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
         PerimenopauseDashboard(data: data),
         _gap,
       ],
+      // Once a year, so never before what the stage is about.
+      const HomeYear(),
       if (cycles) const HomeNext(),
       if (model != null && phases) ...[
         HomeThisCycle(data: data, prediction: prediction!, model: model),

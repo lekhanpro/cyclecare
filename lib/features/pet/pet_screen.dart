@@ -13,6 +13,8 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../education/education_screen.dart';
 import '../education/presentation/article_shelf.dart';
+import '../education/presentation/course_shelf.dart';
+import '../relax/feature_routes.dart';
 import '../settings/presentation/companion_settings_page.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'application/companion_providers.dart';
@@ -387,6 +389,8 @@ List<Widget> _sections(
         _Page(
           children: [_SmallThingCard(day: day, state: state)],
         ),
+      // Between two shelves, and high enough to find the way back to one.
+      if (i == 1) const _Page(children: [_Courses()]),
     ],
     _Page(children: [_CareLinks(cycles: !day.calendarOnly)]),
   ];
@@ -858,6 +862,36 @@ class _SmallThingCard extends ConsumerWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The way to the short courses, where they suit. Which one is under way stays
+/// on its own page: this tab is open around other people.
+class _Courses extends ConsumerWidget {
+  const _Courses();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(coursePageSuitsProvider)) return const SizedBox.shrink();
+    final going = ref.watch(coursesUnderWayProvider).isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: GlassGroup(
+        children: [
+          ListRow(
+            key: const ValueKey('care-courses'),
+            symbol: 'course',
+            title: 'Short courses',
+            subtitle: going
+                ? 'Carry on where you left off'
+                : 'Small days, about two minutes each',
+            showChevron: true,
+            showDivider: false,
+            onTap: () => context.push(coursesPath),
+          ),
+        ],
       ),
     );
   }

@@ -16,13 +16,13 @@ final articlePicksProvider = Provider<List<ArticlePick>>((ref) {
   if (tracker == null) return const [];
   final today = ref.watch(todayProvider);
   final born = tracker.preferences.profileBirthYear;
-  final afterLoss = ref.watch(afterLossProvider);
+  final offered = ref.watch(articleOfferedProvider);
   final policy = ref.watch(estimatePolicyProvider);
   return pickArticles(
     today: today,
     articles: [
       for (final article in kArticles)
-        if (offeredNow(article, afterLoss: afterLoss)) article,
+        if (offered(article)) article,
     ],
     logs: tracker.logs,
     stage: policy.stage,

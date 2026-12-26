@@ -118,9 +118,10 @@ class DataSettingsScreen extends ConsumerWidget {
               onTap: () => _open(context, const DataRestoreScreen()),
             ),
             ListRow(
-              symbol: 'goal_track_cycle',
-              title: 'Import past periods',
-              subtitle: 'A CSV file from CycleCare or another app',
+              symbol: 'bring_history',
+              title: 'Bring your history',
+              subtitle:
+                  'From Clue, Flo, Apple Health, Samsung Health or a CSV file',
               showDivider: false,
               showChevron: true,
               onTap: () => _open(context, const PeriodImportScreen()),

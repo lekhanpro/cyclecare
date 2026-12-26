@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/providers/today_provider.dart';
@@ -20,6 +21,7 @@ import '../../health/presentation/bleeding_detail_sheet.dart';
 import '../../health/presentation/get_help_sheet.dart';
 import '../../health/presentation/premenstrual_screen.dart';
 import '../../health/presentation/urgent_advice_card.dart';
+import '../../quick_words/quick_words.dart';
 import '../application/custom_tags_controller.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/life_stage_provider.dart';
@@ -446,6 +448,34 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
 
   // ── Above the categories ───────────────────────────────────────────────────
 
+  bool _opening = false;
+
+  /// Opens "Tell CycleCare". It adds to the day as it is stored, so what was
+  /// tapped here is written first. If that fails the log stays, with its own
+  /// "Not saved yet" at the top.
+  Future<void> _say() async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (!await _autosave.flush() || !mounted) return;
+      await context.push<void>(QuickWordsScreen.route);
+    } finally {
+      _opening = false;
+    }
+  }
+
+  /// That page reads a sentence as today unless it names a day, so on another
+  /// day the card says which words mean the one in view.
+  String? get _sayDay => switch (calendarDaysBetween(
+    widget.day,
+    ref.read(todayProvider),
+  )) {
+    0 => null,
+    1 => 'In a sentence, say “yesterday” for this day',
+    final ago => 'In a sentence, say “$ago days ago” for this day',
+  };
+
   LikelyPicks? _likely;
   Object? _likelyFor;
 
@@ -497,6 +527,8 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
           LikelyReason.common => 'Quick picks',
           _ => 'Often logged',
         },
+        note: _sayDay,
+        action: _SayIt(onTap: _say),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         child: LogDiscs(
           picks: picks,
@@ -1261,6 +1293,44 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
 }
 
 // ─── Pieces ──────────────────────────────────────────────────────────────────
+
+/// The way to log the day in words, beside the title of the first card: at the
+/// top of the page, and taking no line of its own.
+class _SayIt extends StatelessWidget {
+  const _SayIt({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SpringPressable(
+    key: const ValueKey('log-say'),
+    onTap: onTap,
+    growth: 4,
+    semanticLabel: 'Say it in a sentence',
+    semanticHint: 'Type or dictate how the day was',
+    excludeChildSemantics: true,
+    borderRadius: BorderRadius.circular(AppRadii.pill),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const AppSymbol('quick_words', size: 28),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            'Say it in a sentence',
+            style: AppTextStyles.body(
+              fontSize: 14,
+              height: 1.3,
+              fontWeight: FontWeight.w600,
+            ).copyWith(color: context.accent.text),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Icon(AppIcons.forward, size: 14, color: context.accent.text),
+      ],
+    ),
+  );
+}
 
 /// Above the first category: what shows, and hiding the private ones before
 /// someone looks over a shoulder.

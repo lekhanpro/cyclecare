@@ -15,7 +15,9 @@ enum RecentPregnancy { none, birth, ended }
 class OnboardingAnswers {
   const OnboardingAnswers({
     this.goal,
+    this.firstPeriods = false,
     this.periodStarts = const {},
+    this.recorded = const {},
     this.cycleLength,
     this.periodLength,
     this.varies = false,
@@ -24,6 +26,7 @@ class OnboardingAnswers {
     this.method = BirthControlMethod.none,
     this.recent = RecentPregnancy.none,
     this.recentDate,
+    this.periodsReturned = false,
     this.pcos = false,
     this.perimenopause = false,
     this.birthYear,
@@ -33,7 +36,15 @@ class OnboardingAnswers {
   static const int monthsBack = 12;
 
   final TrackingGoal? goal;
+
+  /// First period mode, chosen in place of a goal.
+  final bool firstPeriods;
+
+  /// Starts given on the calendar here.
   final Set<DateTime> periodStarts;
+
+  /// Starts already saved, from a file brought in on the way.
+  final Set<DateTime> recorded;
 
   /// Null means "not sure", never a hidden 28.
   final int? cycleLength;
@@ -44,6 +55,9 @@ class OnboardingAnswers {
   final BirthControlMethod method;
   final RecentPregnancy recent;
   final DateTime? recentDate;
+
+  /// The person said the bleeds in [bleedsToAskAbout] were periods.
+  final bool periodsReturned;
   final bool pcos;
   final bool perimenopause;
   final int? birthYear;
@@ -57,8 +71,56 @@ class OnboardingAnswers {
       ? TrackingGoal.perimenopause
       : goal ?? TrackingGoal.trackPeriods;
 
-  List<DateTime> get startsNewestFirst =>
-      periodStarts.toList()..sort((a, b) => b.compareTo(a));
+  /// The starts given here that say something the records do not.
+  List<DateTime> get startsNewestFirst => [
+    for (final start in periodStarts)
+      if (!isRecorded(start)) start,
+  ]..sort((a, b) => b.compareTo(a));
+
+  /// Every start known, recorded ones included.
+  List<DateTime> get allStartsNewestFirst =>
+      [...recorded, ...startsNewestFirst]..sort((a, b) => b.compareTo(a));
+
+  /// Whether [day] belongs to a period that is already saved. The record wins:
+  /// it came from a file and may have its days with it.
+  bool isRecorded(DateTime day) =>
+      recorded.any((r) => calendarDaysBetween(r, day).abs() < 10);
+
+  /// Bleeds from a file that began after the pregnancy ended. The first one
+  /// may be the loss or birth itself, so none counts as a period until the
+  /// person says so. A day they marked as a period start themselves does.
+  List<DateTime> get bleedsToAskAbout {
+    final ended = recentDate;
+    if (recent == RecentPregnancy.none || ended == null) return const [];
+    return [
+      for (final start in recorded)
+        if (start.isAfter(ended) &&
+            !periodStarts.any(
+              (own) =>
+                  own.isAfter(ended) &&
+                  calendarDaysBetween(own, start).abs() < 10,
+            ))
+          start,
+    ]..sort();
+  }
+
+  /// Whether a period since the pregnancy ended says cycles are back.
+  bool get _cyclesAreBack {
+    final ended = recentDate;
+    return ended != null &&
+        (periodStarts.any((day) => day.isAfter(ended)) ||
+            periodsReturned && bleedsToAskAbout.isNotEmpty);
+  }
+
+  /// First period mode in place of any goal. Only dates are kept: what was
+  /// answered about contraception, pregnancy or usual lengths is not asked in
+  /// it, so none of it may be saved unseen.
+  OnboardingAnswers withFirstPeriods() => OnboardingAnswers(
+    goal: TrackingGoal.trackPeriods,
+    firstPeriods: true,
+    periodStarts: periodStarts,
+    recorded: recorded,
+  );
 
   /// Adds a start, or removes it when it is already there. A tap close to an
   /// existing start corrects that one: nobody has two periods in ten days.
@@ -85,11 +147,12 @@ class OnboardingAnswers {
     perimenopause: false,
     recent: RecentPregnancy.none,
     recentDate: () => null,
+    periodsReturned: false,
   );
 
   /// Days between the starts given, newest first.
   List<int> get observedLengths {
-    final starts = startsNewestFirst;
+    final starts = allStartsNewestFirst;
     return [
       for (var i = 0; i + 1 < starts.length; i++)
         calendarDaysBetween(starts[i + 1], starts[i]),
@@ -107,19 +170,18 @@ class OnboardingAnswers {
     goal: effectiveGoal,
     pregnancyActive: isPregnant,
     // A period after the pregnancy means cycles are back.
-    postpartum:
-        recent != RecentPregnancy.none &&
-        !(recentDate != null &&
-            periodStarts.any((d) => d.isAfter(recentDate!))),
+    postpartum: recent != RecentPregnancy.none && !_cyclesAreBack,
     hormonalContraception: method.hormoneTag == 'Hormonal',
     predictPeriods: predict,
+    firstPeriods: firstPeriods,
+    recordedPeriodStarts: allStartsNewestFirst.length,
   );
 
   /// The estimate the calendar will open with, or null without a start.
   CyclePrediction? estimate(DateTime today) =>
       const CyclePredictionService().buildPrediction(
         periods: [
-          for (final start in startsNewestFirst)
+          for (final start in allStartsNewestFirst)
             CycleEvent(id: start.toIso8601String(), startDate: start),
         ],
         preferences: preferencesFrom(const CyclePreferences()),
@@ -128,7 +190,9 @@ class OnboardingAnswers {
 
   OnboardingAnswers copyWith({
     TrackingGoal? goal,
+    bool? firstPeriods,
     Set<DateTime>? periodStarts,
+    Set<DateTime>? recorded,
     int? Function()? cycleLength,
     int? Function()? periodLength,
     bool? varies,
@@ -137,12 +201,15 @@ class OnboardingAnswers {
     BirthControlMethod? method,
     RecentPregnancy? recent,
     DateTime? Function()? recentDate,
+    bool? periodsReturned,
     bool? pcos,
     bool? perimenopause,
     int? Function()? birthYear,
   }) => OnboardingAnswers(
     goal: goal ?? this.goal,
+    firstPeriods: firstPeriods ?? this.firstPeriods,
     periodStarts: periodStarts ?? this.periodStarts,
+    recorded: recorded ?? this.recorded,
     cycleLength: cycleLength == null ? this.cycleLength : cycleLength(),
     periodLength: periodLength == null ? this.periodLength : periodLength(),
     varies: varies ?? this.varies,
@@ -151,6 +218,7 @@ class OnboardingAnswers {
     method: method ?? this.method,
     recent: recent ?? this.recent,
     recentDate: recentDate == null ? this.recentDate : recentDate(),
+    periodsReturned: periodsReturned ?? this.periodsReturned,
     pcos: pcos ?? this.pcos,
     perimenopause: perimenopause ?? this.perimenopause,
     birthYear: birthYear == null ? this.birthYear : birthYear(),

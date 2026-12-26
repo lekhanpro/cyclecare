@@ -5,8 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../courses/application/courses_controller.dart';
 import '../../partner/application/partner_live_controller.dart';
 import '../../partner/domain/partner_link.dart';
+import '../../patterns/domain/cycle_quiet.dart';
+import '../../patterns/patterns.dart';
+import '../../patterns/presentation/compare_cycles_screen.dart'
+    show compareSourceProvider;
+import '../../relax/feature_routes.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/life_stage.dart';
 
@@ -58,6 +64,15 @@ enum _Tool {
   health('Health', 'health', AppRoutes.health),
   library('Library', 'library', AppRoutes.education),
   reminders('Reminders', 'reminders', AppRoutes.reminders),
+  relax('Relax', 'relax_sounds', relaxPath),
+  courses('Courses', 'course', coursesPath),
+  patterns('Patterns', 'patterns', PatternRoutes.patterns),
+  compare(
+    'Compare',
+    'compare_cycles',
+    PatternRoutes.compareCycles,
+    spoken: 'Compare cycles',
+  ),
   contraception('Birth control', 'contraception', AppRoutes.birthControl),
   selfCare('Self-care', 'self_care', AppRoutes.selfCare),
   journal('Journal', 'journal', AppRoutes.journal),
@@ -65,9 +80,13 @@ enum _Tool {
   review('Cycle review', 'year_review', AppRoutes.cycleReview),
   pregnancy('Pregnancy', 'goal_pregnancy', AppRoutes.pregnancy);
 
-  const _Tool(this.label, this.symbol, this.route);
+  const _Tool(this.label, this.symbol, this.route, {this.spoken});
 
+  /// One line at the usual text size: the rail is only that tall.
   final String label;
+
+  /// For a screen reader, where [label] had to be cut short.
+  final String? spoken;
 
   /// An `AppSymbol` name.
   final String symbol;
@@ -75,10 +94,16 @@ enum _Tool {
 
   /// The likeliest first for the stage of life. After a loss nothing here is
   /// about cycles, contraception or babies; Settings still has all of it.
-  static List<_Tool> order(LifeStage stage, {required bool loss}) {
+  /// In first period mode nothing is about contraception or pregnancy.
+  static List<_Tool> order(
+    LifeStage stage, {
+    required bool loss,
+    bool firstPeriods = false,
+  }) {
     if (loss) {
       return const [
         selfCare,
+        relax,
         partner,
         health,
         journal,
@@ -87,11 +112,41 @@ enum _Tool {
         report,
       ];
     }
+    if (firstPeriods) {
+      return [
+        for (final tool in {library, health, reminders, relax, ...values})
+          if (tool != contraception && tool != pregnancy) tool,
+      ];
+    }
     final first = switch (stage) {
-      LifeStage.pregnant => const [pregnancy, partner, reminders, health],
-      LifeStage.tryingToConceive => const [partner, library, health, reminders],
-      LifeStage.perimenopause => const [health, report, library, reminders],
-      LifeStage.postpartum => const [selfCare, health, contraception, partner],
+      LifeStage.pregnant => const [
+        pregnancy,
+        partner,
+        reminders,
+        health,
+        relax,
+      ],
+      LifeStage.tryingToConceive => const [
+        partner,
+        library,
+        health,
+        reminders,
+        courses,
+      ],
+      LifeStage.perimenopause => const [
+        health,
+        report,
+        library,
+        reminders,
+        patterns,
+      ],
+      LifeStage.postpartum => const [
+        selfCare,
+        health,
+        relax,
+        contraception,
+        partner,
+      ],
       LifeStage.cycling => const [partner, health, library, reminders],
     };
     return {...first, ...values}.toList();
@@ -109,14 +164,38 @@ class HomeTools extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stage = ref.watch(estimatePolicyProvider.select((p) => p.stage));
+    final (stage, firstPeriods, quiet) = ref.watch(
+      estimatePolicyProvider.select(
+        (p) => (p.stage, p.firstPeriods, cyclesAreQuiet(p)),
+      ),
+    );
     final birth = ref.watch(
       postpartumProvider.select((s) => s.valueOrNull?.birth ?? false),
     );
-    final tools = _Tool.order(
-      stage,
-      loss: stage == LifeStage.postpartum && !birth,
-    );
+    // All of these are about periods. The courses explain ovulation too, which
+    // first period mode leaves out.
+    final courses =
+        !firstPeriods &&
+        ref.watch(offeredCoursesProvider.select((all) => all.isNotEmpty));
+    final compare =
+        !quiet &&
+        ref.watch(
+          compareSourceProvider.select((s) => s?.choices.defaults != null),
+        );
+    final tools = [
+      for (final tool in _Tool.order(
+        stage,
+        loss: stage == LifeStage.postpartum && !birth,
+        firstPeriods: firstPeriods,
+      ))
+        if (switch (tool) {
+          _Tool.courses => courses,
+          _Tool.patterns => !quiet,
+          _Tool.compare => compare,
+          _ => true,
+        })
+          tool,
+    ];
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     // One line of words, two once they are large.
     final words = 14 * scale * 1.25 * (scale > 1.1 ? 2 : 1);
@@ -150,7 +229,7 @@ class _ToolTile extends StatelessWidget {
     key: ValueKey('tool-${tool.name}'),
     onTap: () => context.push(tool.route),
     growth: -4,
-    semanticLabel: tool.label,
+    semanticLabel: tool.spoken ?? tool.label,
     excludeChildSemantics: true,
     borderRadius: BorderRadius.circular(AppRadii.card),
     child: SizedBox(

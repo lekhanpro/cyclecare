@@ -13,11 +13,15 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/units.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
+import '../../education/application/library_rules.dart' show afterLossProvider;
+import '../../patterns/domain/pattern_finder.dart' show PatternRules;
+import '../../patterns/patterns.dart';
 import '../application/cycle_review_providers.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/insights_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../application/log_preferences_controller.dart';
+import '../domain/cycle_models.dart' show DailyLog;
 import '../domain/cycle_prediction_service.dart' show PredictionContext;
 import '../domain/cycle_glance.dart';
 import '../domain/insights_extras.dart';
@@ -48,6 +52,11 @@ import 'period_import_screen.dart';
 // page of empty cards.
 //
 // The counting is in domain/insights_summary.dart. These widgets only say it.
+//
+// Three rows open the pages of features/patterns: comparing cycles right under
+// the cycles, what goes together after the symptoms, sleep and mood it is made
+// from, and the year as a story at the end. They work out their line only
+// while they are near the screen.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// A piece of the page. Built only when it is near the screen.
@@ -197,8 +206,12 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       _shown = ref.watch(insightsProvider);
     }
     final summary = _shown.valueOrNull;
-    _blocks = summary == null || summary.cycles.isEmpty
+    _blocks = summary == null
         ? const []
+        : ref.watch(afterLossProvider)
+        ? _afterLoss(context, summary)
+        : summary.cycles.isEmpty
+        ? [const _Block(_NoPeriods()), ..._withoutPeriods()]
         : _sections(context, summary);
     final names = [for (final block in _blocks) ?block.name];
     if (names.isNotEmpty) {
@@ -243,8 +256,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             ),
           ),
         ]),
-        data: (_) =>
-            _page(_blocks.isEmpty ? const [_Block(_NoPeriods())] : _blocks),
+        data: (_) => _page(_blocks),
       ),
     );
   }
@@ -285,6 +297,84 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       );
     },
   );
+
+  static const _together = _Block(WhileSeen(child: PatternsCard()));
+  static const _yearStory = _Block(WhileSeen(child: YourYearCard()));
+
+  /// Logs behind the page. The list is the same one until a record changes.
+  List<DailyLog> _logs() =>
+      ref.watch(
+        cycleTrackerControllerProvider.select((s) => s.valueOrNull?.logs),
+      ) ??
+      const [];
+
+  /// Days with something logged since [since], counted no further than
+  /// [enough].
+  static int _loggedDays(
+    List<DailyLog> logs, {
+    DateTime? since,
+    required int enough,
+  }) {
+    final days = <DateTime>{};
+    for (final log in logs) {
+      if (days.length >= enough) break;
+      final day = calendarDay(log.date);
+      if (log.hasObservations && (since == null || !day.isBefore(since))) {
+        days.add(day);
+      }
+    }
+    return days.length;
+  }
+
+  /// Logged days behind "What goes together", up to the number it needs.
+  int _daysTogether() =>
+      _loggedDays(_logs(), enough: PatternRules.minLoggedDays);
+
+  /// A story needs something to draw: a week of logged days in the last year.
+  bool _hasYear() =>
+      _loggedDays(
+        _logs(),
+        since: addCalendarDays(ref.watch(todayProvider), -364),
+        enough: 7,
+      ) >=
+      7;
+
+  /// Days can be logged without any period, in a pregnancy for one.
+  List<_Block> _withoutPeriods() => [
+    if (_daysTogether() >= PatternRules.minLoggedDays) _together,
+    if (_hasYear()) _yearStory,
+  ];
+
+  /// After a loss nothing here is about cycles, not even past ones, and
+  /// nothing asks for more. What is left is not cyclic.
+  List<_Block> _afterLoss(BuildContext context, InsightsSummary summary) => [
+    const _Block(
+      InsightNote(text: 'Everything you recorded before is kept.'),
+    ),
+    _Block(
+      FurtherCards(
+        patterns: 0,
+        onReport: () => context.push(AppRoutes.healthReport),
+        onYear: null,
+      ),
+    ),
+    if (_daysTogether() >= PatternRules.minLoggedDays) _together,
+    if (summary.weights.length >= 3)
+      _Block(
+        WeightSection(
+          weights: summary.weights,
+          unit: ref.watch(appSettingsSyncProvider.select((s) => s.units)).weight,
+        ),
+      ),
+    if (_hasYear()) _yearStory,
+    const _Block(
+      InsightNote(
+        text:
+            'These are counts of what you logged. They cannot say why '
+            'something happens, and they are not a diagnosis.',
+      ),
+    ),
+  ];
 
   List<_Block> _sections(BuildContext context, InsightsSummary summary) {
     final policy = ref.watch(estimatePolicyProvider);
@@ -367,6 +457,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       ),
       if (cycles.isNotEmpty)
         _Block(CycleHistorySection(cycles: cycles), name: 'Cycles'),
+      if (!between && cycles.length >= 2)
+        const _Block(WhileSeen(child: CompareCyclesCard()), tight: true),
       if (summary.regularity case final regularity?)
         _Block(
           RegularitySection(
@@ -401,6 +493,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       ],
       if (PartsSection.hasEnough(summary))
         _Block(PartsSection(summary: summary), name: 'Sleep and mood'),
+      if (_daysTogether() >= PatternRules.minLoggedDays) _together,
       if (summary.temperatures.isNotEmpty)
         _Block(
           TemperatureSection(
@@ -420,7 +513,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           WeightSection(weights: summary.weights, unit: units.weight),
           name: 'Weight',
         ),
-      if (_missing(context, summary, units) case final missing
+      if (_hasYear()) _yearStory,
+      if (_missing(context, summary, units, between: between) case final missing
           when missing.isNotEmpty)
         _Block(MissingSection(items: missing)),
       const _Block(
@@ -437,9 +531,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   List<MissingInsight> _missing(
     BuildContext context,
     InsightsSummary summary,
-    Units units,
-  ) => [
-    if (summary.completed < minCyclesForInsight)
+    Units units, {
+    required bool between,
+  }) => [
+    // Nothing cyclic is asked for in pregnancy or after a birth.
+    if (!between && summary.completed < minCyclesForInsight)
       MissingInsight(
         title: 'How regular your cycles are',
         needs:
@@ -448,19 +544,29 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         action: 'Add past periods',
         onTap: () => _addPastPeriods(context, ref),
       ),
-    if (summary.symptoms.every((row) => row.cycles < 2))
+    if (!between && summary.symptoms.every((row) => row.cycles < 2))
       MissingInsight(
         title: 'When symptoms come',
         needs: 'Needs the same symptom logged in 2 cycles.',
         action: 'Log today',
         onTap: () => openLog(context, ref),
       ),
-    if (!PartsSection.hasEnough(summary))
+    if (!between && !PartsSection.hasEnough(summary))
       MissingInsight(
         title: 'Sleep, energy and mood across your cycle',
         needs:
             'Needs $kMinDaysPerPart logged days during periods and '
             '$kMinDaysPerPart at other times, in finished cycles.',
+        action: 'Log today',
+        onTap: () => openLog(context, ref),
+      ),
+    if (_daysTogether() case final days
+        when days < PatternRules.minLoggedDays)
+      MissingInsight(
+        title: 'What goes together',
+        needs:
+            'Needs ${PatternRules.minLoggedDays} logged days. You have '
+            '$days.',
         action: 'Log today',
         onTap: () => openLog(context, ref),
       ),

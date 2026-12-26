@@ -196,7 +196,7 @@ void main() {
       find.text('Report for an appointment').hitTestable(),
       findsOneWidget,
     );
-    expect(find.text('Your year in review').hitTestable(), findsOneWidget);
+    expect(find.text('Cycle review').hitTestable(), findsOneWidget);
   });
 
   testWidgets('a name on top jumps to its part, and marks where you are', (

@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
+import '../../core/utils/calendar_day.dart';
 import '../../widgets/widgets.dart';
 import '../pet/pet_models.dart';
+import '../tracking/application/cycle_tracker_controller.dart';
 import 'onboarding_answers.dart';
 import 'onboarding_finish.dart';
 import 'onboarding_pages.dart';
@@ -16,8 +18,9 @@ import 'onboarding_result.dart';
 // First run
 //
 // Eight pages at most, every one of them skippable, ending on the first
-// estimate. A pregnancy asks for a due date instead of cycle dates. Nothing is
-// saved until the last button, and an unanswered question stays unanswered:
+// estimate. A pregnancy asks for a due date instead of cycle dates, and first
+// period mode only for dates. No answer is saved until the last button (a file
+// brought in on the way is, by its own button), and an unanswered question stays unanswered:
 // it is never filled in with a guess the person did not see.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -49,11 +52,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   PetType? _companion = PetType.bunny;
   int _index = 0;
   bool _saving = false;
+  bool _built = false;
 
   List<_Step> get _steps => [
     _Step.goal,
     if (_answers.isPregnant)
       _Step.dueDate
+    else if (_answers.firstPeriods)
+      _Step.periods
     else ...[
       _Step.periods,
       _Step.numbers,
@@ -71,6 +77,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void dispose() {
     _pages.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Periods can already be there: brought in from a file on the periods page,
+    // or saved by a finish that stopped half way.
+    ref.listenManual(cycleTrackerControllerProvider, (_, next) {
+      final periods = next.valueOrNull?.periods;
+      if (periods == null) return;
+      final recorded = {for (final p in periods) calendarDay(p.startDate)};
+      if (recorded.isEmpty && _answers.recorded.isEmpty) return;
+      // Whether bleeds after a pregnancy were periods was answered for the
+      // ones that were there.
+      final same =
+          recorded.length == _answers.recorded.length &&
+          recorded.containsAll(_answers.recorded);
+      void take() => _answers = _answers.copyWith(
+        recorded: recorded,
+        periodsReturned: same ? null : false,
+      );
+      _built ? setState(take) : take();
+    }, fireImmediately: true);
+    _built = true;
   }
 
   void _set(OnboardingAnswers next) => setState(() => _answers = next);
@@ -205,7 +235,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final last = _step == _Step.result;
     // The goal shapes every later page, so it is answered or skipped, never
     // passed over by accident.
-    final answered = _step != _Step.goal || _answers.goal != null;
+    // A birth needs a rough day: the year of after-birth tools and warning
+    // signs is counted from it, and it is never filled in with a guess.
+    final answered = switch (_step) {
+      _Step.goal => _answers.goal != null,
+      _Step.situation =>
+        _answers.recent != RecentPregnancy.birth || _answers.recentDate != null,
+      _ => true,
+    };
 
     return PopScope(
       canPop: false,

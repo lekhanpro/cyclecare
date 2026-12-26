@@ -4,14 +4,18 @@ import 'package:intl/intl.dart';
 
 import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
+import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
 import '../../health/presentation/urgent_advice_card.dart';
 import '../../pregnancy/application/pregnancy_controller.dart';
+import '../../tracking/application/log_autosave_controller.dart';
 import '../../tracking/application/log_preferences_controller.dart';
 import '../../tracking/domain/daily_log_validator.dart';
 import '../../tracking/domain/log_symbols.g.dart';
+import '../../tracking/domain/period_editing.dart';
 import '../../tracking/presentation/log_fields.dart';
 import '../../tracking/presentation/log_tiles.dart';
+import '../../tracking/presentation/period_start_prompt.dart';
 import '../application/quick_words_saver.dart';
 import '../domain/quick_words_parser.dart';
 
@@ -107,6 +111,12 @@ class _QuickWordsCardState extends ConsumerState<QuickWordsCard> {
             '${saved.periodChange == null ? '' : '. Period updated'}',
         onUndo: () => saver.undo(saved),
       );
+      // The same question the log and Home ask.
+      if (saved.offer?.kind == PeriodOfferKind.start) {
+        final offers = ref.read(logAutosaveProvider.notifier);
+        final answer = await askPeriodStart(context, ref, saved.day);
+        if (answer != null) offers.settleOffer(saved.day);
+      }
     } on InvalidDailyLogException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -261,7 +271,7 @@ class _QuickWordsCardState extends ConsumerState<QuickWordsCard> {
 }
 
 String _dayName(DateTime day, DateTime today) {
-  final back = today.difference(day).inDays;
+  final back = calendarDaysBetween(day, today);
   if (back == 0) return 'Today';
   if (back == 1) return 'Yesterday';
   return DateFormat('EEEE d MMMM').format(day);

@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../education/article_sources.dart';
 import '../../health/presentation/get_help_sheet.dart';
+import '../../relax/feature_routes.dart';
 import '../../tracking/application/life_stage_provider.dart';
 import '../../tracking/domain/life_stage.dart';
 import '../domain/comfort_tips.dart';
@@ -16,6 +18,9 @@ import 'movement_screen.dart';
 /// Something to do for comfort now, as a card.
 enum ComfortIdea {
   warmth('Warmth', 'comfort', ArtScene.hotWaterBottle, AppTone.clay),
+
+  /// Opens Relax. Second, so it stands beside breathing on the Care tab.
+  sounds('Calming sounds', 'relax_sounds', ArtScene.moonHills, AppTone.blue),
   positions(
     'Gentle movement for cramps',
     'stretching',
@@ -42,7 +47,7 @@ enum ComfortIdea {
         switch (this) {
           warmth => ComfortTipKind.heat,
           positions || walk => ComfortTipKind.movement,
-          rest => ComfortTipKind.rest,
+          rest || sounds => ComfortTipKind.rest,
           drink => ComfortTipKind.hydration,
         },
   );
@@ -78,13 +83,11 @@ class ComfortCard extends StatelessWidget {
     symbol: idea.symbol,
     width: width,
     height: PictureShelf.height,
-    onTap: () => idea == ComfortIdea.positions
-        ? MovementScreen.open(context)
-        : Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ComfortIdeaScreen(idea: idea),
-            ),
-          ),
+    onTap: () => switch (idea) {
+      ComfortIdea.sounds => context.push(relaxPath),
+      ComfortIdea.positions => MovementScreen.open(context),
+      _ => ComfortIdeaScreen.open(context, idea),
+    },
   );
 }
 
@@ -92,6 +95,11 @@ class ComfortCard extends StatelessWidget {
 class ComfortIdeaScreen extends StatelessWidget {
   const ComfortIdeaScreen({super.key, required this.idea});
   final ComfortIdea idea;
+
+  static Future<void> open(BuildContext context, ComfortIdea idea) =>
+      Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(builder: (_) => ComfortIdeaScreen(idea: idea)),
+      );
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(

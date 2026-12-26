@@ -9,6 +9,8 @@ import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
 import '../../journal/domain/record_symbols.dart';
 import '../../journal/presentation/symbol_fact.dart';
+import '../../stages/application/movement_diary_controller.dart';
+import '../../stages/stage_routes.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/log_preferences_controller.dart';
 import '../../tracking/domain/logging_catalog_groups.dart';
@@ -69,6 +71,31 @@ class PregnancyHome extends ConsumerWidget {
       AppointmentsSection(
         from: pregnancy.gestationStart,
         week: pregnancy.weeksPregnant,
+      ),
+      const SizedBox(height: AppSpacing.md),
+      GlassGroup(
+        dividerInset: 72,
+        padding: EdgeInsets.zero,
+        children: [
+          ListRow(
+            key: const ValueKey('open-pregnancy-checklist'),
+            symbol: 'checklist',
+            title: 'Checklist and questions',
+            subtitle: 'What each appointment is for, and what to ask',
+            showDivider: false,
+            showChevron: true,
+            onTap: () => context.push(StageRoutes.pregnancyChecklist),
+          ),
+          ListRow(
+            key: const ValueKey('open-pregnancy-foods'),
+            symbol: 'foods_to_avoid',
+            title: 'Foods to be careful with',
+            subtitle: 'Look one up before you eat it',
+            showDivider: false,
+            showChevron: true,
+            onTap: () => context.push(StageRoutes.pregnancyFoods),
+          ),
+        ],
       ),
       const SectionGap(),
       _DailyLogCard(pregnancy: pregnancy),
@@ -282,20 +309,21 @@ class _SizeDisc extends StatelessWidget {
 }
 
 /// Movement in words, from 16 weeks. No count, no target, no praise.
+///
+/// When to call comes first, then the diary, which is the one place to write.
+/// Notes made here before there was a diary stay to be read.
 class MovementCard extends ConsumerWidget {
   const MovementCard({super.key, required this.pregnancy});
 
   final PregnancyState pregnancy;
 
+  /// Notes on the card itself. The rest have their own page.
+  static const _shown = 3;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final start = pregnancy.gestationStart;
-    final notes = [
-      for (final n
-          in ref.watch(movementNotesProvider).valueOrNull ??
-              const <MovementNote>[])
-        if (start == null || !n.at.isBefore(start)) n,
-    ];
+    final notes = _notesSince(ref, start);
     final early = pregnancy.weeksPregnant < 24;
     return CareCard(
       symbol: 'baby_kicks',
@@ -318,43 +346,77 @@ class MovementCard extends ConsumerWidget {
           label: early ? 'I am worried' : 'Movement feels different',
           onPressed: () => openHelp(context),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        OutlinedButton(
-          onPressed: () => _add(context, ref),
-          child: const Text('Add a note'),
-        ),
-        for (final note in notes.take(3))
-          NoteRow(
-            when: DateFormat.MMMd().add_jm().format(note.at),
-            text: note.text,
-            onRemove: note.id == 'kicks'
-                ? null
-                : () => trySave(
-                    context,
-                    () => ref
-                        .read(movementNotesProvider.notifier)
-                        .remove(note.id),
-                  ),
+        if (ref.watch(movementDiaryAvailableProvider)) ...[
+          const SizedBox(height: AppSpacing.sm),
+          OutlinedButton(
+            key: const ValueKey('open-movement-diary'),
+            onPressed: () => context.push(StageRoutes.babyMovements),
+            child: const Text(
+              'Open the movements diary',
+              textAlign: TextAlign.center,
+            ),
           ),
+        ],
+        if (notes.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text('Earlier notes', style: careTitle(context, size: 15)),
+          for (final note in notes.take(_shown)) _MovementNoteRow(note),
+          if (notes.length > _shown)
+            ListRow(
+              title: 'All ${notes.length} earlier notes',
+              showDivider: false,
+              showChevron: true,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => EarlierMovementNotesScreen(from: start),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }
+}
 
-  Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final text = await askForText(
-      context,
-      title: 'Movement note',
-      hint: 'Often busy after dinner',
-      help:
-          'What is usual for your baby. If today feels different, call '
-          'first and write later.',
-    );
-    if (text == null || !context.mounted) return;
-    await trySave(
-      context,
-      () => ref.read(movementNotesProvider.notifier).add(text),
-    );
-  }
+/// Every note kept before the diary, newest first. Rows are built as they
+/// scroll in.
+class EarlierMovementNotesScreen extends ConsumerWidget {
+  const EarlierMovementNotesScreen({super.key, this.from});
+
+  /// Leaves out notes from an earlier pregnancy.
+  final DateTime? from;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => GlassPageScaffold(
+    title: 'Earlier notes',
+    children: [
+      for (final note in _notesSince(ref, from)) _MovementNoteRow(note),
+    ],
+  );
+}
+
+List<MovementNote> _notesSince(WidgetRef ref, DateTime? from) => [
+  for (final n
+      in ref.watch(movementNotesProvider).valueOrNull ?? const <MovementNote>[])
+    if (from == null || !n.at.isBefore(from)) n,
+];
+
+class _MovementNoteRow extends ConsumerWidget {
+  const _MovementNoteRow(this.note);
+
+  final MovementNote note;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => NoteRow(
+    when: DateFormat.MMMd().add_jm().format(note.at),
+    text: note.text,
+    onRemove: note.id == 'kicks'
+        ? null
+        : () => trySave(
+            context,
+            () => ref.read(movementNotesProvider.notifier).remove(note.id),
+          ),
+  );
 }
 
 /// Symptoms and weight come from the daily log, so there is one record.

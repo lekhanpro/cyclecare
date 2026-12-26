@@ -12,17 +12,22 @@ import '../pregnancy/application/pregnancy_controller.dart';
 import '../pregnancy/presentation/care_widgets.dart';
 import '../pregnancy/presentation/dating_sheet.dart';
 import '../pregnancy/presentation/end_pregnancy_sheet.dart';
+import '../pregnancy/presentation/ended_pregnancy_view.dart';
 import '../pregnancy/presentation/help_screen.dart';
 import '../pregnancy/presentation/postpartum_view.dart';
 import '../pregnancy/presentation/pregnancy_home.dart';
+import '../stages/application/first_period_controller.dart';
+import '../stages/stage_routes.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import '../tracking/application/life_stage_provider.dart';
 import '../tracking/domain/cycle_models.dart';
+import '../tracking/domain/life_stage.dart';
 import 'presentation/conceive_dashboard.dart';
 import 'presentation/perimenopause_dashboard.dart';
 import 'tracking_mode.dart';
 
-/// Changes the tracking goal. Records stay.
+/// Changes the tracking goal, and ends first period mode if it was on. Records
+/// stay.
 ///
 /// While a pregnancy is being tracked, another goal would leave two answers to
 /// "am I pregnant?", so the person is asked how the pregnancy ended first.
@@ -32,7 +37,13 @@ Future<bool> showModeChange(
   TrackingGoal target,
 ) async {
   final before = ref.read(cycleTrackerControllerProvider).valueOrNull;
-  if (before == null || before.preferences.goal == target) return false;
+  // While first period mode is on it is the choice in force, so going back to
+  // the goal under it is a change too.
+  if (before == null ||
+      (before.preferences.goal == target &&
+          !ref.read(estimatePolicyProvider).firstPeriods)) {
+    return false;
+  }
   final pregnancy = await ref.read(pregnancyProvider.future);
   if (!context.mounted) return false;
   if (pregnancy.isActive) {
@@ -85,6 +96,9 @@ Future<bool> showModeChange(
     await ref
         .read(cycleTrackerControllerProvider.notifier)
         .updatePreferences(latest.preferences.copyWith(goal: target));
+    if ((await ref.read(firstPeriodModeProvider.future)).on) {
+      await ref.read(firstPeriodModeProvider.notifier).turnOff();
+    }
     if (context.mounted) context.go('/mode-introduction');
     return true;
   } catch (_) {
@@ -97,6 +111,72 @@ Future<bool> showModeChange(
     }
     return false;
   }
+}
+
+/// Whether first period mode may be offered: not in a pregnancy, nor in the
+/// time after one.
+final firstPeriodModeOfferedProvider = Provider<bool>((ref) {
+  final policy = ref.watch(estimatePolicyProvider);
+  return policy.pause != EstimatePause.pregnancy &&
+      policy.pause != EstimatePause.postpartum;
+});
+
+/// Turns first period mode on, after saying what it does, and opens its page.
+/// Its switch, or any other goal, turns it off again.
+Future<bool> showFirstPeriodMode(BuildContext context, WidgetRef ref) async {
+  if (!ref.read(firstPeriodModeOfferedProvider)) return false;
+  if ((await ref.read(firstPeriodModeProvider.future)).on) {
+    if (context.mounted) context.push(StageRoutes.firstPeriod);
+    return false;
+  }
+  if (!context.mounted) return false;
+  final confirmed = await showGlassDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Switch to first periods?'),
+      content: const SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('For before your first period, and the first years after it.'),
+            SizedBox(height: 12),
+            Text(
+              'Early cycles vary a lot, so estimates wait until a few periods '
+              'are recorded, and nothing is called late.',
+            ),
+            SizedBox(height: 12),
+            Text('Your records and reminders stay.'),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Keep current mode'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Confirm switch'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return false;
+  final saved = await trySave(context, () async {
+    // The mode first: from here on nothing about fertility can be shown.
+    await ref
+        .read(firstPeriodModeProvider.notifier)
+        .turnOn(today: ref.read(todayProvider));
+    final latest = await ref.read(cycleTrackerControllerProvider.future);
+    await ref
+        .read(cycleTrackerControllerProvider.notifier)
+        .updatePreferences(
+          latest.preferences.copyWith(goal: TrackingGoal.trackPeriods),
+        );
+  }, failure: 'Could not save the mode change. Please try again.');
+  if (saved && context.mounted) context.push(StageRoutes.firstPeriod);
+  return saved;
 }
 
 class ModeIntroductionScreen extends ConsumerWidget {
@@ -203,7 +283,18 @@ class ModeDashboardScreen extends ConsumerWidget {
           ),
         ),
         data: (data) {
-          final goal = data.preferences.goal;
+          final policy = ref.watch(estimatePolicyProvider);
+          final paused = policy.pause == EstimatePause.postpartum;
+          // After a loss there is support here, and nothing else.
+          if (paused &&
+              ref.watch(postpartumProvider).valueOrNull?.birth == false) {
+            return const _ModePage(children: [EndedPregnancyView()]);
+          }
+          final firstPeriods = policy.firstPeriods;
+          // The goal waits while something else decides what may be shown.
+          final goal = firstPeriods || paused
+              ? TrackingGoal.trackPeriods
+              : data.preferences.goal;
           if (ref.watch(postpartumModeProvider)) {
             return _ModePage(
               children: [const PostpartumView(), ..._tools(context)],
@@ -214,7 +305,9 @@ class ModeDashboardScreen extends ConsumerWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  describeTrackingMode(goal).title,
+                  firstPeriods
+                      ? 'Your first periods'
+                      : describeTrackingMode(goal).title,
                   style: AppTextStyles.heading(fontSize: 28),
                 ),
               ),
@@ -232,9 +325,30 @@ class ModeDashboardScreen extends ConsumerWidget {
                 ),
                 _ => _SummaryMode(data: data),
               },
+              if (firstPeriods) ...[
+                const SizedBox(height: AppSpacing.md),
+                GlassGroup(
+                  dividerInset: 72,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    ListRow(
+                      key: const ValueKey('open-first-period'),
+                      symbol: 'first_period',
+                      title: 'First periods',
+                      subtitle: 'What to expect, what to use, who to tell',
+                      showDivider: false,
+                      showChevron: true,
+                      onTap: () => context.push(StageRoutes.firstPeriod),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               Text(
-                modeBoundary(goal),
+                firstPeriods
+                    ? 'Patterns describe your records. Estimates are not a '
+                          'diagnosis.'
+                    : modeBoundary(goal),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               ..._tools(context),
@@ -261,7 +375,7 @@ class ModeDashboardScreen extends ConsumerWidget {
         ),
         _link(
           context,
-          'Cycle-health report',
+          'Report',
           'Choose records and preview before sharing',
           'report_for_doctor',
           '/health-report',
@@ -282,9 +396,9 @@ class ModeDashboardScreen extends ConsumerWidget {
         ),
         _link(
           context,
-          'All cycle tools',
-          'Home, calendar and check-ins',
-          'goal_track_cycle',
+          'Home',
+          'Today, your log and every tool',
+          'log',
           '/home',
         ),
       ],

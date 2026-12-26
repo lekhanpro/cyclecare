@@ -17,6 +17,7 @@ import '../settings/presentation/goal_cards.dart';
 import '../settings/presentation/settings_rows.dart' show saveSetting;
 import '../settings/security_settings_screen.dart';
 import '../tracking/domain/cycle_models.dart';
+import '../tracking/presentation/period_import_screen.dart';
 import 'companion_picker.dart';
 import 'onboarding_answers.dart';
 import 'onboarding_finish.dart' show OnboardingReminders;
@@ -105,7 +106,10 @@ class GoalPage extends StatelessWidget {
     children: [
       GoalCards(
         selected: answers.goal,
-        onSelected: (goal) => onChanged(answers.copyWith(goal: goal)),
+        onSelected: (goal) =>
+            onChanged(answers.copyWith(goal: goal, firstPeriods: false)),
+        firstPeriods: answers.firstPeriods,
+        onFirstPeriods: () => onChanged(answers.withFirstPeriods()),
       ),
     ],
   );
@@ -240,6 +244,15 @@ class PeriodsPage extends ConsumerStatefulWidget {
 class _PeriodsPageState extends ConsumerState<PeriodsPage> {
   DateTime? _month;
 
+  Future<void> _bringHistory() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PeriodImportScreen()),
+    );
+    // Its toast would lie over "Continue". The import can still be undone on
+    // its own page.
+    if (mounted) ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+  }
+
   @override
   Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
@@ -249,12 +262,18 @@ class _PeriodsPageState extends ConsumerState<PeriodsPage> {
     final oldest = oldestStart(today);
     final month = _month ?? DateTime(today.year, today.month);
     final starts = widget.answers.startsNewestFirst;
+    final recorded = widget.answers.recorded;
+    final first = widget.answers.firstPeriods;
 
     return OnboardingPage(
-      title: 'When did your last period start?',
-      subtitle:
-          'Tap the first day. With earlier ones too, the first estimate is '
-          'your own.',
+      title: first
+          ? 'Has your first period come?'
+          : 'When did your last period start?',
+      subtitle: first
+          ? 'If it has, tap the day it started, and any since. If not, just '
+                'continue.'
+          : 'Tap the first day. With earlier ones too, the first estimate is '
+                'your own.',
       children: [
         CycleCalendar(
           month: month,
@@ -262,11 +281,20 @@ class _PeriodsPageState extends ConsumerState<PeriodsPage> {
           selectedDate: DateTime(1900),
           weekStart: weekStart,
           statusFor: (day) =>
-              widget.answers.periodStarts.contains(calendarDay(day))
+              starts.contains(calendarDay(day)) ||
+                  recorded.contains(calendarDay(day))
               ? DayStatus.period
               : DayStatus.normal,
           onSelected: (day) {
             if (day.isAfter(today) || day.isBefore(oldest)) return;
+            if (widget.answers.isRecorded(day)) {
+              showAppToast(
+                context,
+                message: 'That period is already in your history.',
+                kind: ToastKind.info,
+              );
+              return;
+            }
             widget.onChanged(widget.answers.toggleStart(day));
           },
           onMonthChanged: (next) {
@@ -278,9 +306,21 @@ class _PeriodsPageState extends ConsumerState<PeriodsPage> {
           },
         ),
         const SizedBox(height: AppSpacing.lg),
-        if (starts.isEmpty)
-          const _Note('Not sure? Skip this. Your next period is a fine start.')
-        else
+        if (recorded.isNotEmpty) ...[
+          _Note(
+            '${recorded.length} '
+            '${recorded.length == 1 ? 'period is' : 'periods are'} in your '
+            'history. Tap a day to add another.',
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (starts.isEmpty && recorded.isEmpty)
+          _Note(
+            first
+                ? 'Not yet is fine. CycleCare helps you get ready.'
+                : 'Not sure? Skip this. Your next period is a fine start.',
+          )
+        else if (starts.isNotEmpty)
           Wrap(
             alignment: WrapAlignment.center,
             spacing: AppSpacing.sm,
@@ -298,6 +338,23 @@ class _PeriodsPageState extends ConsumerState<PeriodsPage> {
                 ),
             ],
           ),
+        const SizedBox(height: AppSpacing.lg),
+        GlassGroup(
+          dividerInset: 72,
+          padding: EdgeInsets.zero,
+          children: [
+            ListRow(
+              key: const ValueKey('onboarding-import'),
+              symbol: 'bring_history',
+              title: 'Bring your history',
+              subtitle:
+                  'From Clue, Flo, Apple Health, Samsung Health or a CSV file',
+              showDivider: false,
+              showChevron: true,
+              onTap: _bringHistory,
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -328,6 +385,9 @@ class NumbersPage extends ConsumerWidget {
           title: 'How long is your cycle?',
           help: observed.isEmpty
               ? 'First day to first day'
+              : observed.length > 6
+              ? 'Your latest dates are ${observed.take(6).join(', ')} days '
+                    'apart.'
               : 'Your dates are ${observed.join(', ')} days apart.',
           wheel: ValueWheel(
             key: const ValueKey('wheel-cycle'),
@@ -692,6 +752,7 @@ class _SituationPageState extends ConsumerState<SituationPage> {
       answers.copyWith(
         recent: chosen ? kind : RecentPregnancy.none,
         recentDate: () => null,
+        periodsReturned: false,
       ),
     );
     if (!chosen) return;
@@ -778,9 +839,21 @@ class _SituationPageState extends ConsumerState<SituationPage> {
             first: DateTime(today.year - 3, today.month, today.day),
             last: today,
             opensOn: today,
-            onSelected: (day) =>
-                onChanged(answers.copyWith(recentDate: () => day)),
+            onSelected: (day) => onChanged(
+              answers.copyWith(recentDate: () => day, periodsReturned: false),
+            ),
           ),
+          if (answers.bleedsToAskAbout case final bleeds
+              when bleeds.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xl),
+            PeriodsReturnedQuestion(
+              starts: bleeds,
+              birth: answers.recent == RecentPregnancy.birth,
+              returned: answers.periodsReturned,
+              onChanged: (returned) =>
+                  onChanged(answers.copyWith(periodsReturned: returned)),
+            ),
+          ],
         ],
       ],
     );

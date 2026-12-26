@@ -11,9 +11,11 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/history_importer.dart';
+import '../application/life_stage_provider.dart';
 import '../domain/cycle_models.dart';
 import '../domain/history_import.dart';
 import '../domain/history_import_plan.dart';
+import '../domain/life_stage.dart';
 import '../domain/period_csv_import.dart';
 
 /// A file the person chose. [open] can be called again, to read it once more
@@ -82,6 +84,9 @@ class _PeriodImportScreenState extends ConsumerState<PeriodImportScreen> {
   HistoryFile? _file;
   bool _busy = false;
   bool _useTheirs = false;
+
+  /// The person said bleeding after a birth or loss was a period.
+  bool _returned = false;
   double? _progress;
   String? _error;
 
@@ -96,6 +101,7 @@ class _PeriodImportScreenState extends ConsumerState<PeriodImportScreen> {
       if (pick != null) {
         _pick = pick;
         _useTheirs = false;
+        _returned = false;
         await _read(null);
       }
     } catch (_) {
@@ -130,6 +136,7 @@ class _PeriodImportScreenState extends ConsumerState<PeriodImportScreen> {
       final record = await importer.run(
         plan,
         useTheirs: _useTheirs,
+        periodsReturned: _returned,
         onProgress: (p) {
           if (mounted) setState(() => _progress = p);
         },
@@ -356,6 +363,14 @@ class _PeriodImportScreenState extends ConsumerState<PeriodImportScreen> {
       ...plan.valueClashes,
     ].where((v) => v.field == id).length;
 
+    // Only while a birth or loss still pauses the estimates.
+    final ended = ref.watch(postpartumProvider).valueOrNull;
+    final after =
+        ended == null ||
+            ref.watch(estimatePolicyProvider).pause != EstimatePause.postpartum
+        ? const <ImportedPeriod>[]
+        : plan.bleedsAfter(ended.since, useTheirs: _useTheirs);
+
     return [
       AppCard(
         key: const ValueKey('import-found'),
@@ -417,6 +432,18 @@ class _PeriodImportScreenState extends ConsumerState<PeriodImportScreen> {
                 showDivider: false,
               ),
           ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+      ],
+      if (after.isNotEmpty) ...[
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: PeriodsReturnedQuestion(
+            starts: [for (final period in after) period.start],
+            birth: ended!.birth,
+            returned: _returned,
+            onChanged: _busy ? null : (v) => setState(() => _returned = v),
+          ),
         ),
         const SizedBox(height: AppSpacing.md),
       ],
@@ -545,6 +572,72 @@ class _PeriodImportScreenState extends ConsumerState<PeriodImportScreen> {
       ),
     ],
   ];
+}
+
+/// "Was this a period?", for bleeding a file has after a birth or loss.
+/// Estimates wait unless the answer is yes.
+class PeriodsReturnedQuestion extends StatelessWidget {
+  const PeriodsReturnedQuestion({
+    super.key,
+    required this.starts,
+    required this.birth,
+    required this.returned,
+    required this.onChanged,
+  });
+
+  final List<DateTime> starts;
+
+  /// False after a loss, where a birth is never spoken of.
+  final bool birth;
+  final bool returned;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final one = starts.length == 1;
+    final title = one ? 'Was this a period?' : 'Were these periods?';
+    final first = DateFormat('d MMMM').format(starts.first);
+    final after = birth ? 'after the birth' : 'after your pregnancy ended';
+    return Column(
+      key: const ValueKey('periods-returned'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: AppTextStyles.body(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ).copyWith(color: context.inkColor),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          one
+              ? 'Your history has bleeding from $first, $after. '
+                    'Estimates wait unless it was a period.'
+              : 'Your history has bleeding ${starts.length} times $after, '
+                    'first on $first. Estimates wait unless they were '
+                    'periods.',
+          style: AppTextStyles.body(
+            fontSize: 14,
+            height: 1.45,
+          ).copyWith(color: context.mutedColor),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SegmentedTabs<bool>(
+          semanticLabel: title,
+          segments: const [
+            SegmentOption(value: false, label: 'No or not sure'),
+            SegmentOption(value: true, label: 'Yes'),
+          ],
+          value: returned,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
 }
 
 String _plural(int n, String word, [String? tail]) {

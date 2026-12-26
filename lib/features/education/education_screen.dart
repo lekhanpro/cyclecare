@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../courses/presentation/fact_or_myth_card.dart';
 import 'application/article_picks_provider.dart';
 import 'application/education_controller.dart';
 import 'application/library_rules.dart';
@@ -13,6 +14,7 @@ import 'domain/article_search.dart';
 import 'presentation/article_art.dart';
 import 'presentation/article_reader.dart';
 import 'presentation/article_shelf.dart';
+import 'presentation/course_shelf.dart';
 
 export 'domain/article.dart';
 export 'domain/article_library.dart';
@@ -106,14 +108,14 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
 
   List<Article> _visible(List<String> bookmarks) {
     final needle = _query.trim();
-    // A subject chosen after a loss lists what is offered; someone who types
-    // what they look for still finds it.
-    final afterLoss = needle.isEmpty && ref.read(afterLossProvider);
+    // A chosen subject lists what is offered; someone who types what they look
+    // for still finds the rest.
+    final offered = ref.read(articleOfferedProvider);
     final pool = [
       for (final article in kArticles)
         if ((_categories.isEmpty || _categories.contains(article.category)) &&
             (!_savedOnly || bookmarks.contains(article.id)) &&
-            (_savedOnly || offeredNow(article, afterLoss: afterLoss)))
+            (_savedOnly || needle.isNotEmpty || offered(article)))
           article,
     ];
     if (needle.isEmpty) return pool;
@@ -140,10 +142,10 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
   @override
   Widget build(BuildContext context) {
     final bookmarks = ref.watch(educationBookmarksProvider);
-    final afterLoss = ref.watch(afterLossProvider);
+    final offered = ref.watch(articleOfferedProvider);
     final sections = _filtered
         ? _results(_visible(bookmarks), bookmarks)
-        : _browse(afterLoss);
+        : _browse(offered);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -174,9 +176,7 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
                 subjects: [
                   for (final category in ArticleCategory.values)
                     if (kArticles.any(
-                      (a) =>
-                          a.category == category &&
-                          offeredNow(a, afterLoss: afterLoss),
+                      (a) => a.category == category && offered(a),
                     ))
                       category,
                 ],
@@ -222,8 +222,11 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
   }
 
   /// Every subject, as shelves.
-  List<WidgetBuilder> _browse(bool afterLoss) {
+  List<WidgetBuilder> _browse(bool Function(Article) offered) {
+    final afterLoss = ref.watch(afterLossProvider);
     final picks = ref.watch(articlePicksProvider);
+    final fact = ref.watch(libraryFactProvider);
+    final courses = ref.watch(libraryCoursesProvider);
     const gap = Padding(padding: EdgeInsets.only(bottom: AppSpacing.xl));
     return [
       if (picks.isNotEmpty) ...[
@@ -242,8 +245,10 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
         ),
         (_) => gap,
       ],
+      if (fact != null) ...[(_) => FactOrMythCard(card: fact), (_) => gap],
+      if (courses.isNotEmpty) ...[(_) => const CourseShelf(), (_) => gap],
       for (final (label, categories) in _shelves)
-        if (_shelf(categories, afterLoss) case final articles
+        if (_shelf(categories, offered) case final articles
             when articles.isNotEmpty) ...[
           (_) => ArticleShelf(
             title: label,
@@ -257,11 +262,12 @@ class _EducationScreenState extends ConsumerState<EducationScreen> {
   }
 
   /// The articles of a shelf that may be offered now.
-  List<Article> _shelf(Set<ArticleCategory> categories, bool afterLoss) => [
+  List<Article> _shelf(
+    Set<ArticleCategory> categories,
+    bool Function(Article) offered,
+  ) => [
     for (final article in kArticles)
-      if (categories.contains(article.category) &&
-          offeredNow(article, afterLoss: afterLoss))
-        article,
+      if (categories.contains(article.category) && offered(article)) article,
   ];
 
   /// What was searched for or chosen, as a list.

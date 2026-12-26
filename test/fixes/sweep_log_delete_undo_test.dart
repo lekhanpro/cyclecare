@@ -17,7 +17,7 @@ void main() {
     tester,
   ) async {
     final today = calendarDay(DateTime.now());
-    tester.view.physicalSize = const Size(430, 11000);
+    tester.view.physicalSize = const Size(430, 11200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues(const {});

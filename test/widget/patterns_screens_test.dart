@@ -192,7 +192,7 @@ void main() {
     await settleShot(tester);
     expect(find.text('What goes together'), findsOneWidget);
     expect(find.text('Compare cycles'), findsOneWidget);
-    expect(find.text('Your year'), findsOneWidget);
+    expect(find.text('Your year as a story'), findsOneWidget);
     await close(tester);
   });
 }

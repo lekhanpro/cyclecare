@@ -273,6 +273,43 @@ class CalmMark extends StatelessWidget {
   }
 }
 
+/// Keeps [child] only while its page is in front. A tab stays alive behind the
+/// others, and a card that reads years of records there would work them out
+/// again on every change. Its place is held, so nothing moves on the way back.
+class WhileSeen extends StatefulWidget {
+  const WhileSeen({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<WhileSeen> createState() => _WhileSeenState();
+}
+
+class _WhileSeenState extends State<WhileSeen> {
+  bool _seen = true;
+
+  /// The room [WhileSeen.child] took. Null while it is there.
+  double? _height;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _seen = TickerMode.valuesOf(context).enabled;
+    if (_seen) {
+      _height = null;
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _seen || _height != null) return;
+        setState(() => _height = context.size?.height);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _height == null ? widget.child : SizedBox(height: _height);
+}
+
 /// The two pages that go further with the same records.
 class FurtherCards extends StatelessWidget {
   const FurtherCards({
@@ -285,7 +322,9 @@ class FurtherCards extends StatelessWidget {
   /// Patterns the checks found worth a look.
   final int patterns;
   final VoidCallback onReport;
-  final VoidCallback onYear;
+
+  /// Null leaves the review out: after a loss nothing here is about cycles.
+  final VoidCallback? onYear;
 
   static Widget _picture(String symbol, double height) => Align(
     alignment: AlignmentDirectional.bottomEnd,
@@ -304,7 +343,7 @@ class FurtherCards extends StatelessWidget {
         1.5,
       );
       final stacked = scale > 1.25;
-      final width = stacked
+      final width = stacked || onYear == null
           ? constraints.maxWidth
           : (constraints.maxWidth - AppSpacing.md) / 2;
       final height = stacked ? 92.0 : 136.0;
@@ -318,26 +357,29 @@ class FurtherCards extends StatelessWidget {
           picture: _picture('report_for_doctor', height),
           onTap: onReport,
         ),
-        PictureCard(
-          key: const ValueKey('insights-cycle-review'),
-          eyebrow: patterns == 0
-              ? null
-              : countOf(patterns, 'pattern to note', 'patterns to note'),
-          title: 'Your year in review',
-          tone: AppTone.peach,
-          width: width / scale,
-          height: height,
-          picture: _picture('year_review', height),
-          onTap: onYear,
-        ),
+        if (onYear != null)
+          PictureCard(
+            key: const ValueKey('insights-cycle-review'),
+            eyebrow: patterns == 0
+                ? null
+                : countOf(patterns, 'pattern to note', 'patterns to note'),
+            title: 'Cycle review',
+            tone: AppTone.peach,
+            width: width / scale,
+            height: height,
+            picture: _picture('year_review', height),
+            onTap: onYear,
+          ),
       ];
       return Flex(
         direction: stacked ? Axis.vertical : Axis.horizontal,
         mainAxisSize: MainAxisSize.min,
         children: [
           cards.first,
-          const SizedBox.square(dimension: AppSpacing.md),
-          cards.last,
+          if (cards.length > 1) ...[
+            const SizedBox.square(dimension: AppSpacing.md),
+            cards.last,
+          ],
         ],
       );
     },

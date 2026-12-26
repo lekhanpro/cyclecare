@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../tracking/application/life_stage_provider.dart';
 import '../application/patterns_provider.dart';
@@ -32,7 +33,7 @@ class _EntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AppCard(
-    padding: EdgeInsets.zero,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
     child: ListRow(
       leading: AppSymbol(symbol, size: 44),
       title: title,
@@ -64,7 +65,7 @@ class PatternsCard extends ConsumerWidget {
     return _EntryCard(
       title: 'What goes together',
       subtitle: subtitle,
-      symbol: 'insights',
+      symbol: 'patterns',
       route: PatternRoutes.patterns,
     );
   }
@@ -90,13 +91,13 @@ class CompareCyclesCard extends ConsumerWidget {
     return _EntryCard(
       title: 'Compare cycles',
       subtitle: subtitle,
-      symbol: 'cycle_basics',
+      symbol: 'compare_cycles',
       route: PatternRoutes.compareCycles,
     );
   }
 }
 
-/// "Your year": opens the story.
+/// "Your year as a story": opens the story.
 class YourYearCard extends ConsumerWidget {
   const YourYearCard({super.key});
 
@@ -106,12 +107,12 @@ class YourYearCard extends ConsumerWidget {
     final subtitle = switch (year) {
       null => 'Loading',
       final y when !y.hasData => 'Starts with your first log',
-      final y => '${y.story.loggedDays} days, drawn as a story',
+      final y => '${y.story.loggedDays} days, drawn from your log',
     };
     return _EntryCard(
-      title: 'Your year',
+      title: 'Your year as a story',
       subtitle: subtitle,
-      symbol: 'year_review',
+      symbol: 'year_story',
       route: PatternRoutes.yourYear,
     );
   }

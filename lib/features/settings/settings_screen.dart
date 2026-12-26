@@ -9,14 +9,17 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../ai/ai_connection.dart';
 import '../birth_control/application/birth_control_controller.dart';
+import '../education/application/library_rules.dart' show afterLossProvider;
 import '../birth_control/domain/birth_control_method.dart';
-import '../modes/mode_screens.dart' show showModeChange;
+import '../modes/mode_screens.dart'
+    show firstPeriodModeOfferedProvider, showFirstPeriodMode, showModeChange;
 import '../partner/application/partner_live_controller.dart';
 import '../partner/application/partner_policy.dart';
 import '../partner/application/partner_share_settings_controller.dart';
 import '../pet/pet_provider.dart';
 import '../reminders/application/reminders_controller.dart';
 import '../reminders/reminders_screen.dart';
+import '../stages/stage_routes.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import '../tracking/application/life_stage_provider.dart';
 import '../tracking/domain/cycle_models.dart';
@@ -56,6 +59,10 @@ enum SettingsSection {
     (
       title: 'Your goal',
       words: 'goal mode tracking for pregnancy conceive menopause',
+    ),
+    (
+      title: GoalCards.firstPeriodsTitle,
+      words: 'teen puberty menarche young starting',
     ),
     (title: 'Birth year', words: 'age born name profile'),
     (title: 'Daily water goal', words: 'hydration drink'),
@@ -102,7 +109,12 @@ enum SettingsSection {
   data('Your data', 'backup', [
     (title: 'Back up', words: 'save copy new phone'),
     (title: 'Restore a backup', words: 'import new phone'),
-    (title: 'Import past periods', words: 'csv other app move dates'),
+    (
+      title: 'Bring your history',
+      words:
+          'import past periods clue flo apple health samsung csv other app '
+          'move dates undo',
+    ),
     (title: 'Export as spreadsheet', words: 'csv'),
     (title: 'Erase everything', words: 'delete remove reset'),
   ]),
@@ -144,6 +156,7 @@ enum SettingsSection {
 
   static const Map<String, String> _symbols = {
     'Your goal': 'goal_track_cycle',
+    GoalCards.firstPeriodsTitle: 'first_period',
     'Daily water goal': 'water',
     'Estimate my next period': 'period_coming',
     'Fertile window': 'fertile_window',
@@ -155,7 +168,7 @@ enum SettingsSection {
     'Period and cycle reminders': 'period_coming',
     'Pill and medicine reminders': 'pill_pack',
     'Restore a backup': 'import',
-    'Import past periods': 'goal_track_cycle',
+    'Bring your history': 'bring_history',
     'Export as spreadsheet': 'export',
     'Erase everything': 'erase_data',
     'Contraception': 'contraception',
@@ -210,6 +223,19 @@ enum SettingsSection {
     };
   }
 }
+
+/// Tools the You page and its search leave out. In first period mode nothing is
+/// about contraception or pregnancy, as in Home's tools. A method that is
+/// already recorded keeps its row, so the record can be reached.
+final settingsLeftOutProvider = Provider<Set<String>>((ref) {
+  if (!ref.watch(estimatePolicyProvider).firstPeriods) return const {};
+  final method = ref.watch(birthControlProvider);
+  return {
+    if (method.hasValue && method.value!.method == BirthControlMethod.none)
+      'Contraception',
+    'Pregnancy',
+  };
+});
 
 /// Settings matching every word of [query], in page order.
 List<(SettingsSection, SettingsEntry)> searchSettings(String query) {
@@ -285,6 +311,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final lock = ref.watch(lockStatusProvider).valueOrNull;
     final assistant = ref.watch(aiConnectionProvider).valueOrNull;
     final units = settings.units;
+    final left = ref.watch(settingsLeftOutProvider);
 
     ListRow link(SettingsSection section, {String? value}) => _row(
       symbol: section.symbol,
@@ -321,16 +348,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           GoalCards(
             selected: preferences.goal,
             onSelected: (goal) {
-              if (goal != preferences.goal) showModeChange(context, ref, goal);
+              if (goal != preferences.goal || policy.firstPeriods) {
+                showModeChange(context, ref, goal);
+              }
             },
+            firstPeriods: policy.firstPeriods,
+            onFirstPeriods: ref.watch(firstPeriodModeOfferedProvider)
+                ? () => showFirstPeriodMode(context, ref)
+                : null,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          GlassGroup(
+            padding: EdgeInsets.zero,
+            children: [
+              ListRow(
+                key: const ValueKey('open-dashboard'),
+                // Life stages is a picture of children: not after a loss.
+                symbol: ref.watch(afterLossProvider)
+                    ? 'self_care'
+                    : 'life_stages',
+                title: 'My dashboard',
+                subtitle: 'What matters where you are now, on one page',
+                showDivider: false,
+                showChevron: true,
+                onTap: () => context.push(AppRoutes.mode),
+              ),
+            ],
           ),
           const SectionGap(large: true),
           const _Pictures(),
           const SectionGap(large: true),
           _Group(
             title: 'Your cycle',
-            note: 'Hormonal contraception pauses fertile estimates.',
+            note: policy.firstPeriods
+                ? null
+                : 'Hormonal contraception pauses fertile estimates.',
             children: [
+              // Its page has the switch that turns it off.
+              if (policy.firstPeriods)
+                _row(
+                  symbol: 'first_period',
+                  title: 'First period mode',
+                  value: 'On',
+                  onTap: () => context.push(StageRoutes.firstPeriod),
+                ),
               link(
                 SettingsSection.predictions,
                 value: !settings.predictPeriods
@@ -347,12 +408,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   opens: false,
                   onTap: _resumeEstimates,
                 ),
-              tool(
-                'Contraception',
-                value: method == null || method == BirthControlMethod.none
-                    ? 'Not set'
-                    : method.shortLabel,
-              ),
+              if (!left.contains('Contraception'))
+                tool(
+                  'Contraception',
+                  value: method == null || method == BirthControlMethod.none
+                      ? 'Not set'
+                      : method.shortLabel,
+                ),
               _row(
                 symbol: 'profile',
                 title: 'Birth year',
@@ -416,8 +478,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               tool('Journal'),
               tool('Cycle review'),
               _row(
-                symbol: 'goal_track_cycle',
-                title: 'Import past periods',
+                symbol: 'bring_history',
+                title: 'Bring your history',
                 onTap: () => _push(const PeriodImportScreen()),
               ),
               link(SettingsSection.data),
@@ -427,7 +489,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             title: 'Health and learning',
             children: [
               tool('Conditions and pain diary'),
-              tool('Pregnancy'),
+              if (!left.contains('Pregnancy')) tool('Pregnancy'),
               tool('Self-care'),
               tool('Library'),
             ],
@@ -662,14 +724,14 @@ class _Pictures extends ConsumerWidget {
 
 /// Finds a setting and hands it back, so the way back from the setting is the
 /// You page and not the search.
-class _SettingsSearchPage extends StatefulWidget {
+class _SettingsSearchPage extends ConsumerStatefulWidget {
   const _SettingsSearchPage();
 
   @override
-  State<_SettingsSearchPage> createState() => _SettingsSearchPageState();
+  ConsumerState<_SettingsSearchPage> createState() => _SettingsSearchPageState();
 }
 
-class _SettingsSearchPageState extends State<_SettingsSearchPage> {
+class _SettingsSearchPageState extends ConsumerState<_SettingsSearchPage> {
   final _query = TextEditingController();
 
   @override
@@ -681,7 +743,11 @@ class _SettingsSearchPageState extends State<_SettingsSearchPage> {
   @override
   Widget build(BuildContext context) {
     final searching = _query.text.trim().isNotEmpty;
-    final results = searchSettings(_query.text);
+    final left = ref.watch(settingsLeftOutProvider);
+    final results = [
+      for (final found in searchSettings(_query.text))
+        if (!left.contains(found.$2.title)) found,
+    ];
     return GlassPageScaffold(
       title: 'Search settings',
       children: [

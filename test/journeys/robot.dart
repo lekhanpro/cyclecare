@@ -150,7 +150,6 @@ class Robot {
   /// The round button on a calendar day.
   Finder get dayLogButton => find.byKey(const ValueKey('day-log'));
   Finder get homeHeadline => find.byKey(const ValueKey('home-date'));
-  Finder get allCycleToolsLink => find.text('All cycle tools');
   Finder get pregnancyRowInSettings => find.text('Pregnancy');
   Finder get setDueDateButton => find.text('Set your dates');
   Finder get chooseDateField => find.byKey(const ValueKey('pregnancy-date'));

@@ -110,6 +110,19 @@ class HistoryPlan {
   /// Days with details older than [historyDetailDays], not brought in.
   int daysTooOld = 0;
 
+  /// Bleeds in the file that began after [since], the day a pregnancy ended.
+  /// Whether they were periods is for the person to say.
+  List<ImportedPeriod> bleedsAfter(DateTime since, {required bool useTheirs}) =>
+      [
+        for (final period in newPeriods)
+          if (period.start.isAfter(since)) period,
+        if (useTheirs)
+          for (final clash in periodClashes)
+            if (clash.theirs.start.isAfter(since) &&
+                !clash.mine.startDate.isAfter(since))
+              clash.theirs,
+      ]..sort((a, b) => a.start.compareTo(b.start));
+
   int get clashes => periodClashes.length + valueClashes.length;
 
   /// How many changes importing makes, with or without the clashes.

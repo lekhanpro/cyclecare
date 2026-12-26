@@ -88,6 +88,7 @@ class LogCard extends StatelessWidget {
     required this.title,
     required this.child,
     this.note,
+    this.action,
     this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 16),
   });
 
@@ -95,6 +96,10 @@ class LogCard extends StatelessWidget {
 
   /// Said once under the title, and only when it says something new.
   final String? note;
+
+  /// Something to open, at the end of the title's line, or under the title
+  /// where the two do not fit side by side.
+  final Widget? action;
   final EdgeInsets padding;
   final Widget child;
 
@@ -104,15 +109,25 @@ class LogCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          header: true,
-          child: Text(title, style: logTitleStyle(context)),
-        ),
+        if (action == null)
+          _title(context)
+        else
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.sm,
+            children: [_title(context), action!],
+          ),
         if (note != null) Text(note!, style: logNoteStyle(context)),
         const SizedBox(height: AppSpacing.md),
         child,
       ],
     ),
+  );
+
+  Widget _title(BuildContext context) => Semantics(
+    header: true,
+    child: Text(title, style: logTitleStyle(context)),
   );
 }
 

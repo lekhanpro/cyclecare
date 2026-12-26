@@ -67,11 +67,11 @@ void main() {
           expect(prefs.getBool('cc.preg.active'), isNull);
         }
         await tester.scrollUntilVisible(
-          find.text('All cycle tools'),
+          find.text('Today, your log and every tool'),
           300,
           scrollable: find.byType(Scrollable).first,
         );
-        expect(find.text('All cycle tools'), findsOneWidget);
+        expect(find.text('Today, your log and every tool'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         await tester.pumpWidget(

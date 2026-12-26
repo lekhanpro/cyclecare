@@ -8,7 +8,9 @@ import '../birth_control/application/birth_control_controller.dart';
 import '../birth_control/domain/birth_control_method.dart';
 import '../health/application/health_controller.dart';
 import '../pet/pet_models.dart';
+import '../pregnancy/application/postpartum_records_controller.dart';
 import '../pregnancy/pregnancy_screen.dart' show pregnancyProvider;
+import '../stages/application/first_period_controller.dart';
 import '../tour/contextual_tips.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import '../tracking/application/life_stage_provider.dart';
@@ -44,14 +46,44 @@ Future<void> finishOnboarding(
   if (answers.perimenopause) await _addCondition(container, 'perimenopause');
 
   final today = container.read(todayProvider);
+  final firstPeriods = container.read(firstPeriodModeProvider.notifier);
+  if (answers.firstPeriods) {
+    await firstPeriods.turnOn(today: today);
+  } else if ((await container.read(firstPeriodModeProvider.future)).on) {
+    await firstPeriods.turnOff();
+  }
   if (answers.recent != RecentPregnancy.none) {
     await container.read(postpartumProvider.future);
+    // Bleeding a file brought in is in the records already. Unless the person
+    // called it a period, it does not end the pause.
+    final asked = answers.periodsReturned
+        ? const <DateTime>{}
+        : answers.bleedsToAskAbout.toSet();
+    final periods = (await container.read(
+      cycleTrackerControllerProvider.future,
+    )).periods;
     await container
         .read(postpartumProvider.notifier)
         .begin(
           answers.recentDate ?? today,
           birth: answers.recent == RecentPregnancy.birth,
+          notReturns: {
+            for (final period in periods)
+              if (asked.contains(calendarDay(period.startDate))) period.id,
+          },
         );
+    if (answers.recent == RecentPregnancy.birth && answers.recentDate != null) {
+      // The year after a birth, with its warning signs and tools, is counted
+      // from this record, as when a pregnancy tracked here ends in one.
+      // The page asks for a rough day; a birth date is never made up.
+      final day = calendarDay(answers.recentDate!);
+      final records = await container.read(postpartumRecordsProvider.future);
+      if (records.birth != day) {
+        await container
+            .read(postpartumRecordsProvider.notifier)
+            .startAfterBirth(day);
+      }
+    }
   }
   if (answers.isPregnant && answers.dueDate != null) {
     await container.read(pregnancyProvider.future);

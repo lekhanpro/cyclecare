@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../patterns/patterns.dart';
 import '../application/insights_controller.dart';
 import '../application/life_stage_provider.dart';
 import '../domain/insights_summary.dart';
@@ -52,6 +53,11 @@ class _AllCyclesPageState extends ConsumerState<AllCyclesPage> {
       ],
     ];
     final head = [
+      if (!between && all.length >= 2)
+        const Padding(
+          padding: EdgeInsets.only(bottom: AppSpacing.lg),
+          child: CompareCyclesCard(),
+        ),
       SegmentedTabs<int?>(
         semanticLabel: 'Cycles',
         segments: const [

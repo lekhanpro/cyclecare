@@ -35,7 +35,7 @@ void main() {
     Map<String, Object> prefs = const {},
   }) async {
     _Tracker.failing = false;
-    tester.view.physicalSize = const Size(430, 11000);
+    tester.view.physicalSize = const Size(430, 11200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues(prefs);

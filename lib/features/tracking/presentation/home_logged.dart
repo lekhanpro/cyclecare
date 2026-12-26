@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
@@ -15,6 +16,7 @@ import '../../../widgets/widgets.dart';
 import '../../health/application/urgent_advice_provider.dart';
 import '../../health/domain/urgent_advice.dart';
 import '../../health/presentation/urgent_advice_card.dart';
+import '../../quick_words/quick_words.dart';
 import '../application/cycle_tracker_controller.dart';
 import '../application/log_preferences_controller.dart';
 import '../domain/cycle_models.dart';
@@ -425,6 +427,26 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
               for (final (i, group) in groups.indexed) ...[
                 if (i > 0) const SizedBox(height: AppSpacing.lg),
                 group,
+              ],
+              // The words are read as today unless they name a day, so the
+              // way in is with today's log.
+              if (isToday) ...[
+                const SizedBox(height: AppSpacing.md),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                  ),
+                  child: ListRow(
+                    key: const ValueKey('home-say'),
+                    title: 'Say it in a sentence',
+                    subtitle: 'Type or dictate how today was',
+                    symbol: 'quick_words',
+                    showChevron: true,
+                    showDivider: false,
+                    verticalPadding: AppSpacing.xs,
+                    onTap: () => context.push(QuickWordsScreen.route),
+                  ),
+                ),
               ],
             ],
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
@@ -29,10 +30,19 @@ extension on GentlePosition {
 class MovementScreen extends StatefulWidget {
   const MovementScreen({super.key});
 
-  static Future<void> open(BuildContext context) => Navigator.of(
-    context,
-    rootNavigator: true,
-  ).push(MaterialPageRoute<void>(builder: (_) => const MovementScreen()));
+  /// Other pages offer this at any time. Where the positions do not suit, in a
+  /// pregnancy and after one, it opens the plain idea to move a little instead.
+  static Future<void> open(BuildContext context) {
+    final suits = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(comfortIdeasProvider).contains(ComfortIdea.positions);
+    if (!suits) return ComfortIdeaScreen.open(context, ComfortIdea.walk);
+    return Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => const MovementScreen()));
+  }
 
   @override
   State<MovementScreen> createState() => _MovementScreenState();

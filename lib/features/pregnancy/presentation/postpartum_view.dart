@@ -10,6 +10,8 @@ import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
+import '../../stages/application/after_birth_controller.dart';
+import '../../stages/stage_routes.dart';
 import '../application/postpartum_records_controller.dart';
 import 'appointments_section.dart';
 import 'care_widgets.dart';
@@ -97,6 +99,24 @@ class PostpartumView extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         HelpCard(afterBirth: true, onTap: () => openHelp(context)),
+        if (ref.watch(afterBirthToolsProvider)) ...[
+          const SizedBox(height: AppSpacing.md),
+          GlassGroup(
+            dividerInset: 72,
+            padding: EdgeInsets.zero,
+            children: [
+              ListRow(
+                key: const ValueKey('open-after-birth'),
+                symbol: 'nappy',
+                title: 'Feeds, nappies and recovery',
+                subtitle: 'Note a feed, a nappy, or how you are healing',
+                showDivider: false,
+                showChevron: true,
+                onTap: () => context.push(StageRoutes.afterBirth),
+              ),
+            ],
+          ),
+        ],
         if (afterHero != null) ...[const SectionGap(), afterHero!],
         const SectionGap(),
         CareCard(

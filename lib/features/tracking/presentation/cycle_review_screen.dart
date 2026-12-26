@@ -5,7 +5,10 @@ import 'package:intl/intl.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../patterns/domain/cycle_quiet.dart';
+import '../../patterns/patterns.dart';
 import '../application/cycle_review_providers.dart';
+import '../application/life_stage_provider.dart';
 import '../domain/cycle_deviations.dart';
 import '../domain/cycle_story.dart';
 import '../domain/insights_summary.dart' show Standing;
@@ -13,7 +16,7 @@ import '../domain/log_symbols.g.dart';
 import 'insights_section.dart';
 import 'open_log.dart';
 
-/// The year in review: twelve months of records in plain numbers, and the record checks
+/// The cycle review: twelve months of records in plain numbers, and the record checks
 /// modelled on Apple Health's cycle-deviation notices.
 ///
 /// Nothing here is a diagnosis. "Not enough records" is a separate state from
@@ -24,7 +27,7 @@ class CycleReviewScreen extends ConsumerWidget {
   /// Opened from a number the checks put a mark on, so they come first.
   final bool checksFirst;
 
-  static const _year = 'Your year in review';
+  static const _year = 'Cycle review';
   static const _checks = 'Cycle pattern checks';
 
   @override
@@ -47,6 +50,12 @@ class CycleReviewScreen extends ConsumerWidget {
         const SkeletonListRows()
       else
         _StorySection(story: story),
+      // The averages above, day by day.
+      if ((story?.periodsStarted ?? 0) >= 2 &&
+          !cyclesAreQuiet(ref.watch(estimatePolicyProvider))) ...[
+        const SizedBox(height: AppSpacing.md),
+        const CompareCyclesCard(),
+      ],
     ];
     final checks = [
       if (!showChecks)

@@ -23,7 +23,8 @@ import '../domain/hydration.dart';
 import '../domain/life_stage.dart';
 
 /// Today's water, a tick for each medicine and the reminders still to come
-/// today, in one card. Nothing at all while there is none of them.
+/// today, in one card. Medicines keep a row while none is due, so there is
+/// always a way to them.
 class HomeCareCard extends ConsumerWidget {
   const HomeCareCard({super.key});
 
@@ -54,14 +55,12 @@ class HomeCareCard extends ConsumerWidget {
             (s) => (s.valueOrNull?.logFor(today)?.waterMl ?? 0) > 0,
           ),
         );
+    final every = ref.watch(medicineEntriesProvider);
     final medicines = [
-      for (final entry in ref.watch(medicineEntriesProvider))
+      for (final entry in every)
         if (entry.medicine.whenNeeded || entry.medicine.isDueOn(today)) entry,
     ];
     final due = _dueToday(ref);
-    if (!water && medicines.isEmpty && due.isEmpty) {
-      return const SizedBox.shrink();
-    }
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.md),
       child: AppCard(
@@ -74,6 +73,17 @@ class HomeCareCard extends ConsumerWidget {
             children: [
               if (water) const HomeWaterRow(),
               for (final entry in medicines) _MedicineRow(entry: entry),
+              if (medicines.isEmpty)
+                ListRow(
+                  key: const ValueKey('home-medicines'),
+                  title: 'Medicines',
+                  subtitle: every.isEmpty
+                      ? 'Add one and tick it off here'
+                      : 'None due today',
+                  leading: const AppSymbol('medicine', size: 44),
+                  showChevron: true,
+                  onTap: () => context.push(AppRoutes.medicines),
+                ),
               for (final (reminder, at) in due)
                 ListRow(
                   title: reminder.name,

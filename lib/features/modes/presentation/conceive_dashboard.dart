@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/providers/today_provider.dart';
@@ -10,6 +11,9 @@ import '../../pregnancy/domain/pregnancy_lists.dart';
 import '../../pregnancy/presentation/care_widgets.dart';
 import '../../pregnancy/presentation/dating_sheet.dart';
 import '../../pregnancy/presentation/pregnancy_lists_view.dart';
+import '../../stages/presentation/fertility_chart_screen.dart'
+    show fertilityChartAllowed;
+import '../../stages/stage_routes.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
 import '../../tracking/application/log_preferences_controller.dart';
@@ -96,6 +100,10 @@ class ConceiveDashboard extends ConsumerWidget {
             showFertility: policy.fertility,
             today: today,
           );
+    final charted = chart != null && !chart.isEmpty;
+    // Both pages are built from tests, mucus and sex, so there is no way in
+    // while those are hidden, nor in a part of life they do not belong to.
+    final tools = !hidePrivate && fertilityChartAllowed(policy);
     final advice = seekHelpAdvice(
       birthYear: data.preferences.profileBirthYear,
       tryingSince: choices.tryingSince,
@@ -186,11 +194,42 @@ class ConceiveDashboard extends ConsumerWidget {
               ],
             ),
           ),
-        if (chart != null && !chart.isEmpty) ...[
+        if (onHome && (charted || tools))
+          const SectionHeader(title: 'Trying to conceive'),
+        if (charted) ...[
           if (!onHome) const SectionGap(),
           ConceiveChartCard(chart: chart),
         ],
-        if (!onHome || (chart != null && !chart.isEmpty)) const SectionGap(),
+        if (tools) ...[
+          if (!onHome || charted) const SizedBox(height: AppSpacing.md),
+          GlassGroup(
+            dividerInset: 72,
+            padding: EdgeInsets.zero,
+            children: [
+              ListRow(
+                key: const ValueKey('open-fertility-chart'),
+                symbol: 'fertility_chart',
+                title: 'Fertility chart',
+                subtitle: 'All your signs together, one cycle at a time',
+                showDivider: false,
+                showChevron: true,
+                onTap: () => context.push(StageRoutes.fertilityChart),
+              ),
+              // There is nothing to wait for on the days a period has begun.
+              if (!newPeriod)
+                ListRow(
+                  key: const ValueKey('open-two-week-wait'),
+                  symbol: 'two_week_wait',
+                  title: 'Waiting to test',
+                  subtitle: 'What is known, and when a test can tell you',
+                  showDivider: false,
+                  showChevron: true,
+                  onTap: () => context.push(StageRoutes.twoWeekWait),
+                ),
+            ],
+          ),
+        ],
+        if (!onHome || charted || tools) const SectionGap(),
         const SectionHeader(title: 'When to test'),
         if (fertile != null) ...[
           CareCard(

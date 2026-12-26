@@ -6,6 +6,38 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.1.0]
+
+Not released yet. Checked with automated tests; not yet run on a phone.
+
+### Added
+- Say it in a sentence: type or dictate "bad cramps, slept 6 hours" on Today or
+  in the log. Everything is read on the phone and shown before it is saved.
+- Bring your history from Clue, Flo, Apple Health, Samsung Health or a CSV, at
+  first run and in Your data. Bleeding brought in after a birth or loss asks
+  before it counts as a period.
+- What goes together, Compare cycles, and your year as a story.
+- Relax: seven sounds that mix, with a sleep timer. Six short courses, and a
+  daily fact or myth in the Library.
+- First period mode, a fertility chart, waiting to test, a baby movements
+  diary, a pregnancy checklist and foods, and feeds, nappies and recovery after
+  a birth.
+- 38 new pictures for symptoms, tools and life stages.
+
+### Fixed
+- Editing period dates no longer removes a period recorded meanwhile, and going
+  back asks before it drops unsaved days.
+- The question "Did your period start?" is no longer lost when the log closes.
+- Undoing an import, a deleted day or a quick pick brings back exactly what was
+  there and nothing recorded since is lost.
+- Own tags, notes, tests and pain context stay hidden everywhere while Hide
+  private is on, and own tags are never sent to a partner or the assistant.
+- After a loss, Insights and Library keep quiet about cycles and babies.
+- Urgent advice shows wherever bleeding or pain is logged.
+
+### Changed
+- The website is new. Its sentence box and date range run the app's own code.
+
 ## [3.0.0] — 2026-12-26
 
 Release notes: [docs/releases/3.0.0.md](docs/releases/3.0.0.md).
