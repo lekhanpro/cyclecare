@@ -38,6 +38,7 @@ import '../../features/health/presentation/medicines_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
 import '../../features/tracking/presentation/health_report_screen.dart';
 import '../../features/splash/splash_screen.dart';
+import '../../features/stages/stage_routes.dart';
 import '../../features/tracking/application/cycle_tracker_controller.dart';
 import '../theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
@@ -353,6 +354,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, __) => pushPage(child: const CsvExportScreen()),
       ),
       GoRoute(path: AppRoutes.breastCheck, pageBuilder: (_, __) => pushPage(child: const BreastCheckScreen())),
+      ...stageRoutes,
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(

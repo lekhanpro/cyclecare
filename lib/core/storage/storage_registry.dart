@@ -157,6 +157,18 @@ const List<StorageKey> storageRegistry = [
       json: true,
       rowsField: 'notes'),
 
+  // Life stage tools (lib/features/stages)
+  StorageKey('cc.stages.movements.v1', StorageKind.backup,
+      label: 'Movement sessions', merge: MergeRule.nestedRowsById, json: true, rowsField: 'sessions'),
+  StorageKey('cc.stages.antenatal.v1', StorageKind.backup, json: true),
+  StorageKey('cc.stages.first_period.v1', StorageKind.backup, json: true),
+  StorageKey('cc.stages.feeds.v1', StorageKind.backup,
+      label: 'Feeds', merge: MergeRule.nestedRowsById, json: true, rowsField: 'feeds'),
+  StorageKey('cc.stages.nappies.v1', StorageKind.backup,
+      label: 'Nappies', merge: MergeRule.nestedRowsById, json: true, rowsField: 'nappies'),
+  StorageKey('cc.stages.recovery.v1', StorageKind.backup,
+      label: 'Recovery checks', merge: MergeRule.nestedRowsById, json: true, rowsField: 'checks'),
+
   // Trying to conceive, perimenopause
   StorageKey('cc.conceive.v1', StorageKind.backup, json: true),
   StorageKey('cc.peri.flushes.v1', StorageKind.backup,

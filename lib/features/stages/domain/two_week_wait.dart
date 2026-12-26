@@ -12,6 +12,8 @@ import '../../tracking/domain/cycle_models.dart';
 //    negative early on can still change (NHS, Doing a pregnancy test).
 //  - Early pregnancy and a period on its way can feel the same (NHS, Signs
 //    and symptoms of pregnancy), so this page never reads symptoms.
+//  - Pain low on one side, unusual bleeding or feeling faint need help at
+//    once (NHS, Ectopic pregnancy).
 //  - Keep taking folic acid while trying (NHS, Planning your pregnancy).
 
 const List<(String, String)> twoWeekWaitSources = [
@@ -26,6 +28,10 @@ const List<(String, String)> twoWeekWaitSources = [
   (
     'Planning your pregnancy (NHS)',
     'https://www.nhs.uk/pregnancy/trying-for-a-baby/planning-your-pregnancy/',
+  ),
+  (
+    'Ectopic pregnancy (NHS)',
+    'https://www.nhs.uk/conditions/ectopic-pregnancy/',
   ),
   (
     'Timing of implantation (Wilcox et al., NEJM 1999)',
