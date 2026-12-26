@@ -391,10 +391,16 @@ class HealthConnectController extends AsyncNotifier<PhoneState> {
     }
 
     if (place.token case final token?) {
-      final changes = await _bridge.changes(type, token);
-      if (!changes.expired) {
-        apply(changes);
-        return changes.token;
+      try {
+        final changes = await _bridge.changes(type, token);
+        if (!changes.expired) {
+          apply(changes);
+          return changes.token;
+        }
+      } on PhoneException catch (error) {
+        // A Health Connect that was reset does not know the token any more. If
+        // it is something else, reading from the start fails as well.
+        if (error.problem == PhoneProblem.permission) rethrow;
       }
     }
     final all = await _bridge.read(type, place.since);

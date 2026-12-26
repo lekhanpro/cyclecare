@@ -244,6 +244,17 @@ void main() {
     expect(tracker(container).logFor(day), isNull);
   });
 
+  test('a token Health Connect no longer knows starts over', () async {
+    phone.put(sleep('a', day, 8));
+    final container = await open(stored());
+    await controller(container).setReading(PhoneType.sleep, true);
+    phone
+      ..put(sleep('a', day, 7))
+      ..tokensUnknown = true;
+    expect(await controller(container).refresh(), isTrue);
+    expect(tracker(container).logFor(day)!.sleepHours, 7);
+  });
+
   test('a record out of reach is not taken for a deleted one', () async {
     phone.put(sleep('a', day, 8));
     final container = await open(stored());

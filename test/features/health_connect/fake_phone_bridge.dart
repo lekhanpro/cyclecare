@@ -16,6 +16,9 @@ class FakePhoneBridge implements PhoneBridge {
   PhoneProblem? broken;
   bool tokensExpire = false;
 
+  /// Reset, so it refuses tokens from before.
+  bool tokensUnknown = false;
+
   final Map<String, PhoneRecord> records = {};
   final Map<String, PhoneSteps> stepsByDay = {};
   final Map<String, PhoneEntry> written = {};
@@ -83,6 +86,9 @@ class FakePhoneBridge implements PhoneBridge {
   @override
   Future<PhoneChanges> changes(PhoneType type, String token) async {
     _check(type.permission);
+    if (tokensUnknown) {
+      throw const PhoneException(PhoneProblem.unavailable);
+    }
     if (tokensExpire) {
       return const PhoneChanges(token: '', expired: true);
     }
