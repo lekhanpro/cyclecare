@@ -78,6 +78,8 @@ TextStyle careBody(BuildContext context, {double size = 14}) =>
 final ButtonStyle careLinkStyle = TextButton.styleFrom(
   padding: EdgeInsets.zero,
   alignment: AlignmentDirectional.centerStart,
+  // Square, or large text on two lines loses its corners.
+  shape: const RoundedRectangleBorder(),
 );
 
 /// A picture for a card: an icon in a soft disc of its [tone]. Decorative.

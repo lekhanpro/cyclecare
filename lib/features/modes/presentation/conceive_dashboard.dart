@@ -196,8 +196,8 @@ class ConceiveDashboard extends ConsumerWidget {
                         '${DateFormat.MMMd().format(lhTestingStart(fertile))}. '
                         'The leaflet in your kit says how often.'
                   : today.isAfter(fertile.ovulation)
-                  ? 'Again next cycle.'
-                  : 'A good time to use them. The leaflet in your kit says '
+                  ? 'Next useful in your next cycle.'
+                  : 'A good time to use one. The leaflet in your kit says '
                         'how often.',
             ],
           ),
@@ -311,36 +311,39 @@ class _FertileStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final all = calendarDayRange(days.start, days.end).toList();
-    // A very uncertain estimate is a range in words, not a row of dots.
-    if (all.length > 10) return const SizedBox.shrink();
+    // A very uncertain estimate is a range in words, not rows of dots.
+    if (all.length > 14) return const SizedBox.shrink();
     final swatch = PhaseColors.of(context).fertile;
     // The range is written out right above and below.
     return ExcludeSemantics(
-      child: Row(
+      child: Column(
         children: [
-          for (final day in all)
-            Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    DateFormat.E().format(day).substring(0, 1),
-                    textScaler: TextScaler.noScaling,
-                    style: careBody(context, size: 12),
+          for (var row = 0; row < all.length; row += 7) ...[
+            if (row > 0) const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                for (var i = row; i < row + 7; i++)
+                  Expanded(
+                    child: i >= all.length
+                        ? const SizedBox.shrink()
+                        : Column(
+                            children: [
+                              Text(
+                                DateFormat.E().format(all[i]).substring(0, 1),
+                                textScaler: TextScaler.noScaling,
+                                style: careBody(context, size: 12),
+                              ),
+                              const SizedBox(height: AppSpacing.xxs),
+                              SizedBox.square(
+                                dimension: 32,
+                                child: _disc(context, all[i], swatch),
+                              ),
+                            ],
+                          ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 36),
-                      child: AspectRatio(
-                        aspectRatio: 1,
-                        child: _disc(context, day, swatch),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
+          ],
         ],
       ),
     );
