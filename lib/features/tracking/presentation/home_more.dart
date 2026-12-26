@@ -26,6 +26,7 @@ class HomePartnerCard extends ConsumerWidget {
                 ? 'Sharing is paused'
                 : 'Sees only what you share',
             icon: AppIcons.partnerPair,
+            showChevron: true,
             onTap: () => context.push(AppRoutes.partner),
           ),
       for (final link in live?.received ?? const <PartnerLink>[])
@@ -34,6 +35,7 @@ class HomePartnerCard extends ConsumerWidget {
             title: 'Shared with you',
             subtitle: 'Open your partner’s day',
             icon: AppIcons.partner,
+            showChevron: true,
             onTap: () => context.push(AppRoutes.partnerDashboard),
           ),
     ];

@@ -63,6 +63,9 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
   String? _selected;
   _Tab _tab = _Tab.today;
 
+  /// The day last tapped on Today's strip, for the calendar to open on.
+  DateTime? _day;
+
   @override
   void initState() {
     super.initState();
@@ -194,9 +197,8 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
         actionLabel: 'Enter a code',
         onAction: _enterCode,
       ),
-      PartnerLinkState.requested || PartnerLinkState.invited => _Waiting(
-        link: link!,
-      ),
+      PartnerLinkState.requested ||
+      PartnerLinkState.invited => _Waiting(link: link!),
       _ when snapshot == null || snapshot.isExpiredAt(DateTime.now()) =>
         link == null
             ? EmptyState(
@@ -218,6 +220,10 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
         today: today,
         live: source.link != null,
         updatedAt: source.link?.updatedAt,
+        onDay: (day) => setState(() {
+          _day = day;
+          _tab = _Tab.calendar;
+        }),
       );
 
   Widget _calendar(_Source source, DateTime today) {
@@ -234,6 +240,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
     return PartnerCalendar(
       snapshot: snapshot,
       today: today,
+      day: _day,
       weekStart: ref.watch(appSettingsSyncProvider.select((s) => s.weekStart)),
     );
   }
@@ -303,26 +310,40 @@ class _LearnTab extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     title: _Tab.learn.label,
     children: [
-      for (final (title, ids) in partnerReadingList) ...[
-        PartnerGroup(
-          title: title,
-          children: [
-            for (final id in ids)
-              if (articleById(id) case final article?)
-                ListRow(
-                  key: ValueKey('partner-article-$id'),
-                  icon: article.icon,
-                  title: article.title,
-                  subtitle: '${article.readMinutes} min read',
-                  showDivider: false,
-                  onTap: () => openPartnerArticle(context, article),
-                ),
-          ],
+      for (final (i, (title, ids)) in partnerReadingList.indexed) ...[
+        SectionHeader(title: title),
+        Builder(
+          builder: (context) {
+            final articles = [for (final id in ids) ?articleById(id)];
+            final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+            return Rail(
+              height: 168 * scale.clamp(1.0, 1.7),
+              bleed: AppLayout.pageGutterFor(MediaQuery.sizeOf(context).width),
+              semanticLabel: title,
+              itemCount: articles.length,
+              itemBuilder: (context, at) => PictureCard(
+                key: ValueKey('partner-article-${articles[at].id}'),
+                title: articles[at].title,
+                eyebrow: '${articles[at].readMinutes} min',
+                icon: articles[at].icon,
+                tone: _tones[i % _tones.length],
+                width: 150,
+                onTap: () => openPartnerArticle(context, articles[at]),
+              ),
+            );
+          },
         ),
-        const SectionGap(),
+        const SectionGap(large: true),
       ],
     ],
   );
+
+  static const _tones = [
+    AppTone.rose,
+    AppTone.sage,
+    AppTone.violet,
+    AppTone.clay,
+  ];
 }
 
 class _UsTab extends ConsumerWidget {
@@ -367,8 +388,7 @@ class _UsTab extends ConsumerWidget {
     final local = source.local;
     final active = link?.isActive ?? false;
     final snapshot = source.snapshot;
-    final current =
-        snapshot != null && !snapshot.isExpiredAt(DateTime.now())
+    final current = snapshot != null && !snapshot.isExpiredAt(DateTime.now())
         ? snapshot
         : null;
     final shared = current == null
@@ -395,6 +415,9 @@ class _UsTab extends ConsumerWidget {
               for (final c in shared)
                 ListRow(
                   icon: partnerCategoryIcon(c),
+                  iconColor: partnerCategoryTone(c).of(context).ink,
+                  iconBackground: partnerCategoryTone(c).of(context).surface,
+                  iconTileSize: 36,
                   title: _label(c),
                   showDivider: false,
                   verticalPadding: AppSpacing.sm,
@@ -414,10 +437,7 @@ class _UsTab extends ConsumerWidget {
                   title: s.name,
                   subtitle: s.link != null ? 'Connected' : 'Snapshot',
                   showDivider: false,
-                  trailing: s.id == source.id
-                      ? Icon(AppIcons.check, color: context.accent.text)
-                      : null,
-                  semanticValue: s.id == source.id ? 'Selected' : null,
+                  selected: s.id == source.id,
                   onTap: () => onSelect(s.id),
                 ),
             ],
@@ -438,6 +458,7 @@ class _UsTab extends ConsumerWidget {
               icon: AppIcons.plus,
               title: 'Enter another code',
               showDivider: false,
+              showChevron: true,
               onTap: onEnterCode,
             ),
             ListRow(
@@ -461,9 +482,12 @@ class _UsTab extends ConsumerWidget {
             ListRow(
               key: const ValueKey('partner-own-cycle'),
               icon: AppIcons.cycle,
-              title: onboarded ? 'Switch to my cycle' : 'Track my own cycle too',
+              title: onboarded
+                  ? 'Switch to my cycle'
+                  : 'Track my own cycle too',
               subtitle: 'This dashboard stays',
               showDivider: false,
+              showChevron: true,
               onTap: () => _ownCycle(context, onboarded: onboarded),
             ),
             if (onboarded)
@@ -471,6 +495,7 @@ class _UsTab extends ConsumerWidget {
                 icon: AppIcons.share,
                 title: 'Share mine with my partner',
                 showDivider: false,
+                showChevron: true,
                 onTap: () => context.push(AppRoutes.partner),
               ),
           ],
@@ -488,7 +513,10 @@ class _UsTab extends ConsumerWidget {
     );
   }
 
-  Future<void> _ownCycle(BuildContext context, {required bool onboarded}) async {
+  Future<void> _ownCycle(
+    BuildContext context, {
+    required bool onboarded,
+  }) async {
     if (!onboarded) {
       // The start screen changes only once setup is finished, so leaving it
       // half way still opens this dashboard next time.
@@ -575,11 +603,18 @@ class _SendThoughtState extends ConsumerState<_SendThought> {
             runSpacing: AppSpacing.sm,
             children: [
               for (final reaction in PartnerReaction.values)
-                SelectableChip(
+                ItemPill(
                   key: ValueKey('partner-react-${reaction.name}'),
                   label: reaction.label,
+                  icon: switch (reaction) {
+                    PartnerReaction.thinking => AppIcons.heart,
+                    PartnerReaction.proud => AppIcons.star,
+                    PartnerReaction.help => AppIcons.cuddle,
+                    PartnerReaction.dinner => AppIcons.nutrition,
+                  },
+                  tone: AppTone.magenta,
                   selected: _sending == reaction,
-                  onSelected: (_) {
+                  onTap: () {
                     if (_sending == null) _send(reaction);
                   },
                 ),
@@ -657,7 +692,10 @@ class _ReminderGroup extends ConsumerWidget {
 /// The dashboard's own tab bar, in the same glass as the main one. Labels wrap
 /// into two rows instead of shrinking when text is enlarged.
 class _PartnerNavigationBar extends StatelessWidget {
-  const _PartnerNavigationBar({required this.selected, required this.onSelected});
+  const _PartnerNavigationBar({
+    required this.selected,
+    required this.onSelected,
+  });
   final _Tab selected;
   final ValueChanged<_Tab> onSelected;
 
@@ -680,10 +718,11 @@ class _PartnerNavigationBar extends StatelessWidget {
               final scaler = MediaQuery.textScalerOf(context);
               final inner = constraints.maxWidth - _padding * 2;
               final widest = _widestLabel(context, scaler) + 12;
-              final columns = [4, 2, 1].firstWhere(
-                (n) => widest * n <= inner,
-                orElse: () => 1,
-              );
+              final columns = [
+                4,
+                2,
+                1,
+              ].firstWhere((n) => widest * n <= inner, orElse: () => 1);
               final width = inner / columns;
               final height = math.max(
                 58.0,

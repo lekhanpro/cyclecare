@@ -69,6 +69,7 @@ class PregnancyHome extends ConsumerWidget {
             title: 'Hospital bag',
             subtitle: 'For you, the baby and your partner',
             showDivider: false,
+            showChevron: true,
             onTap: () => _open(context, const HospitalBagScreen()),
           ),
           ListRow(
@@ -76,6 +77,7 @@ class PregnancyHome extends ConsumerWidget {
             title: 'Birth preferences',
             subtitle: 'In your own words, to copy or show',
             showDivider: false,
+            showChevron: true,
             onTap: () => _open(context, const BirthPreferencesScreen()),
           ),
           ListRow(
@@ -84,6 +86,7 @@ class PregnancyHome extends ConsumerWidget {
             title: 'Contraction timer',
             subtitle: 'Timings to share with your care team',
             showDivider: false,
+            showChevron: true,
             onTap: () => context.push(AppRoutes.contractions),
           ),
         ],

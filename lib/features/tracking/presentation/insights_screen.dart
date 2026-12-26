@@ -283,6 +283,7 @@ class _More extends ConsumerWidget {
             1 => '1 pattern worth a look',
             _ => '$found patterns worth a look',
           },
+          showChevron: true,
           onTap: () => context.push(AppRoutes.cycleReview),
         ),
         ListRow(
@@ -290,6 +291,7 @@ class _More extends ConsumerWidget {
           title: 'Report for an appointment',
           subtitle: 'Choose what to include, then share it',
           showDivider: false,
+          showChevron: true,
           onTap: () => context.push(AppRoutes.healthReport),
         ),
       ],

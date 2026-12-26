@@ -129,7 +129,7 @@ void main() {
           dark: dark,
           prefs: _agreed(),
           overrides: partnerOverrides(server: server, storage: phones!.$1),
-          height: 1100,
+          height: 2700,
         );
         await captureShot(tester, 'partner-hub-${stage.name}-$mode');
       });
@@ -171,7 +171,7 @@ void main() {
         const PartnerShell(),
         dark: dark,
         overrides: partnerOverrides(server: server, storage: phones!.$2),
-        height: 1500,
+        height: 1700,
       );
       for (final tab in ['today', 'calendar', 'learn', 'us']) {
         await tester.tap(find.byKey(ValueKey('partner-tab-$tab')));

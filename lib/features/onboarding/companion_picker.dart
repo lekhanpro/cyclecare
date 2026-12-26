@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../pet/pet_models.dart';
@@ -30,120 +29,13 @@ class CompanionPicker extends StatelessWidget {
         onChanged: onChanged,
       ),
       const SizedBox(height: AppSpacing.md),
-      OnboardingChoice(
-        icon: AppIcons.blocked,
+      PictureChoice(
+        icon: AppIcons.minus,
         title: 'No companion, thanks',
+        wide: true,
         selected: none,
         onTap: () => onChanged(null),
       ),
     ],
   );
-}
-
-/// One option in a set: icon, words, and a tick when chosen.
-class OnboardingChoice extends StatelessWidget {
-  const OnboardingChoice({
-    super.key,
-    required this.title,
-    required this.selected,
-    required this.onTap,
-    this.icon,
-    this.subtitle,
-    this.exclusive = true,
-  });
-
-  final String title;
-  final String? subtitle;
-  final IconData? icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  /// False when several tiles may be chosen together.
-  final bool exclusive;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.accent;
-    final radius = BorderRadius.circular(AppRadii.card);
-    return Pressable(
-      onTap: () {
-        Haptics.selection();
-        onTap();
-      },
-      haptic: false,
-      selected: selected,
-      inMutuallyExclusiveGroup: exclusive,
-      semanticLabel: subtitle == null ? title : '$title. $subtitle',
-      excludeChildSemantics: true,
-      scale: 0.98,
-      borderRadius: radius,
-      child: AnimatedContainer(
-        duration: Motion.of(context)(AppDurations.fast),
-        curve: AppCurves.out,
-        constraints: const BoxConstraints(minHeight: 60),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? accent.surface : context.cardColor,
-          borderRadius: radius,
-          border: Border.all(
-            color: selected ? accent.border : context.lineColor,
-            width: selected ? AppStrokes.selected : AppStrokes.hairline,
-          ),
-        ),
-        child: Row(
-          children: [
-            if (icon != null) ...[
-              Icon(
-                icon,
-                size: AppSpacing.xxl,
-                color: selected ? accent.onSurface : context.mutedColor,
-              ),
-              const SizedBox(width: AppSpacing.md),
-            ],
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style:
-                        AppTextStyles.body(
-                          fontSize: 16,
-                          height: 1.3,
-                          fontWeight: FontWeight.w600,
-                        ).copyWith(
-                          color: selected ? accent.onSurface : context.inkColor,
-                        ),
-                  ),
-                  if (subtitle != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xxs),
-                      child: Text(
-                        subtitle!,
-                        style: AppTextStyles.body(
-                          fontSize: 13,
-                          height: 1.4,
-                        ).copyWith(color: context.mutedColor),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            // Kept in the layout when unchosen, so nothing shifts on a tap.
-            Opacity(
-              opacity: selected ? 1 : 0,
-              child: Icon(
-                AppIcons.check,
-                size: AppSpacing.xl,
-                color: accent.onSurface,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

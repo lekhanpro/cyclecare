@@ -217,11 +217,6 @@ class AppTheme {
       rimTop: litRimTop,
       rimBottom: litRimBottom,
     );
-    final menuShape = LitGlassBorder(
-      borderRadius: BorderRadius.circular(20),
-      rimTop: litRimTop,
-      rimBottom: litRimBottom,
-    );
 
     WidgetStateProperty<Color?> selectedFill(Color on, Color? off) =>
         WidgetStateProperty.resolveWith(
@@ -714,59 +709,6 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.xs,
-        ),
-      ),
-      // Disclosure rows: no Material dividers or fill; the chevron and the
-      // open title take the accent, the way a grouped iOS disclosure does.
-      expansionTileTheme: ExpansionTileThemeData(
-        backgroundColor: Colors.transparent,
-        collapsedBackgroundColor: Colors.transparent,
-        shape: const Border(),
-        collapsedShape: const Border(),
-        iconColor: accent.text,
-        collapsedIconColor: muted,
-        textColor: ink,
-        collapsedTextColor: ink,
-        tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-        childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),
-        expandedAlignment: Alignment.topLeft,
-      ),
-      popupMenuTheme: PopupMenuThemeData(
-        color: floating,
-        surfaceTintColor: Colors.transparent,
-        elevation: 12,
-        shadowColor: AppColors.ink.withValues(alpha: isDark ? 0.50 : 0.16),
-        shape: menuShape,
-        textStyle: AppTextStyles.body(fontSize: 16, letterSpacing: -0.2)
-            .copyWith(color: ink),
-      ),
-      menuTheme: MenuThemeData(
-        style: MenuStyle(
-          backgroundColor: WidgetStatePropertyAll(floating),
-          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-          elevation: const WidgetStatePropertyAll(12),
-          shadowColor: WidgetStatePropertyAll(
-            AppColors.ink.withValues(alpha: isDark ? 0.50 : 0.16),
-          ),
-          shape: WidgetStatePropertyAll(menuShape),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(vertical: AppSpacing.sm),
-          ),
-        ),
-      ),
-      dropdownMenuTheme: DropdownMenuThemeData(
-        textStyle: AppTextStyles.body(fontSize: 16).copyWith(color: ink),
-        menuStyle: MenuStyle(
-          backgroundColor: WidgetStatePropertyAll(floating),
-          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-          elevation: const WidgetStatePropertyAll(12),
-          shape: WidgetStatePropertyAll(menuShape),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: fieldFill,
-          border: field(fieldEdge),
-          enabledBorder: field(fieldEdge),
         ),
       ),
       tooltipTheme: TooltipThemeData(

@@ -20,19 +20,22 @@ export 'glass_sheet.dart';
 /// Opens [child] in the app's standard glass sheet.
 ///
 /// The content scrolls if it has to, stays above the keyboard, and pulls the
-/// sheet once it is at its top.
+/// sheet once it is at its top. Long content has a second stop at half the
+/// screen; [startsHalf] opens the sheet there.
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required Widget child,
   String? title,
   bool isScrollControlled = true,
   bool showHandle = true,
+  bool startsHalf = false,
   Widget? action,
 }) => showGlassSheet<T>(
   context: context,
   builder: (context) => SheetScaffold(
     title: title,
     showHandle: showHandle,
+    startsHalf: startsHalf,
     maxHeightFactor: isScrollControlled ? 0.88 : 0.56,
     action: action,
     child: child,

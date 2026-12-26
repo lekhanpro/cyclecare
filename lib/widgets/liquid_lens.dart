@@ -83,8 +83,14 @@ class LensPose {
   final double press;
 }
 
+/// Says where a lens is, frame by frame. [LensMotion] does for a row of slots; a
+/// knob does from its own springs (knob_lens.dart).
+abstract interface class LensSource implements Listenable {
+  LensPose get pose;
+}
+
 /// The movement of one lens.
-class LensMotion extends ChangeNotifier {
+class LensMotion extends ChangeNotifier implements LensSource {
   LensMotion(TickerProvider vsync) {
     _ticker = vsync.createTicker(_tick);
   }
@@ -381,6 +387,7 @@ class LensMotion extends ChangeNotifier {
     return t * t * (3 - 2 * t);
   }
 
+  @override
   LensPose get pose {
     final lift = _lift.value.clamp(0.0, 1.15);
     final widen = math.max(0.0, _widen.value);
@@ -922,7 +929,7 @@ class LiquidLens extends StatelessWidget {
     required this.refracts,
   });
 
-  final LensMotion motion;
+  final LensSource motion;
   final LensLook look;
   final double barHeight;
   final bool refracts;
@@ -955,7 +962,7 @@ class _Drop extends LeafRenderObjectWidget {
     required this.screen,
   });
 
-  final LensMotion motion;
+  final LensSource motion;
   final LensLook look;
   final double barHeight;
   final ui.FragmentProgram? program;

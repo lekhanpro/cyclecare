@@ -152,12 +152,7 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
                 title: option.$3,
                 subtitle: option.$4,
                 showDivider: false,
-                semanticValue: _provider == option.$1
-                    ? 'Selected'
-                    : 'Not selected',
-                trailing: _provider == option.$1
-                    ? Icon(AppIcons.check, color: context.accent.text)
-                    : const SizedBox.shrink(),
+                selected: _provider == option.$1,
                 onTap: _busy
                     ? null
                     : () => setState(() {

@@ -152,6 +152,7 @@ class HelpCard extends StatelessWidget {
           ? 'Signs to act on for a year after birth'
           : 'Signs to act on now, day or night',
       showDivider: false,
+      showChevron: true,
       onTap: onTap,
     ),
   );

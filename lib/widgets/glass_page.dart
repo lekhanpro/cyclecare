@@ -146,38 +146,43 @@ class GlassGroup extends StatelessWidget {
           ),
         AppCard(
           emphasis: CardEmphasis.outlined,
-          padding: padding,
+          padding: EdgeInsets.zero,
           borderRadius: radius,
+          // At the panel's edge and not inside its gutter, or a switch's lens
+          // would be cut where the row ends.
           child: ClipRRect(
             borderRadius: radius,
             // The group draws the hairlines, so its rows leave theirs out.
             child: RowDividers(
               visible: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < children.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: AppStrokes.hairline,
-                        thickness: AppStrokes.hairline,
-                        indent: dividerInset,
-                        color: context.lineColor,
-                      ),
-                    // A ListRow carries no side padding of its own, so in a
-                    // full-bleed group it gets the usual gutter. Custom rows
-                    // keep their own.
-                    if (children[i] is ListRow && padding == EdgeInsets.zero)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
+              child: Padding(
+                padding: padding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < children.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: AppStrokes.hairline,
+                          thickness: AppStrokes.hairline,
+                          indent: dividerInset,
+                          color: context.lineColor,
                         ),
-                        child: children[i],
-                      )
-                    else
-                      children[i],
+                      // A ListRow carries no side padding of its own, so in a
+                      // full-bleed group it gets the usual gutter. Custom rows
+                      // keep their own.
+                      if (children[i] is ListRow && padding == EdgeInsets.zero)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg,
+                          ),
+                          child: children[i],
+                        )
+                      else
+                        children[i],
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

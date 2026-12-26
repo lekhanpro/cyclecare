@@ -23,6 +23,9 @@ import 'motion.dart';
 // The row is one tap target and one semantics node. Reading a title, then a
 // subtitle, then "button" as three separate nodes is how a settings list turns
 // into forty swipes for a screen-reader user.
+//
+// An arrow means "opens a page" and nothing else, so a row draws one only when
+// it is told to. A row that picks something shows a tick instead: [ListRow.selected].
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Whether the rows beneath draw their own bottom hairline. A container that
@@ -48,10 +51,12 @@ class ListRow extends StatelessWidget {
     this.icon,
     this.iconColor,
     this.iconBackground,
+    this.tone,
     this.leading,
     this.trailing,
     this.value,
-    this.showChevron,
+    this.showChevron = false,
+    this.selected,
     this.onTap,
     this.onLongPress,
     this.showDivider = true,
@@ -80,18 +85,26 @@ class ListRow extends StatelessWidget {
   final Color? iconColor;
   final Color? iconBackground;
 
+  /// A tile filled with the tone of a category, white glyph on it. For long lists
+  /// of settings, where colour helps to find a row again.
+  final AppTone? tone;
+
   /// Replaces the icon tile entirely — an avatar, a pet portrait, a swatch.
   final Widget? leading;
 
-  /// Trailing control: an [AppToggle], a badge, a checkmark. Takes precedence
-  /// over [value] and [showChevron].
+  /// Trailing control: an [AppToggle], a badge. Takes precedence over [value].
   final Widget? trailing;
 
   /// Trailing value text, muted, for a row that opens a picker.
   final String? value;
 
-  /// Defaults to true when the row has an [onTap] and no [trailing].
-  final bool? showChevron;
+  /// The arrow at the end. True only for a row that opens a page. A sheet, a
+  /// picker or a change made in place has none.
+  final bool showChevron;
+
+  /// Set on a row that is one choice of several: a tick when true, its space
+  /// kept when false, and read out as selected or not.
+  final bool? selected;
 
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -125,6 +138,7 @@ class ListRow extends StatelessWidget {
         ? dangerColor
         : context.inkColor;
 
+    final roles = tone?.of(context);
     Widget? leadingWidget = leading;
     if (leadingWidget == null && icon != null) {
       leadingWidget = Container(
@@ -133,14 +147,20 @@ class ListRow extends StatelessWidget {
         decoration: BoxDecoration(
           color:
               iconBackground ??
+              roles?.solid ??
               (danger ? dangerColor.withOpacity(0.12) : accent.surface),
-          borderRadius: BorderRadius.circular(AppRadii.calendarDay),
+          borderRadius: BorderRadius.circular(
+            iconTileSize < 36 ? 9 : AppRadii.calendarDay,
+          ),
         ),
         child: Center(
           child: Icon(
             icon,
-            size: iconTileSize <= 36 ? 19 : 24,
-            color: iconColor ?? (danger ? dangerColor : accent.onSurface),
+            size: iconTileSize <= 36 ? iconTileSize * 0.6 : 24,
+            color:
+                iconColor ??
+                roles?.onSolid ??
+                (danger ? dangerColor : accent.onSurface),
           ),
         ),
       );
@@ -158,7 +178,7 @@ class ListRow extends StatelessWidget {
       );
     }
 
-    final chevron = showChevron ?? (onTap != null && trailing == null);
+    final picked = selected;
 
     final row = Padding(
       padding: EdgeInsets.symmetric(vertical: verticalPadding),
@@ -234,7 +254,16 @@ class ListRow extends StatelessWidget {
                 else
                   trailingWidget,
               ],
-              if (chevron) ...[
+              if (picked != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                SizedBox.square(
+                  dimension: 22,
+                  child: picked
+                      ? Icon(AppIcons.check, size: 22, color: accent.text)
+                      : null,
+                ),
+              ],
+              if (showChevron) ...[
                 const SizedBox(width: AppSpacing.sm),
                 Icon(
                   AppIcons.forward,
@@ -283,6 +312,8 @@ class ListRow extends StatelessWidget {
       semanticLabel:
           semanticLabel ?? [title, if (subtitle != null) subtitle!].join(', '),
       semanticValue: semanticValue ?? value,
+      selected: picked,
+      inMutuallyExclusiveGroup: picked != null,
       excludeChildSemantics: true,
       child: bordered,
     );

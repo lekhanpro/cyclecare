@@ -5,6 +5,7 @@ import '../../core/providers/app_settings_provider.dart' show WeekStart;
 import '../../core/theme/cyclecare_theme.dart';
 import '../../core/utils/calendar_day.dart';
 import '../../widgets/widgets.dart';
+import '../tracking/domain/cycle_models.dart' show DayStatus;
 import 'domain/partner_share_code.dart';
 import 'partner_kit.dart';
 
@@ -71,6 +72,19 @@ List<SharedPartnerEvent> partnerEvents(PartnerSnapshot snapshot) => [
     ),
 ];
 
+/// The mark a day gets, in the same language as the owner's calendar. A recorded
+/// period wins over an estimate.
+DayStatus partnerDayStatus(List<SharedPartnerEvent> events, DateTime date) {
+  final on = events.where((e) => e.on(date));
+  if (on.any((e) => !e.estimated)) return DayStatus.period;
+  bool has(SharedEventKind kind) => on.any((e) => e.kind == kind);
+  if (has(SharedEventKind.period)) return DayStatus.predictedPeriod;
+  if (has(SharedEventKind.ovulation)) return DayStatus.ovulation;
+  if (has(SharedEventKind.fertile)) return DayStatus.fertile;
+  if (has(SharedEventKind.pms)) return DayStatus.pms;
+  return DayStatus.normal;
+}
+
 /// A month calendar of what was shared. It never fills in dates by itself.
 class PartnerCalendar extends StatefulWidget {
   const PartnerCalendar({
@@ -78,8 +92,12 @@ class PartnerCalendar extends StatefulWidget {
     required this.snapshot,
     required this.today,
     this.weekStart = WeekStart.monday,
+    this.day,
   });
   final PartnerSnapshot snapshot;
+
+  /// The day to open on. Null is today.
+  final DateTime? day;
   final DateTime today;
   final WeekStart weekStart;
   @override
@@ -87,12 +105,18 @@ class PartnerCalendar extends StatefulWidget {
 }
 
 class _PartnerCalendarState extends State<PartnerCalendar> {
-  late DateTime _month = DateTime(widget.today.year, widget.today.month);
-  late DateTime _selected = calendarDay(widget.today);
+  late DateTime _selected = calendarDay(widget.day ?? widget.today);
+  late DateTime _month = DateTime(_selected.year, _selected.month);
 
   @override
   void didUpdateWidget(PartnerCalendar old) {
     super.didUpdateWidget(old);
+    final day = widget.day;
+    if (day != null && day != old.day) {
+      _selected = calendarDay(day);
+      _month = DateTime(day.year, day.month);
+      return;
+    }
     // Follow midnight, unless another day is being looked at.
     if (old.today != widget.today && _selected == calendarDay(old.today)) {
       _selected = calendarDay(widget.today);

@@ -10,7 +10,7 @@ import '../app/pin_entry.dart';
 import '../widgets/application/home_widget_preferences.dart';
 import 'application/app_lock_controller.dart';
 
-/// "Privacy & lock": the app lock and what other people can see.
+/// "Privacy and lock": the app lock and what other people can see.
 class SecuritySettingsScreen extends ConsumerStatefulWidget {
   const SecuritySettingsScreen({super.key});
 
@@ -45,8 +45,10 @@ class _SecuritySettingsScreenState
     }
   }
 
-  Future<void> _openPin(Widget Function(VoidCallback done) entry,
-      String success) async {
+  Future<void> _openPin(
+    Widget Function(VoidCallback done) entry,
+    String success,
+  ) async {
     final done = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (context) => GlassPageScaffold(
@@ -64,47 +66,47 @@ class _SecuritySettingsScreenState
   }
 
   Future<void> _turnOn() => _openPin(
-        (done) => NewPinEntry(
-          onChosen: (pin) async {
-            await _security.setPin(pin);
-            done();
-            return null;
-          },
-        ),
-        'App lock is on',
-      );
+    (done) => NewPinEntry(
+      onChosen: (pin) async {
+        await _security.setPin(pin);
+        done();
+        return null;
+      },
+    ),
+    'App lock is on',
+  );
 
   Future<void> _turnOff() => _openPin(
-        (done) => CurrentPinEntry(
-          title: 'Enter your PIN',
-          message: 'To turn the app lock off',
-          security: _security,
-          check: _security.turnOffLock,
-          onAccepted: done,
-        ),
-        'App lock is off',
-      );
+    (done) => CurrentPinEntry(
+      title: 'Enter your PIN',
+      message: 'To turn the app lock off',
+      security: _security,
+      check: _security.turnOffLock,
+      onAccepted: done,
+    ),
+    'App lock is off',
+  );
 
   Future<void> _changePin() => _openPin(
-        (done) => _ChangePin(security: _security, onChanged: done),
-        'PIN changed',
-      );
+    (done) => _ChangePin(security: _security, onChanged: done),
+    'PIN changed',
+  );
 
   Future<void> _setBiometric(bool enabled) => _change(() async {
-        // Tried once first. A sensor that cannot read someone now should not
-        // be what greets them next time.
-        if (enabled && !await _security.authenticateWithBiometric()) {
-          if (mounted) {
-            showAppToast(
-              context,
-              message: 'Your phone did not confirm it was you',
-              kind: ToastKind.warning,
-            );
-          }
-          return;
-        }
-        await _security.setBiometric(enabled);
-      });
+    // Tried once first. A sensor that cannot read someone now should not
+    // be what greets them next time.
+    if (enabled && !await _security.authenticateWithBiometric()) {
+      if (mounted) {
+        showAppToast(
+          context,
+          message: 'Your phone did not confirm it was you',
+          kind: ToastKind.warning,
+        );
+      }
+      return;
+    }
+    await _security.setBiometric(enabled);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -113,11 +115,13 @@ class _SecuritySettingsScreenState
     final discreet = ref.watch(homeWidgetDiscreetProvider).valueOrNull ?? false;
     final on = lock?.enabled ?? false;
     final ready = lock != null && !_busy;
-    final note = AppTextStyles.body(fontSize: 13, height: 1.45)
-        .copyWith(color: context.mutedColor);
+    final note = AppTextStyles.body(
+      fontSize: 13,
+      height: 1.45,
+    ).copyWith(color: context.mutedColor);
 
     return GlassPageScaffold(
-      title: 'Privacy & lock',
+      title: 'Privacy and lock',
       children: [
         GlassGroup(
           padding: EdgeInsets.zero,
@@ -143,6 +147,7 @@ class _SecuritySettingsScreenState
                 icon: AppIcons.pin,
                 title: 'Change PIN',
                 showDivider: false,
+                showChevron: true,
                 onTap: _busy ? null : _changePin,
               ),
               ListRow(
@@ -155,8 +160,8 @@ class _SecuritySettingsScreenState
                 trailing: AppToggle(
                   value: lock.usesBiometric,
                   semanticLabel: 'Unlock with face or fingerprint',
-                  onChanged: ready &&
-                          (lock.biometricAvailable || lock.usesBiometric)
+                  onChanged:
+                      ready && (lock.biometricAvailable || lock.usesBiometric)
                       ? _setBiometric
                       : null,
                 ),
@@ -166,7 +171,7 @@ class _SecuritySettingsScreenState
                 title: 'Forgotten PIN help',
                 subtitle: lock.deviceResetAvailable
                     ? 'This phone\'s screen lock can set a new PIN. Turn off '
-                        'if someone else knows it.'
+                          'if someone else knows it.'
                     : 'Needs a screen lock on this phone',
                 showDivider: false,
                 trailing: AppToggle(
@@ -174,7 +179,7 @@ class _SecuritySettingsScreenState
                   semanticLabel: 'Let the phone\'s screen lock set a new PIN',
                   onChanged: ready && lock.deviceResetAvailable
                       ? (value) =>
-                          _change(() => _security.setAllowsDeviceReset(value))
+                            _change(() => _security.setAllowsDeviceReset(value))
                       : null,
                 ),
               ),
@@ -251,10 +256,10 @@ class _SecuritySettingsScreenState
           Text(
             store.active
                 ? 'Your records are encrypted on this phone. The key is held '
-                    'by its secure key storage.'
+                      'by its secure key storage.'
                 : 'This phone\'s secure key storage did not respond, so your '
-                    'records are not encrypted yet. CycleCare tries again '
-                    'each time it opens.',
+                      'records are not encrypted yet. CycleCare tries again '
+                      'each time it opens.',
             style: note,
           ),
         ],
@@ -294,8 +299,10 @@ class _ChangePinState extends State<_ChangePin> {
     }
     return NewPinEntry(
       onChosen: (next) async {
-        final check =
-            await widget.security.changePin(current: current, next: next);
+        final check = await widget.security.changePin(
+          current: current,
+          next: next,
+        );
         if (check is! PinAccepted) return 'The PIN was not changed. Try again.';
         widget.onChanged();
         return null;

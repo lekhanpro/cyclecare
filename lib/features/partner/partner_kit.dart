@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../core/utils/calendar_day.dart';
 import '../../widgets/widgets.dart';
+import 'domain/partner_help.dart';
 import 'domain/partner_share_settings.dart';
 
 // Small pieces shared by the owner's and the partner's screens.
@@ -22,6 +23,32 @@ IconData partnerCategoryIcon(PartnerCategory c) => switch (c) {
   PartnerCategory.pain => AppIcons.pain,
   PartnerCategory.name => AppIcons.person,
   PartnerCategory.note => AppIcons.quote,
+};
+
+/// Each kind of thing keeps one colour, the same as in the log.
+AppTone partnerCategoryTone(PartnerCategory c) => switch (c) {
+  PartnerCategory.phase => AppTone.violet,
+  PartnerCategory.periodEstimate || PartnerCategory.history => AppTone.rose,
+  PartnerCategory.tips || PartnerCategory.help => AppTone.sage,
+  PartnerCategory.fertileWindow || PartnerCategory.ovulation => AppTone.teal,
+  PartnerCategory.pms || PartnerCategory.symptoms => AppTone.violet,
+  PartnerCategory.mood => AppTone.peach,
+  PartnerCategory.pain => AppTone.clay,
+  PartnerCategory.name => AppTone.neutral,
+  PartnerCategory.note => AppTone.magenta,
+};
+
+IconData helpIdeaIcon(HelpIdea idea) => switch (idea) {
+  HelpIdea.heat => AppIcons.temperature,
+  HelpIdea.food => AppIcons.cookie,
+  HelpIdea.rest => AppIcons.selfCare,
+  HelpIdea.sleep => AppIcons.sleep,
+  HelpIdea.chores => AppIcons.home,
+  HelpIdea.company => AppIcons.people,
+  HelpIdea.space => AppIcons.waves,
+  HelpIdea.hug => AppIcons.cuddle,
+  HelpIdea.walk => AppIcons.exercise,
+  HelpIdea.listen => AppIcons.chat,
 };
 
 /// Body copy at one of the three sizes these screens use.

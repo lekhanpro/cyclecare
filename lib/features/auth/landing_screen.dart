@@ -52,7 +52,7 @@ class LandingScreen extends StatelessWidget {
                             index: 1,
                             child: Semantics(
                               header: true,
-                              child: Text(
+                              child: WholeWords(
                                 'Welcome to CycleCare',
                                 textAlign: TextAlign.center,
                                 style: AppTextStyles.heading(
@@ -77,23 +77,25 @@ class LandingScreen extends StatelessWidget {
                           const SizedBox(height: AppSpacing.xxl),
                           Reveal(
                             index: 3,
-                            child: _Choice(
-                              icon: AppIcons.cycle,
-                              title: 'Track my cycle',
-                              subtitle: 'Periods, symptoms and what comes next',
-                              // `go`: setup replaces this screen.
-                              onTap: () => context.go(AppRoutes.onboarding),
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Reveal(
-                            index: 4,
-                            child: _Choice(
-                              icon: AppIcons.partnerPair,
-                              title: 'I have a partner code',
-                              subtitle: 'See what someone chose to share',
-                              onTap: () =>
-                                  context.go(AppRoutes.partnerDashboard),
+                            child: PictureGrid(
+                              children: [
+                                PictureChoice(
+                                  icon: AppIcons.cycle,
+                                  tone: AppTone.rose,
+                                  title: 'Track my cycle',
+                                  subtitle: 'Periods and what comes next',
+                                  // `go`: setup replaces this screen.
+                                  onTap: () => context.go(AppRoutes.onboarding),
+                                ),
+                                PictureChoice(
+                                  icon: AppIcons.partnerPair,
+                                  tone: AppTone.magenta,
+                                  title: 'I have a partner code',
+                                  subtitle: 'See what someone shares',
+                                  onTap: () =>
+                                      context.go(AppRoutes.partnerDashboard),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: AppSpacing.lg),
@@ -138,81 +140,6 @@ class LandingScreen extends StatelessWidget {
   }
 }
 
-/// One of the two ways in. Same size, same weight.
-class _Choice extends StatelessWidget {
-  const _Choice({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.accent;
-    final radius = BorderRadius.circular(AppRadii.card);
-    return Pressable(
-      onTap: onTap,
-      semanticLabel: '$title. $subtitle',
-      excludeChildSemantics: true,
-      borderRadius: radius,
-      child: GlassCard(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        borderRadius: radius,
-        child: Row(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: accent.surface,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 28, color: accent.onSurface),
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppTextStyles.body(
-                      fontSize: 18,
-                      height: 1.3,
-                      fontWeight: FontWeight.w600,
-                    ).copyWith(color: context.inkColor),
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    subtitle,
-                    style: AppTextStyles.body(
-                      fontSize: 14,
-                      height: 1.4,
-                    ).copyWith(color: context.mutedColor),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Icon(
-              AppIcons.forward,
-              size: AppSpacing.xl,
-              color: context.mutedColor,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// The app mark. Decorative: the heading below already names the app.
 class _BrandMark extends StatelessWidget {
   const _BrandMark();
@@ -232,7 +159,9 @@ class _BrandMark extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.sheet),
           boxShadow: [
             BoxShadow(
-              color: swatch.fill.withValues(alpha: context.isDark ? 0.36 : 0.28),
+              color: swatch.fill.withValues(
+                alpha: context.isDark ? 0.36 : 0.28,
+              ),
               blurRadius: AppSpacing.xxl,
               offset: const Offset(0, AppSpacing.sm),
             ),

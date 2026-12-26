@@ -76,7 +76,8 @@ class PredictionsSettingsPage extends ConsumerWidget {
             SettingsSwitchRow(
               icon: AppIcons.deviation,
               title: 'Cycle pattern checks',
-              subtitle: 'Notes when your records look irregular, long or '
+              subtitle:
+                  'Notes when your records look irregular, long or '
                   'infrequent',
               value: settings.showDeviationNotices,
               onChanged: (on) => saveSetting(
@@ -124,15 +125,16 @@ class PredictionsSettingsPage extends ConsumerWidget {
                 value: preferences.lutealPhaseLength,
                 min: 9,
                 max: 18,
-                onChanged: (v) => savePreferences(
-                  preferences.copyWith(lutealPhaseLength: v),
-                ),
+                onChanged: (v) =>
+                    savePreferences(preferences.copyWith(lutealPhaseLength: v)),
               ),
               if (preferences.lutealPhaseLengthChosen)
                 SettingsNavRow(
                   icon: AppIcons.restore,
                   title: 'Let CycleCare learn it',
-                  subtitle: 'Goes back to the typical 13 days until your '
+                  opens: false,
+                  subtitle:
+                      'Goes back to the typical 13 days until your '
                       'records show yours',
                   onTap: () => savePreferences(
                     preferences.copyWith(

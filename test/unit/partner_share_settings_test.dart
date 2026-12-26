@@ -29,6 +29,51 @@ void main() {
     referenceDate: now,
   )!;
 
+  test('revising keeps a pause and a hold, and dates new consent', () async {
+    SharedPreferences.setMockInitialValues({
+      PartnerShareSettingsController.storageKey: PartnerShareSettings(
+        categories: const {PartnerCategory.phase, PartnerCategory.mood},
+        paused: true,
+        stageHeld: true,
+        consentedStage: 'pregnancy',
+        consentedAt: DateTime(2020),
+      ).encode(),
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final before = await container.read(partnerShareSettingsProvider.future);
+    final notifier = container.read(partnerShareSettingsProvider.notifier);
+    PartnerShareSettings read() =>
+        container.read(partnerShareSettingsProvider).requireValue;
+
+    await notifier.revise(before.copyWith(categories: {PartnerCategory.phase}));
+    expect(read().categories, {PartnerCategory.phase});
+    expect(read().consentedAt, DateTime(2020), reason: 'less is not new consent');
+    await notifier.revise(
+      before.copyWith(
+        categories: {PartnerCategory.phase, PartnerCategory.pain},
+        paused: false,
+      ),
+    );
+    expect(read().consentedAt!.year, greaterThan(2020));
+    expect(read().paused, isTrue);
+    expect(read().stageHeld, isTrue);
+    expect(read().consentedStage, 'pregnancy');
+  });
+
+  test('nothing can be revised before somebody agreed', () async {
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await container.read(partnerShareSettingsProvider.future);
+    await container
+        .read(partnerShareSettingsProvider.notifier)
+        .revise(const PartnerShareSettings(categories: {PartnerCategory.mood}));
+    final after = container.read(partnerShareSettingsProvider).requireValue;
+    expect(after.categories, isEmpty);
+    expect(after.isSetUp, isFalse);
+  });
+
   group('consent defaults', () {
     test('stored defaults share nothing', () {
       const s = PartnerShareSettings();

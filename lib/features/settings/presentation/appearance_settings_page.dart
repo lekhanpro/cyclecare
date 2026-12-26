@@ -65,9 +65,8 @@ class AppearanceSettingsPage extends ConsumerWidget {
               description: settings.reduceTransparency
                   ? 'Reduce transparency is on, so surfaces stay solid.'
                   : glass.description,
-              onChanged: (v) => save(
-                () => ref.read(glassQualityProvider.notifier).choose(v),
-              ),
+              onChanged: (v) =>
+                  save(() => ref.read(glassQualityProvider.notifier).choose(v)),
             ),
             SettingsSwitchRow(
               icon: AppIcons.contrast,

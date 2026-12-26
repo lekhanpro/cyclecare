@@ -14,12 +14,11 @@ import 'package:cyclecare/features/pet/pet_models.dart';
 import 'package:cyclecare/features/pet/pet_provider.dart';
 import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
 import 'package:cyclecare/features/settings/app_version.dart';
+import 'package:cyclecare/features/settings/data_settings_screen.dart';
 import 'package:cyclecare/features/settings/presentation/about_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/appearance_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/companion_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/predictions_settings_page.dart';
-import 'package:cyclecare/features/settings/presentation/profile_settings_page.dart';
-import 'package:cyclecare/features/settings/presentation/tools_settings_page.dart';
 import 'package:cyclecare/features/settings/settings_screen.dart';
 import 'package:cyclecare/features/tour/contextual_tips.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
@@ -251,9 +250,9 @@ void main() {
     });
   });
 
-  group('profile', () {
+  group('you', () {
     testWidgets('a birth year can be removed again', (tester) async {
-      final container = await pump(tester, const ProfileSettingsPage());
+      final container = await pump(tester, const SettingsScreen());
       expect(find.text('1990'), findsOneWidget);
       await tapText(tester, 'Birth year');
       await tester.enterText(find.byType(TextField).last, '');
@@ -269,7 +268,7 @@ void main() {
     });
 
     testWidgets('an impossible year is refused', (tester) async {
-      await pump(tester, const ProfileSettingsPage());
+      await pump(tester, const SettingsScreen());
       await tapText(tester, 'Birth year');
       await tester.enterText(find.byType(TextField).last, '1700');
       await tapText(tester, 'Save');
@@ -284,7 +283,7 @@ void main() {
           container: container,
           child: MaterialApp(
             theme: AppTheme.light(const Color(0xff79516a)),
-            home: const ProfileSettingsPage(),
+            home: const SettingsScreen(),
           ),
         ),
       );
@@ -296,7 +295,7 @@ void main() {
     });
 
     testWidgets('paused estimates can be resumed', (tester) async {
-      final container = await pump(tester, const ProfileSettingsPage());
+      final container = await pump(tester, const SettingsScreen());
       expect(find.text('Estimates are paused'), findsNothing);
       await container.read(postpartumProvider.future);
       await container
@@ -367,23 +366,46 @@ void main() {
       expect(find('zzz'), isEmpty);
     });
 
-    testWidgets('a result opens the page the setting is on', (tester) async {
-      await pump(tester, const SettingsScreen());
-      expect(find.byType(ListRow), findsNWidgets(SettingsSection.values.length));
-      await tester.enterText(find.byType(TextField), 'units');
+    Future<void> search(WidgetTester tester, String words) async {
+      await tester.tap(find.byKey(const ValueKey('settings-search')));
       await tester.pumpAndSettle();
-      await tapText(tester, 'Temperature');
+      await tester.enterText(find.byType(TextField), words);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a result opens on the setting itself', (tester) async {
+      await pump(tester, const SettingsScreen(), size: const Size(390, 700));
+      await search(tester, 'monday');
+      await tapText(tester, 'Week starts on');
       expect(find.byType(AppearanceSettingsPage), findsOneWidget);
+      // Far down its page, and in sight without scrolling.
+      final at = tester.getCenter(find.text('Week starts on'));
+      expect(at.dy, inInclusiveRange(60, 640));
+      await tester.pumpAndSettle();
+      // Back leads to the You page, not to the search.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Your goal'), findsOneWidget);
+    });
+
+    testWidgets('a setting on the You page is scrolled to', (tester) async {
+      await pump(tester, const SettingsScreen(), size: const Size(390, 700));
+      expect(find.text('Daily water goal').hitTestable(), findsNothing);
+      await search(tester, 'hydration');
+      await tapText(tester, 'Daily water goal');
+      expect(find.text('Daily water goal').hitTestable(), findsOneWidget);
     });
 
     testWidgets('every listed setting is really on its page', (tester) async {
-      // Reminders, partner, privacy and data belong to other branches' pages.
+      // Reminders and partner are listed by what they are for, not by a title.
       const pages = {
-        SettingsSection.profile: ProfileSettingsPage(),
+        SettingsSection.you: SettingsScreen(),
+        SettingsSection.tools: SettingsScreen(),
         SettingsSection.predictions: PredictionsSettingsPage(),
         SettingsSection.appearance: AppearanceSettingsPage(),
         SettingsSection.companion: CompanionSettingsPage(),
-        SettingsSection.tools: ToolsSettingsPage(),
+        SettingsSection.data: DataSettingsScreen(),
         SettingsSection.about: AboutSettingsPage(),
       };
       for (final MapEntry(key: section, value: page) in pages.entries) {
@@ -400,13 +422,48 @@ void main() {
     });
   });
 
+  group('arrows', () {
+    testWidgets('only rows that open a page have one', (tester) async {
+      await pump(tester, const SettingsScreen());
+      bool arrow(String title) =>
+          tester.widget<ListRow>(find.widgetWithText(ListRow, title)).showChevron;
+      for (final page in ['Predictions', 'Contraception', 'Journal']) {
+        expect(arrow(page), isTrue, reason: page);
+      }
+      for (final here in ['Birth year', 'Daily water goal']) {
+        expect(arrow(here), isFalse, reason: here);
+      }
+    });
+  });
+
+  group('goal', () {
+    testWidgets('the chosen card is marked, and another one asks first', (
+      tester,
+    ) async {
+      final container = await pump(tester, const SettingsScreen());
+      PictureChoice card(TrackingGoal goal) =>
+          tester.widget(find.byKey(ValueKey('goal-${goal.name}')));
+      expect(card(TrackingGoal.trackPeriods).selected, isTrue);
+      await tapText(tester, 'Understand perimenopause');
+      expect(find.text('Confirm switch'), findsOneWidget);
+      await tapText(tester, 'Keep current mode');
+      expect(
+        container
+            .read(cycleTrackerControllerProvider)
+            .requireValue
+            .preferences
+            .goal,
+        TrackingGoal.trackPeriods,
+      );
+    });
+  });
+
   for (final (name, page) in const [
-    ('Settings', SettingsScreen()),
-    ('Profile', ProfileSettingsPage()),
+    ('You', SettingsScreen()),
     ('Predictions', PredictionsSettingsPage()),
     ('Appearance', AppearanceSettingsPage()),
     ('Companion', CompanionSettingsPage()),
-    ('Tools', ToolsSettingsPage()),
+    ('Data', DataSettingsScreen()),
     ('About', AboutSettingsPage()),
   ]) {
     testWidgets('$name fits a 320 px phone at 200% text', (tester) async {

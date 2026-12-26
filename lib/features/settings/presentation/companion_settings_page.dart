@@ -85,7 +85,7 @@ class CompanionSettingsPage extends ConsumerWidget {
               ListRow(
                 key: const ValueKey('companion-rename'),
                 title: 'Name',
-                subtitle: state.name,
+                value: state.name,
                 onTap: () async {
                   final name = await askCompanionName(context, state.name);
                   if (name != null && context.mounted) {
@@ -111,6 +111,7 @@ class CompanionSettingsPage extends ConsumerWidget {
               ListRow(
                 icon: AppIcons.paw,
                 title: 'Visit ${state.name}',
+                showChevron: true,
                 onTap: () {
                   final router = GoRouter.of(context);
                   // Pages opened on top of a route go first, or they would

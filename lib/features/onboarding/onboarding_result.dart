@@ -22,6 +22,8 @@ class ResultPage extends ConsumerWidget {
     final note = ageNote(answers.birthYear, today.year);
 
     return OnboardingPage(
+      icon: answers.isPregnant ? AppIcons.goalPregnancy : AppIcons.calendar,
+      tone: answers.isPregnant ? AppTone.peach : AppTone.rose,
       title: result.title,
       children: [
         GlassCard(
@@ -33,6 +35,7 @@ class ResultPage extends ConsumerWidget {
               if (result.headline != null) ...[
                 Text(
                   result.headline!,
+                  textAlign: TextAlign.center,
                   style: AppTextStyles.heading(
                     fontSize: 32,
                     height: 1.2,
@@ -42,6 +45,7 @@ class ResultPage extends ConsumerWidget {
               ],
               Text(
                 result.body,
+                textAlign: TextAlign.center,
                 style: AppTextStyles.body(
                   fontSize: 16,
                   height: 1.5,
@@ -54,6 +58,7 @@ class ResultPage extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           Text(
             note,
+            textAlign: TextAlign.center,
             style: AppTextStyles.body(
               fontSize: 15,
               height: 1.5,
@@ -64,6 +69,7 @@ class ResultPage extends ConsumerWidget {
         Text(
           'Estimates can be wrong. They are not contraception and not medical '
           'advice.',
+          textAlign: TextAlign.center,
           style: AppTextStyles.body(
             fontSize: 13,
             height: 1.45,

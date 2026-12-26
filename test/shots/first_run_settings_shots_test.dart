@@ -5,7 +5,8 @@ import 'package:cyclecare/features/reminders/application/reminders_controller.da
 import 'package:cyclecare/features/settings/presentation/about_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/appearance_settings_page.dart';
 import 'package:cyclecare/features/settings/presentation/predictions_settings_page.dart';
-import 'package:cyclecare/features/settings/presentation/profile_settings_page.dart';
+import 'package:cyclecare/core/theme/cyclecare_theme.dart';
+import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,13 +54,30 @@ void main() {
       await settleShot(tester, frames: 6);
       await captureShot(tester, 'first-2-periods-$mode');
       await _tap(tester, 'Continue');
-      await _tap(tester, 'About 28 days');
-      await captureShot(tester, 'first-3-lengths-$mode');
+      await tester.tapAt(
+        tester.getCenter(find.byKey(const ValueKey('wheel-cycle'))),
+      );
+      await settleShot(tester, frames: 6);
+      await captureShot(tester, 'first-3-cycle-$mode');
       await _tap(tester, 'Continue');
-      await captureShot(tester, 'first-4-changes-$mode');
+      await captureShot(tester, 'first-3-period-$mode');
       await _tap(tester, 'Continue');
-      await _tap(tester, 'Before my period');
-      await captureShot(tester, 'first-5-comfort-$mode');
+      await _tap(tester, 'Condoms');
+      await captureShot(tester, 'first-4-method-$mode');
+      await _tap(tester, 'Continue');
+      await _tap(tester, 'I gave birth');
+      await captureShot(tester, 'first-4-recent-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-4-recent-date-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-4-conditions-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-4-year-$mode');
+      await _tap(tester, 'Continue');
+      await _tap(tester, 'A daily check-in');
+      await captureShot(tester, 'first-5-reminders-$mode');
+      await _tap(tester, 'Continue');
+      await captureShot(tester, 'first-5-privacy-$mode');
       await _tap(tester, 'Continue');
       await _tap(tester, 'Miso');
       await captureShot(tester, 'first-6-companion-$mode');
@@ -73,10 +91,21 @@ void main() {
         tester,
         route: '/settings',
         dark: dark,
-        height: 1000,
+        height: 1900,
         overrides: _overrides,
       );
       await captureShot(tester, 'first-settings-$mode');
+      if (!dark) {
+        await pumpShotApp(
+          tester,
+          route: '/settings',
+          width: 320,
+          height: 3800,
+          textScale: 2,
+          overrides: _overrides,
+        );
+        await captureShot(tester, 'first-settings-large');
+      }
       await pumpShotApp(
         tester,
         route: '/reminders',
@@ -89,8 +118,45 @@ void main() {
     });
   }
 
+  testShot('first run on a small phone with large text', (tester) async {
+    await pumpShotApp(
+      tester,
+      route: '/landing',
+      width: 320,
+      height: 1200,
+      textScale: 2,
+      prefs: ShotSeed.firstRun(),
+      overrides: _overrides,
+    );
+    await captureShot(tester, 'first-large-0');
+    await _tap(tester, 'Track my cycle');
+    for (var page = 1; page < 11; page++) {
+      await captureShot(tester, 'first-large-$page');
+      await _tap(tester, 'Skip');
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testShot('sheet at its lower stop', (tester) async {
+    await pumpShotApp(tester, route: '/settings', overrides: _overrides);
+    final context = tester.element(find.text('Your goal'));
+    showAppSheet<void>(
+      context: context,
+      title: 'Library',
+      startsHalf: true,
+      child: Column(
+        children: [
+          for (var i = 0; i < 14; i++)
+            const ListRow(icon: AppIcons.article, title: 'An article'),
+        ],
+      ),
+    );
+    await settleShot(tester);
+    await captureShot(tester, 'first-sheet-half');
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (name, page) in const <(String, Widget)>[
-    ('profile', ProfileSettingsPage()),
     ('predictions', PredictionsSettingsPage()),
     ('appearance', AppearanceSettingsPage()),
     ('about', AboutSettingsPage()),

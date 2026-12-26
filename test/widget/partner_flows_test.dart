@@ -4,12 +4,15 @@ import 'package:cyclecare/features/partner/application/partner_live_controller.d
 import 'package:cyclecare/features/partner/application/partner_share_settings_controller.dart';
 import 'package:cyclecare/features/partner/data/partner_repository.dart';
 import 'package:cyclecare/features/partner/data/partner_storage.dart';
+import 'package:cyclecare/features/partner/domain/partner_day.dart';
+import 'package:cyclecare/features/partner/domain/partner_help.dart';
 import 'package:cyclecare/features/partner/domain/partner_link.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_settings.dart';
 import 'package:cyclecare/features/partner/partner_hub_screen.dart';
 import 'package:cyclecare/features/partner/partner_join_screen.dart';
 import 'package:cyclecare/features/partner/partner_shell.dart';
+import 'package:cyclecare/features/partner/partner_view.dart';
 import 'package:cyclecare/features/tracking/domain/life_stage.dart';
 import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -116,11 +119,30 @@ void main() {
     await tester.runAsync(sam.refresh);
     expect(sam.links.single.snapshot!.mood, 'Calm');
 
+    // What they see is changed in place, and acts at once.
+    await tap(tester, key('partner-choose-mood'));
+    await syncNow(tester);
+    await tester.runAsync(sam.refresh);
+    expect(sam.links.single.snapshot!.mood, isNull);
+    expect(sam.links.single.snapshot!.phase, isNotNull);
+
     await tap(tester, key('partner-pause'));
     await syncNow(tester);
     expect(find.textContaining('Paused.'), findsOneWidget);
     await tester.runAsync(sam.refresh);
     expect(sam.links.single.snapshot, isNull);
+
+    // Switching something on does not end a pause.
+    await tap(tester, key('partner-choose-mood'));
+    await syncNow(tester);
+    expect(find.textContaining('Paused.'), findsOneWidget);
+    await tester.runAsync(sam.refresh);
+    expect(sam.links.single.snapshot, isNull);
+
+    // Nor does asking for a one-off code.
+    await tap(tester, key('partner-send-snapshot'));
+    expect(find.textContaining('Sharing is paused'), findsOneWidget);
+    expect(find.textContaining('Paused.'), findsOneWidget);
 
     await tap(tester, key('partner-stop'));
     await tester.tap(find.text('Stop sharing').last);
@@ -158,6 +180,124 @@ void main() {
     expect(find.textContaining('no cycle or period dates are shared'), findsOneWidget);
     await tap(tester, key('partner-held-continue'));
     expect(key('partner-held-continue'), findsNothing);
+  });
+
+  testWidgets('owner: a message is switched on by writing one', (tester) async {
+    size(tester, const Size(400, 4200));
+    final storage = MemoryPartnerStorage();
+    final asha = phone(storage);
+    await tester.runAsync(() async {
+      final sam = phone(MemoryPartnerStorage());
+      final invite = await asha.createCode();
+      await sam.redeem(invite.code!, 'Sam');
+      await asha.refresh();
+      await asha.respond(invite.id, approve: true);
+    });
+    SharedPreferences.setMockInitialValues({
+      PartnerShareSettingsController.storageKey: PartnerShareSettings(
+        categories: const {PartnerCategory.phase},
+        consentedAt: DateTime(2026, 11),
+      ).encode(),
+    });
+    await tester.pumpWidget(
+      PartnerTestApp(
+        home: const PartnerHubScreen(),
+        server: server,
+        storage: storage,
+      ),
+    );
+    await settle(tester);
+    PartnerShareSettings saved() => containerOf(
+      tester,
+    ).read(partnerShareSettingsProvider).requireValue;
+
+    await tap(tester, key('partner-choose-note'));
+    await tester.enterText(key('partner-note-text'), '  ');
+    await tap(tester, key('partner-note-save'));
+    expect(saved().categories, {PartnerCategory.phase});
+
+    await tap(tester, key('partner-choose-note'));
+    await tester.enterText(key('partner-note-text'), 'Pizza tonight?');
+    await tap(tester, key('partner-note-save'));
+    expect(saved().note, 'Pizza tonight?');
+    expect(saved().categories, {PartnerCategory.phase, PartnerCategory.note});
+    expect(saved().noteAt, isNotNull);
+    expect(find.text('Pizza tonight?'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('partner: Today draws only what is shared', (tester) async {
+    size(tester);
+    final now = DateTime.now();
+    DateTime day(int n) => DateTime(now.year, now.month, now.day + n);
+    Future<void> show(PartnerSnapshot snapshot) => tester.pumpWidget(
+      PartnerTestApp(
+        key: UniqueKey(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PartnerTodayView(
+              snapshot: snapshot,
+              today: day(0),
+              onDay: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await show(
+      PartnerSnapshot(
+        createdAt: now,
+        expiresAt: day(7),
+        phase: 'Luteal',
+        cycleDay: 20,
+        nextPeriod: day(9),
+        helps: const [HelpIdea.heat, HelpIdea.rest],
+        supportTip: 'x',
+      ),
+    );
+    expect(find.byType(WeekStrip), findsOneWidget);
+    // Their own pick is the largest line on the page.
+    double sizeOf(String text) =>
+        tester.widget<Text>(find.text(text)).style!.fontSize!;
+    expect(sizeOf('A heat pad'), greaterThan(sizeOf('Luteal phase')));
+    expect(find.text('General ideas'), findsOneWidget);
+
+    await show(
+      PartnerSnapshot(
+        createdAt: now,
+        expiresAt: day(7),
+        phase: 'Luteal',
+        cycleDay: 20,
+      ),
+    );
+    for (final absent in ['What would help', 'General ideas', 'Next period']) {
+      expect(find.text(absent), findsNothing, reason: absent);
+    }
+    expect(find.byType(WeekStrip), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('the ring places days only from shared dates', () {
+    final now = DateTime(2026, 12, 26, 9);
+    PartnerSnapshot snapshot({DateTime? next}) => PartnerSnapshot(
+      createdAt: now,
+      expiresAt: DateTime(2027, 1, 26),
+      phase: 'Luteal',
+      cycleDay: 20,
+      nextPeriod: next,
+      periods: [SharedPeriod(DateTime(2026, 12, 7), DateTime(2026, 12, 11))],
+    );
+    PartnerDay day(PartnerSnapshot s) => PartnerDay.of(s, now);
+    final without = snapshot();
+    expect(PartnerRing.layout(without, day(without), now), isNull);
+    final with_ = snapshot(next: DateTime(2027, 1, 3));
+    final ring = PartnerRing.layout(with_, day(with_), now)!;
+    // Day 20 of the 28 up to and including the estimate.
+    expect(ring.at, closeTo(19.5 / 28, 1e-9));
+    expect(ring.spans.first.$1, 0);
+    expect(ring.spans.first.$2, closeTo(5 / 28, 1e-9));
+    expect(ring.spans.last.$2, 1);
   });
 
   testWidgets('a build without a server offers a snapshot and says so', (
