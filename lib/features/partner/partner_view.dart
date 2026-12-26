@@ -84,6 +84,8 @@ class PartnerTodayView extends StatelessWidget {
             ignoring: onDay == null,
             child: WeekStrip(
               today: today,
+              selected: today,
+              tapsOnly: true,
               statusFor: (date) => partnerDayStatus(events, date),
               onSelected: onDay ?? (_) {},
             ),

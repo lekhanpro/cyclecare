@@ -13,6 +13,7 @@ import '../../../widgets/phase_bar.dart';
 import '../../../widgets/widgets.dart';
 import '../domain/cycle_models.dart';
 import '../domain/cycle_phase_model.dart';
+import 'home_day.dart' show DayWords;
 import 'home_status.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -41,6 +42,10 @@ String cycleDayValueText(CyclePhaseModel model, int day) {
   return 'Day $day, ${shortDate(cycleDayDate(model, day))}, $phase phase';
 }
 
+/// Which cycle the ring shows. A past one is drawn solid, a coming one pale:
+/// every part of it is an estimate.
+enum DialCycle { past, current, coming }
+
 class CycleDial extends StatefulWidget {
   const CycleDial({
     super.key,
@@ -50,9 +55,21 @@ class CycleDial extends StatefulWidget {
     this.onDayChanged,
     this.showPhases = true,
     this.onExplain,
+    this.cycle = DialCycle.current,
+    this.words,
+    this.saved = 0,
   });
 
   final HomeStatus status;
+  final DialCycle cycle;
+
+  /// What to say about the day being looked at. Null works it out from
+  /// [model].
+  final DayWords? words;
+
+  /// Goes up when a period start was saved: the ring draws a tick, then shows
+  /// the new estimate.
+  final int saved;
 
   /// The cycle to draw. Null draws a quiet empty ring: there is nothing to
   /// place on it.
@@ -81,17 +98,35 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
     tolerance: 0.002,
   );
   late final SpringValue _lift = SpringValue(vsync: this);
+
+  /// The tick after a period was saved, 0 to 1. At rest it is done.
+  late final AnimationController _tick = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: 1,
+  );
+  late final Animation<double> _reveal = CurvedAnimation(
+    parent: _tick,
+    curve: const Interval(0.68, 1, curve: AppCurves.out),
+  );
   final FocusNode _focus = FocusNode(debugLabel: 'cycle-dial');
   double _size = 300;
 
   CyclePhaseModel? get _model => widget.model;
 
   /// Days drawn. A cycle that has run past its estimate keeps counting.
-  int get _days =>
-      _model == null ? 28 : math.max(_model!.cycleLength, _model!.dayToday);
-  int get _today => _model?.dayToday ?? 1;
-  int get _day => (widget.selectedDay ?? _today).clamp(1, _days);
-  bool get _exploring => widget.selectedDay != null && _day != _today;
+  int get _days => _model == null
+      ? 28
+      : _now
+      ? math.max(_model!.cycleLength, _model!.dayToday)
+      : _model!.cycleLength;
+  bool get _now => widget.cycle == DialCycle.current;
+
+  /// Null while another cycle is on the ring.
+  int? get _today => _now ? _model?.dayToday ?? 1 : null;
+  int get _day => (widget.selectedDay ?? _today ?? 1).clamp(1, _days);
+  bool get _exploring =>
+      widget.words != null || (widget.selectedDay != null && _day != _today);
 
   double _angleOf(int day) => (day - 0.5) / _days * 2 * math.pi;
 
@@ -99,6 +134,9 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
   void didUpdateWidget(CycleDial old) {
     super.didUpdateWidget(old);
     if (_lift.target != 1) _settle();
+    if (old.saved != widget.saved && !Motion.of(context).reduced) {
+      _tick.forward(from: 0);
+    }
   }
 
   void _settle() {
@@ -117,6 +155,7 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
   void dispose() {
     _angle.dispose();
     _lift.dispose();
+    _tick.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -150,6 +189,7 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
   }
 
   void _grab(Offset local) {
+    _tick.value = 1;
     _focus.requestFocus();
     if (Motion.of(context).reduced) {
       _lift.jumpTo(1);
@@ -204,7 +244,7 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
     final centre = _Centre(
       status: widget.status,
       model: _model,
-      day: _exploring ? _day : null,
+      words: !_exploring ? null : widget.words ?? _wordsFor(_day),
       showPhases: widget.showPhases,
       onExplain: widget.onExplain,
       onToday: () {
@@ -214,16 +254,19 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        _size = math.min(large ? 230 : 312, constraints.maxWidth);
+        _size = math.min(large ? 230 : 286, constraints.maxWidth);
         final ring = _ring(
           context,
           large
               ? null
               : SizedBox(
                   width: _size * 0.74,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(width: 232, child: centre),
+                  child: FadeTransition(
+                    opacity: _reveal,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(width: 232, child: centre),
+                    ),
                   ),
                 ),
         );
@@ -238,6 +281,22 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
     );
   }
 
+  DayWords? _wordsFor(int day) {
+    final model = _model;
+    if (model == null) return null;
+    final segment = model.segmentOnDay(day);
+    return DayWords(
+      big: 'Day $day',
+      line: DateFormat.MMMEd().format(cycleDayDate(model, day)),
+      phase: !widget.showPhases
+          ? null
+          // With ovulation hidden its day belongs to the days before it.
+          : segment.phase == CyclePhase.ovulation && !model.showsOvulation
+          ? CyclePhase.follicular
+          : segment.phase,
+    );
+  }
+
   Widget _ring(BuildContext context, Widget? centre) {
     final model = _model;
     final colors = PhaseColors.of(context);
@@ -248,11 +307,21 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
         painter: CycleDialPainter(
           angle: _angle,
           lift: _lift,
+          tick: _tick,
           days: _days,
           today: _today,
+          passed: switch (widget.cycle) {
+            DialCycle.past => _days.toDouble(),
+            DialCycle.current => (_today ?? 1) - 0.5,
+            DialCycle.coming => 0,
+          },
           selected: _day,
           arcs: model == null ? const [] : _arcs(model, colors),
-          expected: model == null || !model.hasStartRange || _days > model.cycleLength
+          expected:
+              model == null ||
+                  !_now ||
+                  !model.hasStartRange ||
+                  _days > model.cycleLength
               ? null
               : calendarDaysBetween(
                       model.cycleStart,
@@ -262,8 +331,7 @@ class _CycleDialState extends State<CycleDial> with TickerProviderStateMixin {
           possible: model?.fertile == null || !widget.showPhases
               ? null
               : (model!.fertile!.startDay, model.fertile!.endDay),
-          ovulation:
-              model != null && widget.showPhases && model.showsOvulation
+          ovulation: model != null && widget.showPhases && model.showsOvulation
               ? model.segmentOf(CyclePhase.ovulation).startDay
               : null,
           colors: colors,
@@ -390,7 +458,7 @@ class _Centre extends StatelessWidget {
   const _Centre({
     required this.status,
     required this.model,
-    required this.day,
+    required this.words,
     required this.showPhases,
     required this.onExplain,
     required this.onToday,
@@ -398,7 +466,9 @@ class _Centre extends StatelessWidget {
 
   final HomeStatus status;
   final CyclePhaseModel? model;
-  final int? day;
+
+  /// Null for today, which [status] speaks for.
+  final DayWords? words;
   final bool showPhases;
   final VoidCallback? onExplain;
   final VoidCallback onToday;
@@ -419,21 +489,30 @@ class _Centre extends StatelessWidget {
       height: 1.16,
     ).copyWith(color: context.inkColor);
 
-    final day = this.day;
-    if (day != null) {
-      final model = this.model!;
-      final date = cycleDayDate(model, day);
+    if (words case final words?) {
       return Column(
         key: const ValueKey('cycle-dial-centre'),
         mainAxisSize: MainAxisSize.min,
         children: [
-          // The ring itself says this to a screen reader.
-          ExcludeSemantics(
+          Semantics(
+            liveRegion: true,
+            container: true,
+            label: [
+              words.big,
+              if (words.line.isNotEmpty) words.line,
+              if (words.phase case final phase?)
+                '${phase.label} phase, estimated',
+            ].join('. '),
+            excludeSemantics: true,
             child: Column(
               children: [
-                if (showPhases) _PhaseLine(model: model, day: day),
-                Text('Day $day', style: big(40)),
-                Text(DateFormat.MMMEd().format(date), style: ink),
+                if (words.phase case final phase?) ...[
+                  _PhaseLine(phase: phase, text: '${phase.label}, estimated'),
+                  const SizedBox(height: AppSpacing.xs),
+                ],
+                Text(words.big, style: big(40), textAlign: TextAlign.center),
+                if (words.line.isNotEmpty)
+                  Text(words.line, style: ink, textAlign: TextAlign.center),
               ],
             ),
           ),
@@ -458,7 +537,7 @@ class _Centre extends StatelessWidget {
       children: [
         if (showDay) ...[
           if (showPhases && model != null && status.moment == HomeMoment.ahead)
-            _PhaseLine(model: model!, day: model!.dayToday, withDay: true)
+            _todayLine(model!)
           else
             Text('Cycle day ${status.cycleDay}', style: muted),
           const SizedBox(height: AppSpacing.sm),
@@ -525,31 +604,28 @@ class _Centre extends StatelessWidget {
   }
 }
 
-class _PhaseLine extends StatelessWidget {
-  const _PhaseLine({
-    required this.model,
-    required this.day,
-    this.withDay = false,
-  });
+_PhaseLine _todayLine(CyclePhaseModel model) {
+  final day = model.dayToday;
+  final segment = model.segmentOnDay(day);
+  // With ovulation hidden its day belongs to the days before it.
+  final phase = segment.phase == CyclePhase.ovulation && !model.showsOvulation
+      ? CyclePhase.follicular
+      : segment.phase;
+  return _PhaseLine(
+    phase: phase,
+    text: 'Day $day, ${phase.label.toLowerCase()}',
+  );
+}
 
-  final CyclePhaseModel model;
-  final int day;
-  final bool withDay;
+class _PhaseLine extends StatelessWidget {
+  const _PhaseLine({required this.phase, required this.text});
+
+  final CyclePhase phase;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final segment = model.segmentOnDay(day);
-    // With ovulation hidden its day belongs to the days before it.
-    final phase =
-        segment.phase == CyclePhase.ovulation && !model.showsOvulation
-        ? CyclePhase.follicular
-        : segment.phase;
     final swatch = PhaseColors.of(context).phase(phase);
-    final style = AppTextStyles.body(
-      fontSize: 13,
-      height: 1.3,
-      fontWeight: FontWeight.w600,
-    );
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
@@ -558,8 +634,12 @@ class _PhaseLine extends StatelessWidget {
         const SizedBox(width: 5),
         Flexible(
           child: Text(
-            withDay ? 'Day $day, ${phase.label.toLowerCase()}' : phase.label,
-            style: style.copyWith(color: swatch.text),
+            text,
+            style: AppTextStyles.body(
+              fontSize: 13,
+              height: 1.3,
+              fontWeight: FontWeight.w600,
+            ).copyWith(color: swatch.text),
           ),
         ),
       ],
@@ -628,8 +708,10 @@ class CycleDialPainter extends CustomPainter {
   CycleDialPainter({
     required this.angle,
     required this.lift,
+    required this.tick,
     required this.days,
     required this.today,
+    required this.passed,
     required this.selected,
     required this.arcs,
     required this.expected,
@@ -641,7 +723,7 @@ class CycleDialPainter extends CustomPainter {
     required this.accent,
     required this.ink,
     required this.knob,
-  }) : super(repaint: Listenable.merge([angle, lift]));
+  }) : super(repaint: Listenable.merge([angle, lift, tick]));
 
   /// Drawn on a square of this many units, scaled to the widget.
   static const double box = 320;
@@ -651,8 +733,14 @@ class CycleDialPainter extends CustomPainter {
 
   final SpringValue angle;
   final SpringValue lift;
+  final Animation<double> tick;
   final int days;
-  final int today;
+
+  /// Null while the ring shows another cycle.
+  final int? today;
+
+  /// Days gone by, which are drawn in full colour.
+  final double passed;
   final int selected;
   final List<DialArc> arcs;
 
@@ -701,9 +789,19 @@ class CycleDialPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final tick = this.tick.value;
     canvas
       ..save()
       ..scale(size.width / box);
+    if (tick < 1) {
+      _paintTick(canvas, tick);
+      // The ring draws in a little and lets go again.
+      final squeeze = 1 - 0.045 * math.sin(math.pi * tick);
+      canvas
+        ..translate(_centre.dx, _centre.dy)
+        ..scale(squeeze)
+        ..translate(-_centre.dx, -_centre.dy);
+    }
     if (arcs.isEmpty) {
       canvas.drawCircle(
         _centre,
@@ -714,7 +812,7 @@ class CycleDialPainter extends CustomPainter {
           ..color = base,
       );
     }
-    final now = _turn(today - 0.5);
+    final now = _turn(passed);
     for (final arc in arcs) {
       final from = _turn(arc.from - 1);
       final to = _turn(arc.to);
@@ -767,6 +865,33 @@ class CycleDialPainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// Saved: a tick that is drawn, held a moment, and makes room.
+  void _paintTick(Canvas canvas, double t) {
+    final drawn = AppCurves.out.transform((t / 0.42).clamp(0.0, 1.0));
+    final gone = ((t - 0.58) / 0.16).clamp(0.0, 1.0);
+    if (gone == 1) return;
+    final colour = colors.period.fill.withValues(alpha: 1 - gone);
+    canvas.drawCircle(
+      _centre,
+      46 * drawn,
+      Paint()..color = colour.withValues(alpha: 0.14 * (1 - gone)),
+    );
+    final path = Path()
+      ..moveTo(_centre.dx - 24, _centre.dy + 1)
+      ..lineTo(_centre.dx - 7, _centre.dy + 18)
+      ..lineTo(_centre.dx + 26, _centre.dy - 17);
+    final metric = path.computeMetrics().first;
+    canvas.drawPath(
+      metric.extractPath(0, metric.length * drawn),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = colour,
+    );
+  }
+
   /// The days the next period may start on, outlined like every estimate.
   void _paintExpected(Canvas canvas) {
     final from = _turn(expected! - 1) + 0.02;
@@ -776,7 +901,10 @@ class CycleDialPainter extends CustomPainter {
     if (to - from <= cap * 2) return;
     Offset at(double turn, double r) => _at(turn, r);
     final path = Path()
-      ..moveTo(at(from + cap, radius + half).dx, at(from + cap, radius + half).dy)
+      ..moveTo(
+        at(from + cap, radius + half).dx,
+        at(from + cap, radius + half).dy,
+      )
       ..arcTo(
         Rect.fromCircle(center: _centre, radius: radius + half),
         from + cap,
@@ -807,7 +935,7 @@ class CycleDialPainter extends CustomPainter {
   }
 
   void _paintKnob(Canvas canvas) {
-    if (selected != today) {
+    if (today case final today? when selected != today) {
       final p = _at(_turn(today - 0.5));
       canvas
         ..drawCircle(p, 7.5, Paint()..color = paper)
@@ -851,6 +979,7 @@ class CycleDialPainter extends CustomPainter {
   bool shouldRepaint(CycleDialPainter old) =>
       old.days != days ||
       old.today != today ||
+      old.passed != passed ||
       old.selected != selected ||
       old.expected != expected ||
       old.possible != possible ||

@@ -109,6 +109,11 @@ abstract final class DeviationThresholds {
   static int notableSpreadDays(int? age) =>
       age != null && (age <= 25 || age >= 42) ? 9 : 7;
 
+  /// The usual cycle length, first and last day: FIGO's 24 to 38, or 21 to 45
+  /// in the first years of periods. The one range any screen may quote.
+  static (int, int) usualCycleDays(int? age) =>
+      age != null && age < teenAge ? (21, 45) : (24, 38);
+
   /// Bleeding longer than this, once, is worth noting.
   static const int notablePeriodDays = 8;
 

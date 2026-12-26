@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../core/services/haptics.dart';
 import '../core/theme/app_accents.dart';
+import '../core/theme/app_motion.dart';
 import '../core/theme/app_springs.dart';
 import '../core/theme/app_text_styles.dart';
 import '../core/theme/app_tokens.dart';
@@ -14,42 +15,102 @@ import '../features/tracking/domain/cycle_models.dart';
 import 'cycle_calendar.dart' show DayMarks, cycleDateSemanticLabel;
 import 'motion.dart';
 
-/// Seven days with today in the middle, and more on either side of a swipe.
+/// One continuous line of days with the chosen one in the middle.
 ///
-/// The marks are the calendar's own, so what is learned in one place reads the
-/// same in the other.
+/// Drag it as far as a flick goes; it settles on a day. Whatever is under the
+/// halo is the chosen day, and tapping another brings it there. The marks are
+/// the calendar's own, so what is learned in one place reads the same in the
+/// other.
 class WeekStrip extends StatefulWidget {
   const WeekStrip({
     super.key,
     required this.today,
+    required this.selected,
     required this.statusFor,
     required this.onSelected,
     this.hasLogFor,
     this.likelihoodFor,
+    this.bleed = 0,
+    this.tapsOnly = false,
   });
 
   final DateTime today;
+
+  /// The day under the halo. Changing it from outside moves the strip.
+  final DateTime selected;
   final DayStatus Function(DateTime day) statusFor;
+
+  /// Called for each day that passes the middle while a finger moves the strip,
+  /// and for a tapped day.
   final ValueChanged<DateTime> onSelected;
   final bool Function(DateTime day)? hasLogFor;
   final double? Function(DateTime day)? likelihoodFor;
+
+  /// The page margin the strip runs through on both sides.
+  final double bleed;
+
+  /// Moving the strip only looks. [onSelected] is for a tapped day, because it
+  /// leads somewhere else.
+  final bool tapsOnly;
 
   @override
   State<WeekStrip> createState() => _WeekStripState();
 }
 
 class _WeekStripState extends State<WeekStrip> {
-  /// Four years either way. Further back is the calendar's job.
-  static const _origin = 208;
-  final PageController _pages = PageController(initialPage: _origin);
+  /// Four years back and one ahead. Further is the calendar's job.
+  static const _back = 1461;
+  static const _ahead = 366;
+  static const _across = 7;
+
+  /// Room above the letters, inside the halo.
+  static const double _top = 7;
+
+  late final PageController _pages = PageController(
+    initialPage: _pageOf(widget.selected),
+    viewportFraction: 1 / _across,
+  );
+
+  /// True while a finger, or the flick it gave, moves the strip. Movement the
+  /// strip makes by itself must not choose days on the way.
+  bool _byHand = false;
+
+  int _pageOf(DateTime day) =>
+      (calendarDaysBetween(widget.today, day) + _back).clamp(0, _back + _ahead);
 
   @override
   void didUpdateWidget(WeekStrip old) {
     super.didUpdateWidget(old);
-    // Midnight: bring the new today back to the middle.
-    if (old.today != widget.today && _pages.hasClients) {
-      _pages.jumpToPage(_origin);
+    if (!_pages.hasClients) return;
+    if (old.today != widget.today) {
+      // Midnight: every day moved one place along.
+      _pages.jumpToPage(_pageOf(widget.selected));
+    } else if (old.selected != widget.selected && !_byHand) {
+      _bring(widget.selected);
     }
+  }
+
+  void _bring(DateTime day) {
+    final page = _pageOf(day);
+    final far = ((_pages.page ?? page.toDouble()) - page).abs();
+    if (Motion.of(context).reduced || far > 40) {
+      _pages.jumpToPage(page);
+    } else {
+      _pages.animateToPage(
+        page,
+        duration: far > 4 ? AppDurations.push : AppDurations.modal,
+        curve: AppCurves.out,
+      );
+    }
+  }
+
+  bool _onScroll(ScrollNotification notice) {
+    if (notice is ScrollStartNotification) {
+      _byHand = notice.dragDetails != null;
+    } else if (notice is ScrollEndNotification) {
+      _byHand = false;
+    }
+    return true;
   }
 
   @override
@@ -62,41 +123,124 @@ class _WeekStripState extends State<WeekStrip> {
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
     final letter = scaler.scale(12) * 1.3;
+    final cell = math.max(48.0, scaler.scale(16) * 1.3 + 18);
     return SizedBox(
-      height: letter + AppSpacing.xs + math.max(48, scaler.scale(16) * 1.3 + 18),
-      child: PageView.builder(
-        controller: _pages,
-        physics: const SpringPagePhysics(),
-        itemCount: _origin * 2 + 1,
-        itemBuilder: (context, page) {
-          final first = addCalendarDays(
-            widget.today,
-            (page - _origin) * 7 - 3,
-          );
-          final days = [for (var i = 0; i < 7; i++) addCalendarDays(first, i)];
-          return Row(
+      height: _top + letter + AppSpacing.xxs + cell + AppSpacing.xs,
+      child: LayoutBuilder(
+        builder: (context, constraints) => OverflowBox(
+          maxWidth: constraints.maxWidth + widget.bleed * 2,
+          child: Stack(
+            alignment: Alignment.bottomCenter,
             children: [
-              for (final day in days)
-                Expanded(
-                  child: _StripDay(
-                    day: day,
-                    status: widget.statusFor(day),
-                    today: isSameDate(day, widget.today),
-                    hasLog: widget.hasLogFor?.call(day) ?? false,
-                    likelihood: widget.likelihoodFor?.call(day),
-                    letterHeight: letter,
-                    onTap: () {
-                      Haptics.selection();
-                      widget.onSelected(day);
-                    },
-                  ),
+              Positioned(
+                top: 0,
+                bottom: 0,
+                width: (constraints.maxWidth + widget.bleed * 2) / _across,
+                child: const _Halo(),
+              ),
+              NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: PageView.builder(
+                  controller: _pages,
+                  physics: const DaySnapPhysics(1 / _across),
+                  pageSnapping: false,
+                  itemCount: _back + _ahead + 1,
+                  onPageChanged: (page) {
+                    if (!_byHand || widget.tapsOnly) return;
+                    Haptics.scrub();
+                    widget.onSelected(
+                      addCalendarDays(widget.today, page - _back),
+                    );
+                  },
+                  itemBuilder: (context, page) => _day(page, letter),
                 ),
+              ),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }
+
+  Widget _day(int page, double letter) {
+    final day = addCalendarDays(widget.today, page - _back);
+    return _StripDay(
+      day: day,
+      status: widget.statusFor(day),
+      today: isSameDate(day, widget.today),
+      selected: isSameDate(day, widget.selected),
+      hasLog: widget.hasLogFor?.call(day) ?? false,
+      likelihood: widget.likelihoodFor?.call(day),
+      letterHeight: letter,
+      onTap: () {
+        Haptics.selection();
+        widget.onSelected(day);
+        if (!widget.tapsOnly) _bring(day);
+      },
+    );
+  }
+}
+
+/// The still place in the middle that days pass under.
+class _Halo extends StatelessWidget {
+  const _Halo();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 1),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.isDark
+            ? Colors.white.withValues(alpha: 0.13)
+            : Colors.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(AppRadii.control + 2),
+        boxShadow: AppElevation.low(context.isDark),
+      ),
+    ),
+  );
+}
+
+/// Glides as far as the flick was hard and stops exactly on a day.
+class DaySnapPhysics extends ScrollPhysics {
+  const DaySnapPhysics(this.fraction, {super.parent});
+
+  /// Share of the viewport one day takes.
+  final double fraction;
+
+  /// The furthest one flick goes, in days.
+  static const _furthest = 21;
+
+  @override
+  DaySnapPhysics applyTo(ScrollPhysics? ancestor) =>
+      DaySnapPhysics(fraction, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    if (position.outOfRange) {
+      return super.createBallisticSimulation(position, velocity);
+    }
+    final day = position.viewportDimension * fraction;
+    final glide = (velocity * 0.28).clamp(-_furthest * day, _furthest * day);
+    final target = (((position.pixels + glide) / day).round() * day).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    final tolerance = toleranceFor(position);
+    if ((target - position.pixels).abs() < tolerance.distance) return null;
+    return ScrollSpringSimulation(
+      glide.abs() > day * 2 ? AppSprings.value : AppSprings.snap,
+      position.pixels,
+      target,
+      velocity,
+      tolerance: tolerance,
+    );
+  }
+
+  @override
+  bool get allowImplicitScrolling => false;
 }
 
 /// A page turn that settles on a spring at the speed of the flick.
@@ -116,6 +260,7 @@ class _StripDay extends StatelessWidget {
     required this.day,
     required this.status,
     required this.today,
+    required this.selected,
     required this.hasLog,
     required this.likelihood,
     required this.letterHeight,
@@ -125,6 +270,7 @@ class _StripDay extends StatelessWidget {
   final DateTime day;
   final DayStatus status;
   final bool today;
+  final bool selected;
   final bool hasLog;
   final double? likelihood;
   final double letterHeight;
@@ -137,41 +283,53 @@ class _StripDay extends StatelessWidget {
     final ink = today && status != DayStatus.period
         ? accent.text
         : DayMarks.ink(status, colors, context.inkColor);
+    final strong = today || selected;
     return Pressable(
+      key: ValueKey('strip-${DateFormat('yyyy-MM-dd').format(day)}'),
       onTap: onTap,
       haptic: false,
       scale: 0.94,
       semanticLabel: cycleDateSemanticLabel(
         day: day,
         status: status,
-        selected: false,
+        selected: selected,
         today: today,
         hasLog: hasLog,
         likelihood: likelihood,
       ),
-      semanticHint: 'Opens this day',
+      semanticHint: 'Shows this day',
       excludeChildSemantics: true,
       child: Column(
         children: [
+          const SizedBox(height: _WeekStripState._top),
           SizedBox(
             height: letterHeight,
-            child: Text(
-              DateFormat.E().format(day)[0],
-              style: AppTextStyles.body(
-                fontSize: 12,
-                height: 1.3,
-                fontWeight: today ? FontWeight.w800 : FontWeight.w500,
-              ).copyWith(color: today ? accent.text : context.mutedColor),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                today ? 'Today' : DateFormat.E().format(day)[0],
+                style:
+                    AppTextStyles.body(
+                      fontSize: 12,
+                      height: 1.3,
+                      fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
+                    ).copyWith(
+                      color: today
+                          ? accent.text
+                          : selected
+                          ? context.inkColor
+                          : context.mutedColor,
+                    ),
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: AppSpacing.xxs),
           Expanded(
             child: CustomPaint(
               painter: _StripPainter(
                 status: status,
                 likelihood: likelihood,
                 colors: colors,
-                ring: today ? accent.text : null,
                 dot: hasLog ? ink : null,
               ),
               child: Center(
@@ -184,7 +342,7 @@ class _StripDay extends StatelessWidget {
                       style: AppTextStyles.body(
                         fontSize: 16,
                         height: 1.1,
-                        fontWeight: today ? FontWeight.w800 : FontWeight.w500,
+                        fontWeight: strong ? FontWeight.w800 : FontWeight.w500,
                       ).copyWith(color: ink),
                     ),
                   ),
@@ -192,6 +350,7 @@ class _StripDay extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: AppSpacing.xs),
         ],
       ),
     );
@@ -203,14 +362,12 @@ class _StripPainter extends CustomPainter {
     required this.status,
     required this.likelihood,
     required this.colors,
-    required this.ring,
     required this.dot,
   });
 
   final DayStatus status;
   final double? likelihood;
   final PhaseColors colors;
-  final Color? ring;
   final Color? dot;
 
   @override
@@ -223,16 +380,6 @@ class _StripPainter extends CustomPainter {
       colors,
       likelihood: likelihood,
     );
-    if (ring != null) {
-      canvas.drawCircle(
-        cell.center,
-        DayMarks.diameterIn(size) / 2 + 3,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = ring!,
-      );
-    }
     if (dot != null) {
       canvas.drawCircle(
         Offset(cell.center.dx, cell.bottom - cell.height * 0.2),
@@ -246,7 +393,6 @@ class _StripPainter extends CustomPainter {
   bool shouldRepaint(_StripPainter old) =>
       old.status != status ||
       old.likelihood != likelihood ||
-      old.ring != ring ||
       old.dot != dot ||
       old.colors.brightness != colors.brightness;
 }

@@ -8,24 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 import '../shots/shot_harness.dart';
 
 void main() {
-  testWidgets('Home leads with cycle and actions; explorer remains available', (
-    tester,
-  ) async {
+  testWidgets('Home shows the cycle, its phases and hormones with nothing to '
+      'open', (tester) async {
     await pumpShotScreen(tester, const HomeScreen(), height: 5200);
-    expect(find.text('How is today?'), findsOneWidget);
+    expect(find.text('Logged today'), findsOneWidget);
     expect(find.byType(PhaseBar), findsOneWidget);
-    expect(find.byType(HormoneChart), findsNothing);
-    expect(find.text('A general picture, not your levels'), findsOneWidget);
-    await tester.tap(find.text('How hormones usually change'));
-    await settleShot(tester);
+    expect(find.byKey(const ValueKey('home-window-Luteal')), findsOneWidget);
     expect(find.byType(HormoneChart), findsOneWidget);
     expect(find.byKey(const ValueKey('hormone-range')), findsOneWidget);
-    await tester.tap(find.text('Phases and dates'));
-    await settleShot(tester);
-    expect(
-      find.byKey(const ValueKey('home-window-PMS window')),
-      findsOneWidget,
-    );
+    expect(find.text('A general picture, not your levels'), findsOneWidget);
+    expect(find.byType(ExpansionTile), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -39,11 +31,10 @@ void main() {
       'Across your cycle',
       'Basal temperature',
       'Pain',
-      'Your year in review',
+      'Cycle review',
       'Report for an appointment',
     ]) {
-      // Some names are also in the row on top.
-      expect(find.text(title), findsWidgets, reason: title);
+      expect(find.text(title), findsOneWidget, reason: title);
     }
     expect(tester.takeException(), isNull);
   });

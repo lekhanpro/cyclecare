@@ -4,10 +4,14 @@ import 'package:cyclecare/features/app/cyclecare_app.dart';
 import 'package:cyclecare/features/birth_control/application/birth_control_controller.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
+import 'package:cyclecare/features/partner/partner_hub_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
 import 'package:cyclecare/widgets/page_header.dart';
+import 'package:cyclecare/widgets/week_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../shots/shot_harness.dart';
 import '../../support/home_seeds.dart';
@@ -52,23 +56,29 @@ void main() {
     await tester.pump(const Duration(seconds: 7));
   }
 
-  testWidgets('the first screen holds the answer, the action and the log', (
+  testWidgets('the first screen holds the answer, the actions and the cards', (
     tester,
   ) async {
     await pump(tester, homeSeed(cycleDay: 23), height: 844);
     double top(Finder f) => tester.getTopLeft(f.first).dy;
     final order = [
       key('home-date'),
+      find.byType(WeekStrip),
       key('cycle-dial-centre'),
       key('home-period-started'),
-      key('home-quick-log'),
+      key('story-rail'),
     ].map(top).toList();
     for (var i = 1; i < order.length; i++) {
       expect(order[i], greaterThan(order[i - 1]));
     }
-    // The bleeding row clears the tab bar without scrolling.
-    final flow = tester.getBottomLeft(key('quick-flow-medium')).dy;
-    expect(flow, lessThan(844 - 90));
+    // The titles of the cards clear the tab bar without scrolling.
+    expect(top(key('story-rail')) + 60, lessThan(844 - 90));
+    for (final name in ['home-symptoms', 'home-mood', 'home-water']) {
+      expect(top(key(name)), closeTo(top(key('home-period-started')), 1));
+    }
+    // The rest is not built until it is scrolled to.
+    expect(key('home-my-cycles'), findsNothing);
+    expect(key('home-this-cycle'), findsNothing);
     await close(tester);
   });
 
@@ -79,11 +89,11 @@ void main() {
     final before = stored(tester).periods.length;
     await tap(tester, key('home-period-started'));
     expect(stored(tester).periods, hasLength(before + 1));
-    expect(find.text('Day 1'), findsOneWidget);
+    expect(tester.widget<Text>(key('home-sentence')).data, 'Day 1');
 
     await tap(tester, find.text('Undo'));
     expect(stored(tester).periods, hasLength(before));
-    expect(find.text('Day 1'), findsNothing);
+    expect(tester.widget<Text>(key('home-sentence')).data, isNot('Day 1'));
     await close(tester);
   });
 
@@ -159,11 +169,10 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('every phase and window is one tap away', (tester) async {
-    await pump(tester, homeSeed(cycleDay: 23), height: 3200);
+  testWidgets('every phase and window is in sight, starting at the one now', (tester) async {
+    await pump(tester, homeSeed(cycleDay: 23), height: 3900);
     expect(key('phase-bar-track'), findsOneWidget);
-    expect(key('home-window-Luteal'), findsNothing);
-    await tap(tester, find.text('Phases and dates'));
+    expect(tester.getTopLeft(key('home-window-Luteal')).dx, closeTo(20, 1));
     for (final name in [
       'Menstrual',
       'Follicular',
@@ -198,8 +207,7 @@ void main() {
       ...homeSeed(cycleDay: 13),
       'cc.show_fertile': false,
       'cc.show_ovulation': false,
-    }, height: 3200);
-    await tap(tester, find.text('Phases and dates'));
+    }, height: 3900);
     expect(key('home-window-Fertile window'), findsNothing);
     expect(key('home-window-Ovulation'), findsNothing);
     expect(key('home-window-Luteal'), findsOneWidget);
@@ -331,15 +339,188 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('a week cell opens that day, and a future day cannot be logged', (
+  testWidgets('a day on the strip becomes the day of the page', (tester) async {
+    await pump(tester, homeSeed(cycleDay: 12), height: 1600);
+    Finder cell(DateTime day) =>
+        key('strip-${DateFormat('yyyy-MM-dd').format(day)}');
+    final past = addCalendarDays(ShotSeed.today, -2);
+    await tap(tester, cell(past));
+    expect(find.text('Day 10'), findsOneWidget);
+    expect(find.text(DateFormat('EEE, MMM d').format(past)), findsOneWidget);
+    expect(
+      find.text('Logged ${DateFormat.MMMEd().format(past)}'),
+      findsOneWidget,
+    );
+    await tap(tester, key('quick-Cramps'));
+    expect(stored(tester).logFor(past)!.symptoms, ['Cramps']);
+    expect(stored(tester).logFor(ShotSeed.today), isNull);
+
+    await tap(tester, key('cycle-dial-today'));
+    expect(find.text('Logged today'), findsOneWidget);
+
+    final tomorrow = addCalendarDays(ShotSeed.today, 1);
+    await tap(tester, cell(tomorrow));
+    expect(find.text('Day 13'), findsOneWidget);
+    expect(find.textContaining('stimated fertile'), findsOneWidget);
+    expect(find.text('You can log this day once it comes.'), findsOneWidget);
+    expect(key('quick-Cramps'), findsNothing);
+    await tester.tap(key('home-symptoms'), warnIfMissed: false);
+    await settleShot(tester);
+    expect(find.text('Day 13'), findsOneWidget, reason: 'nothing opened');
+    await close(tester);
+  });
+
+  testWidgets('a past day can be made a period day, and a period day edited', (
     tester,
   ) async {
-    await pump(tester, homeSeed(cycleDay: 12), height: 1200);
-    final tomorrow = addCalendarDays(ShotSeed.today, 1);
-    await tap(tester, find.text('${tomorrow.day}').first);
-    expect(find.text('You can log this day once it comes.'), findsOneWidget);
-    expect(key('day-period-switch'), findsNothing);
-    expect(key('day-log'), findsNothing);
+    await pump(tester, homeSeed(cycleDay: 23), height: 1600);
+    final past = addCalendarDays(ShotSeed.today, -3);
+    tester.widget<WeekStrip>(find.byType(WeekStrip)).onSelected(past);
+    await settleShot(tester);
+    await tap(tester, key('home-period-day'));
+    expect(stored(tester).periodFor(past), isNotNull);
+    await tap(tester, find.text('Undo'));
+    expect(stored(tester).periodFor(past), isNull);
+    final bled = addCalendarDays(ShotSeed.today, -21);
+    tester.widget<WeekStrip>(find.byType(WeekStrip)).onSelected(bled);
+    await settleShot(tester);
+    expect(key('home-period-edit'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('everything logged shows as a picture, private things only as '
+      'a lock when hidden', (tester) async {
+    final log = DailyLog(
+      date: ShotSeed.today,
+      moods: const ['Calm'],
+      symptoms: const ['Nausea'],
+      sleepHours: 7,
+      libido: 'High',
+    );
+    await pump(tester, homeSeed(cycleDay: 12, logs: [log]), height: 1600);
+    expect(key('logged-Nausea'), findsOneWidget);
+    expect(key('logged-Calm'), findsOneWidget);
+    expect(find.textContaining('high'), findsOneWidget);
+    await close(tester);
+
+    await pump(
+      tester,
+      homeSeed(
+        cycleDay: 12,
+        logs: [log],
+        extra: const {'cc.log.hide_private.v1': true},
+      ),
+      height: 1600,
+    );
+    expect(find.textContaining('high'), findsNothing);
+    expect(key('logged-Private'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('what usually comes next carries its count, or says nothing', (
+    tester,
+  ) async {
+    final seed = homeSeed(cycleDay: 20);
+    final starts = <DateTime>[];
+    var start = addCalendarDays(ShotSeed.today, -19);
+    for (final length in const [28, 29, 28]) {
+      start = addCalendarDays(start, -length);
+      starts.add(start);
+    }
+    List<DailyLog> logs(int cycles) => [
+      for (final start in starts.take(cycles))
+        DailyLog(
+          date: addCalendarDays(start, 21),
+          symptoms: const ['Headache'],
+        ),
+    ];
+    await pump(tester, seed, height: 3900);
+    expect(key('home-next'), findsNothing);
+    await close(tester);
+    await pump(tester, homeSeed(cycleDay: 20, logs: logs(2)), height: 3900);
+    expect(key('home-next'), findsNothing);
+    await close(tester);
+    await pump(tester, homeSeed(cycleDay: 20, logs: logs(3)), height: 3900);
+    expect(find.text('Usually in about 2 days, in 3 of 3 cycles'), findsOneWidget);
+    expect(key('story-next'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('my cycles: averages, or a way to have them', (tester) async {
+    await pump(tester, homeSeed(cycleDay: 9, lengths: const [28]), height: 3900);
+    expect(key('home-add-past'), findsOneWidget);
+    expect(find.text('Average cycle'), findsNothing);
+    await close(tester);
+    await pump(tester, homeSeed(cycleDay: 23), height: 3900);
+    expect(find.text('Average cycle'), findsOneWidget);
+    expect(find.text('In the usual range, 24 to 38 days'), findsOneWidget);
+    await close(tester);
+    // On hormones a bleed is not a cycle to compare.
+    await pump(
+      tester,
+      homeSeed(cycleDay: 23, extra: const {'cc.bc.method': 'pill'}),
+      height: 3900,
+    );
+    expect(find.textContaining('usual range'), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('after a loss: no cycles, no fertility, no babies anywhere', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      homeStates().firstWhere((s) => s.$1 == 'after-loss').$2,
+      height: 4200,
+    );
+    expect(key('home-my-cycles'), findsNothing);
+    expect(key('home-this-cycle'), findsNothing);
+    expect(key('tool-pregnancy'), findsNothing);
+    expect(key('tool-contraception'), findsNothing);
+    expect(find.text('Rest'), findsOneWidget);
+    final said = RegExp('baby|birth|fertil|ovulat|pregnan', caseSensitive: false);
+    expect(find.textContaining(said), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('a saved start draws a tick, then shows the new estimate', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 30), reducedMotion: false);
+    double tick() =>
+        (tester.widget<CustomPaint>(key('cycle-dial-paint')).painter!
+                as CycleDialPainter)
+            .tick
+            .value;
+    expect(tick(), 1);
+    await tester.tap(key('home-period-started'));
+    for (var i = 0; i < 6 && tick() == 1; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(tick(), lessThan(1));
+    await tester.pump(const Duration(milliseconds: 950));
+    expect(tick(), 1);
+    expect(tester.widget<Text>(key('home-sentence')).data, 'Day 1');
+    await close(tester);
+  });
+
+  testWidgets('with reduced motion the new estimate is there at once', (
+    tester,
+  ) async {
+    await pump(tester, homeSeed(cycleDay: 30));
+    await tap(tester, key('home-period-started'));
+    final painter =
+        tester.widget<CustomPaint>(key('cycle-dial-paint')).painter!
+            as CycleDialPainter;
+    expect(painter.tick.value, 1);
+    await close(tester);
+  });
+
+  testWidgets('partner is one tap from the top', (tester) async {
+    await pump(tester, homeSeed(cycleDay: 12), height: 844);
+    expect(find.bySemanticsLabel('Partner'), findsWidgets);
+    await tap(tester, key('home-partner'));
+    expect(find.byType(PartnerHubScreen), findsOneWidget);
     await close(tester);
   });
 }

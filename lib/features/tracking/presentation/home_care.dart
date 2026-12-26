@@ -25,7 +25,8 @@ import '../domain/hydration.dart';
 class HomeCareCard extends ConsumerWidget {
   const HomeCareCard({super.key});
 
-  static const _pills = {
+  /// Methods taken by mouth every day.
+  static const pills = {
     BirthControlMethod.pill,
     BirthControlMethod.progestinPill,
   };
@@ -44,7 +45,7 @@ class HomeCareCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const HomeWaterRow(),
-            if (_pills.contains(pill)) const _PillRow(),
+            if (pills.contains(pill)) const _PillRow(),
             const _MedicineRows(),
             for (final (reminder, at) in _dueToday(ref))
               ListRow(
@@ -82,6 +83,76 @@ class HomeCareCard extends ConsumerWidget {
   }
 }
 
+String _shownWater(VolumeUnit unit, int ml) =>
+    unit == VolumeUnit.millilitres ? formatWaterMl(ml) : unit.show(ml);
+
+/// Adds [ml] to today's water, with an undo.
+Future<void> addWater(BuildContext context, WidgetRef ref, int ml) async {
+  final today = ref.read(todayProvider);
+  final unit = ref.read(appSettingsSyncProvider).units.volume;
+  final controller = ref.read(cycleTrackerControllerProvider.notifier);
+  WaterEdit? edit;
+  try {
+    await controller.patchLog(today, (latest) {
+      final next = WaterEdit.add(latest, today, ml);
+      edit = next;
+      return next.isNoOp ? latest : next.log;
+    });
+  } catch (_) {
+    if (context.mounted) {
+      showAppToast(
+        context,
+        message: 'Could not save. Today’s log is unchanged.',
+        kind: ToastKind.error,
+      );
+    }
+    return;
+  }
+  final done = edit;
+  if (!context.mounted || done == null) return;
+  if (done.isNoOp) {
+    showAppToast(
+      context,
+      message: 'That is the most water a day can hold',
+      kind: ToastKind.info,
+    );
+    return;
+  }
+  showUndoToast(
+    context,
+    message: '${_shownWater(unit, done.appliedMl)} added',
+    onUndo: () => controller.patchLog(today, done.undo),
+  );
+}
+
+/// Marks today's pill as taken or takes the mark back, with an undo.
+Future<void> markPill(BuildContext context, WidgetRef ref, bool taken) async {
+  final today = ref.read(todayProvider);
+  final notifier = ref.read(birthControlProvider.notifier);
+  Future<void> record(bool taken) => notifier.recordDay(
+    today,
+    taken ? CheckInStatus.taken : CheckInStatus.unrecorded,
+  );
+  try {
+    await record(taken);
+  } catch (_) {
+    if (context.mounted) {
+      showAppToast(
+        context,
+        message: 'Could not save. Try again.',
+        kind: ToastKind.error,
+      );
+    }
+    return;
+  }
+  if (!context.mounted) return;
+  showUndoToast(
+    context,
+    message: taken ? 'Pill marked as taken' : 'Pill mark removed',
+    onUndo: () => record(!taken),
+  );
+}
+
 /// Today's water, with one-tap amounts and an undo.
 ///
 /// With no goal set this shows only what was logged. A goal is the person's own
@@ -96,46 +167,7 @@ class HomeWaterRow extends ConsumerStatefulWidget {
 class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
   VolumeUnit get _volume => ref.read(appSettingsSyncProvider).units.volume;
 
-  String _show(int ml) => _volume == VolumeUnit.millilitres
-      ? formatWaterMl(ml)
-      : _volume.show(ml);
-
-  Future<void> _add(int ml) async {
-    final today = ref.read(todayProvider);
-    final controller = ref.read(cycleTrackerControllerProvider.notifier);
-    WaterEdit? edit;
-    try {
-      await controller.patchLog(today, (latest) {
-        final next = WaterEdit.add(latest, today, ml);
-        edit = next;
-        return next.isNoOp ? latest : next.log;
-      });
-    } catch (_) {
-      if (mounted) {
-        showAppToast(
-          context,
-          message: 'Could not save. Today’s log is unchanged.',
-          kind: ToastKind.error,
-        );
-      }
-      return;
-    }
-    final done = edit;
-    if (!mounted || done == null) return;
-    if (done.isNoOp) {
-      showAppToast(
-        context,
-        message: 'That is the most water a day can hold',
-        kind: ToastKind.info,
-      );
-      return;
-    }
-    showUndoToast(
-      context,
-      message: '${_show(done.appliedMl)} added',
-      onUndo: () => controller.patchLog(today, done.undo),
-    );
-  }
+  String _show(int ml) => _shownWater(_volume, ml);
 
   Future<void> _choose() async {
     final ml = await showAppSheet<int>(
@@ -157,7 +189,7 @@ class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
         ),
       ),
     );
-    if (ml != null && mounted) await _add(ml);
+    if (ml != null && mounted) await addWater(context, ref, ml);
   }
 
   @override
@@ -201,7 +233,7 @@ class _HomeWaterRowState extends ConsumerState<HomeWaterRow> {
         label: '+${_show(glass)}',
         kind: GlassButtonKind.tonal,
         compact: true,
-        onPressed: () => _add(glass),
+        onPressed: () => addWater(context, ref, glass),
       ),
     );
   }
@@ -273,7 +305,11 @@ class _CareRow extends StatelessWidget {
       child: large
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [text, const SizedBox(height: AppSpacing.sm), action],
+              children: [
+                text,
+                const SizedBox(height: AppSpacing.sm),
+                action,
+              ],
             )
           : Row(
               children: [
@@ -303,33 +339,6 @@ class _Tile extends StatelessWidget {
 class _PillRow extends ConsumerWidget {
   const _PillRow();
 
-  Future<void> _set(BuildContext context, WidgetRef ref, bool taken) async {
-    final today = ref.read(todayProvider);
-    final notifier = ref.read(birthControlProvider.notifier);
-    Future<void> record(bool taken) => notifier.recordDay(
-      today,
-      taken ? CheckInStatus.taken : CheckInStatus.unrecorded,
-    );
-    try {
-      await record(taken);
-    } catch (_) {
-      if (context.mounted) {
-        showAppToast(
-          context,
-          message: 'Could not save. Try again.',
-          kind: ToastKind.error,
-        );
-      }
-      return;
-    }
-    if (!context.mounted) return;
-    showUndoToast(
-      context,
-      message: taken ? 'Pill marked as taken' : 'Pill mark removed',
-      onUndo: () => record(!taken),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
@@ -358,7 +367,7 @@ class _PillRow extends ConsumerWidget {
         semanticHint: taken == true ? 'Removes the mark' : null,
         onPressed: () {
           Haptics.selection();
-          _set(context, ref, taken != true);
+          markPill(context, ref, taken != true);
         },
       ),
     );

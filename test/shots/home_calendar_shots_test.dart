@@ -1,10 +1,12 @@
-// Home in every state worth looking at. Layout evidence only: it
+// Home and Calendar in every state worth looking at. Layout evidence only: it
 // shows what is drawn, not that a button saves anything.
 //
 //   flutter test --dart-define=SHOTS=true test/shots/home_calendar_shots_test.dart
 import 'dart:math' as math;
 
 import 'package:cyclecare/core/router/app_router.dart';
+import 'package:cyclecare/core/utils/calendar_day.dart';
+import 'package:cyclecare/widgets/week_strip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,11 +36,43 @@ void main() {
         tester,
         route: AppRoutes.home,
         dark: dark,
-        height: 2500,
+        height: 3700,
       );
-      await tester.tap(find.text('Phases and dates'));
-      await settleShot(tester);
       await captureShot(tester, 'hc-full-$theme');
+      expect(tester.takeException(), isNull);
+    });
+
+    testShot('home on other days $theme', (tester) async {
+      for (final (name, away) in const [
+        ('past', -40),
+        ('ahead', 3),
+        ('next-cycle', 12),
+      ]) {
+        await pumpShotApp(tester, route: AppRoutes.home, dark: dark);
+        tester
+            .widget<WeekStrip>(find.byType(WeekStrip))
+            .onSelected(addCalendarDays(ShotSeed.today, away));
+        await settleShot(tester);
+        await captureShot(tester, 'hc-day-$name-$theme');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testShot('home saves a period $theme', (tester) async {
+      await pumpShotApp(
+        tester,
+        route: AppRoutes.home,
+        dark: dark,
+        prefs: homeSeed(cycleDay: 30),
+        reducedMotion: false,
+      );
+      await tester.tap(find.byKey(const ValueKey('home-period-started')));
+      await tester.pump(const Duration(milliseconds: 20));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 180));
+        await captureShot(tester, 'hc-saved-$i-$theme');
+      }
       expect(tester.takeException(), isNull);
     });
 
@@ -68,17 +102,22 @@ void main() {
     });
   }
 
-  testShot('home 320 at 200%', (tester) async {
-    await pumpShotApp(
-      tester,
-      route: AppRoutes.home,
-      width: 320,
-      height: 3000,
-      textScale: 2,
-    );
-    await captureShot(tester, 'hc-home-320-large');
-    expect(tester.takeException(), isNull);
-  });
+  for (final (route, name) in [
+    (AppRoutes.home, 'home'),
+    (AppRoutes.calendar, 'cal'),
+  ]) {
+    testShot('$name 320 at 200%', (tester) async {
+      await pumpShotApp(
+        tester,
+        route: route,
+        width: 320,
+        height: name == 'home' ? 7600 : 1300,
+        textScale: 2,
+      );
+      await captureShot(tester, 'hc-$name-320-large');
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
 
 const _inDark = {'luteal', 'period-3', 'late-3', 'empty', 'pregnant'};

@@ -67,7 +67,6 @@ class HormoneChart extends StatefulWidget {
 class _HormoneChartState extends State<HormoneChart> {
   HormoneKind? _focus;
   HormoneChartRange _range = HormoneChartRange.cycle;
-  bool _expanded = false;
   bool _stageFocused = false;
 
   final FocusNode _stageNode = FocusNode(debugLabel: 'hormone-chart-stage');
@@ -158,63 +157,12 @@ class _HormoneChartState extends State<HormoneChart> {
     return Semantics(
       container: true,
       label: 'Interactive educational hormone chart',
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(15, 19, 15, 14),
-        decoration: BoxDecoration(
-          color: context.cardColor,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: context.lineColor,
-            width: AppStrokes.hairline,
-          ),
-          boxShadow: AppElevation.low(context.isDark),
-        ),
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Header.
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'UNDERSTAND YOUR CYCLE',
-                        style: AppTextStyles.overline.copyWith(
-                          color: muted,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Hormone patterns',
-                          style: AppTextStyles.heading(
-                            fontSize: 25,
-                            letterSpacing: -0.7,
-                          ).copyWith(color: ink),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                HeaderIconButton(
-                  key: const ValueKey('hormone-expand'),
-                  icon: AppIcons.external,
-                  semanticLabel: _expanded
-                      ? 'Compact hormone chart'
-                      : 'Expand hormone chart',
-                  onTap: () => setState(() => _expanded = !_expanded),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text('An illustrative cycle. Explore what changes.', style: small),
-            const SizedBox(height: 15),
             // Large type needs the complete chart width for both range labels.
             if (MediaQuery.textScalerOf(context).scale(14) > 18) ...[
               _rangeControl(),
@@ -383,7 +331,7 @@ class _HormoneChartState extends State<HormoneChart> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final s = width / HormoneChartPainter.viewWidth;
-        final bottom = _expanded ? 270.0 : 185.0;
+        const bottom = 205.0;
         final height = (bottom + 45) * s + (textScale - 1) * 22;
         final cursorX =
             s *
@@ -479,9 +427,12 @@ class _HormoneChartState extends State<HormoneChart> {
                           child: FractionalTranslation(
                             translation: const Offset(-0.5, 0),
                             child: ExcludeSemantics(
-                              child: _Tooltip(
-                                date: _short(cycleDayDate(model, day)),
-                                day: day,
+                              child: MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: 1.4,
+                                child: _Tooltip(
+                                  date: _short(cycleDayDate(model, day)),
+                                  day: day,
+                                ),
                               ),
                             ),
                           ),
@@ -620,7 +571,7 @@ class HormoneChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width / viewWidth;
     final span = math.max(1, to - from).toDouble();
-    final range = bottom == 270 ? 235.0 : 150.0;
+    final range = bottom - 35;
     double x(double d) => s * (left + (d - from) / span * plotWidth);
     double y(double v) => s * (bottom - v * range);
     final plotLeft = x(from.toDouble());

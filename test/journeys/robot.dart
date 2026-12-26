@@ -296,7 +296,7 @@ class Robot {
     await tap(endPeriodLink);
   }
 
-  /// Taps a chip under "How is today?" on Home.
+  /// Taps a quick pick under "Logged today" on Home.
   Future<void> quickLog(String label) async {
     await goTo('/home');
     await scrollTo(quickChip(label));
