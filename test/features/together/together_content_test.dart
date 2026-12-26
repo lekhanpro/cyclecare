@@ -119,7 +119,11 @@ void main() {
         text.toLowerCase().replaceAll(RegExp('[^a-z ]'), '');
     final texts = <String, String>{};
     for (final (id, text) in all) {
-      expect(texts[plain(text)], isNull, reason: '$id is ${texts[plain(text)]}');
+      expect(
+        texts[plain(text)],
+        isNull,
+        reason: '$id is ${texts[plain(text)]}',
+      );
       texts[plain(text)] = id;
     }
   });
@@ -160,7 +164,9 @@ void main() {
 
   test('a question has four pictures, all of them different', () {
     expect(guessQuestions.length, greaterThanOrEqualTo(25));
-    expect({for (final q in guessQuestions) q.id}, hasLength(guessQuestions.length));
+    expect({
+      for (final q in guessQuestions) q.id,
+    }, hasLength(guessQuestions.length));
     for (final q in guessQuestions) {
       expect(q.picks, hasLength(4), reason: q.id);
       expect({for (final p in q.picks) p.symbol}, hasLength(4), reason: q.id);
@@ -173,7 +179,9 @@ void main() {
 
   test('sixty ideas, half free and at home, fifteen for a sofa', () {
     expect(eveningIdeas.length, greaterThanOrEqualTo(60));
-    expect({for (final i in eveningIdeas) i.id}, hasLength(eveningIdeas.length));
+    expect({
+      for (final i in eveningIdeas) i.id,
+    }, hasLength(eveningIdeas.length));
     expect(
       eveningIdeas
           .where((i) => i.where == IdeaWhere.home && i.cost == IdeaCost.free)
@@ -197,45 +205,50 @@ void main() {
     for (final feel in EveningFeel.values) {
       expect(appSymbols, contains(feel.symbol));
     }
-    expect({for (final (s, _) in planPictures) s}, hasLength(planPictures.length));
+    expect({
+      for (final (s, _) in planPictures) s,
+    }, hasLength(planPictures.length));
     for (final (symbol, _) in planPictures) {
       expect(appSymbols, contains(symbol));
     }
   });
 
-  test('Together reads nothing of the tracker, and the tracker nothing of it', () {
-    final imports = RegExp(r"^(?:import|export) '([^']+)'", multiLine: true);
-    for (final file in Directory('lib').listSync(recursive: true)) {
-      if (file is! File || !file.path.endsWith('.dart')) continue;
-      final path = file.path.replaceAll(r'\', '/');
-      final used = [
-        for (final m in imports.allMatches(file.readAsStringSync())) m[1]!,
-      ];
-      if (path.contains('features/together/')) {
-        // Only the question whether Together exists here asks the settings.
-        if (path.endsWith('together_access.dart')) continue;
-        for (final other in used) {
-          expect(
-            RegExp(
-              '(tracking|health|partner|patterns|journal|modes|stages|ai|pet|'
-              'birth_control|period_care)/',
-            ).hasMatch(other),
-            isFalse,
-            reason: '$path uses $other',
-          );
-        }
-      } else if (RegExp(
-        'features/(tracking|ai|widgets|stories|patterns|pet|journal|health|'
-        'reminders|settings)/',
-      ).hasMatch(path)) {
-        for (final other in used) {
-          expect(
-            RegExp(r'together/(data|domain|application)/').hasMatch(other),
-            isFalse,
-            reason: '$path uses $other',
-          );
+  test(
+    'Together reads nothing of the tracker, and the tracker nothing of it',
+    () {
+      final imports = RegExp(r"^(?:import|export) '([^']+)'", multiLine: true);
+      for (final file in Directory('lib').listSync(recursive: true)) {
+        if (file is! File || !file.path.endsWith('.dart')) continue;
+        final path = file.path.replaceAll(r'\', '/');
+        final used = [
+          for (final m in imports.allMatches(file.readAsStringSync())) m[1]!,
+        ];
+        if (path.contains('features/together/')) {
+          // Only the question whether Together exists here asks the settings.
+          if (path.endsWith('together_access.dart')) continue;
+          for (final other in used) {
+            expect(
+              RegExp(
+                '(tracking|health|partner|patterns|journal|modes|stages|ai|pet|'
+                'birth_control|period_care)/',
+              ).hasMatch(other),
+              isFalse,
+              reason: '$path uses $other',
+            );
+          }
+        } else if (RegExp(
+          'features/(tracking|ai|widgets|stories|patterns|pet|journal|health|'
+          'reminders|settings)/',
+        ).hasMatch(path)) {
+          for (final other in used) {
+            expect(
+              RegExp(r'together/(data|domain|application)/').hasMatch(other),
+              isFalse,
+              reason: '$path uses $other',
+            );
+          }
         }
       }
-    }
-  });
+    },
+  );
 }

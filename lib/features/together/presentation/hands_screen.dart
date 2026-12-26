@@ -33,6 +33,9 @@ class _HandsScreenState extends State<HandsScreen>
 
   /// Runs by itself, for whoever cannot or would rather not hold on.
   bool _free = false;
+
+  /// Whether thumbs carried it last, so the words can ask for one back.
+  bool _byThumb = false;
   bool _done = false;
 
   bool get _begun => _session.running || _session.paused;
@@ -51,7 +54,10 @@ class _HandsScreenState extends State<HandsScreen>
 
   void _down(int circle, PointerDownEvent event) {
     setState(() => _held[circle] = event.pointer);
-    if (_held.length == 2) _go();
+    if (_held.length == 2) {
+      _byThumb = true;
+      _go();
+    }
   }
 
   void _up(int circle, PointerEvent event) {
@@ -66,7 +72,10 @@ class _HandsScreenState extends State<HandsScreen>
   }
 
   void _toggleFree() {
-    setState(() => _free = !_free);
+    setState(() {
+      _free = !_free;
+      _byThumb = false;
+    });
     _free ? _go() : _session.pause();
   }
 
@@ -83,8 +92,8 @@ class _HandsScreenState extends State<HandsScreen>
             label: _free
                 ? 'Pause'
                 : _begun
-                ? 'Carry on hands-free'
-                : 'Start hands-free',
+                ? 'Carry on without'
+                : 'Start without thumbs',
             kind: MediaQuery.accessibleNavigationOf(context)
                 ? GlassButtonKind.primary
                 : GlassButtonKind.quiet,
@@ -98,7 +107,9 @@ class _HandsScreenState extends State<HandsScreen>
             _Words(
               session: _session,
               waiting: _begun
-                  ? 'Put it back when you like'
+                  ? _byThumb
+                        ? 'Put it back when you like'
+                        : 'Paused'
                   : _held.length == 1
                   ? 'And the other thumb'
                   : 'One thumb each on a circle',

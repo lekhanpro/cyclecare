@@ -220,6 +220,7 @@ void main() {
       }
       await snap(tester, 'tonight-match');
       await tester.ensureVisible(find.text('Do it now').first);
+      await tester.pump();
       await tester.tap(find.text('Do it now').first);
       await snap(tester, 'tonight-now');
       await show(tester, const TonightScreen(key: ValueKey('none')));
@@ -318,9 +319,13 @@ class _Evening extends StatelessWidget {
               'for one minute.',
         ),
       ])
-        EveningCard(text, kind, text, const {
-          EveningFeel.cosy,
-        }, opensCircles: kind == EveningKind.hands),
+        EveningCard(
+          kind == EveningKind.act ? 'do/one-blanket' : text,
+          kind,
+          text,
+          const {EveningFeel.cosy},
+          opensCircles: kind == EveningKind.hands,
+        ),
     ],
   );
 }

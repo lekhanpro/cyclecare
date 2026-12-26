@@ -368,33 +368,39 @@ class _Match extends StatelessWidget {
       expand: true,
       onPressed: onDay,
     );
+    final large = textGrowth(context) > 1.4;
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          idea.title,
+          style: AppTextStyles.headline.copyWith(color: context.inkColor),
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        SmallPrint(idea.line),
+      ],
+    );
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              AppSymbol(idea.symbol, size: 64),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      idea.title,
-                      style: AppTextStyles.headline.copyWith(
-                        color: context.inkColor,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    SmallPrint(idea.line),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          if (large) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppSymbol(idea.symbol, size: 64),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            words,
+          ] else
+            Row(
+              children: [
+                AppSymbol(idea.symbol, size: 64),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(child: words),
+              ],
+            ),
           const SizedBox(height: AppSpacing.md),
-          if (textGrowth(context) > 1.4) ...[
+          if (large) ...[
             now,
             const SizedBox(height: AppSpacing.sm),
             day,

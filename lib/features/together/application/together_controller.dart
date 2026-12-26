@@ -189,7 +189,9 @@ class TogetherController extends AsyncNotifier<TogetherRecords> {
   /// Shows the change at once and saves in order. When it cannot be saved the
   /// screen goes back to what is stored and the error is passed on.
   Future<void> _change(TogetherRecords Function(TogetherRecords) change) async {
-    final next = change(await future);
+    await future;
+    // Read now and not from the future: another change may have come first.
+    final next = change(state.requireValue);
     state = AsyncData(next);
     final write = _writing.then((_) => _store.save(next));
     _writing = write.then((_) {}, onError: (_) {});

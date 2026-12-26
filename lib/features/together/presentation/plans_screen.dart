@@ -299,11 +299,8 @@ class _EditPlanState extends ConsumerState<_EditPlan> {
               ),
             ),
             if (_day != null)
-              GlassIconButton(
-                icon: AppIcons.close,
-                size: 36,
-                iconSize: 17,
-                semanticLabel: 'Take the day away',
+              RemoveButton(
+                label: 'Take the day away',
                 onTap: () => setState(() {
                   _day = null;
                   _yearly = false;

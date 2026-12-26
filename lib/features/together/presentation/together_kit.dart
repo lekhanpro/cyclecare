@@ -228,7 +228,16 @@ class PlayScaffold extends StatelessWidget {
                   if (done != null)
                     _ThinLine(value: done!, label: doneLabel ?? ''),
                   const SizedBox(height: AppSpacing.md),
-                  Expanded(child: child),
+                  // What scrolls here never goes under the bar, so the bar is
+                  // not told and stays clear.
+                  Expanded(
+                    child: NotificationListener<Notification>(
+                      onNotification: (n) =>
+                          n is ScrollNotification ||
+                          n is ScrollMetricsNotification,
+                      child: child,
+                    ),
+                  ),
                   for (final (i, action) in actions.indexed) ...[
                     SizedBox(height: i == 0 ? AppSpacing.lg : AppSpacing.sm),
                     action,
@@ -751,14 +760,28 @@ class ThingRow extends StatelessWidget {
       ),
       // Beside the row and not in it, where a screen reader would lose it.
       if (onRemove != null)
-        GlassIconButton(
-          icon: AppIcons.close,
-          size: 36,
-          iconSize: 17,
-          semanticLabel: removeLabel ?? 'Remove $title',
-          onTap: onRemove,
-        ),
+        RemoveButton(label: removeLabel ?? 'Remove $title', onTap: onRemove!),
     ],
+  );
+}
+
+/// Lets go of one thing, at once. A node of its own for a screen reader, or the
+/// words beside it would be read as part of the button.
+class RemoveButton extends StatelessWidget {
+  const RemoveButton({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: GlassIconButton(
+      icon: AppIcons.close,
+      size: 36,
+      iconSize: 17,
+      semanticLabel: label,
+      onTap: onTap,
+    ),
   );
 }
 

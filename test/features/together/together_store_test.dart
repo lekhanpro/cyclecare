@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:cyclecare/core/platform/home_widget_bridge.dart';
 import 'package:cyclecare/core/providers/today_provider.dart';
+import 'package:cyclecare/core/storage/encrypted_preferences_store.dart';
 import 'package:cyclecare/core/storage/erase_service.dart';
+import 'package:cyclecare/core/storage/secure_preferences.dart';
 import 'package:cyclecare/core/storage/storage_registry.dart';
 import 'package:cyclecare/features/settings/application/full_backup.dart';
 import 'package:cyclecare/features/settings/application/full_backup_service.dart';
@@ -11,10 +13,15 @@ import 'package:cyclecare/features/together/application/together_controller.dart
 import 'package:cyclecare/features/together/data/together_store.dart';
 import 'package:cyclecare/features/together/domain/together_card.dart';
 import 'package:cyclecare/features/together/domain/together_records.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+
+import '../../unit/storage/fakes.dart';
 
 class _NoWidgets extends HomeWidgetBridge {
   const _NoWidgets();
@@ -93,10 +100,11 @@ void main() {
     await const TogetherStore().save(_records);
     final stored = (await raw())!;
     expect(stored, isNot(matches(RegExp(r'\d\d:\d\d'))));
-    expect(
-      (jsonDecode(stored) as Map).keys.toSet(),
-      {'version', 'rows', 'seen'},
-    );
+    expect((jsonDecode(stored) as Map).keys.toSet(), {
+      'version',
+      'rows',
+      'seen',
+    });
   });
 
   test('broken rows are left out and the rest is read', () async {
@@ -112,7 +120,10 @@ void main() {
           {'id': 'e', 'kind': 'later'},
           'text',
         ],
-        'seen': {'easy': 'x', 'closer': [1, 'closer/home']},
+        'seen': {
+          'easy': 'x',
+          'closer': [1, 'closer/home'],
+        },
       }),
     });
     final back = await const TogetherStore().load();
@@ -127,18 +138,20 @@ void main() {
     expect((await const TogetherStore().load()).isEmpty, isTrue);
   });
 
-  test('a newer version is never overwritten, and the screen says the truth',
-      () async {
-    final newer = jsonEncode({'version': 2, 'rows': <Object>[]});
-    SharedPreferences.setMockInitialValues({TogetherStore.storageKey: newer});
-    final c = container();
-    await expectLater(
-      c.read(togetherProvider.notifier).keepLine('Lost?'),
-      throwsStateError,
-    );
-    expect(await raw(), newer);
-    expect(c.read(togetherProvider).value!.kept, isEmpty);
-  });
+  test(
+    'a newer version is never overwritten, and the screen says the truth',
+    () async {
+      final newer = jsonEncode({'version': 2, 'rows': <Object>[]});
+      SharedPreferences.setMockInitialValues({TogetherStore.storageKey: newer});
+      final c = container();
+      await expectLater(
+        c.read(togetherProvider.notifier).keepLine('Lost?'),
+        throwsStateError,
+      );
+      expect(await raw(), newer);
+      expect(c.read(togetherProvider).value!.kept, isEmpty);
+    },
+  );
 
   test('keeping, letting go, and undo', () async {
     final c = container();
@@ -147,10 +160,10 @@ void main() {
     await notifier.keepLine('   ');
     await notifier.toggleCard('closer/home', 'What does home mean to you?');
     var now = c.read(togetherProvider).value!;
-    expect([for (final k in now.kept) k.text], [
-      'What does home mean to you?',
-      'Two lines of it',
-    ]);
+    expect(
+      [for (final k in now.kept) k.text],
+      ['What does home mean to you?', 'Two lines of it'],
+    );
     expect(now.kept.last.on, DateTime(2026, 12, 26));
     await notifier.toggleCard('closer/home', 'What does home mean to you?');
     expect(c.read(togetherProvider).value!.keeps('closer/home'), isFalse);
@@ -218,23 +231,38 @@ void main() {
       await service.restore(opened.backup, RestoreMode.merge);
       final back = await const TogetherStore().load();
       expect(back.since, DateTime(2021, 2, 3));
-      expect([for (final p in back.plans) p.name], [
-        'Dumplings again',
-        'Kite',
-        'Night train',
-      ]);
+      expect(
+        [for (final p in back.plans) p.name],
+        ['Dumplings again', 'Kite', 'Night train'],
+      );
       expect(back.kept, hasLength(2));
     });
   });
 
   test('erase everything leaves none of it', () async {
-    FlutterSecureStorage.setMockInitialValues({});
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final original = SharedPreferencesStorePlatform.instance;
     final temp = Directory.systemTemp.createTempSync('cc_together_erase');
-    addTearDown(() => temp.deleteSync(recursive: true));
-    final support = Directory('${temp.path}/a')..createSync();
-    final cache = Directory('${temp.path}/b')..createSync();
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      SecurePreferences.instance = null;
+      SharedPreferencesStorePlatform.instance = original;
+      SharedPreferences.resetStatic();
+      temp.deleteSync(recursive: true);
+    });
+    final support = Directory('${temp.path}/support')..createSync();
+    final cache = Directory('${temp.path}/cache')..createSync();
+    SharedPreferences.resetStatic();
+    FlutterSecureStorage.setMockInitialValues({});
+    SecurePreferences.instance = SecurePreferences(
+      supportDir: support.path,
+      vault: FakeVault(),
+      plain: PlainStore({}),
+    );
+    // The encrypted store of the real app, and the real erase.
+    expect(await SecurePreferences.install(), isA<StoreOpened>());
     await const TogetherStore().save(_records);
-    expect(await raw(), isNotNull);
+    expect(await raw(), contains('Beans by candle.'));
 
     final report = await EraseService(
       widgets: const _NoWidgets(),
@@ -244,7 +272,11 @@ void main() {
     ).eraseEverything();
 
     expect(report.leftOnPhone, isEmpty);
-    expect(await raw(), isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey(TogetherStore.storageKey), isFalse);
     expect((await const TogetherStore().load()).isEmpty, isTrue);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect((await container.read(togetherProvider.future)).isEmpty, isTrue);
   });
 }

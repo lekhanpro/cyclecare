@@ -144,13 +144,7 @@ class _Slip extends StatelessWidget {
               ],
             ),
           ),
-          GlassIconButton(
-            icon: AppIcons.close,
-            size: 36,
-            iconSize: 17,
-            semanticLabel: 'Remove "${thing.text}"',
-            onTap: onRemove,
-          ),
+          RemoveButton(label: 'Remove "${thing.text}"', onTap: onRemove),
         ],
       ),
     );

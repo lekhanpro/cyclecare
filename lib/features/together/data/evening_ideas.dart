@@ -34,7 +34,7 @@ const List<EveningIdea> eveningIdeas = [
   EveningIdea(
     'seen-it-before',
     'Something you have both seen',
-    'No surprises. That is the point.',
+    'No surprises, and that is the idea.',
     symbol: 'television',
     where: IdeaWhere.home,
     cost: IdeaCost.free,
@@ -106,7 +106,7 @@ const List<EveningIdea> eveningIdeas = [
   EveningIdea(
     'pretend-trip',
     'Plan a trip you will not take',
-    'Point at the globe and be thorough.',
+    'Spin the globe, then be thorough.',
     symbol: 'globe',
     where: IdeaWhere.home,
     cost: IdeaCost.free,

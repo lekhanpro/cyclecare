@@ -21,28 +21,33 @@ void main() {
       random: Random(dice),
     );
 
-    test('has three, four or six cards, mixed, never two of a kind in a row', () {
-      for (var dice = 0; dice < 12; dice++) {
-        for (final length in EveningLength.values) {
-          for (final feel in EveningFeel.values) {
-            final hand = dealer(dice).deal(length, feel);
-            expect(hand, hasLength(length.cards));
-            expect({for (final card in hand) card.id}, hasLength(hand.length));
-            expect(
-              {for (final card in hand) card.kind}.length,
-              greaterThanOrEqualTo(3),
-              reason: '$length $feel',
-            );
-            for (var i = 1; i < hand.length; i++) {
-              expect(hand[i].kind, isNot(hand[i - 1].kind));
-            }
-            for (final card in hand) {
-              expect(card.feels, contains(feel));
+    test(
+      'has three, four or six cards, mixed, never two of a kind in a row',
+      () {
+        for (var dice = 0; dice < 12; dice++) {
+          for (final length in EveningLength.values) {
+            for (final feel in EveningFeel.values) {
+              final hand = dealer(dice).deal(length, feel);
+              expect(hand, hasLength(length.cards));
+              expect({
+                for (final card in hand) card.id,
+              }, hasLength(hand.length));
+              expect(
+                {for (final card in hand) card.kind}.length,
+                greaterThanOrEqualTo(3),
+                reason: '$length $feel',
+              );
+              for (var i = 1; i < hand.length; i++) {
+                expect(hand[i].kind, isNot(hand[i - 1].kind));
+              }
+              for (final card in hand) {
+                expect(card.feels, contains(feel));
+              }
             }
           }
         }
-      }
-    });
+      },
+    );
 
     test('a second one starts with other cards', () {
       final one = dealer();
@@ -56,10 +61,7 @@ void main() {
     test('keeps dealing after everything has been dealt', () {
       final one = dealer();
       for (var i = 0; i < 60; i++) {
-        expect(
-          one.deal(EveningLength.forty, EveningFeel.quiet),
-          hasLength(6),
-        );
+        expect(one.deal(EveningLength.forty, EveningFeel.quiet), hasLength(6));
       }
     });
 
@@ -217,7 +219,11 @@ void main() {
               treat: treat,
             );
             final hand = dealer.deal(filter);
-            expect(hand.length, greaterThanOrEqualTo(6), reason: '$where $pace');
+            expect(
+              hand.length,
+              greaterThanOrEqualTo(6),
+              reason: '$where $pace',
+            );
             final again = dealer.deal(filter);
             expect(again, isNotEmpty);
             if (eveningIdeas.where(filter.allows).length > 16) {
@@ -248,10 +254,7 @@ void main() {
         'Thu 7 January, in 12 days',
       );
       expect(planLine(plan(null), today), 'No day yet');
-      expect(
-        planLine(plan(DateTime(2025, 1, 7)), today),
-        'Tue 7 January 2025',
-      );
+      expect(planLine(plan(DateTime(2025, 1, 7)), today), 'Tue 7 January 2025');
     });
 
     test('come back every year only when they were told to', () {
@@ -260,10 +263,7 @@ void main() {
       final yearly = plan(DateTime(2020, 3, 4), yearly: true);
       expect(yearly.isPast(today), isFalse);
       expect(yearly.nextFrom(today), DateTime(2027, 3, 4));
-      expect(
-        plan(DateTime(2020, 12, 26), yearly: true).nextFrom(today),
-        today,
-      );
+      expect(plan(DateTime(2020, 12, 26), yearly: true).nextFrom(today), today);
     });
 
     test('the 29th of February is kept on the 28th', () {
@@ -298,7 +298,10 @@ void main() {
         lengthSince(DateTime(2023, 10, 14), today),
         '3 years and 2 months',
       );
-      expect(lengthSince(DateTime(2023, 12, 27), today), '2 years and 11 months');
+      expect(
+        lengthSince(DateTime(2023, 12, 27), today),
+        '2 years and 11 months',
+      );
       expect(lengthSince(DateTime(2025, 12, 26), today), '1 year');
       expect(
         lengthSince(DateTime(2026, 1, 31), DateTime(2026, 2, 28)),

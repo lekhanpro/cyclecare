@@ -104,7 +104,7 @@ const List<DeckCard> easyCards = [
   ),
   DeckCard(
     'easy/found-treasure',
-    'What is the best thing you ever found by accident?',
+    'Tell me the best thing you ever found by accident.',
   ),
   DeckCard(
     'easy/cast-this-week',
