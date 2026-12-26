@@ -6,10 +6,12 @@
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
 {{robots}}<link rel="canonical" href="{{url}}">
-<meta name="color-scheme" content="light dark">
+{{if home}}<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#793f58">
+{{else}}<meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f5">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b161d">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+{{end}}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CycleCare">
@@ -20,34 +22,38 @@
 <meta property="og:image" content="{{origin}}/assets/cyclecare-social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="CycleCare. Know your cycle. Keep it yours.">
+<meta property="og:image:alt" content="CycleCare. The period tracker that says probably.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/assets/cyclecare-icon.svg">
 <link rel="apple-touch-icon" href="/assets/cyclecare-icon-512.png">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dmsans-semibold.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dmsans-regular.woff2" crossorigin>
-<link rel="stylesheet" href="/assets/site.css?v={{css_v}}">
-<script src="/assets/site.js?v={{js_v}}" defer></script>
-{{jsonld}}</head>
-<body class="page-{{page_id}}">
+<link rel="stylesheet" href="{{css}}">
+{{if home}}<link rel="stylesheet" href="{{home_css}}">
+<script src="/assets/js.js"></script>
+<script src="{{home_js}}" defer></script>
+{{end}}{{jsonld}}</head>
+<body class="page-{{page_id}}"{{if home}} data-coil="{{coil}}" data-demo="{{demo}}"{{end}}>
 <!--sprite-->
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
 <div class="bar-in">
 <a class="logo" href="/" aria-label="CycleCare home"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="M400.168 346.086A170 170 0 1 1 400.168 165.914" fill="none" stroke="currentColor" stroke-width="54" stroke-linecap="round"/><circle cx="426" cy="256" r="27" fill="currentColor"/><path d="M256 324C214 292 176 262 176 226c0-26 20-42 42-42 18 0 32 12 38 26 6-14 20-26 38-26 22 0 42 16 42 42 0 36-38 66-80 98Z" fill="currentColor" transform="translate(256 254) scale(1.18) translate(-256 -254)"/></svg><span>CycleCare</span></a>
 <nav class="links" aria-label="Main">
-<a href="/#features">Features</a>
-<a href="/partner/"{{cur_partner}}>Partner</a>
-<a href="/privacy/"{{cur_privacy}}>Privacy</a>
+<a href="/#range">How it guesses</a>
+<a href="/#stages">Life stages</a>
+{{if partnerLive}}<a href="/partner/"{{cur_partner}}>Partner</a>
+{{end}}<a href="/privacy/"{{cur_privacy}}>Privacy</a>
 <a href="/support/"{{cur_support}}>Support</a>
 </nav>
-{{nav_button}}
+{{if home}}<button type="button" class="calm-switch" data-calm hidden>Still version</button>{{end}}{{nav_button}}
 <details class="menu">
 <summary aria-label="Menu">{{icon menu}}</summary>
 <nav class="sheet" aria-label="Menu">
-<a href="/#features">Features</a>
-<a href="/partner/"{{cur_partner}}>Partner</a>
-<a href="/privacy/"{{cur_privacy}}>Privacy</a>
+<a href="/#range">How it guesses</a>
+<a href="/#stages">Life stages</a>
+{{if partnerLive}}<a href="/partner/"{{cur_partner}}>Partner</a>
+{{end}}<a href="/privacy/"{{cur_privacy}}>Privacy</a>
 <a href="/support/"{{cur_support}}>Support</a>
 </nav>
 </details>
@@ -60,8 +66,8 @@
 <div class="wrap">
 <div class="foot-top">
 <nav aria-label="Footer">
-<a href="/partner/">Partner sharing</a>
-<a href="/privacy/">Privacy policy</a>
+{{if partnerLive}}<a href="/partner/">Partner sharing</a>
+{{end}}<a href="/privacy/">Privacy policy</a>
 <a href="/terms/">Terms</a>
 <a href="/delete-data/">Delete your data</a>
 <a href="/support/">Support</a>
