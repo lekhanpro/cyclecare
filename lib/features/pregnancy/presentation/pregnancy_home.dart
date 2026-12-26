@@ -196,7 +196,7 @@ class _WhereYouAre extends StatelessWidget {
                     if (size != null) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Baby is about ${size.lengthLabel} '
+                        'About ${size.lengthLabel} '
                         '${size.measuredLabel}.',
                         style: careBody(context),
                       ),
