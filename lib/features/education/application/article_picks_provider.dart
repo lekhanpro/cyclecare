@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/today_provider.dart';
 import '../../health/application/health_controller.dart';
+import '../../modes/application/conceive_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
 import '../domain/article_library.dart';
@@ -16,6 +17,7 @@ final articlePicksProvider = Provider<List<ArticlePick>>((ref) {
   final today = ref.watch(todayProvider);
   final born = tracker.preferences.profileBirthYear;
   final afterLoss = ref.watch(afterLossProvider);
+  final policy = ref.watch(estimatePolicyProvider);
   return pickArticles(
     today: today,
     articles: afterLoss
@@ -25,7 +27,13 @@ final articlePicksProvider = Provider<List<ArticlePick>>((ref) {
           ]
         : kArticles,
     logs: tracker.logs,
-    stage: ref.watch(estimatePolicyProvider).stage,
+    stage: policy.stage,
+    // Off with the policy, and on the days someone trying to conceive asked
+    // for a break, so Care, Learn and the stories agree.
+    fertility:
+        policy.fertility &&
+        !(ref.watch(conceiveChoicesProvider).valueOrNull?.isQuietOn(today) ??
+            false),
     conditionArticleIds: ref.watch(conditionSuggestionsProvider).articleIds,
     read: ref.watch(educationProgressProvider).toSet(),
     age: born == null ? null : today.year - born,

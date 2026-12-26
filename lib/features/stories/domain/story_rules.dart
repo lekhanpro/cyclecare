@@ -103,7 +103,11 @@ List<Story> storiesFor(StoryFacts facts) {
 
   // One or two articles with a reason in the records, then ones that are good
   // to know, a different one each day.
-  final reasons = facts.picks.where((p) => p.reason != 'Good to know');
+  final reasons = facts.picks.where(
+    (p) =>
+        p.reason != 'Good to know' &&
+        (facts.fertility || !pickSpeaksOfFertility(p)),
+  );
   for (final pick in reasons.take(2)) {
     add(articleStory(pick.article, eyebrow: pick.reason));
   }
