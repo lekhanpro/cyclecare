@@ -182,6 +182,14 @@ void main() {
       }
     });
 
+    test('no build has an icon outside the aliases', () {
+      const tools = 'http://schemas.android.com/tools';
+      for (final activity in manifest.findAllElements('activity')) {
+        if (activity.findElements('intent-filter').isEmpty) continue;
+        expect(activity.getAttribute('node', namespace: tools), 'remove');
+      }
+    });
+
     test('fixed shortcuts, with their plain words, only under our own name', () {
       for (final alias in aliases) {
         final ours = !attribute(alias, 'label')!.startsWith('@string/look_');

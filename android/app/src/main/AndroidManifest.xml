@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
@@ -39,6 +40,17 @@
             <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="false" />
+        </activity>
+
+        <!-- Not in any build. `flutter run` reads this file before it builds and
+             gives up without an activity that has an icon; see src/dev. -->
+        <activity
+            android:name=".OnlyForFlutterRun"
+            tools:node="remove">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
         </activity>
 
         <!-- The icons somebody can choose (system/LauncherLooks.kt). Exactly one

@@ -8,7 +8,6 @@ import 'package:cyclecare/features/system/domain/look_switch.dart';
 import 'package:cyclecare/features/system/presentation/discreet_screen.dart';
 import 'package:cyclecare/features/system/presentation/widgets_screen.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
-import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
