@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../birth_control/application/birth_control_controller.dart';
+import '../../stages/application/first_period_controller.dart';
 import '../../pregnancy/application/pregnancy_controller.dart';
 import '../domain/cycle_models.dart';
 import '../domain/life_stage.dart';
@@ -139,5 +140,7 @@ final estimatePolicyProvider = Provider<EstimatePolicy>((ref) {
     hormonalContraception: method?.hormoneTag == 'Hormonal',
     predictPeriods: settings.predictPeriods,
     showFertility: settings.showFertileWindow,
+    firstPeriods: ref.watch(firstPeriodModeOnProvider),
+    recordedPeriodStarts: tracker?.periods.length ?? 0,
   );
 });

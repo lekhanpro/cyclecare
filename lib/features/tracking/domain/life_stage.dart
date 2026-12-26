@@ -26,6 +26,7 @@ class EstimatePolicy {
     this.period = true,
     this.fertility = true,
     this.late = true,
+    this.firstPeriods = false,
   });
 
   final LifeStage stage;
@@ -40,22 +41,34 @@ class EstimatePolicy {
   /// "Later than expected" and long-gap notices.
   final bool late;
 
-  /// Phase names describe an ovulating cycle, so they need both.
-  bool get phases => period && pause == EstimatePause.none;
+  /// First period mode: no fertility, nothing "late", and no period estimate
+  /// until a few periods are recorded.
+  final bool firstPeriods;
+
+  /// Phase names describe an ovulating cycle, so they need both. Early
+  /// cycles often do not ovulate, so first period mode has none.
+  bool get phases => period && pause == EstimatePause.none && !firstPeriods;
 
   /// One honest sentence for the place an estimate would have been.
-  String? get explanation => switch (pause) {
-    EstimatePause.none => null,
-    EstimatePause.pregnancy =>
-      'Period and fertility estimates are paused during pregnancy.',
-    EstimatePause.postpartum =>
-      'Estimates are paused until your periods return.',
-    EstimatePause.hormonal =>
-      'Hormonal contraception changes or stops ovulation, so CycleCare does '
-          'not estimate fertile days while you use it.',
-    EstimatePause.turnedOff => 'You turned period predictions off.',
-  };
+  String? get explanation =>
+      firstPeriods && !period && pause == EstimatePause.none
+      ? 'Estimates start once a few periods are recorded. Early cycles vary a lot.'
+      : switch (pause) {
+          EstimatePause.none => null,
+          EstimatePause.pregnancy =>
+            'Period and fertility estimates are paused during pregnancy.',
+          EstimatePause.postpartum =>
+            'Estimates are paused until your periods return.',
+          EstimatePause.hormonal =>
+            'Hormonal contraception changes or stops ovulation, so CycleCare does '
+                'not estimate fertile days while you use it.',
+          EstimatePause.turnedOff => 'You turned period predictions off.',
+        };
 }
+
+/// Recorded period starts before first period mode shows any estimate:
+/// three cycles, because early cycles vary so much (ACOG CO 651).
+const int firstPeriodStartsBeforeEstimates = 4;
 
 /// Resolves the policy from what is recorded. Pure, so every rule is tested.
 EstimatePolicy resolveEstimatePolicy({
@@ -65,6 +78,8 @@ EstimatePolicy resolveEstimatePolicy({
   required bool hormonalContraception,
   required bool predictPeriods,
   bool showFertility = true,
+  bool firstPeriods = false,
+  int recordedPeriodStarts = 0,
 }) {
   if (pregnancyActive || goal == TrackingGoal.pregnancy) {
     return const EstimatePolicy(
@@ -82,6 +97,20 @@ EstimatePolicy resolveEstimatePolicy({
       period: false,
       fertility: false,
       late: false,
+    );
+  }
+  if (firstPeriods) {
+    // Kept apart from the goal on purpose: whatever else is chosen, first
+    // period mode never shows fertility or a late period (ACOG CO 651).
+    return EstimatePolicy(
+      stage: LifeStage.cycling,
+      pause: predictPeriods ? EstimatePause.none : EstimatePause.turnedOff,
+      period:
+          predictPeriods &&
+          recordedPeriodStarts >= firstPeriodStartsBeforeEstimates,
+      fertility: false,
+      late: false,
+      firstPeriods: true,
     );
   }
   final stage = switch (goal) {
