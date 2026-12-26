@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../health/application/medicine_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../application/csv_export.dart';
 
@@ -51,7 +52,9 @@ class _CsvExportScreenState extends ConsumerState<CsvExportScreen> {
           includeNotes: _notes,
           start: _start,
         ),
+        medicineDoses: (await ref.read(medicineDaysProvider.future)).all,
       );
+      if (!mounted) return;
       final box = context.findRenderObject() as RenderBox?;
       await shareCsv(
         csv,

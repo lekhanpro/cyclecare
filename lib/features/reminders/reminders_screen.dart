@@ -10,6 +10,9 @@ import '../../core/utils/calendar_day.dart';
 import '../../widgets/widgets.dart';
 import '../birth_control/application/birth_control_controller.dart';
 import '../birth_control/domain/birth_control_method.dart';
+import '../health/application/medicine_controller.dart';
+import '../health/presentation/medicine_editor.dart';
+import '../pregnancy/presentation/care_widgets.dart' show ToneDisc;
 import '../settings/presentation/settings_rows.dart';
 import '../tracking/application/life_stage_provider.dart';
 import 'application/reminders_controller.dart';
@@ -18,9 +21,11 @@ import 'reminder_editor.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // Reminders
 //
-// One screen owns every notification the app can send. Each row says what the
-// phone will actually do next: a date, a daily time, or why it is waiting. A
-// switch never shows "on" while the phone would throw the reminder away.
+// One screen owns every notification the app can send. What is on is a row that
+// says what the phone will actually do next: a date, every day, or why it is
+// waiting, with its time one tap from changing. What is off is a pill, one tap
+// from on. A switch never shows "on" while the phone would throw the reminder
+// away.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class RemindersScreen extends ConsumerWidget {
@@ -53,7 +58,17 @@ class RemindersScreen extends ConsumerWidget {
     List<Reminder> reminders,
   ) {
     final method = ref.watch(birthControlProvider).valueOrNull?.method;
-    final cycle = reminders.where((r) => r.type.isCycle).toList();
+    final policy = ref.watch(estimatePolicyProvider);
+    // A paused life stage is not offered more reminders about a cycle. One
+    // that is on stays, so it can say why it waits and be switched off.
+    final cycle = [
+      for (final r in reminders)
+        if (r.type.isCycle &&
+            (r.enabled ||
+                (policy.phases &&
+                    (policy.fertility || !r.type.needsFertilityEstimate))))
+          r,
+    ];
     final doses = reminders
         .where((r) => r.type.isDose && _fitsMethod(r, method))
         .toList();
@@ -63,17 +78,29 @@ class RemindersScreen extends ConsumerWidget {
 
     return [
       const _Notices(),
-      _Group(title: 'Your cycle', reminders: cycle),
+      if (cycle.isNotEmpty) ...[
+        _Group(title: 'Your cycle', reminders: cycle),
+        const SectionGap(),
+      ],
+      _Group(
+        title: 'Contraception and medicine',
+        reminders: doses,
+        add: ItemPill(
+          label: 'Add a medicine',
+          icon: AppIcons.plus,
+          tone: AppTone.sage,
+          onTap: () => openMedicineEditor(context, remind: true),
+        ),
+      ),
       const SectionGap(),
-      _Group(title: 'Contraception and medicine', reminders: doses),
-      const SectionGap(),
-      _Group(title: 'Daily care', reminders: care),
-      const SectionGap(),
-      PrimaryButton(
-        label: 'Add a reminder',
-        icon: AppIcons.bellAdd,
-        outlined: true,
-        onPressed: () => openReminderEditor(context),
+      _Group(
+        title: 'Daily care',
+        reminders: care,
+        add: ItemPill(
+          label: 'Add your own',
+          icon: AppIcons.plus,
+          onTap: () => openReminderEditor(context),
+        ),
       ),
       const SectionGap(),
       const _Discretion(),
@@ -198,18 +225,114 @@ class _Notices extends ConsumerWidget {
   }
 }
 
-class _Group extends StatelessWidget {
-  const _Group({required this.title, required this.reminders});
+/// What is on as rows, then everything else that can be, as pills. One tap on
+/// a pill switches it on and it becomes a row.
+class _Group extends ConsumerWidget {
+  const _Group({required this.title, required this.reminders, this.add});
 
   final String title;
   final List<Reminder> reminders;
+  final Widget? add;
 
   @override
-  Widget build(BuildContext context) => GlassGroup(
-    title: title,
-    padding: EdgeInsets.zero,
-    children: [for (final r in reminders) _ReminderRow(r)],
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Something the person made themselves stays a row while it is off.
+    final rows = [
+      for (final r in reminders)
+        if (r.enabled || r.type.isUserNamed) r,
+    ];
+    final offered = [
+      for (final r in reminders)
+        if (!r.enabled && !r.type.isUserNamed) r,
+    ];
+    final pills = [
+      for (final r in offered)
+        ItemPill(
+          key: ValueKey('offer-${r.id}'),
+          label: r.name,
+          icon: reminderIcon(r.type),
+          tone: reminderTone(r.type),
+          semanticLabel: '${r.name}, off',
+          semanticHint: 'Switches this reminder on',
+          onTap: () => _toggleReminder(context, ref, r, true),
+        ),
+      ?add,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: title),
+        AppCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, r) in rows.indexed) ...[
+                if (i > 0) const _Line(),
+                _ReminderRow(r),
+              ],
+              if (rows.isNotEmpty && pills.isNotEmpty) const _Line(),
+              if (pills.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (offered.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.xs,
+                            0,
+                            AppSpacing.xs,
+                            AppSpacing.xs,
+                          ),
+                          child: Text(
+                            'Tap to turn on',
+                            style: AppTextStyles.footnote.copyWith(
+                              color: context.mutedColor,
+                            ),
+                          ),
+                        ),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: pills,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Line extends StatelessWidget {
+  const _Line();
+
+  @override
+  Widget build(BuildContext context) => Divider(
+    height: AppStrokes.hairline,
+    thickness: AppStrokes.hairline,
+    indent: AppSpacing.lg,
+    endIndent: AppSpacing.lg,
+    color: context.lineColor,
   );
+}
+
+Future<void> _toggleReminder(
+  BuildContext context,
+  WidgetRef ref,
+  Reminder reminder,
+  bool on,
+) async {
+  if (on && reminder.type.needsStartDate && reminder.startDate == null) {
+    await openReminderEditor(context, reminder: reminder, turnOn: true);
+    return;
+  }
+  await switchReminder(context, ref, reminder, on);
 }
 
 class _ReminderRow extends ConsumerWidget {
@@ -217,12 +340,36 @@ class _ReminderRow extends ConsumerWidget {
 
   final Reminder reminder;
 
-  Future<void> _toggle(BuildContext context, WidgetRef ref, bool on) async {
-    if (on && reminder.type.needsStartDate && reminder.startDate == null) {
-      await openReminderEditor(context, reminder: reminder, turnOn: true);
+  void _open(BuildContext context, WidgetRef ref) {
+    if (reminder.type != ReminderType.medicationReminder) {
+      openReminderEditor(context, reminder: reminder);
       return;
     }
-    await switchReminder(context, ref, reminder, on);
+    // A medicine has one place where its name, days and time are edited.
+    openMedicineEditor(
+      context,
+      entry:
+          ref
+              .read(medicineEntriesProvider)
+              .where((e) => e.reminder?.id == reminder.id)
+              .firstOrNull ??
+          (medicine: medicineOfReminder(reminder), reminder: reminder),
+    );
+  }
+
+  Future<void> _pickTime(BuildContext context, WidgetRef ref) async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: reminder.hour, minute: reminder.minute),
+      helpText: reminder.name,
+    );
+    if (time == null || !context.mounted) return;
+    await performReminderEdit(
+      context,
+      () => ref
+          .read(remindersControllerProvider.notifier)
+          .setTime(reminder.id, time.hour, time.minute),
+    );
   }
 
   @override
@@ -232,81 +379,100 @@ class _ReminderRow extends ConsumerWidget {
     final on = reminder.enabled && _canDeliver(report.environment);
     final status = _status(context, report, today, on: on);
     final large = MediaQuery.textScalerOf(context).scale(14) > 14 * 1.3;
-    final tone = on ? context.accent.onSurface : context.subtleColor;
+    final time = TimeOfDay(
+      hour: reminder.hour,
+      minute: reminder.minute,
+    ).format(context);
 
     return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.lg),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.xs,
+        AppSpacing.lg,
+        AppSpacing.xs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Pressable(
-              onTap: () => openReminderEditor(context, reminder: reminder),
-              scale: 0.99,
-              semanticLabel: reminder.name,
-              semanticValue: status,
-              semanticHint: 'Change time and text',
-              excludeChildSemantics: true,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                  AppSpacing.md,
-                ),
-                child: Row(
-                  children: [
-                    if (!large) ...[
-                      Container(
-                        width: settingsLeadingTile,
-                        height: settingsLeadingTile,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: on
-                              ? context.accent.surface
-                              : context.lineColor.withValues(alpha: 0.4),
-                          borderRadius: BorderRadius.circular(AppRadii.compact),
-                        ),
-                        child: Icon(
-                          reminderIcon(reminder.type),
-                          size: AppSpacing.xl,
-                          color: tone,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            reminder.name,
-                            style: AppTextStyles.body(
-                              fontSize: 15,
-                              height: 1.3,
-                              fontWeight: FontWeight.w600,
-                            ).copyWith(color: context.inkColor),
-                          ),
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            status,
-                            style: AppTextStyles.body(
-                              fontSize: 13,
-                              height: 1.35,
-                            ).copyWith(color: context.mutedColor),
-                          ),
-                        ],
-                      ),
+          Row(
+            children: [
+              Expanded(
+                child: Pressable(
+                  onTap: () => _open(context, ref),
+                  scale: 0.99,
+                  semanticLabel: reminder.name,
+                  semanticValue: status,
+                  semanticHint: 'Edits this reminder',
+                  excludeChildSemantics: true,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.sm,
                     ),
-                  ],
+                    child: Row(
+                      children: [
+                        if (!large) ...[
+                          ToneDisc(
+                            icon: reminderIcon(reminder.type),
+                            tone: on
+                                ? reminderTone(reminder.type)
+                                : AppTone.neutral,
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                reminder.name,
+                                style: AppTextStyles.body(
+                                  fontSize: 16,
+                                  height: 1.3,
+                                  letterSpacing: -0.2,
+                                  fontWeight: FontWeight.w600,
+                                ).copyWith(color: context.inkColor),
+                              ),
+                              const SizedBox(height: AppSpacing.xxs),
+                              Text(
+                                status,
+                                style: AppTextStyles.body(
+                                  fontSize: 13,
+                                  height: 1.35,
+                                ).copyWith(color: context.mutedColor),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
+              const SizedBox(width: AppSpacing.md),
+              AppToggle(
+                value: on,
+                semanticLabel: reminder.name,
+                onChanged: (next) =>
+                    _toggleReminder(context, ref, reminder, next),
+              ),
+            ],
+          ),
+          if (on)
+            Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: large ? 0 : 40 + AppSpacing.md,
+                bottom: AppSpacing.xs,
+              ),
+              child: ItemPill(
+                key: ValueKey('time-${reminder.id}'),
+                icon: AppIcons.clock,
+                tone: reminderTone(reminder.type),
+                label: time,
+                semanticLabel: '${reminder.name}, time, $time',
+                semanticHint: 'Changes the time',
+                onTap: () => _pickTime(context, ref),
+              ),
             ),
-          ),
-          AppToggle(
-            value: on,
-            semanticLabel: reminder.name,
-            onChanged: (next) => _toggle(context, ref, next),
-          ),
         ],
       ),
     );
@@ -333,15 +499,18 @@ class _ReminderRow extends ConsumerWidget {
       1 => 'tomorrow',
       _ => DateFormat('EEE d MMM').format(next),
     };
+    // The time itself is on the pill underneath.
     return switch (reminder.type) {
       _ when reminder.everyDays == 7 && reminder.type.isUserNamed =>
-        '${DateFormat.EEEE().format(next)}s at $time',
+        '${DateFormat.EEEE().format(next)}s',
+      _ when reminder.weekdays?.isNotEmpty ?? false =>
+        '${medicineOfReminder(reminder).daysLabel}, next $day',
       ReminderType.pillReminder ||
       ReminderType.medicationReminder ||
       ReminderType.temperatureReminder ||
       ReminderType.dailyLogReminder ||
-      ReminderType.customReminder => 'Daily, next $day at $time',
-      _ => 'Next $day at $time',
+      ReminderType.customReminder => 'Every day, next $day',
+      _ => 'Next $day',
     };
   }
 }

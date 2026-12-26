@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../health/domain/bleeding_summary.dart';
+import '../../health/domain/medicine.dart';
 import '../../health/domain/pain_entry.dart';
 import '../../health/domain/pain_history.dart';
 import '../../health/domain/premenstrual_checkin.dart';
@@ -55,6 +56,7 @@ String buildCycleHealthReport({
   CyclePrediction? prediction,
   List<PainEntry> painEntries = const [],
   List<CheckIn> checkIns = const [],
+  List<MedicineDose> medicineDoses = const [],
   DateTime? referenceDate,
 }) {
   if (options.start.isAfter(options.end))
@@ -164,6 +166,19 @@ String buildCycleHealthReport({
         'measurement context ${l.temperatureContext.isEmpty ? 'not logged' : l.temperatureContext.join(', ')}; '
         'cervical mucus ${l.cervicalMucus ?? 'not logged'}; test note ${l.testNote ?? 'not logged'}',
       );
+  }
+  if (options.includeMedication) {
+    final taken = <String, List<MedicineDose>>{};
+    for (final d in medicineDoses) {
+      if (contains(d.day)) taken.putIfAbsent(day(d.day), () => []).add(d);
+    }
+    if (taken.isNotEmpty) {
+      report.writeln('\nMEDICINES MARKED AS TAKEN');
+      for (final MapEntry(:key, :value) in taken.entries) {
+        report.writeln('$key: ${value.map((d) => d.label).join('; ')}');
+      }
+      report.writeln('Days without an entry are not counted as missed.');
+    }
   }
   final impact = PainImpactSummary(entries);
   report.writeln(

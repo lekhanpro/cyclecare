@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/pregnancy/application/appointments_controller.dart';
 import 'package:cyclecare/features/pregnancy/application/postpartum_records_controller.dart';
@@ -6,6 +8,8 @@ import 'package:cyclecare/features/pregnancy/pregnancy_screen.dart';
 import 'package:cyclecare/features/pregnancy/presentation/contraction_timer_screen.dart';
 import 'package:cyclecare/features/pregnancy/presentation/help_screen.dart';
 import 'package:cyclecare/features/pregnancy/presentation/pregnancy_lists_view.dart';
+import 'package:cyclecare/features/pregnancy/presentation/week_guide.dart';
+import 'package:cyclecare/features/pregnancy/presentation/week_object_art.dart';
 import 'package:cyclecare/features/tracking/application/life_stage_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -138,6 +142,78 @@ void main() {
     expect(world.reminders.scheduled[saved.id], DateTime(2027, 1, 1, 10));
     expect(find.textContaining('1 question to ask'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('visits are split into upcoming and past, nothing folded', (
+    tester,
+  ) async {
+    Map<String, Object?> visit(int i, int daysAgo) => {
+      'id': 'v$i',
+      'title': 'Visit $i',
+      'dateTime': addCalendarDays(today, -daysAgo).toIso8601String(),
+      'notes': 'Said $i',
+    };
+    seed(
+      extra: {
+        ...pregnant(30),
+        'cyclecare.pregnancy_appointments.v1': jsonEncode([
+          visit(0, -4),
+          for (var i = 1; i <= 7; i++) visit(i, i * 7),
+        ]),
+      },
+    );
+    await pumpScreen(tester, world.container(), const PregnancyScreen());
+    expect(find.text('Visit 0'), findsOneWidget);
+    expect(find.text('Visit 1'), findsNothing);
+    await tapOn(tester, find.text('Past'));
+    expect(find.text('Visit 0'), findsNothing);
+    expect(find.text('Visit 1'), findsOneWidget);
+    expect(find.text('Visit 6'), findsNothing);
+    await tapOn(tester, find.text('All 7 past visits'));
+    expect(find.text('Visit 7'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the contraction timer is near the top from week 36', (
+    tester,
+  ) async {
+    seed(extra: pregnant(35, 6));
+    await pumpScreen(tester, world.container(), const PregnancyScreen());
+    final timer = find.byKey(const ValueKey('open-contraction-timer'));
+    expect(tester.getTopLeft(timer).dy, greaterThan(1500));
+
+    seed(extra: pregnant(36));
+    await tester.pumpWidget(const SizedBox());
+    await pumpScreen(tester, world.container(), const PregnancyScreen());
+    expect(timer, findsOneWidget);
+    expect(tester.getBottomLeft(timer).dy, lessThan(480));
+    expect(tester.getSize(timer).width, greaterThan(300));
+    await tapOn(tester, timer);
+    expect(find.text('Page /contractions'), findsOneWidget);
+  });
+
+  testWidgets('the weekly picture is gone the moment a pregnancy ends', (
+    tester,
+  ) async {
+    for (final birth in [true, false]) {
+      seed(extra: pregnant(24));
+      final container = world.container();
+      await pumpScreen(tester, container, const PregnancyScreen());
+      expect(find.byKey(const ValueKey('week-picture')), findsOneWidget);
+      final notifier = container.read(pregnancyProvider.notifier);
+      final done = birth
+          ? notifier.endWithBirth(today)
+          : notifier.endWithoutBirth(today);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(WeekObjectArt), findsNothing);
+      expect(find.byType(WeekGuide), findsNothing);
+      expect(find.textContaining('30.0 cm'), findsNothing);
+      await done;
+      await tester.pumpAndSettle();
+      expect(find.byType(WeekObjectArt), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('dates are editable from the pregnancy page', (tester) async {

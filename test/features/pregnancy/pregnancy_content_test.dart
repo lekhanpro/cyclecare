@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:cyclecare/features/pregnancy/domain/contraction.dart';
 import 'package:cyclecare/features/pregnancy/domain/help_guidance.dart';
+import 'package:cyclecare/features/pregnancy/domain/week_object.dart';
 import 'package:cyclecare/features/pregnancy/pregnancy_content.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -36,6 +38,23 @@ void main() {
       expect(text, isNot(contains('amniotic fluid begins to decrease')));
     }
     expect(week(29).babyUpdate, contains('right up to and during labour'));
+  });
+
+  test('the weekly picture is about as long as the baby', () {
+    for (final size in PregnancyContent.sizes) {
+      final object = WeekObject.of(size);
+      expect(
+        (object.mm - size.lengthMm).abs(),
+        // Under a centimetre, a tenth is less than anybody can see.
+        lessThanOrEqualTo(math.max(2, size.lengthMm * 0.1)),
+        reason: 'week ${size.week}: ${object.phrase}',
+      );
+    }
+    expect(
+      {for (final s in PregnancyContent.sizes) WeekObject.of(s)},
+      WeekObject.values.toSet(),
+      reason: 'every picture is used',
+    );
   });
 
   test('sizes cover weeks 4 to 40 and only ever grow', () {

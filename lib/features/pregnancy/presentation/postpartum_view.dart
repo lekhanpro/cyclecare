@@ -13,7 +13,7 @@ import '../../tracking/application/life_stage_provider.dart';
 import '../application/postpartum_records_controller.dart';
 import 'appointments_section.dart';
 import 'care_widgets.dart';
-import 'pregnancy_home.dart' show openHelp;
+import 'help_screen.dart';
 
 /// The weeks and months after a birth.
 ///

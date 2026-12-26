@@ -11,6 +11,7 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
 import '../../health/application/health_controller.dart';
+import '../../health/application/medicine_controller.dart';
 import '../../health/application/premenstrual_controller.dart';
 import '../../health/domain/condition_packs.dart';
 import '../../health/domain/premenstrual_checkin.dart';
@@ -113,6 +114,9 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
       final checkIns = _premenstrual
           ? (await ref.read(checkInsProvider.future)).values.toList()
           : const <CheckIn>[];
+      final doses = _medication
+          ? (await ref.read(medicineDaysProvider.future)).all
+          : const <MedicineDose>[];
       final range = _range;
       final name = data.preferences.profileName.trim();
       final options = HealthReportOptions(
@@ -138,6 +142,7 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
         logs: data.logs,
         painEntries: entries,
         checkIns: checkIns,
+        medicineDoses: doses,
         prediction: prediction,
         options: options,
         today: ref.read(todayProvider),
@@ -147,6 +152,7 @@ class _HealthReportScreenState extends ConsumerState<HealthReportScreen> {
         logs: data.logs,
         painEntries: entries,
         checkIns: checkIns,
+        medicineDoses: doses,
         prediction: prediction,
         options: options,
         referenceDate: ref.read(todayProvider),

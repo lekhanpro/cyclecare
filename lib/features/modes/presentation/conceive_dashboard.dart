@@ -118,108 +118,114 @@ class ConceiveDashboard extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
         ],
-        if (!onHome) AppCard(
-          emphasis: CardEmphasis.floating,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Estimated fertile days',
-                style: careBody(context, size: 13),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Semantics(
-                header: true,
-                child: Text(
-                  fertile == null
-                      ? 'No estimate yet'
-                      : dayRange(likely!.start, likely.end),
-                  style: AppTextStyles.heading(
-                    fontSize: 28,
-                    height: 1.15,
-                  ).copyWith(color: context.inkColor),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                fertile != null
-                    ? fertileStatus(fertile, today, likely: likely)
-                    : !policy.fertility
-                    ? policy.explanation ??
-                          'Fertile days are turned off in '
-                              'Settings.'
-                    : 'Log a period to see an estimate.',
-                style: careBody(context),
-              ),
-              if (fertile != null) ...[
+        if (!onHome)
+          AppCard(
+            emphasis: CardEmphasis.floating,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 Text(
-                  'Less likely, but possible: '
-                  '${dayRange(fertile.start, fertile.end)}.',
-                  style: careBody(context),
+                  'Estimated fertile days',
+                  style: careBody(context, size: 13),
                 ),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    style: careLinkStyle,
-                    onPressed: () => _explain(context),
-                    child: const Text('Why these days?'),
+                const SizedBox(height: AppSpacing.xs),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    fertile == null
+                        ? 'No estimate yet'
+                        : dayRange(likely!.start, likely.end),
+                    style: AppTextStyles.heading(
+                      fontSize: 28,
+                      height: 1.15,
+                    ).copyWith(color: context.inkColor),
                   ),
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  fertile != null
+                      ? fertileStatus(fertile, today, likely: likely)
+                      : !policy.fertility
+                      ? policy.explanation ??
+                            'Fertile days are turned off in '
+                                'Settings.'
+                      : 'Log a period to see an estimate.',
+                  style: careBody(context),
+                ),
+                if (fertile != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _FertileStrip(days: fertile, likely: likely!, today: today),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Less likely, but possible: '
+                    '${dayRange(fertile.start, fertile.end)}.',
+                    style: careBody(context),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      style: careLinkStyle,
+                      onPressed: () => _explain(context),
+                      child: const Text('Why these days?'),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                PrimaryButton(
+                  label: 'Log today’s signs',
+                  icon: AppIcons.plus,
+                  onPressed: () => openTodayLog(context, ref),
+                ),
               ],
-              const SizedBox(height: AppSpacing.md),
-              PrimaryButton(
-                label: 'Log today’s signs',
-                icon: AppIcons.plus,
-                onPressed: () => openTodayLog(context, ref),
-              ),
-            ],
+            ),
           ),
-        ),
         if (chart != null && !chart.isEmpty) ...[
           if (!onHome) const SectionGap(),
           ConceiveChartCard(chart: chart),
         ],
         if (!onHome || (chart != null && !chart.isEmpty)) const SectionGap(),
-        CareCard(
-          title: 'When to test',
-          lines: [
-            if (fertile != null)
+        const SectionHeader(title: 'When to test'),
+        if (fertile != null) ...[
+          CareCard(
+            icon: AppIcons.ovulation,
+            tone: AppTone.teal,
+            title: 'Ovulation test',
+            lines: [
               today.isBefore(lhTestingStart(fertile))
-                  ? 'Ovulation tests: from about '
+                  ? 'From about '
                         '${DateFormat.MMMd().format(lhTestingStart(fertile))}. '
                         'The leaflet in your kit says how often.'
                   : today.isAfter(fertile.ovulation)
-                  ? 'Ovulation tests: again next cycle.'
-                  : 'Ovulation tests: a good time to use them. The leaflet in '
-                        'your kit says how often.',
-            ...pregnancyTestAdvice(
-              prediction: policy.period ? data.prediction : null,
-              logs: data.logs,
-              today: today,
-            ),
-          ],
-        ),
-        const SectionGap(),
-        AppCard(
-          emphasis: CardEmphasis.outlined,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            title: Text('Before you conceive', style: careTitle(context)),
-            subtitle: Text(
-              'A short checklist from the NHS',
-              style: careBody(context, size: 13),
-            ),
-            children: const [
-              ChecklistCard(
-                kind: PregnancyListKind.preconception,
-                suggestions: preconceptionChecklist,
-              ),
+                  ? 'Next useful in your next cycle.'
+                  : 'A good time to use one. The leaflet in your kit says '
+                        'how often.',
             ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        CareCard(
+          icon: AppIcons.science,
+          tone: AppTone.teal,
+          title: 'Pregnancy test',
+          lines: pregnancyTestAdvice(
+            prediction: policy.period ? data.prediction : null,
+            logs: data.logs,
+            today: today,
           ),
         ),
         const SectionGap(),
+        const SectionHeader(
+          title: 'Before you conceive',
+          subtitle: 'From the NHS',
+        ),
+        const ChecklistCard(
+          kind: PregnancyListKind.preconception,
+          suggestions: preconceptionChecklist,
+        ),
+        const SectionGap(),
         CareCard(
+          icon: AppIcons.clinician,
+          tone: AppTone.sage,
           title: advice.isTime
               ? 'Time to ask for help'
               : 'When to ask for help',
@@ -287,6 +293,84 @@ class ConceiveDashboard extends ConsumerWidget {
     );
     if (picked == null || !context.mounted) return;
     await trySave(context, () => notifier.setTryingSince(picked));
+  }
+}
+
+/// The fertile days one by one: filled where most likely, ringed today.
+class _FertileStrip extends StatelessWidget {
+  const _FertileStrip({
+    required this.days,
+    required this.likely,
+    required this.today,
+  });
+
+  final FertileDays days;
+  final ({DateTime start, DateTime end}) likely;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final all = calendarDayRange(days.start, days.end).toList();
+    // A very uncertain estimate is a range in words, not rows of dots.
+    if (all.length > 14) return const SizedBox.shrink();
+    final swatch = PhaseColors.of(context).fertile;
+    // The range is written out right above and below.
+    return ExcludeSemantics(
+      child: Column(
+        children: [
+          for (var row = 0; row < all.length; row += 7) ...[
+            if (row > 0) const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                for (var i = row; i < row + 7; i++)
+                  Expanded(
+                    child: i >= all.length
+                        ? const SizedBox.shrink()
+                        : Column(
+                            children: [
+                              Text(
+                                DateFormat.E().format(all[i]).substring(0, 1),
+                                textScaler: TextScaler.noScaling,
+                                style: careBody(context, size: 12),
+                              ),
+                              const SizedBox(height: AppSpacing.xxs),
+                              SizedBox.square(
+                                dimension: 32,
+                                child: _disc(context, all[i], swatch),
+                              ),
+                            ],
+                          ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _disc(BuildContext context, DateTime day, PhaseSwatch swatch) {
+    final sure = !day.isBefore(likely.start) && !day.isAfter(likely.end);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: sure ? swatch.fillStrong : swatch.surface,
+        border: calendarDaysBetween(today, day) == 0
+            ? Border.all(color: context.inkColor, width: 2)
+            : null,
+      ),
+      child: Center(
+        child: Text(
+          '${day.day}',
+          textScaler: TextScaler.noScaling,
+          style: AppTextStyles.body(
+            fontSize: 13,
+            height: 1,
+            fontWeight: FontWeight.w600,
+          ).copyWith(color: sure ? swatch.onFillStrong : context.inkColor),
+        ),
+      ),
+    );
   }
 }
 

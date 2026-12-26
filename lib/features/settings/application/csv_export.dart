@@ -5,6 +5,7 @@ import 'dart:ui' show Rect;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../health/domain/medicine.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/logging_catalog.dart';
 
@@ -109,6 +110,10 @@ const List<String> csvLogColumns = [
   'notes',
 ];
 
+/// Everything ticked off in the medicine list that day, as the last column of
+/// a file that has any. The daily log's own medicine columns stay as they were.
+const String csvMedicinesColumn = 'medicinesTaken';
+
 /// Private fields that are always left out unless asked for, whatever the
 /// catalogue says. A floor, so a catalogue edit can never leak them.
 const Set<String> _alwaysPrivateKeys = {
@@ -150,8 +155,9 @@ List<String> csvColumns(CsvExportOptions options) {
 String buildCsv(
   List<DailyLog> logs,
   List<CycleEvent> periods,
-  CsvExportOptions options,
-) {
+  CsvExportOptions options, {
+  List<MedicineDose> medicineDoses = const [],
+}) {
   DateTime day(DateTime value) => DateTime(value.year, value.month, value.day);
   final from = options.start == null ? null : day(options.start!);
   final to = options.end == null ? null : day(options.end!);
@@ -169,6 +175,11 @@ String buildCsv(
     final date = day(period.startDate);
     if (inRange(date)) startsByDay.putIfAbsent(date, () => []).add(period);
   }
+  final dosesByDay = <DateTime, List<MedicineDose>>{};
+  for (final dose in medicineDoses) {
+    final date = day(dose.day);
+    if (inRange(date)) dosesByDay.putIfAbsent(date, () => []).add(dose);
+  }
   bool inRecordedPeriod(DateTime date) => periods.any((p) {
         final start = day(p.startDate);
         final end = day(p.endDate ?? p.startDate);
@@ -182,15 +193,21 @@ String buildCsv(
     out.write('\r\n');
   }
 
-  writeRow(columns);
-  final dates = {...logsByDay.keys, ...startsByDay.keys}.toList()..sort();
+  final withMedicines = dosesByDay.isNotEmpty;
+  writeRow([...columns, if (withMedicines) csvMedicinesColumn]);
+  final dates = {
+    ...logsByDay.keys,
+    ...startsByDay.keys,
+    ...dosesByDay.keys,
+  }.toList()..sort();
   for (final date in dates) {
     final dayLogs = logsByDay[date] ?? const <DailyLog>[];
     final dayStarts = startsByDay[date] ?? const <CycleEvent>[];
     // Never drop a record: duplicates on one date get their own rows.
-    final rowCount = dayLogs.length > dayStarts.length
+    var rowCount = dayLogs.length > dayStarts.length
         ? dayLogs.length
         : dayStarts.length;
+    if (rowCount == 0) rowCount = 1;
     for (var i = 0; i < rowCount; i++) {
       final log = i < dayLogs.length ? dayLogs[i] : null;
       final period = i < dayStarts.length ? dayStarts[i] : null;
@@ -198,6 +215,13 @@ String buildCsv(
       writeRow([
         for (final column in columns)
           _value(column, date, json, period, inRecordedPeriod),
+        if (withMedicines)
+          i > 0
+              ? ''
+              : [
+                  for (final dose in dosesByDay[date] ?? const <MedicineDose>[])
+                    dose.label,
+                ].join('; '),
       ]);
     }
   }

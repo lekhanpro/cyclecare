@@ -12,7 +12,7 @@ import 'care_widgets.dart';
 
 /// Visits with their questions. Shows only those from [from] on, so an
 /// earlier pregnancy never appears inside a new one.
-class AppointmentsSection extends ConsumerWidget {
+class AppointmentsSection extends ConsumerStatefulWidget {
   const AppointmentsSection({super.key, this.from, this.week});
 
   final DateTime? from;
@@ -21,80 +21,136 @@ class AppointmentsSection extends ConsumerWidget {
   final int? week;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    bool inRange(Appointment a) => from == null || !a.dateTime.isBefore(from!);
-    final upcoming = ref
-        .watch(upcomingAppointmentsProvider)
-        .where(inRange)
-        .toList();
+  ConsumerState<AppointmentsSection> createState() =>
+      _AppointmentsSectionState();
+}
+
+class _AppointmentsSectionState extends ConsumerState<AppointmentsSection> {
+  /// Past visits shown here. The rest have their own page.
+  static const _pastShown = 5;
+
+  bool _past = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final from = widget.from;
+    bool inRange(Appointment a) => from == null || !a.dateTime.isBefore(from);
     final past = ref.watch(pastAppointmentsProvider).where(inRange).toList();
-    final today = ref.watch(todayProvider);
+    final shown = _past
+        ? past.take(_pastShown).toList()
+        : ref.watch(upcomingAppointmentsProvider).where(inRange).toList();
+    final more = _past && past.length > shown.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          title: 'Appointments',
-          actionLabel: 'Add',
-          onAction: () => _edit(context),
+        const SectionHeader(title: 'Visits'),
+        SegmentedTabs<bool>(
+          semanticLabel: 'Visits',
+          segments: const [
+            SegmentOption(value: false, label: 'Upcoming'),
+            SegmentOption(value: true, label: 'Past'),
+          ],
+          value: _past,
+          onChanged: (past) => setState(() => _past = past),
         ),
-        if (upcoming.isEmpty)
+        const SizedBox(height: AppSpacing.md),
+        if (shown.isEmpty)
           CareCard(
-            title: 'Nothing booked',
-            lines: const [
-              'Add your next visit to keep your questions with it.',
-            ],
-            emphasis: CardEmphasis.outlined,
-            children: [
-              const SizedBox(height: AppSpacing.lg),
-              OutlinedButton(
-                onPressed: () => _edit(context),
-                child: const Text('Add appointment'),
-              ),
+            icon: AppIcons.appointment,
+            tone: AppTone.sage,
+            title: _past ? 'No visits yet' : 'Nothing booked',
+            lines: [
+              if (_past)
+                'A visit moves here once its time has passed.'
+              else
+                'Keep your questions with the visit they are for.',
             ],
           )
         else
           GlassGroup(
             dividerInset: 72,
             padding: EdgeInsets.zero,
-            children: [for (final a in upcoming) _row(context, a, today)],
+            children: [
+              for (final a in shown) AppointmentRow(a, week: widget.week),
+              if (more)
+                ListRow(
+                  icon: AppIcons.list,
+                  title: 'All ${past.length} past visits',
+                  showDivider: false,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PastAppointmentsScreen(from: from),
+                    ),
+                  ),
+                ),
+            ],
           ),
-        if (past.isNotEmpty)
-          ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            title: Text(
-              'Past visits (${past.length})',
-              style: careBody(context),
-            ),
-            children: [for (final a in past) _row(context, a, today)],
-          ),
+        const SizedBox(height: AppSpacing.md),
+        GlassButton(
+          label: 'Add appointment',
+          icon: AppIcons.plus,
+          kind: GlassButtonKind.tonal,
+          expand: true,
+          onPressed: () => _editAppointment(context, week: widget.week),
+        ),
       ],
     );
   }
-
-  Widget _row(BuildContext context, Appointment a, DateTime today) => ListRow(
-    key: ValueKey(a.id),
-    icon: AppIcons.appointment,
-    title: a.title,
-    subtitle: [
-      '${DateFormat.MMMEd().add_jm().format(a.dateTime)} '
-          '(${relativeDay(a.dateTime, today)})',
-      if (a.doctor != null || a.location != null)
-        [a.doctor, a.location].whereType<String>().join(', '),
-      if (a.questions.isNotEmpty)
-        '${a.questions.length} '
-            '${a.questions.length == 1 ? 'question' : 'questions'} to ask',
-    ].join('\n'),
-    showDivider: false,
-    onTap: () => _edit(context, existing: a),
-  );
-
-  Future<void> _edit(BuildContext context, {Appointment? existing}) =>
-      showAppSheet<void>(
-        context: context,
-        title: existing == null ? 'New appointment' : 'Appointment',
-        child: _AppointmentSheet(existing: existing, week: week),
-      );
 }
+
+/// Every past visit, newest first. Rows are built as they scroll in.
+class PastAppointmentsScreen extends ConsumerWidget {
+  const PastAppointmentsScreen({super.key, this.from});
+
+  final DateTime? from;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => GlassPageScaffold(
+    title: 'Past visits',
+    children: [
+      for (final a in ref.watch(pastAppointmentsProvider))
+        if (from == null || !a.dateTime.isBefore(from!)) AppointmentRow(a),
+    ],
+  );
+}
+
+class AppointmentRow extends ConsumerWidget {
+  AppointmentRow(this.appointment, {this.week})
+    : super(key: ValueKey(appointment.id));
+
+  final Appointment appointment;
+  final int? week;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = appointment;
+    return ListRow(
+      icon: AppIcons.appointment,
+      title: a.title,
+      subtitle: [
+        '${DateFormat.MMMEd().add_jm().format(a.dateTime)} '
+            '(${relativeDay(a.dateTime, ref.watch(todayProvider))})',
+        if (a.doctor != null || a.location != null)
+          [a.doctor, a.location].whereType<String>().join(', '),
+        if (a.questions.isNotEmpty)
+          '${a.questions.length} '
+              '${a.questions.length == 1 ? 'question' : 'questions'} to ask',
+      ].join('\n'),
+      showDivider: false,
+      onTap: () => _editAppointment(context, existing: a, week: week),
+    );
+  }
+}
+
+Future<void> _editAppointment(
+  BuildContext context, {
+  Appointment? existing,
+  int? week,
+}) => showAppSheet<void>(
+  context: context,
+  title: existing == null ? 'New appointment' : 'Appointment',
+  child: _AppointmentSheet(existing: existing, week: week),
+);
 
 String relativeDay(DateTime date, DateTime today) {
   final days = calendarDaysBetween(today, date);

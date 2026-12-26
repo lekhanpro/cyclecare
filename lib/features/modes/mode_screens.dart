@@ -12,6 +12,7 @@ import '../pregnancy/application/pregnancy_controller.dart';
 import '../pregnancy/presentation/care_widgets.dart';
 import '../pregnancy/presentation/dating_sheet.dart';
 import '../pregnancy/presentation/end_pregnancy_sheet.dart';
+import '../pregnancy/presentation/help_screen.dart';
 import '../pregnancy/presentation/postpartum_view.dart';
 import '../pregnancy/presentation/pregnancy_home.dart';
 import '../tracking/application/cycle_tracker_controller.dart';

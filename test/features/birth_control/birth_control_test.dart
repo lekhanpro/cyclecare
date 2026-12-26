@@ -8,6 +8,7 @@ import 'package:cyclecare/features/birth_control/domain/birth_control_method.dar
 import 'package:cyclecare/features/birth_control/domain/method_schedule.dart';
 import 'package:cyclecare/features/birth_control/domain/pharmacist_facts.dart';
 import 'package:cyclecare/core/providers/today_provider.dart';
+import 'package:cyclecare/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -245,19 +246,80 @@ void main() {
     await tapOn(tester, find.text('Undo'));
     expect(find.text('Today’s pill'), findsOneWidget);
 
+    // The month is open; a day is changed on the same card.
+    bool? on(int day) =>
+        c.read(birthControlCheckInsProvider)[bcDateKey(DateTime(2026, 6, day))];
     await tapOn(
       tester,
-      find.bySemanticsLabel(RegExp('^Day 9, .*not recorded')),
+      find.bySemanticsLabel(RegExp('Jun 9, day 9 of the pack, not recorded')),
     );
-    await tapOn(tester, find.text('Missed'));
-    expect(
-      c.read(birthControlCheckInsProvider)[bcDateKey(DateTime(2026, 6, 9))],
-      isFalse,
-    );
+    await tapOn(tester, find.text('Missed').last);
+    expect(on(9), isFalse);
+    expect(find.text('Undo'), findsNothing, reason: 'today is untouched');
+    await tapOn(tester, find.text('Taken').last);
+    expect(on(9), isTrue);
+    await tapOn(tester, find.text('Clear'));
+    expect(on(9), isNull);
+    await tapOn(tester, find.text('Missed').last);
+    // Days to come cannot be marked.
+    await tapOn(tester, find.bySemanticsLabel(RegExp('Jun 11.*to come')));
+    expect(find.text('Tue, Jun 9'), findsOneWidget);
 
     await tapOn(tester, find.byKey(const ValueKey('missed-dose')));
     expect(find.textContaining('Read the leaflet'), findsOneWidget);
     expect(find.textContaining('week 2 of the pack'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an earlier month is a swipe or an arrow away', (tester) async {
+    seed(
+      extra: {
+        'cc.bc.method': 'pill',
+        BirthControlCheckInsNotifier.storageKey: jsonEncode({
+          '2026-05-20': true,
+        }),
+      },
+    );
+    final c = TestWorld(DateTime(2026, 6, 10, 9)).container();
+    await pumpScreen(tester, c, const BirthControlScreen());
+    expect(find.text('June 2026'), findsOneWidget);
+    await tapOn(tester, find.byTooltip('Previous month'));
+    expect(find.text('May 2026'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('May 20, taken')), findsOneWidget);
+    // Nothing is chosen in this month yet, so nothing can be recorded.
+    expect(find.text('Tap a day to change it'), findsOneWidget);
+    expect(find.widgetWithText(ItemPill, 'Missed').hitTestable(), findsNothing);
+    await tapOn(tester, find.bySemanticsLabel(RegExp('May 20, taken')));
+    await tapOn(tester, find.text('Missed').last);
+    expect(c.read(birthControlCheckInsProvider), {'2026-05-20': false});
+    await tester.fling(
+      find.bySemanticsLabel(RegExp('May 13')),
+      const Offset(-250, 0),
+      1200,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('June 2026'), findsOneWidget);
+    expect(find.byTooltip('Next month'), findsOneWidget);
+  });
+
+  testWidgets('with no method the methods are the page', (tester) async {
+    seed();
+    final c = TestWorld(DateTime(2026, 6, 10, 9)).container();
+    await pumpScreen(tester, c, const BirthControlScreen());
+    for (final method in BirthControlMethod.values) {
+      if (method == BirthControlMethod.none) continue;
+      expect(find.text(method.label), findsOneWidget);
+    }
+    await tapOn(tester, find.byKey(const ValueKey('method-progestinPill')));
+    expect(
+      c.read(birthControlProvider).requireValue.method,
+      BirthControlMethod.progestinPill,
+    );
+    expect(c.read(pillPackProvider).layout, PillPackLayout.continuous);
+    // What it is, without opening anything.
+    expect(find.text(BirthControlMethod.progestinPill.summary), findsOneWidget);
+    await tapOn(tester, find.text('Change method'));
+    await tapOn(tester, find.text('Stop tracking a method'));
+    expect(find.text('What do you use?'), findsOneWidget);
   });
 }

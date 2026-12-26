@@ -33,6 +33,7 @@ import '../../features/partner/application/partner_start.dart';
 import '../../features/partner/data/partner_storage.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/education/education_screen.dart';
+import '../../features/health/presentation/medicines_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
 import '../../features/tracking/presentation/health_report_screen.dart';
 import '../../features/splash/splash_screen.dart';
@@ -61,6 +62,7 @@ class AppRoutes {
   static const health = '/health';
   static const education = '/education';
   static const reminders = '/reminders';
+  static const medicines = '/medicines';
   static const healthReport = '/health-report';
   static const mode = '/mode';
   static const modeIntroduction = '/mode-introduction';
@@ -257,6 +259,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.reminders,
         pageBuilder: (_, __) => pushPage(child: const RemindersScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.medicines,
+        pageBuilder: (_, __) => pushPage(child: const MedicinesScreen()),
       ),
       GoRoute(
         path: AppRoutes.healthReport,

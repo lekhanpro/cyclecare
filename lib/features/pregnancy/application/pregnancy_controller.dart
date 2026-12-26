@@ -145,10 +145,12 @@ class PregnancyNotifier extends AsyncNotifier<PregnancyState> {
     // Estimates pause first, so nothing about a cycle or a baby can appear
     // between the two writes.
     await ref.read(postpartumProvider.notifier).begin(day, birth: birth);
+    // Then everything about the week, its picture included, before any other
+    // record is touched.
+    await _switchOff();
     if (birth) {
       await ref.read(postpartumRecordsProvider.notifier).startAfterBirth(day);
     }
-    await _switchOff();
     await (await SharedPreferences.getInstance()).setBool(_endedKey, true);
     await _excludeGap(start, day);
     // Never back to trying to conceive on its own: that is a choice to make

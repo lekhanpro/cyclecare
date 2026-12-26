@@ -10,6 +10,11 @@ import '../application/pregnancy_lists_controller.dart';
 import '../domain/help_guidance.dart';
 import 'care_widgets.dart';
 
+/// Opens "When to get help" for the person's current situation.
+void openHelp(BuildContext context) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => const PregnancyHelpScreen()));
+
 /// Who the screen should speak to, from what is recorded now.
 final helpAudienceProvider = Provider<HelpAudience>((ref) {
   if (ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false) {

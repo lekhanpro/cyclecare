@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/router/app_router.dart';
-import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
@@ -12,6 +11,7 @@ import '../../tracking/application/cycle_tracker_controller.dart';
 import '../application/movement_controller.dart';
 import '../domain/pregnancy_lists.dart';
 import '../domain/pregnancy_state.dart';
+import '../domain/week_object.dart';
 import '../pregnancy_content.dart';
 import 'appointments_section.dart';
 import 'care_widgets.dart';
@@ -19,11 +19,10 @@ import 'dating_sheet.dart';
 import 'end_pregnancy_sheet.dart';
 import 'help_screen.dart';
 import 'pregnancy_lists_view.dart';
+import 'week_guide.dart';
+import 'week_object_art.dart';
 
-/// Opens "When to get help" for the person's current situation.
-void openHelp(BuildContext context) => Navigator.of(
-  context,
-).push(MaterialPageRoute<void>(builder: (_) => const PregnancyHelpScreen()));
+export 'help_screen.dart' show openHelp;
 
 /// The pregnancy Home: where you are, when to get help, this week, what is
 /// coming up, and the lists.
@@ -35,16 +34,29 @@ class PregnancyHome extends ConsumerWidget {
   /// Shown under the first cards.
   final Widget? afterHero;
 
+  bool get _nearBirth => pregnancy.weeksPregnant >= 36;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _WhereYouAre(pregnancy: pregnancy),
       const SizedBox(height: AppSpacing.md),
+      // Within reach when it is needed, not at the end of a long page.
+      if (_nearBirth) ...[
+        GlassButton(
+          key: const ValueKey('open-contraction-timer'),
+          label: 'Contraction timer',
+          icon: AppIcons.timer,
+          expand: true,
+          onPressed: () => context.push(AppRoutes.contractions),
+        ),
+        const SizedBox(height: AppSpacing.md),
+      ],
       HelpCard(onTap: () => openHelp(context)),
       if (afterHero != null) ...[const SectionGap(), afterHero!],
       const SectionGap(),
-      _WeekSection(pregnancy: pregnancy),
+      WeekGuide(currentWeek: pregnancy.weeksPregnant),
       if (pregnancy.showsMovement) ...[
         const SectionGap(),
         MovementCard(pregnancy: pregnancy),
@@ -80,15 +92,16 @@ class PregnancyHome extends ConsumerWidget {
             showChevron: true,
             onTap: () => _open(context, const BirthPreferencesScreen()),
           ),
-          ListRow(
-            key: const ValueKey('open-contraction-timer'),
-            icon: AppIcons.timer,
-            title: 'Contraction timer',
-            subtitle: 'Timings to share with your care team',
-            showDivider: false,
-            showChevron: true,
-            onTap: () => context.push(AppRoutes.contractions),
-          ),
+          if (!_nearBirth)
+            ListRow(
+              key: const ValueKey('open-contraction-timer'),
+              icon: AppIcons.timer,
+              title: 'Contraction timer',
+              subtitle: 'Timings to share with your care team',
+              showDivider: false,
+              showChevron: true,
+              onTap: () => context.push(AppRoutes.contractions),
+            ),
         ],
       ),
       const SectionGap(),
@@ -139,28 +152,58 @@ class _WhereYouAre extends StatelessWidget {
   Widget build(BuildContext context) {
     final due = pregnancy.dueDate;
     final size = PregnancyContent.sizeFor(pregnancy.weeksPregnant);
+    final roomy = MediaQuery.textScalerOf(context).scale(10) <= 13;
+    final label = Text(
+      '${PregnancyContent.trimesterLabel(pregnancy.trimester)} trimester',
+      style: careBody(context, size: 13),
+    );
+    final weeks = Semantics(
+      header: true,
+      child: Text(
+        pregnancy.gestationLabel,
+        style: AppTextStyles.heading(
+          fontSize: 28,
+          height: 1.15,
+        ).copyWith(color: context.inkColor),
+      ),
+    );
     return AppCard(
       emphasis: CardEmphasis.floating,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '${PregnancyContent.trimesterLabel(pregnancy.trimester)} trimester',
-            style: careBody(context, size: 13),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Semantics(
-            header: true,
-            child: Text(
-              pregnancy.gestationLabel,
-              style: AppTextStyles.heading(
-                fontSize: 30,
-                height: 1.15,
-              ).copyWith(color: context.inkColor),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    label,
+                    const SizedBox(height: AppSpacing.xs),
+                    // One line beside the picture; as many as it needs without.
+                    if (size != null && roomy)
+                      FittedBox(fit: BoxFit.scaleDown, child: weeks)
+                    else
+                      weeks,
+                    if (size != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Baby is about ${size.lengthLabel} '
+                        '${size.measuredLabel}.',
+                        style: careBody(context),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (size != null && roomy) ...[
+                const SizedBox(width: AppSpacing.md),
+                _SizeDisc(size: size),
+              ],
+            ],
           ),
           if (due != null) ...[
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
             ClipRRect(
               borderRadius: BorderRadius.circular(AppRadii.pill),
               child: LinearProgressIndicator(
@@ -177,10 +220,6 @@ class _WhereYouAre extends StatelessWidget {
               '${DateFormat.yMMMd().format(due)}.',
               style: careBody(context),
             ),
-          ],
-          if (size != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(_sizeLine(size), style: careBody(context)),
           ],
           if (pregnancy.isBeyondRange) ...[
             const SizedBox(height: AppSpacing.md),
@@ -201,185 +240,39 @@ class _WhereYouAre extends StatelessWidget {
   }
 }
 
-String _sizeLine(PregnancySize size) {
-  final weight = size.weightLabel;
-  return 'Baby is about ${size.lengthLabel} ${size.measuredLabel}'
-      '${weight == null ? '' : ', often $weight'}.';
-}
+/// This week's picture, small. The words beside it say the length.
+class _SizeDisc extends StatelessWidget {
+  const _SizeDisc({required this.size});
 
-class _WeekSection extends StatefulWidget {
-  const _WeekSection({required this.pregnancy});
-
-  final PregnancyState pregnancy;
-
-  @override
-  State<_WeekSection> createState() => _WeekSectionState();
-}
-
-class _WeekSectionState extends State<_WeekSection> {
-  /// Null follows the current week.
-  int? _selected;
-
-  int get _current => widget.pregnancy.weeksPregnant.clamp(
-    PregnancyContent.minWeek,
-    PregnancyContent.maxWeek,
-  );
-
-  void _step(int by) {
-    Haptics.selection();
-    final next = ((_selected ?? _current) + by).clamp(
-      PregnancyContent.minWeek,
-      PregnancyContent.maxWeek,
-    );
-    setState(() => _selected = next == _current ? null : next);
-  }
+  final PregnancySize size;
 
   @override
   Widget build(BuildContext context) {
-    final week = _selected ?? _current;
-    final entry = PregnancyContent.forWeek(week);
-    final size = PregnancyContent.sizeFor(week);
-    final early = widget.pregnancy.weeksPregnant < PregnancyContent.minWeek;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(
-          title: week == _current && !early ? 'This week' : 'Week $week',
-          subtitle: early && week == _current
-              ? 'Weekly guides start at week 4'
-              : null,
-          actionLabel: _selected == null ? null : 'Back to now',
-          onAction: _selected == null
-              ? null
-              : () => setState(() => _selected = null),
+    final roles = AppTone.peach.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: roles.wash,
         ),
-        AppCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ExpansionTile(
-                key: ValueKey('pregnancy-week-$week'),
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(bottom: AppSpacing.md),
-                title: Text('Week $week guide', style: careTitle(context)),
-                subtitle: Text(
-                  'Your baby, your body, and when to call',
-                  style: careBody(context, size: 13),
-                ),
-                children: [
-                  _Block(
-                    title: 'Your baby',
-                    body: entry.babyUpdate,
-                    note: size == null
-                        ? null
-                        : size.weightLabel == null
-                        ? 'About ${size.lengthLabel} ${size.measuredLabel}.'
-                        : 'About ${size.lengthLabel} ${size.measuredLabel}. '
-                              'Most weigh ${size.weightLabel}.',
-                  ),
-                  _Block(title: 'Your body', body: entry.bodyUpdate),
-                  _Block(title: 'Worth knowing', body: entry.tip),
-                  if (entry.callNote != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.md),
-                      child: InfoBanner(
-                        icon: AppIcons.medicalInfo,
-                        tone: AppColors.warning,
-                        title: 'When this needs a call',
-                        message: entry.callNote!,
-                        actionLabel: 'When to get help',
-                        onAction: () => openHelp(context),
-                      ),
-                    ),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton(
-                      style: careLinkStyle,
-                      onPressed: () => showAppSheet<void>(
-                        context: context,
-                        title: 'Where this comes from',
-                        child: const Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Weights are the 10th to 90th percentile. Your '
-                              'baby can be outside them and be well. Your '
-                              'care team measures growth over time.',
-                            ),
-                            SizedBox(height: AppSpacing.lg),
-                            SourceLinks(sources: PregnancyContent.sources),
-                          ],
-                        ),
-                      ),
-                      child: const Text('Sources'),
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Previous week',
-                    onPressed: week > PregnancyContent.minWeek
-                        ? () => _step(-1)
-                        : null,
-                    icon: const Icon(AppIcons.back, size: 18),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Browse weeks',
-                      textAlign: TextAlign.center,
-                      style: careBody(context, size: 13),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Next week',
-                    onPressed: week < PregnancyContent.maxWeek
-                        ? () => _step(1)
-                        : null,
-                    icon: const Icon(AppIcons.forward, size: 18),
-                  ),
-                ],
-              ),
-            ],
+      ),
+      child: SizedBox.square(
+        dimension: 84,
+        child: Center(
+          child: SizedBox(
+            width: 60,
+            child: WeekObjectArt(
+              object: WeekObject.of(size),
+              ink: roles.ink,
+              measure: false,
+            ),
           ),
         ),
-      ],
+      ),
     );
   }
-}
-
-class _Block extends StatelessWidget {
-  const _Block({required this.title, required this.body, this.note});
-
-  final String title;
-  final String body;
-  final String? note;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: AppSpacing.md),
-    child: SizedBox(
-      width: double.infinity,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: careTitle(context, size: 14)),
-          const SizedBox(height: AppSpacing.xs),
-          Text(body, style: careBody(context)),
-          if (note != null)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.xs),
-              child: Text(note!, style: careBody(context)),
-            ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// Movement in words, from 16 weeks. No count, no target, no praise.

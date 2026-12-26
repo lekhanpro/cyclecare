@@ -4,6 +4,7 @@ import 'package:cyclecare/features/modes/application/hot_flush_controller.dart';
 import 'package:cyclecare/features/modes/domain/conceive_guidance.dart';
 import 'package:cyclecare/features/modes/domain/perimenopause_guidance.dart';
 import 'package:cyclecare/features/modes/mode_screens.dart';
+import 'package:cyclecare/features/pregnancy/application/pregnancy_lists_controller.dart';
 import 'package:cyclecare/features/pregnancy/pregnancy_screen.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
@@ -101,6 +102,52 @@ void main() {
       expect(days, [today]);
     });
 
+    test('months keep not logged apart from none', () {
+      final months = changeMonths(
+        periods: [
+          period(DateTime(2026, 7, 1)),
+          period(DateTime(2026, 9, 10)),
+          period(DateTime(2026, 11, 1)),
+          period(DateTime(2026, 11, 28)),
+        ],
+        logs: [
+          DailyLog(date: DateTime(2026, 8, 3), symptoms: const ['Cramps']),
+          DailyLog(
+            date: DateTime(2026, 12, 1),
+            symptoms: const ['Night sweats'],
+            sleepHours: 5,
+          ),
+          DailyLog(date: DateTime(2026, 12, 2), sleepHours: 8),
+          // Too long ago, and still to come.
+          DailyLog(date: DateTime(2026, 6, 30), sleepHours: 1),
+          DailyLog(date: DateTime(2026, 12, 30), sleepHours: 1),
+        ],
+        flushes: [
+          DateTime(2025, 12, 5),
+          DateTime(2026, 10, 1, 23, 30),
+          DateTime(2026, 12, 26, 9),
+          DateTime(2026, 12, 26, 11),
+        ],
+        today: DateTime(2026, 12, 26),
+      );
+      expect([for (final m in months) m.month.month], [7, 8, 9, 10, 11, 12]);
+      expect(
+        [for (final m in months) m.flushes],
+        [null, null, null, 1, null, 2],
+      );
+      expect(
+        [for (final m in months) m.sweatDays],
+        [null, 0, null, null, null, 1],
+      );
+      expect(months.last.sleepHours, 6.5);
+      expect(months.last.sleepNights, 2);
+      expect(months.first.sleepHours, isNull);
+      expect(
+        [for (final m in months) m.daysBetweenBleeds],
+        [null, null, 71, null, 52, null],
+      );
+    });
+
     test('changes are described, never staged', () {
       final varied = cycleChangeObservations(
         periods: cycles(5, [24, 35, 22, 65, 30]),
@@ -150,10 +197,19 @@ void main() {
     );
     expect(find.text('Estimated fertile days'), findsOneWidget);
     expect(find.text('Today is one of them.'), findsOneWidget);
+    // The checklist is on the page, not behind anything.
+    for (final item in preconceptionChecklist) {
+      expect(find.text(item.text), findsOneWidget);
+    }
+    await tapOn(tester, find.text('Check if cervical screening is due'));
+    expect(
+      container.read(pregnancyListsProvider).requireValue.done,
+      contains('pre.screening'),
+    );
     await tapOn(tester, find.text('Why these days?'));
     expect(find.textContaining('not a way to avoid pregnancy'), findsOneWidget);
     await tapOn(tester, find.byTooltip('Close why these days?'));
-    await tapOn(tester, find.text('Show as list'));
+    await tapOn(tester, find.text('List'));
     expect(find.textContaining('LH positive'), findsOneWidget);
     expect(find.textContaining('sex'), findsWidgets);
     expect(tester.takeException(), isNull);
@@ -221,6 +277,46 @@ void main() {
     expect(find.text('Today: 1. Last 14 days: 1, 1 strong.'), findsOneWidget);
     await tapOn(tester, find.text('Undo'));
     expect(container.read(hotFlushesProvider).requireValue, isEmpty);
+  });
+
+  testWidgets('months are compared in counts, without a score', (tester) async {
+    final today = DateTime(2026, 12, 26);
+    seed(
+      goal: TrackingGoal.perimenopause,
+      periods: [
+        period(addCalendarDays(today, -20)),
+        period(addCalendarDays(today, -61)),
+      ],
+      logs: [
+        for (var i = 0; i < 4; i++)
+          DailyLog(
+            date: addCalendarDays(today, -i),
+            sleepHours: 6,
+            symptoms: i == 0 ? const ['Night sweats'] : const ['Headache'],
+          ),
+      ],
+    );
+    await pumpScreen(
+      tester,
+      TestWorld(DateTime(2026, 12, 26, 10)).container(),
+      const ModeDashboardScreen(),
+      size: const Size(390, 3000),
+    );
+    expect(find.text('Hot flushes'), findsNothing, reason: 'none recorded');
+    expect(find.text('Nights with sweats'), findsOneWidget);
+    expect(
+      find.textContaining('So far this month: 6.0.\nFrom 4 nights'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('So far this month: 41.'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('November not logged, December 1')),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(RegExp('score|stage', caseSensitive: false)),
+      findsNothing,
+    );
   });
 
   testWidgets('bleeding after a year without asks for a doctor', (

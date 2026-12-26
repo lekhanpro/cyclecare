@@ -78,7 +78,37 @@ TextStyle careBody(BuildContext context, {double size = 14}) =>
 final ButtonStyle careLinkStyle = TextButton.styleFrom(
   padding: EdgeInsets.zero,
   alignment: AlignmentDirectional.centerStart,
+  // Square, or large text on two lines loses its corners.
+  shape: const RoundedRectangleBorder(),
 );
+
+/// A picture for a card: an icon in a soft disc of its [tone]. Decorative.
+class ToneDisc extends StatelessWidget {
+  const ToneDisc({
+    super.key,
+    required this.icon,
+    required this.tone,
+    this.diameter = 40,
+  });
+
+  final IconData icon;
+  final AppTone tone;
+  final double diameter;
+
+  @override
+  Widget build(BuildContext context) {
+    final roles = tone.of(context);
+    return ExcludeSemantics(
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: roles.surface, shape: BoxShape.circle),
+        child: SizedBox.square(
+          dimension: diameter,
+          child: Icon(icon, size: diameter * 0.52, color: roles.ink),
+        ),
+      ),
+    );
+  }
+}
 
 /// Title, one idea per line, and whatever goes under it.
 class CareCard extends StatelessWidget {
@@ -89,6 +119,7 @@ class CareCard extends StatelessWidget {
     this.children = const [],
     this.emphasis = CardEmphasis.raised,
     this.icon,
+    this.tone,
   });
 
   final String title;
@@ -97,6 +128,9 @@ class CareCard extends StatelessWidget {
   final CardEmphasis emphasis;
   final IconData? icon;
 
+  /// Puts [icon] in a disc of this colour.
+  final AppTone? tone;
+
   @override
   Widget build(BuildContext context) => AppCard(
     emphasis: emphasis,
@@ -104,9 +138,14 @@ class CareCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: tone == null
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           children: [
-            if (icon != null) ...[
+            if (icon != null && tone != null) ...[
+              ToneDisc(icon: icon!, tone: tone!),
+              const SizedBox(width: AppSpacing.md),
+            ] else if (icon != null) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Icon(icon, size: 20, color: context.accent.text),

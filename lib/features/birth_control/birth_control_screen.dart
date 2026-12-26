@@ -14,6 +14,7 @@ import 'application/method_schedule_controller.dart';
 import 'domain/birth_control_method.dart';
 import 'domain/method_schedule.dart';
 import 'domain/pharmacist_facts.dart';
+import 'presentation/dose_month.dart';
 
 /// Birth control: is today done, what is next, and what to tell a pharmacist.
 ///
@@ -55,97 +56,53 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final method = state.method;
-    final hormonal = method.hormoneTag == 'Hormonal';
+    if (method == BirthControlMethod.none) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'What do you use?',
+            style: AppTextStyles.heading(
+              fontSize: 26,
+              height: 1.2,
+            ).copyWith(color: context.inkColor),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          _MethodPictures(
+            onChosen: (picked) => _setMethod(context, ref, picked),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          const _Boundary(),
+        ],
+      );
+    }
+    final scheduled = MethodSchedule.supports(method);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (method == BirthControlMethod.none)
-          CareCard(
-            title: 'What do you use?',
-            lines: const [
-              'Choose a method to get a daily check-in or the date of your '
-                  'next change.',
-            ],
-            children: [
-              const SizedBox(height: AppSpacing.lg),
-              PrimaryButton(
-                label: 'Choose a method',
-                onPressed: () => _chooseMethod(context, ref, method),
-              ),
-            ],
-          )
-        else ...[
-          if (method.isDailyPill) ...[
-            _TodayCard(state: state),
-            const SectionGap(),
-            _PackCard(method: method),
-          ] else if (MethodSchedule.supports(method))
-            _ScheduleCard(method: method),
+        if (method.isDailyPill)
+          _TodayCard(state: state)
+        else if (scheduled)
+          _ScheduleCard(method: method),
+        if (method.isDailyPill || scheduled) ...[
+          const SizedBox(height: AppSpacing.md),
+          _MissedDose(method: method),
           const SectionGap(),
-          GlassGroup(
-            dividerInset: 72,
-            padding: EdgeInsets.zero,
-            children: [
-              ListRow(
-                icon: method.icon,
-                title: method.label,
-                subtitle: 'Change method',
-                showDivider: false,
-                onTap: () => _chooseMethod(context, ref, method),
-              ),
-              if (method.isDailyPill || MethodSchedule.supports(method))
-                ListRow(
-                  key: const ValueKey('missed-dose'),
-                  icon: AppIcons.clinician,
-                  title: method.isDailyPill
-                      ? 'I missed a pill'
-                      : 'I am late with a change',
-                  subtitle: 'What to tell your pharmacist',
-                  showDivider: false,
-                  onTap: () => showAppSheet<void>(
-                    context: context,
-                    title: 'What to tell your pharmacist',
-                    child: _PharmacistSheet(method: method),
-                  ),
-                ),
-              ListRow(
-                icon: AppIcons.info,
-                title: 'About this method',
-                showDivider: false,
-                onTap: () => showAppSheet<void>(
-                  context: context,
-                  title: method.label,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(method.summary),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(method.routine),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (hormonal) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Hormonal contraception changes or stops ovulation, so CycleCare '
-              'does not estimate fertile days while you use it.',
-              style: careBody(context, size: 13),
-            ),
-          ],
-          if (method.isDailyPill) ...[
-            const SectionGap(),
-            const _HistorySection(),
-          ],
         ],
-        const SectionGap(),
-        Text(
-          'Your leaflet and your clinic come first. CycleCare keeps the record '
-          'on this phone and does not give treatment advice.',
-          style: careBody(context, size: 13),
+        if (method.isDailyPill) ...[
+          const SectionHeader(title: 'Your pills'),
+          const DoseMonth(),
+          const SectionGap(),
+          const _PackCard(),
+          const SectionGap(),
+        ],
+        const SectionHeader(title: 'Your method'),
+        _AboutMethod(
+          method: method,
+          onChange: () => _chooseMethod(context, ref, method),
         ),
+        const SizedBox(height: AppSpacing.lg),
+        const _Boundary(),
       ],
     );
   }
@@ -158,19 +115,98 @@ class _Body extends ConsumerWidget {
     final picked = await showAppSheet<BirthControlMethod>(
       context: context,
       title: 'Choose your method',
-      child: _MethodPicker(current: current),
+      child: Builder(
+        builder: (sheet) => _MethodPictures(
+          current: current,
+          onChosen: (method) => Navigator.of(sheet).pop(method),
+        ),
+      ),
     );
     if (picked == null || picked == current || !context.mounted) return;
-    await trySave(context, () async {
-      await ref.read(birthControlProvider.notifier).setMethod(picked);
-      // Progestin-only packs have no break week. Set once, still editable.
-      if (picked == BirthControlMethod.progestinPill) {
-        await ref
-            .read(pillPackProvider.notifier)
-            .setLayout(PillPackLayout.continuous);
-      }
-    });
+    await _setMethod(context, ref, picked);
   }
+
+  Future<void> _setMethod(
+    BuildContext context,
+    WidgetRef ref,
+    BirthControlMethod picked,
+  ) => trySave(context, () async {
+    await ref.read(birthControlProvider.notifier).setMethod(picked);
+    // Progestin-only packs have no break week. Set once, still editable.
+    if (picked == BirthControlMethod.progestinPill) {
+      await ref
+          .read(pillPackProvider.notifier)
+          .setLayout(PillPackLayout.continuous);
+    }
+  });
+}
+
+class _Boundary extends StatelessWidget {
+  const _Boundary();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Your leaflet and your clinic come first. CycleCare keeps the record on '
+    'this phone and does not give treatment advice.',
+    style: careBody(context, size: 13),
+  );
+}
+
+/// The one urgent task on the page, so it stays near the top.
+class _MissedDose extends StatelessWidget {
+  const _MissedDose({required this.method});
+
+  final BirthControlMethod method;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    emphasis: CardEmphasis.outlined,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+    borderColor: AppColors.warning.withValues(alpha: 0.4),
+    child: ListRow(
+      key: const ValueKey('missed-dose'),
+      icon: AppIcons.clinician,
+      title: method.isDailyPill ? 'I missed a pill' : 'I am late with a change',
+      subtitle: 'What to tell your pharmacist',
+      showDivider: false,
+      onTap: () => showAppSheet<void>(
+        context: context,
+        title: 'What to tell your pharmacist',
+        child: _PharmacistSheet(method: method),
+      ),
+    ),
+  );
+}
+
+/// What the method is and the rhythm it runs on, on the page.
+class _AboutMethod extends StatelessWidget {
+  const _AboutMethod({required this.method, required this.onChange});
+
+  final BirthControlMethod method;
+  final VoidCallback onChange;
+
+  @override
+  Widget build(BuildContext context) => CareCard(
+    icon: method.icon,
+    tone: AppTone.sage,
+    title: method.label,
+    lines: [
+      method.summary,
+      method.routine,
+      if (method.hormoneTag == 'Hormonal')
+        'Hormonal contraception changes or stops ovulation, so CycleCare does '
+            'not estimate fertile days while you use it.',
+    ],
+    children: [
+      const SizedBox(height: AppSpacing.lg),
+      GlassButton(
+        label: 'Change method',
+        kind: GlassButtonKind.tonal,
+        expand: true,
+        onPressed: onChange,
+      ),
+    ],
+  );
 }
 
 class _TodayCard extends ConsumerWidget {
@@ -214,7 +250,7 @@ class _TodayCard extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             position == null
-                ? 'Set your pack below to see which day you are on.'
+                ? 'Add your pack below to see which day you are on.'
                 : 'Day $position of ${pack.layout.totalDays}, week '
                       '${pack.weekOfPack(today)}. '
                       '${onBreak ? 'No active pill today.' : 'An active pill day.'}',
@@ -250,66 +286,20 @@ class _TodayCard extends ConsumerWidget {
   }
 }
 
-/// Taken, missed or nothing for one day.
-Future<void> _editDay(BuildContext context, WidgetRef ref, DateTime day) async {
-  final status = await showAppSheet<CheckInStatus>(
-    context: context,
-    title: _date(day),
-    child: Builder(
-      builder: (sheet) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PrimaryButton(
-            label: 'Taken',
-            icon: AppIcons.check,
-            onPressed: () => Navigator.of(sheet).pop(CheckInStatus.taken),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(
-            label: 'Missed',
-            outlined: true,
-            onPressed: () => Navigator.of(sheet).pop(CheckInStatus.missed),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          PrimaryButton(
-            label: 'Clear this day',
-            outlined: true,
-            onPressed: () => Navigator.of(sheet).pop(CheckInStatus.unrecorded),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (status == null || !context.mounted) return;
-  await trySave(
-    context,
-    () => ref.read(birthControlProvider.notifier).recordDay(day, status),
-  );
-}
-
+/// The shape of the pack and the day it started. Its days are the dots above.
 class _PackCard extends ConsumerWidget {
-  const _PackCard({required this.method});
-
-  final BirthControlMethod method;
+  const _PackCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pack = ref.watch(pillPackProvider);
     final today = ref.watch(todayProvider);
-    final checkIns = ref.watch(birthControlCheckInsProvider);
     final start = pack.packStartFor(today);
     final notifier = ref.read(pillPackProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          title: 'Your pack',
-          subtitle: start == null ? null : 'Started ${_date(start)}',
-          actionLabel: start == null ? null : 'Change',
-          onAction: start == null
-              ? null
-              : () => _pickStart(context, notifier, start, today),
-        ),
+        const SectionHeader(title: 'Your pack'),
         AppCard(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
@@ -325,52 +315,33 @@ class _PackCard extends ConsumerWidget {
                     trySave(context, () => notifier.setLayout(layout)),
               ),
               const SizedBox(height: AppSpacing.sm),
-              Text(pack.layout.description, style: careBody(context, size: 13)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                child: Text(
+                  pack.layout.description,
+                  style: careBody(context, size: 13),
+                ),
+              ),
               const SizedBox(height: AppSpacing.md),
               if (start == null) ...[
                 PrimaryButton(
                   label: 'My pack started today',
+                  outlined: true,
                   onPressed: () =>
                       trySave(context, () => notifier.setPackStart(today)),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                PrimaryButton(
-                  label: 'Choose the start date',
-                  outlined: true,
-                  onPressed: () => _pickStart(context, notifier, null, today),
-                ),
-              ] else ...[
-                for (var row = 0; row < pack.layout.totalDays; row += 7)
-                  Row(
-                    children: [
-                      for (var i = row; i < row + 7; i++)
-                        Expanded(
-                          child: i < pack.layout.totalDays
-                              ? _PackDay(
-                                  slot: i + 1,
-                                  day: addCalendarDays(start, i),
-                                  today: today,
-                                  isBreak: pack.isBreakDay(i + 1),
-                                  taken:
-                                      checkIns[bcDateKey(
-                                        addCalendarDays(start, i),
-                                      )],
-                                  onTap: () => _editDay(
-                                    context,
-                                    ref,
-                                    addCalendarDays(start, i),
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                    ],
-                  ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Tick: taken. Cross: missed. Dashed: break or placebo day.',
-                  style: careBody(context, size: 12),
-                ),
               ],
+              ItemPill(
+                key: const ValueKey('pack-start'),
+                label: start == null
+                    ? 'Choose the start date'
+                    : 'Started ${_date(start)}',
+                icon: AppIcons.calendar,
+                tone: AppTone.sage,
+                semanticHint: start == null ? null : 'Changes the date',
+                onTap: () => _pickStart(context, notifier, start, today),
+              ),
             ],
           ),
         ),
@@ -393,195 +364,6 @@ class _PackCard extends ConsumerWidget {
     );
     if (picked == null || !context.mounted) return;
     await trySave(context, () => notifier.setPackStart(picked));
-  }
-}
-
-class _PackDay extends StatelessWidget {
-  const _PackDay({
-    required this.slot,
-    required this.day,
-    required this.today,
-    required this.isBreak,
-    required this.taken,
-    required this.onTap,
-  });
-
-  final int slot;
-  final DateTime day;
-  final DateTime today;
-  final bool isBreak;
-  final bool? taken;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final offset = calendarDaysBetween(today, day);
-    final isToday = offset == 0;
-    final future = offset > 0;
-    final color = future ? context.mutedColor : context.inkColor;
-    return Semantics(
-      button: !future,
-      label: [
-        'Day $slot, ${_date(day)}',
-        if (isToday) 'today',
-        if (isBreak) 'break or placebo day' else 'active pill day',
-        switch (taken) {
-          true => 'taken',
-          false => 'missed',
-          null => future ? 'to come' : 'not recorded',
-        },
-      ].join(', '),
-      excludeSemantics: true,
-      onTap: future ? null : onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: future ? null : onTap,
-        child: SizedBox(
-          height: AppLayout.minTouchTarget,
-          child: Center(
-            child: Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: ShapeDecoration(
-                color: taken == true ? context.accent.surface : null,
-                shape: CircleBorder(
-                  side: BorderSide(
-                    color: isToday
-                        ? context.accent.fill
-                        : isBreak
-                        ? Colors.transparent
-                        : context.lineColor,
-                    width: isToday ? 2 : 1,
-                  ),
-                ),
-              ),
-              child: CustomPaint(
-                foregroundPainter: isBreak && !isToday
-                    ? _DashedRing(context.mutedColor)
-                    : null,
-                child: SizedBox.square(
-                  dimension: 34,
-                  child: Center(
-                    child: taken == null
-                        ? FittedBox(
-                            child: Text(
-                              '$slot',
-                              style: AppTextStyles.body(
-                                fontSize: 13,
-                              ).copyWith(color: color),
-                            ),
-                          )
-                        : Icon(
-                            taken! ? AppIcons.check : AppIcons.close,
-                            size: 16,
-                            color: taken!
-                                ? context.accent.text
-                                : context.inkColor,
-                          ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DashedRing extends CustomPainter {
-  const _DashedRing(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = color;
-    const dashes = 12;
-    const step = 2 * 3.141592653589793 / dashes;
-    for (var i = 0; i < dashes; i++) {
-      canvas.drawArc(
-        (Offset.zero & size).deflate(0.5),
-        i * step,
-        step * 0.55,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedRing old) => old.color != color;
-}
-
-class _HistorySection extends ConsumerWidget {
-  const _HistorySection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final today = ref.watch(todayProvider);
-    final checkIns = ref.watch(birthControlCheckInsProvider);
-    final stats = ref.watch(birthControlAdherenceProvider);
-    return AppCard(
-      emphasis: CardEmphasis.outlined,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        title: Text('History', style: careTitle(context)),
-        subtitle: Text(
-          stats.hasData
-              ? 'Last ${stats.windowDays} days: ${stats.takenInWindow} taken, '
-                    '${stats.missedInWindow} missed'
-              : 'Nothing recorded in the last ${stats.windowDays} days',
-          style: careBody(context, size: 13),
-        ),
-        children: [
-          for (var i = 0; i < 14; i++)
-            Builder(
-              builder: (context) {
-                final day = addCalendarDays(today, -i);
-                return ListRow(
-                  title: i == 0 ? 'Today' : _date(day),
-                  value: switch (checkIns[bcDateKey(day)]) {
-                    true => 'Taken',
-                    false => 'Missed',
-                    null => 'Not recorded',
-                  },
-                  showDivider: false,
-                  onTap: () => _editDay(context, ref, day),
-                );
-              },
-            ),
-          if (checkIns.isNotEmpty)
-            TextButton(
-              onPressed: () async {
-                final confirmed = await confirmAction(
-                  context,
-                  title: 'Clear check-in history?',
-                  message:
-                      'Every recorded day is removed from this phone. Your '
-                      'method and pack stay.',
-                  confirmLabel: 'Clear',
-                );
-                if (!confirmed || !context.mounted) return;
-                await trySave(context, () async {
-                  await ref
-                      .read(birthControlProvider.notifier)
-                      .recordDay(today, CheckInStatus.unrecorded);
-                  await ref
-                      .read(birthControlCheckInsProvider.notifier)
-                      .clearAll();
-                });
-              },
-              child: const Text('Clear history'),
-            ),
-        ],
-      ),
-    );
   }
 }
 
@@ -959,34 +741,105 @@ class _PharmacistSheet extends ConsumerWidget {
   }
 }
 
-class _MethodPicker extends StatelessWidget {
-  const _MethodPicker({required this.current});
+/// Every method as a picture, one card for each kind.
+class _MethodPictures extends StatelessWidget {
+  const _MethodPictures({required this.onChosen, this.current});
 
-  final BirthControlMethod current;
+  final ValueChanged<BirthControlMethod> onChosen;
+
+  /// Null while nothing is chosen, and then there is nothing to stop using.
+  final BirthControlMethod? current;
+
+  Widget _picture(
+    BuildContext context,
+    BirthControlMethod method, {
+    required bool wide,
+  }) {
+    final key = ValueKey('method-${method.name}');
+    final spoken =
+        '${method.label}. ${method.hormoneTag}, '
+        '${method.cadence.toLowerCase()}';
+    // Under a round picture the longest names would break in the middle.
+    if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+      return ItemPill(
+        key: key,
+        icon: method.icon,
+        label: method.label,
+        tone: AppTone.sage,
+        selected: method == current,
+        exclusive: true,
+        semanticLabel: spoken,
+        onTap: () => onChosen(method),
+      );
+    }
+    return ItemDisc(
+      key: key,
+      icon: method.icon,
+      label: method.label,
+      tone: AppTone.sage,
+      selected: method == current,
+      width: wide ? 96 : 79,
+      semanticLabel: spoken,
+      onTap: () => onChosen(method),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final entry in BirthControlMethod.grouped.entries) ...[
-        ListSectionLabel(label: entry.key.label, topSpacing: AppSpacing.md),
-        for (final method in entry.value)
-          Semantics(
-            selected: method == current,
-            child: ListRow(
-              icon: method.icon,
-              title: method.label,
-              subtitle: method == BirthControlMethod.none
-                  ? null
-                  : '${method.hormoneTag}, ${method.cadence.toLowerCase()}',
-              trailing: method == current
-                  ? Icon(AppIcons.check, size: 20, color: context.accent.text)
-                  : const SizedBox.shrink(),
-              showDivider: false,
-              onTap: () => Navigator.of(context).pop(method),
+      for (final entry in BirthControlMethod.grouped.entries)
+        if (entry.key != MethodGroup.unset) ...[
+          AppCard(
+            emphasis: current == null
+                ? CardEmphasis.raised
+                : CardEmphasis.outlined,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                  ),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      entry.key.label,
+                      style: careTitle(context, size: 15),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final method in entry.value)
+                      _picture(
+                        context,
+                        method,
+                        // Four fit in a row. Fewer get room for their names.
+                        wide: entry.value.length < 4,
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
-      ],
+          const SizedBox(height: AppSpacing.md),
+        ],
+      if (current != null)
+        GlassButton(
+          label: 'Stop tracking a method',
+          kind: GlassButtonKind.tonal,
+          expand: true,
+          onPressed: () => onChosen(BirthControlMethod.none),
+        ),
     ],
   );
 }

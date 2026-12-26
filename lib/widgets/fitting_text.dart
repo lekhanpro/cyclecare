@@ -32,7 +32,8 @@ double fittingTextScale(
       painter.dispose();
     }
   }
-  return math.min(wanted, math.max(1, maxWidth / widest));
+  // Letter spacing does not grow with the text, so leave a little room.
+  return math.min(wanted, math.max(1, (maxWidth - 2) / widest));
 }
 
 /// A heading that never breaks a word in half: enlarged text stops growing
