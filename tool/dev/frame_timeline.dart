@@ -21,8 +21,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-const _tabs = [142, 345, 540, 743, 937];
-const _tabY = 2180;
+const _tabs = [142, 345, 957, 540, 740];
+const _tabY = 2190;
 
 const _scroll =
     'for i in 1 2 3; do input swipe 540 1700 540 500 250; '

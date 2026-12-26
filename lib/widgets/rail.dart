@@ -131,7 +131,7 @@ class PictureCard extends StatelessWidget {
                 end: AppSpacing.md,
                 bottom: AppSpacing.md,
                 child: symbol != null
-                    ? AppSymbol(symbol!, tone: tone, size: height * 0.40)
+                    ? AppSymbol(symbol!, size: height * 0.38)
                     : Icon(icon, size: height * 0.30, color: roles.ink),
               ),
             Padding(

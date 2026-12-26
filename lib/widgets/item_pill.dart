@@ -95,9 +95,9 @@ class ItemPill extends StatelessWidget {
         child: AnimatedContainer(
           duration: Motion.of(context)(AppDurations.fast),
           curve: AppCurves.out,
-          constraints: const BoxConstraints(minHeight: 40),
+          constraints: const BoxConstraints(minHeight: 44),
           padding: EdgeInsetsDirectional.fromSTEB(
-            glyph == null && symbol == null ? 14 : 6,
+            glyph == null && symbol == null ? 14 : 5,
             5,
             12,
             5,
@@ -118,7 +118,7 @@ class ItemPill extends StatelessWidget {
               if (symbol != null) ...[
                 // The picture stays when it is chosen, and nothing covers it: it is
                 // what was chosen.
-                AppSymbol(symbol!, tone: tone, size: 30, muted: onTap == null),
+                AppSymbol(symbol!, size: 34, muted: onTap == null),
                 const SizedBox(width: 8),
               ] else if (glyph != null) ...[
                 DecoratedBox(
@@ -240,16 +240,18 @@ class ItemDisc extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  // A symbol has its own colours, so its disc stays pale.
-                  color: symbol == null && filled
+                  // A symbol brings its own disc.
+                  color: symbol != null
+                      ? null
+                      : filled
                       ? roles.solid
-                      : roles.wash.last,
+                      : roles.surface,
                   border: symbol != null && filled
                       ? Border.all(color: roles.border, width: 2)
                       : null,
                 ),
                 child: symbol != null
-                    ? AppSymbol(symbol!, tone: tone, size: diameter * 0.64)
+                    ? AppSymbol(symbol!, size: diameter - (filled ? 8 : 0))
                     : Icon(
                         icon,
                         size: diameter * 0.44,

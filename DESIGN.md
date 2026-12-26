@@ -76,12 +76,15 @@ The owner's rule from 3.1, and how the leading iOS trackers work.
 - A symbol shows the thing itself: where on the body it hurts, what the face is
   doing, the object. If somebody who cannot see the word would guess something
   else, it is redrawn. No two meanings share one.
-- Always whole. Never cropped by its card, never under a badge.
-- Two tones on a 48 unit square: `soft` for the body, `solid` for the part that
-  matters, `line` 2.5 round, `paper` for a cut-out, `ink` for eyes and dots.
-  Six shapes or fewer read best at 30 points.
-- Sources are `tool/symbols/svg`. Look at them with `tool/symbols/sheet.py`, then
-  run `tool/symbols/build_symbols.py`.
+- Flat shapes in natural colours, no outlines, on a pale disc. This is how every
+  leading tracker draws them; thick outlines in one tint read as diagrams.
+- People look like people: skin, hair, clothes, one woman and one body throughout.
+  Bodies run off the disc like a portrait. Objects and faces fit inside it whole.
+- Where it hurts is three soft red circles (`hurt1`, `hurt2`, `hurt3`).
+- A thing with an amount (flow, energy) shows the amount.
+- Nothing covers a symbol: the tick sits on the pill's corner.
+- Colours come from `tool/symbols/palette.py`, sources are `tool/symbols/svg`. Look
+  with `tool/symbols/sheet.py`, then run `tool/symbols/build_symbols.py`.
 
 # Glass
 

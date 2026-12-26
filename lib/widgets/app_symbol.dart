@@ -1,106 +1,120 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_symbols.g.dart';
-import '../core/theme/app_tones.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Symbols
 //
 // The pictures beside things a person records. Unlike the one-line icons of the
-// interface (`AppIcons`), a symbol shows the thing itself: where on the body it
-// hurts, what the face is doing, the object in question. No two meanings share
-// one, and each is always shown whole.
+// interface (`AppIcons`), a symbol shows the thing itself in its own colours:
+// where on the body it hurts, what the face is doing, the object in question. No
+// two meanings share one.
 //
-// Drawn in two tones from `tool/symbols/svg`; see DESIGN.md, "Symbols".
+// Flat shapes on a pale disc, from `tool/symbols/svg`; see DESIGN.md, "Symbols".
 // ─────────────────────────────────────────────────────────────────────────────
 
 class AppSymbol extends StatelessWidget {
-  const AppSymbol(
-    this.name, {
-    super.key,
-    this.size = 30,
-    this.tone = AppTone.neutral,
-    this.muted = false,
-  });
+  const AppSymbol(this.name, {super.key, this.size = 32, this.muted = false});
 
   /// A key of [appSymbols].
   final String name;
-  final double size;
-  final AppTone tone;
 
-  /// Line only, for something that cannot be chosen.
+  /// The diameter of the disc.
+  final double size;
+
+  /// Paler, for something that cannot be chosen.
   final bool muted;
 
   static bool has(String? name) => appSymbols.containsKey(name);
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
     assert(has(name), 'No symbol called $name');
     return ExcludeSemantics(
       child: CustomPaint(
         size: Size.square(size),
-        painter: _SymbolPainter(name, tone, brightness, muted),
+        painter: _SymbolPainter(
+          name,
+          dark: Theme.of(context).brightness == Brightness.dark,
+          muted: muted,
+        ),
       ),
     );
   }
 }
 
 class _SymbolPainter extends CustomPainter {
-  const _SymbolPainter(this.name, this.tone, this.brightness, this.muted);
+  const _SymbolPainter(this.name, {required this.dark, required this.muted});
 
   final String name;
-  final AppTone tone;
-  final Brightness brightness;
+  final bool dark;
   final bool muted;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final layers = _Drawing.of(name);
-    if (layers.isEmpty) return;
-    final roles = tone.resolve(brightness);
+    final picture = _Drawing.of(name, dark: dark, muted: muted);
+    if (picture == null) return;
     canvas
       ..save()
-      ..scale(size.width / 48, size.height / 48);
-    for (final (kind, path) in layers) {
-      if (muted && kind != 'l') continue;
-      canvas.drawPath(path, switch (kind) {
-        'l' =>
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.5
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round
-            ..color = roles.symbolLine,
-        's' => Paint()..color = roles.solid,
-        'p' => Paint()..color = roles.symbolPaper,
-        'i' => Paint()..color = roles.symbolLine,
-        _ => Paint()..color = roles.symbolSoft,
-      });
-    }
-    canvas.restore();
+      ..scale(size.width / 48, size.height / 48)
+      ..drawPicture(picture)
+      ..restore();
   }
 
   @override
   bool shouldRepaint(_SymbolPainter old) =>
-      old.name != name ||
-      old.tone != tone ||
-      old.brightness != brightness ||
-      old.muted != muted;
+      old.name != name || old.dark != dark || old.muted != muted;
 }
 
-/// The paths of each symbol, read from text the first time it is shown.
+/// Each symbol recorded once, the first time it is shown.
 abstract final class _Drawing {
-  static final Map<String, List<(String, Path)>> _read = {};
+  static final Map<(String, bool, bool), ui.Picture?> _pictures = {};
 
-  static List<(String, Path)> of(String name) =>
-      _read[name] ??= _parse(appSymbols[name] ?? '');
+  static ui.Picture? of(
+    String name, {
+    required bool dark,
+    required bool muted,
+  }) => _pictures[(name, dark, muted)] ??= _record(name, dark, muted);
 
-  static List<(String, Path)> _parse(String source) => [
-    if (source.isNotEmpty)
-      for (final layer in source.split('|'))
-        (layer[0], _path(layer.substring(2))),
-  ];
+  static ui.Picture? _record(String name, bool dark, bool muted) {
+    final source = appSymbols[name];
+    if (source == null) return null;
+    final parts = source.split('|');
+    final (light, night) = symbolDiscs[parts.first]!;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    const disc = Rect.fromLTWH(0, 0, 48, 48);
+    Color shade(int value) {
+      final colour = Color(value);
+      return muted ? colour.withValues(alpha: colour.a * 0.45) : colour;
+    }
+
+    canvas
+      ..clipRRect(RRect.fromRectAndRadius(disc, const Radius.circular(24)))
+      ..drawRect(disc, Paint()..color = Color(dark ? night : light));
+    for (final layer in parts.skip(1)) {
+      final split = layer.indexOf(':');
+      final paint = layer.substring(0, split).split(' ');
+      final stroke = paint.first.startsWith('l-');
+      final colour = shade(
+        symbolColours[stroke ? paint.first.substring(2) : paint.first]!,
+      );
+      canvas.drawPath(
+        _path(layer.substring(split + 1)),
+        stroke
+            ? (Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = double.parse(paint[1])
+                ..strokeCap = StrokeCap.round
+                ..strokeJoin = StrokeJoin.round
+                ..color = colour)
+            : (Paint()..color = colour),
+      );
+    }
+    return recorder.endRecording();
+  }
 
   static final RegExp _step = RegExp('([MLCZ])([^MLCZ]*)');
 
