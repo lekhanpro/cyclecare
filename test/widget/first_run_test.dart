@@ -445,15 +445,14 @@ void main() {
       AppRoutes.home,
     );
     // Home builds the companion's card only when it is scrolled to, so nothing
-    // may have asked for these yet: let them load.
-    // Awaiting them here would wait for frames that nobody pumps.
-    container
-      ..listen(companionEnabledProvider, (_, __) {})
-      ..listen(contextualTipsProvider, (_, __) {});
-    for (var i = 0; i < 5; i++) {
+    // may have asked for these yet. They load as time is pumped: waiting for a
+    // provider's future here would stop the clock it needs.
+    final companion = container.listen(companionEnabledProvider, (_, _) {});
+    final tips = container.listen(contextualTipsProvider, (_, _) {});
+    for (var i = 0; i < 20 && (!companion.read().hasValue || !tips.read().hasValue); i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(container.read(companionEnabledProvider).requireValue, isTrue);
-    expect(container.read(contextualTipsProvider).requireValue.on, isFalse);
+    expect(companion.read().requireValue, isTrue);
+    expect(tips.read().requireValue.on, isFalse);
   });
 }
