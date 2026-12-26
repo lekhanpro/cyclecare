@@ -142,17 +142,6 @@ tbody th{font-weight:600}
 tbody tr{border-top:1px solid var(--line)}
 td{color:var(--soft)}
 .never{color:var(--sage-text);font-weight:600}
-@media (min-width:641px){#privacy th:first-child{width:28%}#privacy th:nth-child(2){width:26%}}
-@media (max-width:640px){
-  #privacy thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  #privacy table,#privacy tbody,#privacy tr,#privacy tbody th,#privacy td{display:block;width:auto}
-  #privacy tr{padding:18px 0}
-  #privacy tbody tr:first-child{border-top:0}
-  #privacy tbody th,#privacy td{padding:2px 0}
-  #privacy td{display:grid;grid-template-columns:7.2em 1fr;gap:12px}
-  #privacy td::before{content:"On phone";color:var(--muted);font-weight:400}
-  #privacy td:last-child::before{content:"Leaves"}
-}
 
 /* Questions */
 .faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:24px clamp(24px,6vw,96px);align-items:start}
