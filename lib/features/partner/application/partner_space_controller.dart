@@ -29,9 +29,9 @@ class PartnerSpaces extends AsyncNotifier<Map<String, SpaceState>> {
   }
 
   /// Changes one space and shows it at once. Throws when it cannot be saved.
-  Future<void> update(
+  Future<void> change(
     String id,
-    SpaceState? Function(SpaceState now) change,
+    SpaceState? Function(SpaceState now) edit,
   ) async {
     await future;
     final store = _store;
@@ -40,7 +40,7 @@ class PartnerSpaces extends AsyncNotifier<Map<String, SpaceState>> {
     }
 
     try {
-      final saved = store.update(id, change);
+      final saved = store.update(id, edit);
       show();
       await saved;
     } catch (_) {
@@ -56,7 +56,7 @@ class PartnerSpaces extends AsyncNotifier<Map<String, SpaceState>> {
     for (final link in links) {
       if (link.state == PartnerLinkState.ended &&
           _store.states.containsKey(link.id)) {
-        await update(link.id, (s) => s.emptied());
+        await change(link.id, (s) => s.emptied());
       }
     }
     await _store.keepOnly({for (final l in links) l.id});
@@ -123,7 +123,7 @@ class SpaceActions {
 
   Future<String?> _do(SpaceState Function(SpaceState now) change) async {
     try {
-      await _ref.read(partnerSpacesProvider.notifier).update(linkId, change);
+      await _ref.read(partnerSpacesProvider.notifier).change(linkId, change);
       return null;
     } on SpaceRefusal catch (e) {
       return e.message;

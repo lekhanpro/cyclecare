@@ -12,6 +12,7 @@ import '../domain/partner_help.dart';
 import '../domain/partner_link.dart';
 import '../domain/partner_share_code.dart';
 import '../domain/shared_space.dart';
+import '../domain/partner_snapshot_builder.dart' show liveSnapshotLifetime;
 import 'partner_erase.dart';
 import 'partner_policy.dart';
 import 'partner_providers.dart';
@@ -160,7 +161,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
     try {
       await _repository.load();
       _pending = _Pending.decode(await _storage.read(PartnerKeys.pending));
-      _repository.onSpace = (id, half) => _spaces.update(
+      _repository.onSpace = (id, half) => _spaces.change(
         id,
         (now) => now.receive(half, ref.read(todayProvider)),
       );
@@ -314,7 +315,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
       for (final id in ids) {
         // The words first: a crash in between must not leave them without a
         // link that anybody could end.
-        await _spaces.update(id, (_) => null);
+        await _spaces.change(id, (_) => null);
         await _repository.forget(id);
       }
       _emit();
@@ -391,7 +392,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
       return null;
     }
     final settled = all[id]!.settled(ref.read(todayProvider));
-    await _spaces.update(id, (now) => now.settled(ref.read(todayProvider)));
+    await _spaces.change(id, (now) => now.settled(ref.read(todayProvider)));
     return (
       json: settled.mine.toJson(),
       stamp: settled.mine.stamp,
@@ -401,7 +402,7 @@ class PartnerLiveController extends AsyncNotifier<PartnerLiveState> {
   }
 
   Future<void> _wasSent(String id, int stamp) =>
-      _spaces.update(id, (now) => now.sent(stamp, _now()));
+      _spaces.change(id, (now) => now.sent(stamp, _now()));
 
   // ── Keeping up ────────────────────────────────────────────────────────────
 
