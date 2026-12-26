@@ -239,7 +239,22 @@ words do not fit lochia.
 - No storage keys, routes or packages were added.
 
 ## Results
-RESULTS_PLACEHOLDER
+Run on the final tree with Flutter 3.41.6 (Dart 3.11.4).
+
+- **`flutter analyze`: 172 issues, 0 errors.**
+  - 3 warnings, all unused imports in `lib/features/splash/splash_screen.dart`, `lib/widgets/glass.dart`
+    and `lib/widgets/phase_timeline.dart`. They are present in the base commit and are in files this work
+    did not touch.
+  - The rest are infos. Most are older lints such as `no_adjacent_strings_in_list` in the existing
+    advice texts.
+- **`flutter test` (whole suite, `--reporter=failures-only`): +2035 passed, ~452 skipped, -1 failed.**
+  - The skipped tests are the screenshot tests, which run only with `--dart-define=SHOTS=true`.
+  - The one failure is `test/widget/health_screen_smoke_test.dart`: "medicines have a way in before
+    there is one". It fails the same way on the untouched base commit (`ensureVisible` finds no element),
+    in the medicines area, outside findings 0 to 12. It is left for its owner.
+  - A test warning found by analyze (an unused local in `day_phase_names_test.dart`) was fixed after
+    that run. That file was rerun on its own: +7, all passed.
+- **Baseline.** The base commit gave +1955 passed, ~452 skipped, -1 failed, the same failure.
 
 ## For a clinician to look at
 1. **Pregnancy signs from symptoms.** In someone who may be pregnant, these raise "Get medical advice
