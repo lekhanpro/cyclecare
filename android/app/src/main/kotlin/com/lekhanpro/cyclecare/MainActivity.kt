@@ -135,10 +135,12 @@ class MainActivity : FlutterFragmentActivity() {
     /** [[left, top, right, bottom], ...] in pixels of the window; empty clears. */
     private fun setGestureExclusion(arguments: Any?): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
-        val rects = (arguments as? List<*>).orEmpty().mapNotNull { item ->
-            val edges = (item as? List<*>)?.map { (it as? Number)?.toInt() ?: return@mapNotNull null }
-            if (edges == null || edges.size != 4) null
-            else Rect(edges[0], edges[1], edges[2], edges[3])
+        val rects = ArrayList<Rect>()
+        for (item in (arguments as? List<*>).orEmpty()) {
+            val edges = (item as? List<*>)?.mapNotNull { (it as? Number)?.toInt() }
+            if (edges != null && edges.size == 4) {
+                rects.add(Rect(edges[0], edges[1], edges[2], edges[3]))
+            }
         }
         window.decorView.systemGestureExclusionRects = rects
         return true
