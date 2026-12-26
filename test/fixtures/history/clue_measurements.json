@@ -1,0 +1,13 @@
+[
+  {"date": "2026-10-02", "type": "period", "value": {"option": "light"}},
+  {"date": "2026-10-03", "type": "period", "value": {"option": "heavy"}},
+  {"date": "2026-10-04", "type": "period", "value": {"option": "very_heavy"}},
+  {"date": "2026-10-05", "type": "period", "value": {"option": "medium"}},
+  {"date": "2026-10-06", "type": "spotting", "value": {"option": "spotting"}},
+  {"date": "2026-10-04", "type": "pain", "value": [{"option": "period_cramps"}]},
+  {"date": "2026-10-16", "type": "bbt", "value": {"temperature": 36.45}},
+  {"date": "2026-10-17", "type": "fluid", "value": {"option": "egg_white"}},
+  {"date": "2026-10-30", "type": "period", "value": {"option": "medium"}},
+  {"date": "2026-10-31", "type": "period", "value": {"option": "unknown_new_option"}},
+  {"date": "2027-03-01", "type": "period", "value": {"option": "heavy"}}
+]

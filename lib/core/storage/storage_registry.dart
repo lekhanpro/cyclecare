@@ -96,6 +96,7 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.log.strength_taught.v1', StorageKind.backup),
   StorageKey('cc.tracking.quarantine.v1', StorageKind.backup),
   StorageKey('cc.tracking.period_merges.v1', StorageKind.backup),
+  StorageKey('cc.import.last_undo.v1', StorageKind.backup, json: true),
 
   // Health
   StorageKey('cyclecare.pain_entries.v1', StorageKind.backup,

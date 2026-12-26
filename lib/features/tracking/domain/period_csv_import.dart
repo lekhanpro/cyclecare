@@ -294,6 +294,15 @@ DateTime? _parseDate(String text, DateOrder order) {
   return null;
 }
 
+/// The cells of every non-empty row, for readers of other apps' files that
+/// need to fix up a header before [parsePeriodCsv] reads it.
+List<List<String>> parseCsvRows(String text) => [
+  for (final row in _parseRows(
+    text.startsWith('\uFEFF') ? text.substring(1) : text,
+  ))
+    row.cells,
+];
+
 class _Row {
   const _Row(this.line, this.cells);
   final int line;
