@@ -11,6 +11,7 @@ export 'app_feedback.dart';
 export 'app_toggle.dart';
 export 'content_states.dart';
 export 'controls.dart';
+export 'art/paper_art.dart' show ArtScene, PaperArt;
 export 'cycle_calendar.dart';
 export 'cycle_ring.dart';
 export 'fluid_selection.dart';
