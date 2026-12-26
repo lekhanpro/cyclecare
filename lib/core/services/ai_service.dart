@@ -1,5 +1,6 @@
 import '../../features/tracking/domain/cycle_models.dart';
 import '../../features/tracking/domain/life_stage.dart';
+import '../../features/tracking/domain/logging_catalog.dart';
 
 /// Sends a conversation to a model the person connected themselves.
 abstract class AIClient {
@@ -75,14 +76,20 @@ class AIContextBuilder {
       final sorted = [...recentLogs]..sort((a, b) => b.date.compareTo(a.date));
       lines.add('Recent daily logs:');
       for (final log in sorted.take(7)) {
+        // The person's own tags are in the private notes section: never sent.
+        final symptoms = [
+          for (final symptom in log.symptoms)
+            if (!isCustomTag(symptom)) symptom,
+        ];
         final parts = <String>[
           if (log.flow != null && log.flow != FlowIntensity.none)
             'flow: ${log.flow!.name}',
           if (log.moods.isNotEmpty) 'mood: ${log.moods.join(", ")}',
-          if (log.symptoms.isNotEmpty) 'symptoms: ${log.symptoms.join(", ")}',
+          if (symptoms.isNotEmpty) 'symptoms: ${symptoms.join(", ")}',
           if ((log.painLevel ?? 0) > 0) 'pain level: ${log.painLevel}/10',
           // Never sent, whatever is switched on: intimacy, protection,
-          // libido, tests, test notes, pain context and free-text notes.
+          // libido, tests, test notes, pain context, free-text notes and the
+          // person's own tags.
           // test/unit/private_fields_test.dart checks this.
           if (log.sleepHours != null)
             'sleep: ${log.sleepHours!.toStringAsFixed(1)} hours',
