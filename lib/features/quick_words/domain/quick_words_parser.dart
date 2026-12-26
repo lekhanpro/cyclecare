@@ -308,6 +308,10 @@ final _fainting = RegExp(
   r'\blost consciousness\b|\bpass(ing)? out\b',
 );
 
+/// Pain words a number can be about, used up with it. Symptom words such as
+/// "cramps" stay, to be recorded as well.
+const _painContext = {'pain', 'pains', 'painlevel', 'level', 'score'};
+
 String _fieldName(LogField field) => switch (field.id) {
   'flow' => 'flow',
   'energy' => 'energy',
@@ -609,6 +613,7 @@ class _Parser {
   void run() {
     _days();
     _phrasesOf(minWords: 2);
+    _phrasesOf(minWords: 1, only: const {'medicineName', 'medicineTaken'});
     _numbers();
     _flow();
     _phrasesOf(minWords: 1);
@@ -677,7 +682,7 @@ class _Parser {
       if (t.used) continue;
       // "since yesterday" says how long, not which day.
       if ((at(i, 'yesterday') || at(i, 'morning') || at(i, 'last')) &&
-          (at(i - 1, 'since') || at(i - 1, 'from'))) {
+          (at(i - 1, 'since') || at(i - 1, 'from') || at(i - 1, 'than'))) {
         use(i - 1, at(i, 'last') ? i + 2 : i + 1);
         continue;
       }
@@ -721,11 +726,15 @@ class _Parser {
   }
 
   // 2 and 5. Phrases, left to right, longest first.
-  void _phrasesOf({required int minWords}) {
+  void _phrasesOf({required int minWords, Set<String>? only}) {
     for (var i = 0; i < tokens.length; i++) {
       if (tokens[i].used || tokens[i].kind == _Kind.stop) continue;
       final candidates = minWords == 1
-          ? _singleWords.where((p) => _sameWord(tokens[i], p.words.first))
+          ? _singleWords.where(
+              (p) =>
+                  (only == null || only.contains(p.field)) &&
+                  _sameWord(tokens[i], p.words.first),
+            )
           : {
               for (final form in tokens[i].forms) ...?_byFirstWord[form],
             }.where((p) => p.words.length >= minWords);
@@ -795,6 +804,16 @@ class _Parser {
           tokens[k].used = true;
         }
         unknown.add(QuickUnknown(_words(i, to), reason));
+        // What the number was about is part of the same question.
+        for (final words in const [
+          quickSleepWords,
+          quickWaterWords,
+          quickTemperatureWords,
+          quickWeightWords,
+          _painContext,
+        ]) {
+          _useContext(clause, words);
+        }
       }
 
       // Pain out of ten.
@@ -830,15 +849,7 @@ class _Parser {
           continue;
         }
         _record('painLevel', 'Pain ${num(n)} of 10', i, end, value: n.toInt());
-        final before = tokens
-            .sublist(0, i)
-            .lastIndexWhere(
-              (k) =>
-                  k.clause == clause &&
-                  !k.used &&
-                  k.forms.any(quickPainWords.contains),
-            );
-        if (before >= 0) tokens[before].used = true;
+        _useContext(clause, _painContext);
         continue;
       }
 
@@ -1174,6 +1185,19 @@ class _Parser {
         );
         if (noun < 0) continue;
         tokens[noun].used = true;
+        // "No period yet" says something, and records nothing.
+        final negated = here.any(
+          (i) => i < noun && quickNegations.contains(tokens[i].text),
+        );
+        if (negated) {
+          for (final i in here.where(
+            (i) => i < noun && quickNegations.contains(tokens[i].text),
+          )) {
+            tokens[i].used = true;
+          }
+          leftOut.add('Bleeding');
+          continue;
+        }
         unknown.add(
           QuickUnknown(
             _words(noun, noun + 1),
@@ -1242,7 +1266,7 @@ class _Parser {
       // Before: "really bad cramps", "a bit of a headache".
       for (var i = from - 1; i >= 0 && i >= from - 4; i--) {
         final t = tokens[i];
-        if (t.clause != clause) break;
+        if (t.clause != clause || quickNegations.contains(t.text)) break;
         if (t.used && !quickStrengthWords.containsKey(t.text)) break;
         final level = quickStrengthWords[t.text];
         if (level != null && !t.used) {
@@ -1255,6 +1279,7 @@ class _Parser {
         for (var i = to; i < tokens.length && i < to + 4; i++) {
           final t = tokens[i];
           if (t.clause != clause ||
+              quickNegations.contains(t.text) ||
               (t.used && !quickStrengthWords.containsKey(t.text))) {
             break;
           }
@@ -1276,6 +1301,19 @@ class _Parser {
   // 7. Negation.
   void _negation() {
     const after = {'gone', 'stopped', 'away', 'over'};
+    // "No pain": pain without a number is nothing to record either way.
+    for (var i = 1; i < tokens.length; i++) {
+      final t = tokens[i];
+      if (t.used || !t.forms.any(_painContext.contains)) continue;
+      final negation = tokens
+          .sublist(0, i)
+          .lastIndexWhere(
+            (k) => k.clause == t.clause && quickNegations.contains(k.text),
+          );
+      if (negation < 0) continue;
+      t.used = tokens[negation].used = true;
+      leftOut.add('Pain');
+    }
     for (final entry in [...entries]) {
       final (from, to) = _spans[entry]!;
       final clause = tokens[from].clause;
@@ -1294,7 +1332,7 @@ class _Parser {
       ];
       if (before.isEmpty && later.isEmpty) continue;
       entries.remove(entry);
-      leftOut.add(entry.label);
+      leftOut.add(entry.field.id == 'medicineTaken' ? 'Medicine' : entry.label);
       for (final i in [...before, ...later]) {
         tokens[i].used = true;
       }
@@ -1304,6 +1342,12 @@ class _Parser {
   // What is left: shown as not understood.
   void _leftovers() {
     const edges = {
+      'took',
+      'take',
+      'got',
+      'get',
+      'only',
+      'used',
       'a',
       'an',
       'the',

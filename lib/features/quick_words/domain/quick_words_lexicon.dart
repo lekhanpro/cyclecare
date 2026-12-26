@@ -63,7 +63,7 @@ const Map<QuickTarget, List<String>> quickPhrases = {
     'back is paining',
     'back paining',
     'lower back pain',
-    'bad back',
+
     'backpain',
   ],
   ('symptomsBody', 'Lower back tension'): [
@@ -737,8 +737,8 @@ const Map<QuickTarget, List<String>> quickPhrases = {
   ],
   ('exerciseType', 'Strength'): [
     'gym',
-    'weights',
     'lifted weights',
+    'lifting weights',
     'weight training',
     'strength training',
     'lifting',
@@ -1032,6 +1032,14 @@ const Set<String> quickFillers = {
   'them',
   'their',
   'well',
+  'yet',
+  'only',
+  'used',
+  'using',
+  'use',
+  'helped',
+  'help',
+  'helps',
   'ever',
   'any',
   'anything',
