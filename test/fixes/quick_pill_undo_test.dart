@@ -20,12 +20,10 @@ void main() {
     tester.view.physicalSize = const Size(400, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    seed(
-      periods: [period(addCalendarDays(today, -40))],
-      logs: [log],
-    );
-    final container = TestWorld(today.add(const Duration(hours: 10)))
-        .container();
+    seed(periods: [period(addCalendarDays(today, -40))], logs: [log]);
+    final container = TestWorld(
+      today.add(const Duration(hours: 10)),
+    ).container();
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,18 +23,46 @@ Future<void> openStory(BuildContext context, WidgetRef ref, Story story) {
 }
 
 /// Rises over the page, which stays in sight behind it while it is pulled down.
+///
+/// Once fully up and not pulled, the reader covers everything: the page behind
+/// is not drawn at all (its glass would cost a backdrop read every frame for
+/// pixels nobody sees). The first pull uncovers it again.
 class _StoryRoute extends PageRoute<void> {
   _StoryRoute(this.child);
 
   final Widget child;
+
+  bool _pulled = false;
+
+  /// The reader is pulled away from the top, or back to it.
+  void setPulled(bool pulled) {
+    if (_pulled == pulled) return;
+    _pulled = pulled;
+    void apply() {
+      if (overlayEntries.isEmpty || !isActive) return;
+      final cover = opaque && (animation?.isCompleted ?? false);
+      if (overlayEntries.first.opaque != cover) {
+        overlayEntries.first.opaque = cover;
+      }
+    }
+
+    // The overlay is rebuilt by this: never in the middle of a build.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => apply());
+    } else {
+      apply();
+    }
+  }
 
   bool get _reduced {
     final context = navigator?.context;
     return context != null && Motion.of(context).reduced;
   }
 
+  /// Read when the rise has finished: covering unless already pulled.
   @override
-  bool get opaque => false;
+  bool get opaque => !_pulled;
   @override
   Color? get barrierColor => null;
   @override
@@ -87,8 +116,17 @@ class StoryReader extends ConsumerStatefulWidget {
 class _StoryReaderState extends ConsumerState<StoryReader>
     with SingleTickerProviderStateMixin {
   /// How far the page has been pulled down, in points.
-  late final SpringValue _pull = SpringValue(vsync: this, tolerance: 0.5);
+  late final SpringValue _pull = SpringValue(vsync: this, tolerance: 0.5)
+    ..addListener(_pulled);
+  late final _scroll = _PullScrollController(
+    pull: _pullBy,
+    isPulled: () => _pull.value > 0,
+    release: _release,
+  );
   int _page = 0;
+
+  /// The finger's last movement on the words was upward.
+  bool _goingUp = false;
 
   List<StoryPage> get _pages => widget.story.pages;
   bool get _last => _page == _pages.length - 1;
@@ -96,7 +134,45 @@ class _StoryReaderState extends ConsumerState<StoryReader>
   @override
   void dispose() {
     _pull.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  void _pulled() {
+    final route = ModalRoute.of(context);
+    if (route is _StoryRoute) route.setPulled(_pull.value > 0);
+  }
+
+  /// A finger movement on the words, downward positive. A pull at the top
+  /// moves the page down; moving back up takes the pull back before the
+  /// words scroll. Returns what is left for the words.
+  double _pullBy(double delta, {required bool atTop}) {
+    if (delta != 0) _goingUp = delta < 0;
+    final pull = _pull.value;
+    if (delta > 0 && (pull > 0 || atTop)) {
+      _pull.jumpTo((pull + delta).clamp(0, 600));
+      return 0;
+    }
+    if (delta < 0 && pull > 0) {
+      final spent = -delta < pull ? -delta : pull;
+      _pull.jumpTo(pull - spent);
+      return delta + spent;
+    }
+    return delta;
+  }
+
+  /// The finger lifted while pulled, at [speed] points per second, downward
+  /// positive. Closes on a long pull or a flick down, never while moving up.
+  void _release(double speed) {
+    if (!mounted || _pull.value <= 0) return;
+    final up = _goingUp || speed < -100;
+    if (!up && (_pull.value > 120 || speed > 700)) {
+      _close();
+    } else if (Motion.of(context).reduced) {
+      _pull.jumpTo(0);
+    } else {
+      _pull.animateTo(0, AppSprings.snap);
+    }
   }
 
   void _close() => Navigator.of(context).maybePop();
@@ -110,28 +186,14 @@ class _StoryReaderState extends ConsumerState<StoryReader>
     }
     Haptics.selection();
     setState(() => _page = next);
+    // Each page starts at its own top, with its heading in sight.
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   void _tap(TapUpDetails details, double width) {
     final ltr = Directionality.of(context) == TextDirection.ltr;
     final start = details.localPosition.dx < width * 0.32;
     _go(start == ltr ? -1 : 1);
-  }
-
-  bool _onScroll(ScrollNotification notice) {
-    if (notice is OverscrollNotification && notice.dragDetails != null) {
-      _pull.jumpTo((_pull.value - notice.overscroll).clamp(0, 600));
-    } else if (notice is ScrollEndNotification && _pull.value > 0) {
-      final speed = notice.dragDetails?.primaryVelocity ?? 0;
-      if (_pull.value > 120 || speed > 700) {
-        _close();
-      } else if (Motion.of(context).reduced) {
-        _pull.jumpTo(0);
-      } else {
-        _pull.animateTo(0, AppSprings.snap);
-      }
-    }
-    return false;
   }
 
   void _openMore() {
@@ -270,66 +332,64 @@ class _StoryReaderState extends ConsumerState<StoryReader>
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
         onTapUp: (details) => _tap(details, constraints.maxWidth),
-        child: NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: ClampingScrollPhysics(),
-            ),
-            child: Stack(
-              children: [
-                SizedBox(
-                  height: picture,
-                  width: double.infinity,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: _overlap * 0.6),
-                    child: StoryPicture(
-                      art: widget.story.art,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
+          ),
+          child: Stack(
+            children: [
+              SizedBox(
+                height: picture,
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: _overlap * 0.6),
+                  child: StoryPicture(
+                    art: widget.story.art,
+                    tone: widget.story.tone,
+                  ),
+                ),
+              ),
+              // The words stand on a sheet laid over the foot of the picture.
+              Container(
+                margin: EdgeInsets.only(top: picture - _overlap),
+                constraints: BoxConstraints(
+                  minHeight: height - picture + _overlap,
+                ),
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: context.cardColor,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadii.sheet),
+                  ),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.xxl,
+                  AppSpacing.xxl + AppSpacing.xs,
+                  AppSpacing.xxl,
+                  AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
+                ),
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: AnimatedSwitcher(
+                    duration: Motion.of(context)(AppDurations.normal),
+                    switchInCurve: AppCurves.out,
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previous, ?current],
+                    ),
+                    child: _Words(
+                      key: ValueKey(_page),
+                      page: _pages[_page],
                       tone: widget.story.tone,
+                      more: _last ? _moreLabel : null,
+                      onMore: _openMore,
                     ),
                   ),
                 ),
-                // The words stand on a sheet laid over the foot of the picture.
-                Container(
-                  margin: EdgeInsets.only(top: picture - _overlap),
-                  constraints: BoxConstraints(
-                    minHeight: height - picture + _overlap,
-                  ),
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: context.cardColor,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(AppRadii.sheet),
-                    ),
-                  ),
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.xxl,
-                    AppSpacing.xxl + AppSpacing.xs,
-                    AppSpacing.xxl,
-                    AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
-                  ),
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: AnimatedSwitcher(
-                      duration: Motion.of(context)(AppDurations.normal),
-                      switchInCurve: AppCurves.out,
-                      layoutBuilder: (current, previous) => Stack(
-                        alignment: Alignment.topCenter,
-                        children: [...previous, ?current],
-                      ),
-                      child: _Words(
-                        key: ValueKey(_page),
-                        page: _pages[_page],
-                        tone: widget.story.tone,
-                        more: _last ? _moreLabel : null,
-                        onMore: _openMore,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       );
@@ -513,5 +573,59 @@ class _Words extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Scrolls the words, and lets a pull on them move the page: down from the
+/// top, and back up before the words scroll.
+class _PullScrollController extends ScrollController {
+  _PullScrollController({
+    required this.pull,
+    required this.isPulled,
+    required this.release,
+  });
+
+  final double Function(double delta, {required bool atTop}) pull;
+  final bool Function() isPulled;
+  final ValueChanged<double> release;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) => _PullScrollPosition(
+    owner: this,
+    physics: physics,
+    context: context,
+    oldPosition: oldPosition,
+  );
+}
+
+class _PullScrollPosition extends ScrollPositionWithSingleContext {
+  _PullScrollPosition({
+    required this.owner,
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+  });
+
+  final _PullScrollController owner;
+
+  @override
+  void applyUserOffset(double delta) {
+    final rest = owner.pull(delta, atTop: pixels <= minScrollExtent);
+    if (rest != 0) super.applyUserOffset(rest);
+  }
+
+  @override
+  void goBallistic(double velocity) {
+    if (owner.isPulled()) {
+      // Scroll velocity points the other way from the finger's.
+      owner.release(-velocity);
+      super.goBallistic(0);
+      return;
+    }
+    super.goBallistic(velocity);
   }
 }

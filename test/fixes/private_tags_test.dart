@@ -34,11 +34,11 @@ void main() {
     // Past cycles only: what is logged today is never "coming next".
     for (final s in starts.skip(1))
       for (var d = 0; d < 14; d++)
-          DailyLog(
-            date: addCalendarDays(s, d),
-            symptoms: const [_tag, 'Cramps'],
-            symptomLevels: const {_tag: 2, 'Cramps': 2},
-          ),
+        DailyLog(
+          date: addCalendarDays(s, d),
+          symptoms: const [_tag, 'Cramps'],
+          symptomLevels: const {_tag: 2, 'Cramps': 2},
+        ),
   ];
 
   Future<ProviderContainer> load({

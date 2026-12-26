@@ -67,10 +67,7 @@ void main() {
     await container
         .read(medicineDaysProvider.notifier)
         .setTaken(medicine, day, true);
-    expect(
-      container.read(medicineDaysProvider).requireValue.all,
-      hasLength(1),
-    );
+    expect(container.read(medicineDaysProvider).requireValue.all, hasLength(1));
     await container
         .read(medicineDaysProvider.notifier)
         .setTaken(medicine, day, false);
