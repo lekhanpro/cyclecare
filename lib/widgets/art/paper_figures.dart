@@ -342,7 +342,7 @@ void _chestFeel(_Paper p) {
     ..scale(1.18);
   _torso(p, armsUp: false);
   _chestLines(p);
-  // The way the fingers go: round, and up to the armpit.
+  // The way the fingers go.
   for (var i = 0; i < 16; i++) {
     final a = i * _pi / 8;
     p.disc(
@@ -352,9 +352,6 @@ void _chestFeel(_Paper p) {
       k.paper,
       lift: 0,
     );
-  }
-  for (final (x, y) in const [(25.6, -48.4), (27.8, -52.2)]) {
-    p.disc(x, y, 1.3, k.paper, lift: 0);
   }
   // The other hand, coming across with the fingers flat.
   p.canvas

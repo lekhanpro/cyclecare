@@ -50,6 +50,7 @@ class ConditionPills extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mine = ref.watch(myConditionsProvider);
     return AppCard(
+      padding: AppInsets.compactCard,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

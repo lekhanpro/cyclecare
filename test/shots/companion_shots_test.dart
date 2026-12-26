@@ -177,11 +177,29 @@ void main() {
       }
     }
   });
-  testShot('care check-in', (tester) async {
-    await care(tester, 'full', height: 1200);
-    await tester.tap(find.byKey(const ValueKey('care-check-in')));
-    await settleShot(tester);
-    await captureShot(tester, 'care-check-in');
+  for (final dark in [false, true]) {
+    testShot('care, the whole page ${dark ? 'dark' : 'light'}', (tester) async {
+      await care(
+        tester,
+        'full${dark ? '-dark' : ''}',
+        height: 2900,
+        dark: dark,
+      );
+    });
+  }
+  testShot('care after a loss', (tester) async {
+    await care(
+      tester,
+      'loss',
+      height: 1700,
+      prefs: {
+        ...ShotSeed.empty(),
+        'cc.life.postpartum_since': today
+            .subtract(const Duration(days: 9))
+            .toIso8601String(),
+        'cc.life.postpartum_birth': false,
+      },
+    );
   });
 
   for (final dark in [false, true]) {

@@ -48,12 +48,16 @@ class PictureShelf extends StatelessWidget {
         actionLabel: onSeeAll == null ? null : 'See all',
         onAction: onSeeAll,
       ),
-      Rail(
-        height: heightOf(context, cardHeight) + below,
-        bleed: AppLayout.pageGutterFor(MediaQuery.sizeOf(context).width),
-        semanticLabel: title,
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
+      // Its place in the row is kept while the page is scrolled past it.
+      KeyedSubtree(
+        key: PageStorageKey('shelf-$title'),
+        child: Rail(
+          height: heightOf(context, cardHeight) + below,
+          bleed: AppLayout.pageGutterFor(MediaQuery.sizeOf(context).width),
+          semanticLabel: title,
+          itemCount: itemCount,
+          itemBuilder: itemBuilder,
+        ),
       ),
     ],
   );
@@ -121,7 +125,15 @@ class PictureGrid extends StatelessWidget {
         spacing: gap,
         runSpacing: gap,
         children: [
-          for (var i = 0; i < itemCount; i++) itemBuilder(context, i, width),
+          for (var i = 0; i < itemCount; i++)
+            itemBuilder(
+              context,
+              i,
+              // One left over takes the whole row.
+              i == itemCount - 1 && itemCount % columns == 1 && columns > 1
+                  ? box.maxWidth / (wanted / 140)
+                  : width,
+            ),
         ],
       );
     },
