@@ -30,6 +30,13 @@ DailyLog mergeLogEdits({
         for (final item in after)
           if (!before.contains(item) && !current.contains(item)) item,
       ];
+    } else if (before is Map && after is Map && current is Map) {
+      result[key] = {
+        for (final MapEntry(key: name, :value) in current.entries)
+          if (after.containsKey(name) || !before.containsKey(name)) name: value,
+        for (final MapEntry(key: name, :value) in after.entries)
+          if (before[name] != value) name: value,
+      };
     } else {
       result[key] = after;
     }

@@ -195,6 +195,8 @@ class LogAutosaveController extends Notifier<LogAutosaveState> {
   /// Writes everything waiting. True when nothing is left.
   Future<bool> flush() {
     _timer?.cancel();
+    // The screen flushes as it closes, which may be the app closing.
+    if (_disposed) return Future.value(true);
     // Runs after a write already under way, never beside it.
     final previous = _running;
     final run = () async {

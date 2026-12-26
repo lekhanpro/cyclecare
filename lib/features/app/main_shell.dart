@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/providers/today_provider.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/glass.dart';
@@ -12,34 +11,20 @@ import '../../widgets/glass_button.dart';
 import '../../widgets/glass_sheet.dart';
 import '../../widgets/liquid_lens.dart';
 import '../../widgets/motion.dart';
-import '../tracking/application/cycle_tracker_controller.dart';
+import '../tracking/presentation/open_log.dart';
 
 const _destinations = <_Destination>[
   _Destination(icon: AppIcons.home, label: 'Today'),
   _Destination(icon: AppIcons.calendar, label: 'Calendar'),
-  _Destination(icon: AppIcons.plus, label: 'Log', isLog: true),
   _Destination(icon: AppIcons.insights, label: 'Insights'),
   _Destination(icon: AppIcons.selfCare, label: 'Care'),
 ];
 
-final int _logIndex = _destinations.indexWhere((d) => d.isLog);
-
-/// The branches with a tab of their own, in the bar's order.
-final List<int> _places = [
-  for (var i = 0; i < _destinations.length; i++)
-    if (!_destinations[i].isLog) i,
-];
-
 @immutable
 class _Destination {
-  const _Destination({
-    required this.icon,
-    required this.label,
-    this.isLog = false,
-  });
+  const _Destination({required this.icon, required this.label});
   final IconData icon;
   final String label;
-  final bool isLog;
 }
 
 class MainShell extends ConsumerWidget {
@@ -72,18 +57,14 @@ class MainShell extends ConsumerWidget {
                 selectedIndex: shell.currentIndex,
                 onDestinationSelected: (index) {
                   if (shell.currentIndex != index) Haptics.scrub();
-                  // The tab is for today. Other days are opened from the
-                  // calendar, which chooses the day itself.
-                  if (_destinations[index].isLog) {
-                    ref
-                        .read(cycleTrackerControllerProvider.notifier)
-                        .selectDate(ref.read(todayProvider));
-                  }
                   shell.goBranch(
                     index,
                     initialLocation: index == shell.currentIndex,
                   );
                 },
+                // The button is for today. Other days are opened from the
+                // calendar, which chooses the day itself.
+                onLog: () => openLog(context, ref),
               ),
             ),
     );
@@ -152,7 +133,7 @@ class _Dock extends StatelessWidget {
 /// Four places in one capsule. The selection is a neutral pill that lifts into a
 /// clear lens under a finger: tap a tab, or slide along the bar and let go. See
 /// `liquid_lens.dart`. Log is not a place but the thing the app is opened for, so
-/// it stands apart in the accent, where the thumb is.
+/// it stands apart in the accent, where the thumb is, and is never selected.
 ///
 /// Labels grow with the person's text size for as long as all four fit on one
 /// row. Past that the bar would cover half the page, so instead the tab being
@@ -163,11 +144,14 @@ class CycleNavigationBar extends StatefulWidget {
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
+    required this.onLog,
   });
 
-  /// Branch indexes, Log included.
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
+
+  /// Opens the log over the page in view.
+  final VoidCallback onLog;
 
   @override
   State<CycleNavigationBar> createState() => _CycleNavigationBarState();
@@ -198,18 +182,18 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
   (double, List<double>) _fit(BuildContext context, double inner) {
     final asked = MediaQuery.textScalerOf(context).scale(12) / 12;
     var widest = 0.0;
-    for (final i in _places) {
+    for (final destination in _destinations) {
       final painter = TextPainter(
-        text: TextSpan(text: _destinations[i].label, style: _label),
+        text: TextSpan(text: destination.label, style: _label),
         textDirection: Directionality.of(context),
       )..layout();
       widest = math.max(widest, painter.width);
       painter.dispose();
     }
     // Equal slots, so the lens keeps its size as it goes along the bar.
-    final slot = inner / _places.length;
+    final slot = inner / _destinations.length;
     final scale = math.min(asked, math.max(1.0, (slot - 4) / widest));
-    return (scale, List<double>.filled(_places.length, slot));
+    return (scale, List<double>.filled(_destinations.length, slot));
   }
 
   @override
@@ -239,7 +223,7 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
                     AppLayout.minTouchTarget,
                     outer.maxWidth -
                         around -
-                        AppLayout.minTouchTarget * _places.length,
+                        AppLayout.minTouchTarget * _destinations.length,
                   ),
                 );
                 final (scale, widths) = _fit(
@@ -256,11 +240,7 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
                       children: [
                         Expanded(child: _track(context, scale, widths, small)),
                         const SizedBox(width: _gap),
-                        _LogButton(
-                          size: button,
-                          selected: widget.selectedIndex == _logIndex,
-                          onTap: () => widget.onDestinationSelected(_logIndex),
-                        ),
+                        _LogButton(size: button, onTap: widget.onLog),
                       ],
                     ),
                     if (small)
@@ -300,11 +280,9 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
       widths: widths,
       height: _height(scale),
       padding: const EdgeInsets.all(_barPadding),
-      selected: _places.indexOf(widget.selectedIndex),
-      onSelected: (i) => widget.onDestinationSelected(_places[i]),
-      onScrub: small
-          ? (i) => _peek.value = i == null ? null : _places[i]
-          : null,
+      selected: widget.selectedIndex,
+      onSelected: widget.onDestinationSelected,
+      onScrub: small ? (i) => _peek.value = i : null,
       swell: 0.03,
       surface: (track) => GlassSurface(
         tone: GlassTone.chrome,
@@ -322,8 +300,7 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
           stroke: plain ? context.accent.text : null,
         ),
       ),
-      slotBuilder: (context, i, highlighted) {
-        final index = _places[i];
+      slotBuilder: (context, index, highlighted) {
         return Listener(
           onPointerDown: small ? (_) => _peek.value = index : null,
           onPointerUp: small ? (_) => _peek.value = null : null,
@@ -333,7 +310,7 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
             destination: _destinations[index],
             selected: index == widget.selectedIndex,
             highlighted: highlighted,
-            position: i,
+            position: index,
             labelScale: scale,
             iconSize: _iconSize(scale),
             onTap: () => widget.onDestinationSelected(index),
@@ -382,7 +359,7 @@ class _NavItem extends StatelessWidget {
       selected: selected,
       inMutuallyExclusiveGroup: true,
       semanticLabel: destination.label,
-      semanticValue: 'Tab ${position + 1} of ${_places.length}',
+      semanticValue: 'Tab ${position + 1} of ${_destinations.length}',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.pill),
       // The lens answers the finger. The icons stay where they are.
@@ -417,25 +394,19 @@ class _NavItem extends StatelessWidget {
 
 /// Log, beside the bar: the one solid accent shape down here.
 class _LogButton extends StatelessWidget {
-  const _LogButton({
-    required this.size,
-    required this.selected,
-    required this.onTap,
-  });
+  const _LogButton({required this.size, required this.onTap});
 
   final double size;
-  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final accent = context.accent;
     return SpringPressable(
-      key: ValueKey('main-nav-$_logIndex'),
+      key: const ValueKey('main-nav-log'),
       onTap: onTap,
-      haptic: false,
-      selected: selected,
       semanticLabel: 'Log',
+      semanticHint: 'Opens over this page',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.pill),
       growth: 8,

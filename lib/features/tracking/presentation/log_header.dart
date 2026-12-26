@@ -22,8 +22,8 @@ String logDayTitle(DateTime day, DateTime today) => switch (calendarDaysBetween(
   _ => DateFormat(day.year == today.year ? 'EEE d MMM' : 'd MMM y').format(day),
 };
 
-/// The day being logged, whether it is saved, and the few actions that belong
-/// to the whole day. Stays in place while the sections scroll.
+/// The day being logged and the few actions that belong to the whole of it.
+/// Stays still while the page moves under it, up, down or to another day.
 class LogHeader extends StatelessWidget {
   const LogHeader({
     super.key,
@@ -31,141 +31,183 @@ class LogHeader extends StatelessWidget {
     required this.today,
     required this.cycleDay,
     required this.status,
+    required this.onClose,
+    required this.onStep,
     required this.onPickDay,
-    required this.onUndo,
     required this.onSearch,
-    required this.onMore,
   });
 
   final DateTime day;
   final DateTime today;
   final int? cycleDay;
   final LogSaveStatus status;
-  final VoidCallback onPickDay;
+  final VoidCallback onClose;
 
-  /// Null when there is nothing to take back.
-  final VoidCallback? onUndo;
+  /// One day back (-1) or on (1).
+  final ValueChanged<int> onStep;
+  final VoidCallback onPickDay;
   final VoidCallback onSearch;
-  final VoidCallback onMore;
 
   @override
   Widget build(BuildContext context) {
     final title = logDayTitle(day, today);
-    final ago = calendarDaysBetween(day, today);
-    final detail = [
-      if (ago < 2) DateFormat('EEEE d MMMM').format(day) else '$ago days ago',
-      if (cycleDay != null) 'Cycle day $cycleDay',
-    ].join(' · ');
+    final narrow = MediaQuery.sizeOf(context).width < AppLayout.narrowWidth;
+    // The title shares the row with four buttons, so it grows less than the
+    // rest and shrinks before it is cut.
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4);
     final note = AppTextStyles.body(
       fontSize: 13,
-      height: 1.35,
+      height: 1.3,
     ).copyWith(color: context.mutedColor);
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Semantics(
-                    header: true,
-                    child: Pressable(
-                      key: const ValueKey('log-date'),
-                      onTap: onPickDay,
-                      semanticLabel:
-                          '$title, ${DateFormat.yMMMMEEEEd().format(day)}',
-                      semanticHint: 'Tap to choose another day',
-                      excludeChildSemantics: true,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              title,
-                              // Already large, and it shares the row with the
-                              // day's actions, so it grows less than the rest.
-                              textScaler: MediaQuery.textScalerOf(
-                                context,
-                              ).clamp(maxScaleFactor: 1.35),
-                              style: AppTextStyles.heading(
-                                fontSize: 28,
-                                height: 1.15,
-                              ).copyWith(color: context.inkColor),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            AppIcons.down,
-                            size: 16,
-                            color: context.mutedColor,
-                          ),
-                        ],
-                      ),
+    Widget arrow(IconData icon, String label, int step, {bool on = true}) =>
+        SpringPressable(
+          key: ValueKey(step < 0 ? 'log-day-before' : 'log-day-after'),
+          onTap: on ? () => onStep(step) : null,
+          enabled: on,
+          growth: 6,
+          minimumSize: Size(narrow ? 40 : 44, AppLayout.minTouchTarget),
+          semanticLabel: label,
+          excludeChildSemantics: true,
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+          child: Center(
+            widthFactor: 1,
+            child: Icon(
+              icon,
+              size: 20,
+              color: on
+                  ? context.inkColor
+                  : context.inkColor.withValues(alpha: 0.24),
+            ),
+          ),
+        );
+    return Row(
+      children: [
+        GlassIconButton(
+          key: const ValueKey('log-close'),
+          icon: AppIcons.close,
+          semanticLabel: 'Close the log',
+          onTap: onClose,
+        ),
+        arrow(AppIcons.back, 'The day before', -1),
+        Expanded(
+          child: _Announced(
+            status: status,
+            child: SpringPressable(
+              key: const ValueKey('log-date'),
+              onTap: onPickDay,
+              growth: 4,
+              semanticLabel: '$title, ${DateFormat.yMMMMEEEEd().format(day)}',
+              semanticValue: cycleDay == null ? null : 'Cycle day $cycleDay',
+              semanticHint: 'Tap to choose another day',
+              excludeChildSemantics: true,
+              borderRadius: BorderRadius.circular(AppRadii.control),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      textScaler: scaler,
+                      style: AppTextStyles.body(
+                        fontSize: 20,
+                        height: 1.2,
+                        letterSpacing: -0.4,
+                        fontWeight: FontWeight.w700,
+                      ).copyWith(color: context.inkColor),
                     ),
                   ),
-                ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      children: [
+                        if (cycleDay != null)
+                          Text(
+                            'Cycle day $cycleDay',
+                            textScaler: scaler,
+                            style: note,
+                          ),
+                        if (cycleDay != null &&
+                            status != LogSaveStatus.idle &&
+                            status != LogSaveStatus.saving)
+                          Text(' · ', textScaler: scaler, style: note),
+                        _Status(status: status, scaler: scaler),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: AppSpacing.xs),
-              if (onUndo != null) ...[
-                GlassIconButton(
-                  key: const ValueKey('log-undo'),
-                  icon: AppIcons.undo,
-                  semanticLabel: 'Undo last change',
-                  onTap: onUndo,
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
-              GlassIconButton(
-                key: const ValueKey('log-search'),
-                icon: AppIcons.search,
-                semanticLabel: 'Search what you can log',
-                onTap: onSearch,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              GlassIconButton(
-                key: const ValueKey('log-menu'),
-                icon: AppIcons.sliders,
-                semanticLabel: 'Log options',
-                onTap: onMore,
-              ),
-            ],
+            ),
           ),
-          const SizedBox(height: 2),
-          Wrap(
-            spacing: AppSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(detail, style: note),
-              _Status(status: status),
-            ],
-          ),
-        ],
-      ),
+        ),
+        arrow(
+          AppIcons.forward,
+          'The day after',
+          1,
+          on: calendarDaysBetween(day, today) > 0,
+        ),
+        GlassIconButton(
+          key: const ValueKey('log-search'),
+          icon: AppIcons.search,
+          semanticLabel: 'Search what you can log',
+          onTap: onSearch,
+        ),
+      ],
     );
   }
 }
 
-class _Status extends StatelessWidget {
-  const _Status({required this.status});
+/// Says "Saved" to a screen reader. The words in the title are read as part of
+/// the date button, which would stay silent.
+class _Announced extends StatelessWidget {
+  const _Announced({required this.status, required this.child});
   final LogSaveStatus status;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.center,
+    children: [
+      Semantics(header: true, child: child),
+      if (_statusLabel(status) case final label when label.isNotEmpty)
+        Positioned(
+          bottom: 0,
+          child: Semantics(
+            container: true,
+            liveRegion: true,
+            label: label,
+            child: const SizedBox.square(dimension: 1),
+          ),
+        ),
+    ],
+  );
+}
+
+String _statusLabel(LogSaveStatus status) => switch (status) {
+  // Said once, when it is true: "saving" on every tap is noise.
+  LogSaveStatus.idle || LogSaveStatus.saving => '',
+  LogSaveStatus.saved => 'Saved',
+  LogSaveStatus.failed => 'Not saved yet',
+};
+
+class _Status extends StatelessWidget {
+  const _Status({required this.status, required this.scaler});
+  final LogSaveStatus status;
+  final TextScaler scaler;
 
   @override
   Widget build(BuildContext context) {
-    final (label, icon) = switch (status) {
-      LogSaveStatus.idle => ('', null),
-      // Said once, when it is true: "saving" on every tap is noise.
-      LogSaveStatus.saving => ('', null),
-      LogSaveStatus.saved => ('Saved', AppIcons.check),
-      LogSaveStatus.failed => ('Not saved yet', AppIcons.warning),
+    final label = _statusLabel(status);
+    final icon = switch (status) {
+      LogSaveStatus.idle || LogSaveStatus.saving => null,
+      LogSaveStatus.saved => AppIcons.check,
+      LogSaveStatus.failed => AppIcons.warning,
     };
     final color = status == LogSaveStatus.failed
         ? AccentRoles.dangerText(Theme.of(context).brightness)
         : PhaseColors.of(context).follicular.text;
-    return Semantics(
-      liveRegion: true,
+    return ExcludeSemantics(
       child: AnimatedOpacity(
         opacity: label.isEmpty ? 0 : 1,
         duration: Motion.of(context)(AppDurations.fast),
@@ -179,6 +221,7 @@ class _Status extends StatelessWidget {
             ],
             Text(
               label,
+              textScaler: scaler,
               style: AppTextStyles.body(
                 fontSize: 13,
                 height: 1.35,

@@ -318,7 +318,8 @@ CycleReport buildCycleReport({
                 ],
             ],
           ),
-          const ReportLines([
+          ReportLines([
+            for (final s in summaries) ?_strengths(s.symptom, entries),
             'Out of days and cycles with any symptom logged. Other days are '
                 'left out, not counted as symptom-free.',
           ]),
@@ -505,6 +506,25 @@ CycleReport buildCycleReport({
     name: options.name,
     sections: sections,
   );
+}
+
+/// "Cramps, where a strength was given: light on 1 day, strong on 3 days." Null
+/// when no strength was.
+String? _strengths(String symptom, List<DailyLog> logs) {
+  final counts = <int, int>{};
+  for (final log in logs) {
+    if (log.symptomLevels[symptom] case final level?) {
+      counts[level] = (counts[level] ?? 0) + 1;
+    }
+  }
+  if (counts.isEmpty) return null;
+  final parts = [
+    for (var level = 1; level <= 3; level++)
+      if (counts[level] case final days?)
+        '${symptomLevelLabel(level).toLowerCase()} on $days '
+            '${days == 1 ? 'day' : 'days'}',
+  ];
+  return '$symptom, where a strength was given: ${parts.join(', ')}.';
 }
 
 BleedMark _mark(FlowIntensity? flow, {required bool inPeriod}) =>

@@ -93,6 +93,7 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.log.favourites.v1', StorageKind.backup,
       merge: MergeRule.textSet),
   StorageKey('cc.log.hide_private.v1', StorageKind.backup),
+  StorageKey('cc.log.strength_taught.v1', StorageKind.backup),
   StorageKey('cc.tracking.quarantine.v1', StorageKind.backup),
   StorageKey('cc.tracking.period_merges.v1', StorageKind.backup),
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/tracking/application/cycle_tracker_controller.dart';
+import '../providers/today_provider.dart';
 import '../router/app_router.dart';
 import 'launch_route_bridge.dart';
 
@@ -18,7 +19,7 @@ enum LaunchNavigation {
   /// A tab of the main shell: replace the location.
   go,
 
-  /// A drill-down screen: open it over the current location.
+  /// A drill-down screen, or the log: open it over the current location.
   push,
 
   /// Already showing that screen.
@@ -39,7 +40,6 @@ const Set<String> _transientLocations = {
 const Set<String> _shellLocations = {
   AppRoutes.home,
   AppRoutes.calendar,
-  AppRoutes.log,
   AppRoutes.insights,
   AppRoutes.pet,
 };
@@ -140,9 +140,16 @@ class _LaunchRouteListenerState extends ConsumerState<LaunchRouteListener> {
       route: route,
       trackerReady: tracker != null,
       onboarded: tracker?.preferences.onboardingCompleted ?? false,
-      currentLocation:
-          _router.routerDelegate.currentConfiguration.uri.toString(),
+      currentLocation: topPathOf(_router),
     );
+    // Opened from outside, the log is for today, whatever day was last seen.
+    if (route == AppRoutes.log &&
+        (decision == LaunchNavigation.push ||
+            decision == LaunchNavigation.stay)) {
+      ref
+          .read(cycleTrackerControllerProvider.notifier)
+          .selectDate(ref.read(todayProvider));
+    }
     switch (decision) {
       case LaunchNavigation.wait:
         return;

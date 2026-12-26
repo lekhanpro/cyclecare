@@ -99,6 +99,45 @@ LogEdit logOptionEdit(LogField field, LogOption option, DailyLog log) {
       : LogEdit.set(field, selected ? null : option.value);
 }
 
+/// Whether [field] holds symptoms, which can say how strong they were.
+bool hasLogStrength(LogField field) =>
+    field.jsonKey == 'symptoms' && field.kind == LogFieldKind.multi;
+
+/// The strength recorded for [option], 1 to 3. Null when it is not recorded or
+/// nothing was said about it.
+int? logOptionLevel(LogField field, LogOption option, DailyLog log) {
+  if (!hasLogStrength(field)) return null;
+  for (final MapEntry(:key, :value) in log.symptomLevels.entries) {
+    if (_canon(field, key) == option.label) return value;
+  }
+  return null;
+}
+
+/// What tapping [pick] records: a symptom steps from recorded to light, medium,
+/// strong and off; anything else goes on and off.
+List<LogEdit> logOptionEdits(LogPick pick, DailyLog log) {
+  if (!hasLogStrength(pick.field)) {
+    return [logOptionEdit(pick.field, pick.option, log)];
+  }
+  if (!logOptionSelected(pick.field, pick.option, log)) {
+    return logSwitchEdits(pick, on: true);
+  }
+  final level = logOptionLevel(pick.field, pick.option, log) ?? 0;
+  return level == 3
+      ? logSwitchEdits(pick, on: false)
+      : [LogEdit.level(pick.field, pick.option.value as String, level + 1)];
+}
+
+/// Puts one option of a list on or off. A symptom starts without a strength,
+/// even right after one that had it was taken off.
+List<LogEdit> logSwitchEdits(LogPick pick, {required bool on}) {
+  final item = pick.option.value as String;
+  return [
+    LogEdit.toggle(pick.field, item, on: on),
+    if (hasLogStrength(pick.field)) LogEdit.level(pick.field, item, null),
+  ];
+}
+
 /// Headings for the Log. The catalogue's own titles are sentences.
 String logGroupTitle(LogGroup group) => switch (group.id) {
   'flow' => 'Flow',
@@ -219,11 +258,14 @@ String? logFieldSummary(
     case LogFieldKind.custom:
       final text = [
         for (final item in value is List ? value : [value])
-          field.options
-                  .where((option) => _matches(field, option, item))
-                  .map((option) => option.label)
-                  .firstOrNull ??
-              '$item',
+          symptomWithLevel(
+            field.options
+                    .where((option) => _matches(field, option, item))
+                    .map((option) => option.label)
+                    .firstOrNull ??
+                '$item',
+            hasLogStrength(field) ? log.symptomLevels[item] : null,
+          ),
       ].join(', ');
       // "Negative" or "Medium" alone does not say of what.
       return _needsLabel.contains(field.id)
@@ -262,24 +304,28 @@ TextStyle logNoteStyle(BuildContext context) => AppTextStyles.body(
   height: 1.45,
 ).copyWith(color: context.mutedColor);
 
-/// Field label, with a way to clear it once something is recorded. Nothing is
-/// said while it is empty: an empty field already looks empty, and a screen
-/// reader hears it.
+/// Field label, with a way to clear it where the control under it has none.
+/// Nothing is said while it is empty: an empty field already looks empty, and a
+/// screen reader hears it.
 class LogFieldHeading extends StatelessWidget {
   const LogFieldHeading({
     super.key,
     required this.label,
     required this.logged,
-    required this.onClear,
+    this.onClear,
   });
 
   final String label;
   final bool logged;
-  final VoidCallback onClear;
+
+  /// Null where tapping the answer again clears it.
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
+    constraints: BoxConstraints(
+      minHeight: onClear == null ? 36 : AppLayout.minTouchTarget,
+    ),
     child: Row(
       children: [
         Expanded(
@@ -292,11 +338,11 @@ class LogFieldHeading extends StatelessWidget {
                 fontSize: 14,
                 height: 1.3,
                 fontWeight: FontWeight.w600,
-              ).copyWith(color: context.inkColor),
+              ).copyWith(color: context.mutedColor),
             ),
           ),
         ),
-        if (logged)
+        if (logged && onClear != null)
           TextButton(
             onPressed: onClear,
             child: Text('Clear', semanticsLabel: 'Clear $label'),
@@ -339,7 +385,8 @@ class LogFieldError extends StatelessWidget {
   }
 }
 
-/// Options as chips that wrap. Used wherever there are few enough to show.
+/// One question and its answers, all in sight: a few short ones side by side in
+/// one control, any others as pills that wrap.
 class LogChoiceField extends StatelessWidget {
   const LogChoiceField({
     super.key,
@@ -347,44 +394,71 @@ class LogChoiceField extends StatelessWidget {
     required this.log,
     required this.onEdit,
     this.showHeading = true,
-    this.error,
   });
 
   final LogField field;
   final DailyLog log;
   final LogEditCallback onEdit;
   final bool showHeading;
-  final String? error;
+
+  /// Two to four answers of one word fit side by side. At large text they would
+  /// have to shrink, so they wrap instead.
+  static bool fitsOneRow(BuildContext context, LogField field, double width) {
+    final options = field.options;
+    if (field.kind != LogFieldKind.single ||
+        options.length < 2 ||
+        options.length > 4) {
+      return false;
+    }
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final longest = options
+        .map((option) => option.label.length)
+        .reduce((a, b) => a > b ? a : b);
+    return longest * 7.6 * scale + 18 <= width / options.length;
+  }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (showHeading)
-        LogFieldHeading(
-          label: logFieldLabel(field),
-          logged: field.binding.isLogged(log),
-          onClear: () => onEdit([LogEdit.set(field, null)]),
-        ),
-      Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final label = logFieldLabel(field);
+      final legacy = legacyLogOptions(field, log);
+      final row =
+          legacy.isEmpty && fitsOneRow(context, field, constraints.maxWidth);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final option in [
-            ...field.options,
-            ...legacyLogOptions(field, log),
-          ])
-            LogChip(
-              key: ValueKey('log-option-${field.id}-${option.label}'),
-              label: option.label,
-              exclusive: field.kind == LogFieldKind.single,
-              selected: logOptionSelected(field, option, log),
-              onTap: () => onEdit([logOptionEdit(field, option, log)]),
+          if (showHeading)
+            LogFieldHeading(
+              label: label,
+              logged: field.binding.isLogged(log),
+              onClear: row ? () => onEdit([LogEdit.set(field, null)]) : null,
+            ),
+          if (row)
+            SegmentedTabs<Object?>(
+              key: ValueKey('log-choice-${field.id}'),
+              semanticLabel: label,
+              segments: [
+                for (final option in field.options)
+                  SegmentOption(value: option.value, label: option.label),
+              ],
+              value: field.binding.read(log),
+              onChanged: (value) => onEdit([LogEdit.set(field, value)]),
+            )
+          else
+            LogWrap(
+              children: [
+                for (final option in [...field.options, ...legacy])
+                  LogPill(
+                    key: ValueKey('log-option-${field.id}-${option.label}'),
+                    pick: LogPick(field, option),
+                    log: log,
+                    onEdit: onEdit,
+                  ),
+              ],
             ),
         ],
-      ),
-      if (error != null) LogFieldError(message: error!),
-    ],
+      );
+    },
   );
 }
 
@@ -396,13 +470,11 @@ class LogScaleField extends StatelessWidget {
     required this.field,
     required this.log,
     required this.onEdit,
-    this.error,
   });
 
   final LogField field;
   final DailyLog log;
   final LogEditCallback onEdit;
-  final String? error;
 
   static String word(int level) => switch (level) {
     0 => 'No pain',
@@ -447,10 +519,12 @@ class LogScaleField extends StatelessWidget {
               ),
             ),
             if (level == null)
-              LogChip(
+              ItemPill(
                 key: ValueKey('log-option-${field.id}-0'),
                 label: 'No pain',
-                selected: false,
+                icon: AppIcons.moodHappy,
+                tone: logFieldTone(field),
+                semanticHint: 'Tap to record',
                 onTap: () => onEdit([LogEdit.set(field, 0)]),
               )
             else
@@ -469,10 +543,11 @@ class LogScaleField extends StatelessWidget {
           semanticValue: (value) => level == null && value == 0
               ? 'Not logged'
               : '${value.round()} of $max, ${word(value.round())}',
-          activeColor: level == null ? context.subtleColor : null,
+          activeColor: level == null
+              ? context.subtleColor
+              : logFieldTone(field).of(context).border,
           onChanged: (value) => onEdit([LogEdit.set(field, value.round())]),
         ),
-        if (error != null) LogFieldError(message: error!),
       ],
     );
   }
@@ -592,99 +667,95 @@ class _LogNumberFieldState extends State<LogNumberField> {
     final name = logFieldLabel(widget.field);
     final previous = widget.previous;
     final empty = _controller.text.trim().isEmpty;
-    final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-
-    final label = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // Already the largest thing on the sheet, so it grows less than the rest.
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          name,
-          style: AppTextStyles.body(
-            fontSize: 15,
-            height: 1.3,
-            fontWeight: FontWeight.w500,
-          ).copyWith(color: context.inkColor),
-        ),
-        Text(
-          previous == null || !empty
-              ? spec.symbol
-              : 'Last ${spec.withUnit(previous)}',
-          style: logNoteStyle(context),
-        ),
-      ],
-    );
-
-    final input = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GlassIconButton(
-          icon: AppIcons.minus,
-          semanticLabel: 'Less, $name',
-          size: AppLayout.minTouchTarget,
-          iconSize: 18,
-          onTap: empty ? null : () => _step(-1),
-        ),
-        SizedBox(
-          width: 78 * scale.clamp(1.0, 1.7),
-          child: Semantics(
-            label: '$name, ${spec.symbol}${empty ? ', not logged' : ''}',
-            child: TextField(
-              key: ValueKey('log-number-${widget.field.id}'),
-              controller: _controller,
-              focusNode: _focus,
-              textAlign: TextAlign.center,
-              keyboardType: TextInputType.numberWithOptions(
-                decimal: spec.decimals > 0,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
-              ],
-              style: AppTextStyles.body(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ).copyWith(color: context.inkColor),
-              decoration: const InputDecoration(
-                isDense: true,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                hintText: '–',
-                contentPadding: EdgeInsets.symmetric(vertical: 12),
-              ),
-              onChanged: _typed,
+        Row(
+          children: [
+            GlassIconButton(
+              icon: AppIcons.minus,
+              semanticLabel: 'Less, $name',
+              size: 56,
+              iconSize: 22,
+              onTap: empty ? null : () => _step(-1),
             ),
+            Expanded(
+              child: Semantics(
+                label: '$name, ${spec.symbol}${empty ? ', not logged' : ''}',
+                child: TextField(
+                  key: ValueKey('log-number-${widget.field.id}'),
+                  controller: _controller,
+                  focusNode: _focus,
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.numberWithOptions(
+                    decimal: spec.decimals > 0,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
+                  ],
+                  style: AppTextStyles.body(
+                    fontSize:
+                        scaler.scale(40) /
+                        MediaQuery.textScalerOf(context).scale(1),
+                    height: 1.2,
+                    letterSpacing: -1,
+                    fontWeight: FontWeight.w700,
+                  ).copyWith(color: context.inkColor),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    hintText: '–',
+                    contentPadding: EdgeInsets.symmetric(vertical: 8),
+                  ),
+                  onChanged: _typed,
+                ),
+              ),
+            ),
+            GlassIconButton(
+              icon: AppIcons.plus,
+              semanticLabel: 'More, $name',
+              size: 56,
+              iconSize: 22,
+              onTap: () => _step(1),
+            ),
+          ],
+        ),
+        ExcludeSemantics(
+          child: Text(
+            spec.symbol,
+            textAlign: TextAlign.center,
+            style: logNoteStyle(context).copyWith(fontSize: 15),
           ),
         ),
-        GlassIconButton(
-          icon: AppIcons.plus,
-          semanticLabel: 'More, $name',
-          size: AppLayout.minTouchTarget,
-          iconSize: 18,
-          onTap: () => _step(1),
+        if (_error != null) LogFieldError(message: _error!),
+        const SizedBox(height: AppSpacing.sm),
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppLayout.minTouchTarget,
+          ),
+          child: Center(
+            child: empty
+                ? previous == null
+                      ? const SizedBox.shrink()
+                      : Text(
+                          'Last ${spec.withUnit(previous)}',
+                          style: logNoteStyle(context),
+                        )
+                : TextButton(
+                    onPressed: () {
+                      _controller.clear();
+                      _typed('');
+                    },
+                    child: Text('Clear', semanticsLabel: 'Clear $name'),
+                  ),
+          ),
         ),
       ],
-    );
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (scale > 1.35) ...[
-            label,
-            Align(alignment: AlignmentDirectional.centerEnd, child: input),
-          ] else
-            Row(
-              children: [
-                Expanded(child: label),
-                const SizedBox(width: AppSpacing.sm),
-                input,
-              ],
-            ),
-          if (_error != null) LogFieldError(message: _error!),
-        ],
-      ),
     );
   }
 }
@@ -867,14 +938,12 @@ class _LogCustomTagsFieldState extends State<LogCustomTagsField> {
           ),
         ),
         if (tags.isNotEmpty) ...[
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+          LogWrap(
             children: [
               for (final tag in _editing ? widget.library : tags)
-                LogChip(
+                ItemPill(
                   key: ValueKey('log-tag-$tag'),
-                  icon: _editing ? AppIcons.trash : null,
+                  icon: _editing ? AppIcons.trash : AppIcons.tag,
                   label: _editing ? 'Remove $tag' : tag,
                   selected: !_editing && selected.contains(tag),
                   onTap: () => _editing

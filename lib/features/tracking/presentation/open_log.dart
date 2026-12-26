@@ -8,10 +8,17 @@ import '../application/cycle_tracker_controller.dart';
 
 /// Opens the log over whatever is on screen, on [day] (today if null).
 ///
-/// The one way in, so every button opens and closes it the same.
-void openLog(BuildContext context, WidgetRef ref, {DateTime? day}) {
+/// The one way in, so every button opens and closes it the same. [section] is
+/// a group of the logging catalogue ('mood', 'tests') to open at. Completes
+/// when the log is closed again.
+Future<void> openLog(
+  BuildContext context,
+  WidgetRef ref, {
+  DateTime? day,
+  String? section,
+}) {
   ref
       .read(cycleTrackerControllerProvider.notifier)
       .selectDate(day ?? ref.read(todayProvider));
-  context.go(AppRoutes.log);
+  return context.push<void>(AppRoutes.log, extra: section);
 }

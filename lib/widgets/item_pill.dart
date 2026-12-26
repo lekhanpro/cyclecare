@@ -45,7 +45,8 @@ class ItemPill extends StatelessWidget {
   /// 0 to 1: fills [icon] from the bottom to show an amount.
   final double? level;
 
-  /// 1 to 3 dots after the word, for how strong something is. 0 is not said.
+  /// 1 to 3 of three dots under the word, for how strong something is. 0 is not
+  /// said and shows none.
   final int strength;
 
   /// True where only one of the set can be chosen.
@@ -82,73 +83,106 @@ class ItemPill extends StatelessWidget {
       growth: 4,
       borderRadius: radius,
       glowColor: roles.solid.withValues(alpha: 0.16),
-      child: AnimatedContainer(
-        duration: Motion.of(context)(AppDurations.fast),
-        curve: AppCurves.out,
-        constraints: const BoxConstraints(minHeight: 40),
-        padding: EdgeInsetsDirectional.fromSTEB(glyph == null ? 14 : 5, 5, 12, 5),
-        decoration: BoxDecoration(
-          color: selected ? roles.surface : GlassTokens.well(Theme.of(context).brightness),
-          borderRadius: radius,
-          border: Border.all(
-            color: selected ? roles.border : Colors.transparent,
-            width: 1.5,
+      glowInset: 4,
+      // Drawn 40 high in the middle of a 48 point target.
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: AnimatedContainer(
+          duration: Motion.of(context)(AppDurations.fast),
+          curve: AppCurves.out,
+          constraints: const BoxConstraints(minHeight: 40),
+          padding: EdgeInsetsDirectional.fromSTEB(
+            glyph == null ? 14 : 5,
+            5,
+            12,
+            5,
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (glyph != null) ...[
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: selected ? roles.solid : roles.surface,
-                  shape: BoxShape.circle,
-                ),
-                child: SizedBox.square(
-                  dimension: 28,
-                  child: Center(
-                    child: level != null && !selected
-                        ? LevelIcon(
-                            icon: glyph,
-                            level: level!,
-                            size: 17,
-                            color: roles.ink,
-                          )
-                        : Icon(
-                            selected ? AppIcons.check : glyph,
-                            size: 17,
-                            color: selected ? roles.onSolid : roles.ink,
-                          ),
+          decoration: BoxDecoration(
+            color: selected
+                ? roles.surface
+                : roles.surface.withValues(
+                    alpha: Theme.of(context).brightness == Brightness.dark
+                        ? 0.42
+                        : 0.55,
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-            Flexible(
-              child: Text(
-                label,
-                style: AppTextStyles.body(
-                  fontSize: 15,
-                  height: 1.2,
-                  fontWeight: FontWeight.w500,
-                ).copyWith(color: context.inkColor),
-              ),
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? roles.border : Colors.transparent,
+              width: 1.5,
             ),
-            if (strength > 0) ...[
-              const SizedBox(width: 7),
-              for (var i = 0; i < strength.clamp(0, 3); i++)
-                Padding(
-                  padding: const EdgeInsets.only(left: 2),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: roles.ink,
-                      shape: BoxShape.circle,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (glyph != null) ...[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: selected ? roles.solid : roles.surface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(
+                    dimension: 28,
+                    child: Center(
+                      child: level != null && !selected
+                          ? LevelIcon(
+                              icon: glyph,
+                              level: level!,
+                              size: 17,
+                              color: roles.ink,
+                            )
+                          : Icon(
+                              selected ? AppIcons.check : glyph,
+                              size: 17,
+                              color: selected ? roles.onSolid : roles.ink,
+                            ),
                     ),
-                    child: const SizedBox.square(dimension: 5),
                   ),
                 ),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Text(
+                      label,
+                      style: AppTextStyles.body(
+                        fontSize: 15,
+                        height: 1.2,
+                        fontWeight: FontWeight.w500,
+                      ).copyWith(color: context.inkColor),
+                    ),
+                    // Under the word, so saying more never moves the next pill.
+                    if (strength > 0)
+                      PositionedDirectional(
+                        start: 1,
+                        bottom: -7,
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < 3; i++)
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: 3,
+                                ),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: i < strength
+                                        ? roles.ink
+                                        : roles.ink.withValues(alpha: 0.24),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const SizedBox.square(dimension: 5),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );

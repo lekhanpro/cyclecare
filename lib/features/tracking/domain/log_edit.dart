@@ -18,15 +18,26 @@ class LogEdit {
   const LogEdit.set(this.field, this.value)
     : item = null,
       on = true,
+      _ofLevel = false,
       expected = _any;
 
   /// Adds [item] to a multi-select field, or takes it out.
   const LogEdit.toggle(this.field, String this.item, {required this.on})
     : value = null,
+      _ofLevel = false,
+      expected = _any;
+
+  /// Says how strong the recorded symptom [item] was, 1 to 3, or takes that
+  /// back when [level] is null. Does nothing on a day without the symptom.
+  const LogEdit.level(this.field, String this.item, int? level)
+    : value = level,
+      on = true,
+      _ofLevel = true,
       expected = _any;
 
   const LogEdit._restore(this.field, this.value, this.expected)
     : item = null,
+      _ofLevel = false,
       on = true;
 
   static const Object _any = Object();
@@ -36,13 +47,20 @@ class LogEdit {
   final String? item;
   final bool on;
 
+  /// About a symptom's strength, not about whether it was there.
+  final bool _ofLevel;
+
   /// An undo only applies while the field still holds what it is undoing.
   final Object? expected;
 
   bool get isUndo => !identical(expected, _any);
 
   /// Two edits with the same key are one edit still being made.
-  String get key => item == null ? field.id : '${field.id}|$item';
+  String get key => item == null
+      ? field.id
+      : _ofLevel
+      ? '${field.id}|$item|level'
+      : '${field.id}|$item';
 
   bool _is(Object? stored) =>
       stored is String &&
@@ -62,6 +80,18 @@ class LogEdit {
           ? field.binding.clear(log)
           : field.binding.write(log, value);
     }
+    if (_ofLevel) {
+      final levels = {...log.symptomLevels};
+      for (final stored in _items(log)) {
+        if (!_is(stored)) continue;
+        if (value case final int level) {
+          levels[stored] = level;
+        } else {
+          levels.remove(stored);
+        }
+      }
+      return log.copyWith(symptomLevels: levels);
+    }
     final items = _items(log);
     if (on == items.any(_is)) return log;
     return field.binding.write(log, [
@@ -76,6 +106,13 @@ class LogEdit {
     if (item == null) {
       return [LogEdit._restore(field, field.binding.read(before), value)];
     }
+    if (_ofLevel) {
+      return [
+        for (final stored in _items(before))
+          if (_is(stored) && before.symptomLevels[stored] != value)
+            LogEdit.level(field, stored, before.symptomLevels[stored]),
+      ];
+    }
     if (on) {
       return [
         if (!_items(before).any(_is)) LogEdit.toggle(field, item!, on: false),
@@ -84,7 +121,11 @@ class LogEdit {
     return [
       // As stored, which may be an older name for the same thing.
       for (final stored in _items(before))
-        if (_is(stored)) LogEdit.toggle(field, stored, on: true),
+        if (_is(stored)) ...[
+          LogEdit.toggle(field, stored, on: true),
+          if (before.symptomLevels[stored] case final level?)
+            LogEdit.level(field, stored, level),
+        ],
     ];
   }
 

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../../core/theme/app_icons.dart';
+import '../../core/router/app_router.dart';
 import 'contextual_tips.dart';
 
 class FeatureTourStep {
@@ -29,7 +30,7 @@ const featureTourSteps = [
   FeatureTourStep(
     'Your daily log',
     '/log',
-    'Open only the categories you need. Save observations, leave unknown details blank, and return later to edit them.',
+    'Tap what fits today. It saves as you go, and anything can stay blank. Swipe sideways for another day.',
   ),
   FeatureTourStep(
     'Patterns & reports',
@@ -321,26 +322,30 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
   @override
   void initState() {
     super.initState();
-    widget.router.routeInformationProvider.addListener(_routeChanged);
+    widget.router.routerDelegate.addListener(_routeChanged);
   }
 
   @override
   void didUpdateWidget(FeatureTourHost oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.router != widget.router) {
-      oldWidget.router.routeInformationProvider.removeListener(_routeChanged);
-      widget.router.routeInformationProvider.addListener(_routeChanged);
+      oldWidget.router.routerDelegate.removeListener(_routeChanged);
+      widget.router.routerDelegate.addListener(_routeChanged);
     }
   }
 
   @override
   void dispose() {
-    widget.router.routeInformationProvider.removeListener(_routeChanged);
+    widget.router.routerDelegate.removeListener(_routeChanged);
     super.dispose();
   }
 
+  /// The router can say so in the middle of a build, so this waits for its end.
   void _routeChanged() {
-    if (mounted) setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> _move({bool back = false, bool pause = false}) async {
@@ -411,7 +416,8 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
   Widget build(BuildContext context) {
     final tour = ref.watch(featureTourProvider).valueOrNull;
     final location = widget.router.routeInformationProvider.value.uri;
-    final path = location.path;
+    // The page on top, which the address leaves out when it was pushed.
+    final path = topPathOf(widget.router);
     final active = tour?.status == FeatureTourStatus.active;
     final allowed = ![
       '/',

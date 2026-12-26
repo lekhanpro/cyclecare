@@ -40,6 +40,7 @@ import '../../features/tracking/application/cycle_tracker_controller.dart';
 import '../theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import 'app_transitions.dart';
+import 'rising_screen.dart';
 import '../theme/app_icons.dart';
 
 // ─── Route names ─────────────────────────────────────────────────────────────
@@ -148,13 +149,71 @@ class _RouterNotifier extends ChangeNotifier {
   }
 }
 
+/// The app's router. It differs from [GoRouter] in one thing: the log is not a
+/// place, it opens over one. Going to it, from a button, a widget, a reminder
+/// or a link, puts it on top of what is in view, once, and closing it lands
+/// there again.
+class AppRouter extends GoRouter {
+  AppRouter({
+    required List<RouteBase> routes,
+    required GoRouterRedirect redirect,
+    super.refreshListenable,
+    super.initialLocation,
+    super.errorBuilder,
+  }) : super.routingConfig(
+         routingConfig: ValueNotifier(
+           RoutingConfig(routes: routes, redirect: redirect),
+         ),
+       );
+
+  /// Where nothing can open over: the app is starting or not set up yet.
+  static const _before = {
+    '',
+    AppRoutes.splash,
+    AppRoutes.landing,
+    AppRoutes.onboarding,
+  };
+
+  String get topPath => topPathOf(this);
+
+  @override
+  void go(String location, {Object? extra}) {
+    if (Uri.parse(location).path != AppRoutes.log) {
+      super.go(location, extra: extra);
+      return;
+    }
+    if (_before.contains(topPath)) {
+      super.go(AppRoutes.home);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (topPath == AppRoutes.home) push<void>(location, extra: extra);
+      });
+      return;
+    }
+    push<void>(location, extra: extra);
+  }
+
+  @override
+  Future<T?> push<T extends Object?>(String location, {Object? extra}) {
+    if (Uri.parse(location).path == AppRoutes.log && topPath == AppRoutes.log) {
+      return Future.value();
+    }
+    return super.push<T>(location, extra: extra);
+  }
+}
+
+/// The path of the page on top of [router], pushed pages included, which the
+/// address go_router reports leaves out.
+String topPathOf(GoRouter router) =>
+    router.routerDelegate.currentConfiguration.isEmpty
+    ? ''
+    : router.routerDelegate.state.matchedLocation;
+
 // ─── Router provider ─────────────────────────────────────────────────────────
 final appRouterProvider = Provider<GoRouter>((ref) {
   final notifier = _RouterNotifier(ref);
 
-  return GoRouter(
+  return AppRouter(
     initialLocation: AppRoutes.splash,
-    debugLogDiagnostics: false,
     refreshListenable: notifier,
     redirect: notifier.redirect,
     routes: [
@@ -190,11 +249,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(preload: TabGate.buildsAhead, routes: [
             GoRoute(
-                path: AppRoutes.log,
-                builder: (_, __) => const TabGate(child: LogScreen())),
-          ]),
-          StatefulShellBranch(preload: TabGate.buildsAhead, routes: [
-            GoRoute(
                 path: AppRoutes.insights,
                 builder: (_, __) => const TabGate(child: InsightsScreen())),
           ]),
@@ -204,6 +258,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (_, __) => const TabGate(child: PetScreen())),
           ]),
         ],
+      ),
+      // The log opens over the screen in view, not beside it. See [AppRouter].
+      GoRoute(
+        path: AppRoutes.log,
+        pageBuilder: (_, state) => risingScreenPage(
+          key: state.pageKey,
+          child: LogScreen(section: state.extra as String?),
+        ),
       ),
       // Chat interrupts the current task, so it rises like a sheet.
       GoRoute(
