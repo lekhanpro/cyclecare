@@ -111,7 +111,18 @@ void main() {
     final manifest = XmlDocument.parse(
       File('$main/AndroidManifest.xml').readAsStringSync(),
     );
-    final aliases = manifest.findAllElements('activity-alias').toList();
+    // Those with an icon in the launcher. Health Connect's page is an alias too.
+    final aliases = [
+      for (final alias in manifest.findAllElements('activity-alias'))
+        if (alias
+            .findAllElements('category')
+            .any(
+              (c) =>
+                  c.getAttribute('android:name') ==
+                  'android.intent.category.LAUNCHER',
+            ))
+          alias,
+    ];
 
     test('has one alias for each look, and one of them is on', () {
       final kotlin = File(
@@ -185,7 +196,11 @@ void main() {
     test('no build has an icon outside the aliases', () {
       const tools = 'http://schemas.android.com/tools';
       for (final activity in manifest.findAllElements('activity')) {
-        if (activity.findElements('intent-filter').isEmpty) continue;
+        if (!activity.toXmlString().contains(
+          'android.intent.category.LAUNCHER',
+        )) {
+          continue;
+        }
         expect(activity.getAttribute('node', namespace: tools), 'remove');
       }
     });

@@ -42,6 +42,9 @@ void main() {
 
   Future<List<String>> said(WidgetTester tester, Map<String, Object> p) async {
     final container = await seededContainer(tester, p);
+    // The outlook asks whether private sections are hidden, which is loading.
+    container.read(symptomOutlookProvider);
+    await tester.pump(const Duration(milliseconds: 20));
     return [
       for (final item in container.read(symptomOutlookProvider)) item.symptom,
     ];

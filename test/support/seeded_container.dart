@@ -1,4 +1,5 @@
 import 'package:cyclecare/core/providers/app_settings_provider.dart';
+import 'package:cyclecare/features/tracking/application/log_preferences_controller.dart';
 import 'package:cyclecare/features/birth_control/application/birth_control_controller.dart';
 import 'package:cyclecare/features/modes/application/conceive_controller.dart';
 import 'package:cyclecare/features/pregnancy/application/pregnancy_controller.dart';
@@ -25,6 +26,8 @@ Future<ProviderContainer> seededContainer(
     await container.read(conceiveChoicesProvider.future);
     await container.read(hormoneSpanProvider.future);
     await container.read(cycleTrackerControllerProvider.future);
+    // Not a future: it says no until it has looked.
+    container.read(logPrivacyProvider);
     await Future<void>.delayed(const Duration(milliseconds: 20));
   });
   return container;
