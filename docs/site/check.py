@@ -125,8 +125,8 @@ home = files["index.html"].decode()
 courses = len(re.findall(r"^const \w+ = Course\(", (REPO / "lib/features/courses/domain/course_catalog.dart").read_text(), re.M))
 sounds = len(list((REPO / "assets/sounds").glob("*.ogg"))) if (REPO / "assets/sounds").exists() else 0
 widgets = len(re.findall(r'android.appwidget.provider"', (REPO / "android/app/src/main/AndroidManifest.xml").read_text()))
-if "Five widgets" in home and widgets != 5:
-    problems.append(f"the page says five widgets, the manifest has {widgets}")
+if "Six widgets" in home and widgets != 6:
+    problems.append(f"the page says six widgets, the manifest has {widgets}")
 for count, word, claim in ((courses, "courses", "six short courses"), (sounds, "sounds", "seven sounds")):
     if claim in home and count != {"six": 6, "seven": 7}[claim.split()[0]]:
         problems.append(f"the page says '{claim}', the app has {count} {word}")
