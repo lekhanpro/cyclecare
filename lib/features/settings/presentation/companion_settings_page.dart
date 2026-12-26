@@ -110,7 +110,13 @@ class CompanionSettingsPage extends ConsumerWidget {
           GlassGroup(
             children: [
               ListRow(
-                symbol: 'companion',
+                leading: ExcludeSemantics(
+                  child: Image.asset(
+                    state.type.stillAsset,
+                    width: 44,
+                    height: 44,
+                  ),
+                ),
                 title: 'Visit ${state.name}',
                 showChevron: true,
                 onTap: () {

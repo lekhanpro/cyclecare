@@ -207,7 +207,7 @@ class ExcludedCyclesPage extends ConsumerWidget {
                   subtitle: period.excludeFromPredictions
                       ? 'Left out'
                             '${period.predictionExclusionReason?.isNotEmpty ?? false ? ': ${period.predictionExclusionReason}' : ''}'
-                      : 'Counts towards estimates',
+                      : null,
                   value: !period.excludeFromPredictions,
                   onChanged: (counts) => saveSetting(
                     context,
