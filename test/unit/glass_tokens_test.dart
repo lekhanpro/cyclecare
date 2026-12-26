@@ -62,7 +62,7 @@ void main() {
           final accent = AccentRoles.resolve(palette.seed, brightness);
           final chrome = GlassTokens.worstChrome(brightness);
           final pill = _over(
-            GlassTokens.chromeSelection(accent.fill, brightness),
+            GlassTokens.chromeSelection(brightness),
             chrome,
           );
           expect(AppContrast.ratio(ink, chrome), greaterThanOrEqualTo(4.5));
@@ -107,6 +107,20 @@ void main() {
           );
         });
       }
+
+      test('the clearer lens is never worse than the frosted bar', () {
+        // glass_lens.frag keeps the light of what it shows inside this range.
+        final held = dark
+            ? const Color(0xFF7A7A7A) // 0.48
+            : const Color(0xFF8F8F8F); // 0.56
+        final lens = _over(GlassTokens.lensChromeFill(brightness), held);
+        expect(
+          AppContrast.ratio(ink, lens),
+          greaterThanOrEqualTo(
+            AppContrast.ratio(ink, GlassTokens.worstChrome(brightness)) - 0.05,
+          ),
+        );
+      });
 
       test('the painted tier holds ink with nothing blurred behind it', () {
         final fill = GlassTokens.paintedFill(

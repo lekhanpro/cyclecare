@@ -51,6 +51,24 @@ Keep tracking offline-first, sign-in optional, sharing explicit, estimates hones
 
 ---
 
+# Nothing is folded
+
+The owner's rule from 3.1, and how the leading iOS trackers work.
+
+- No accordions, expansion tiles, dropdowns, popup menus or "Show more" links.
+  A guard test bans the widgets.
+- Every choice is in sight: a card of `ItemPill`s, wrapped, one card per
+  category, in the category's `AppTone`. Three to five short answers use
+  `SegmentedTabs`. A long page gets a pinned category rail, not folds.
+- Things to browse (stories, articles, phases) run sideways in a `Rail` whose
+  last card is cut by the screen edge.
+- Something long and separate is its own page, opened by a row with an arrow.
+  An arrow means a page and nothing else.
+- Log opens over the current screen from the round button beside the tab bar and
+  closes back to the same place. It is not a tab. Open it with `openLog`.
+- Tones group; they do not state facts, and the accent stays the colour of
+  actions.
+
 # Glass
 
 Rules, in the order they matter.
@@ -96,8 +114,10 @@ a page scrolls, three on the painted tier.
 - A read of the backdrop is about three passes with the lens and six or more
   with a blur. Only `GlassBackdrop` and the alert may do it, and a test
   (`glass_cost_guard_test.dart`) says so.
-- A bar over a page that never stops moving does not read it
-  (`readsBackdrop: false`): the tab bar on Care, a tip above the tab bar.
+- A tip above the tab bar does not read the page (`readsBackdrop: false`).
+- The selection of a tab bar or segmented control is `LiquidTrack`: a painted
+  pill at rest, a second lens (`shaders/liquid_lens.frag`) only while it is held
+  or travelling.
 - Shadows of cards, chips and buttons are painted once into a small image and
   stretched (`soft_shadow.dart`). So is the wallpaper. Never put a `MaskFilter`
   or a clip in something a page repeats.

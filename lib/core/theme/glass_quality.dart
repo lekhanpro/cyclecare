@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show FrameTiming, ImageFilter;
 
 import 'package:flutter/foundation.dart';
@@ -122,7 +123,7 @@ class GlassQualityNotifier extends Notifier<GlassQualityState> {
 
   /// Raise this when the glass gets cheaper or dearer to draw, so a phone's old
   /// result is measured again.
-  static const int _engine = 2;
+  static const int _engine = 3;
 
   /// A result is kept this long. A phone that was hot or saving power on the
   /// day it was measured gets another chance.
@@ -238,9 +239,10 @@ class GlassQualityNotifier extends Notifier<GlassQualityState> {
 class FrameBudget {
   FrameBudget({required double refreshRate})
     : limit = Duration(
-        microseconds: (1e6 / refreshRate.clamp(30, 240) * 0.95)
-            .clamp(9500, 16000)
-            .round(),
+        microseconds: math.max(
+          (1e6 / refreshRate.clamp(30, 240) * 0.95).round(),
+          15800,
+        ),
       );
 
   static const int windowSize = 60;
@@ -248,7 +250,9 @@ class FrameBudget {
   /// Frames skipped first: the opening frames compile shaders and load images.
   static const int warmUp = 30;
 
-  /// Four frames in five have to be at least this quick.
+  /// Four frames in five have to be at least this quick. Never less than a 60 Hz
+  /// frame: judged against 8 ms, a fast screen turned the glass into paint on
+  /// phones that were drawing it smoothly.
   final Duration limit;
 
   int _seen = 0;

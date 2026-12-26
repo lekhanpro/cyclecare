@@ -23,26 +23,49 @@ import 'glass_outline.dart';
 /// The compiled lens, loaded once at start-up.
 abstract final class LensProgram {
   static const String asset = 'shaders/glass_lens.frag';
+  static const String dropAsset = 'shaders/liquid_lens.frag';
 
   static final ValueNotifier<ui.FragmentProgram?> _program = ValueNotifier(
     null,
   );
+  static final ValueNotifier<ui.FragmentProgram?> _drop = ValueNotifier(null);
   static bool _asked = false;
 
   /// Null until the shader is ready, and for good if it cannot be.
   static ValueListenable<ui.FragmentProgram?> get program => _program;
 
+  /// The moving lens of `LiquidTrack`. Null on the same terms.
+  static ValueListenable<ui.FragmentProgram?> get drop => _drop;
+
   /// Starts loading. Never throws: without the lens, glass is frosted.
   static void ensureLoaded() {
     if (_asked || !ui.ImageFilter.isShaderFilterSupported) return;
     _asked = true;
-    unawaited(
-      ui.FragmentProgram.fromAsset(asset).then<void>(
-        (program) => _program.value = program,
-        onError: (Object _) {},
-      ),
-    );
+    for (final (asset, slot) in [(asset, _program), (dropAsset, _drop)]) {
+      unawaited(
+        ui.FragmentProgram.fromAsset(asset).then<void>(
+          (program) => slot.value = program,
+          onError: (Object _) {},
+        ),
+      );
+    }
   }
+}
+
+/// Marks everything drawn inside a pane that reads the page. A second reader in
+/// there would see the pane's own layer and not the screen, so a moving lens
+/// paints itself instead.
+class InsideGlass extends InheritedWidget {
+  const InsideGlass({super.key, required this.reads, required super.child});
+
+  /// Whether the pane is reading the page now.
+  final bool reads;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<InsideGlass>()?.reads ?? false;
+
+  @override
+  bool updateShouldNotify(InsideGlass oldWidget) => reads != oldWidget.reads;
 }
 
 /// The clear pane a lens draws: its outline, and the glass colour it lays over
@@ -53,11 +76,16 @@ class LensShape {
     required this.radius,
     required this.fill,
     this.circle = false,
+    this.frost = 20,
   });
 
   final BorderRadius radius;
   final Color fill;
   final bool circle;
+
+  /// How far the frost reaches, in logical pixels. Less for a small bar, which
+  /// should show the page passing under it, than for a sheet full of text.
+  final double frost;
 }
 
 /// Frosts the page behind its child, and with a [lens] bends it at the edge.
@@ -82,6 +110,8 @@ class GlassBackdrop extends StatelessWidget {
   final LensShape? lens;
   final Widget Function(BuildContext context, bool lensed) builder;
 
+  Widget _inside(Widget child) => InsideGlass(reads: enabled, child: child);
+
   @override
   Widget build(BuildContext context) =>
       ValueListenableBuilder<ui.FragmentProgram?>(
@@ -91,7 +121,7 @@ class GlassBackdrop extends StatelessWidget {
             // The blur alone. Adding a colour filter to it costs another full
             // pass, and under this much fill it could not be seen.
             final filter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
-            final child = builder(context, false);
+            final child = _inside(builder(context, false));
             return BackdropGroup.of(context) != null
                 ? BackdropFilter.grouped(
                     filter: filter,
@@ -111,7 +141,7 @@ class GlassBackdrop extends StatelessWidget {
             dark: Theme.of(context).brightness == Brightness.dark,
             ratio: MediaQuery.devicePixelRatioOf(context),
             screen: View.of(context).physicalSize,
-            child: builder(context, enabled && lens != null),
+            child: _inside(builder(context, enabled && lens != null)),
           );
         },
       );
@@ -200,7 +230,7 @@ class _RenderLens extends RenderProxyBox {
       rect.width,
       rect.height,
       ...corners,
-      20 * r, // frost
+      (shape?.frost ?? 20) * r,
       shape == null ? 0 : math.min(short * 0.28, 18 * r), // bevel
       math.min(short * 0.40, 34 * r), // pull
       r,
@@ -211,7 +241,7 @@ class _RenderLens extends RenderProxyBox {
       0.35, // fill left at the rim
       0.95, // light
       0.16, // shade
-      large ? 5 : 14, // samples
+      large ? 5 : 16, // samples
       ..._config.dark ? const [0, 0.48] : const [0.56, 1],
     ];
     // The first two floats are the input size, set by the engine.

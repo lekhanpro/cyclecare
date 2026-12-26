@@ -222,11 +222,9 @@ void main() {
       expect(run(budget, 5, 1000), isFalse);
     });
 
-    test('a faster screen asks for faster frames', () {
-      expect(
-        FrameBudget(refreshRate: 120).limit,
-        lessThan(FrameBudget(refreshRate: 60).limit),
-      );
+    test('a fast screen does not turn smooth glass into paint', () {
+      // 12 ms is a missed 120 Hz frame now and then, and still smooth.
+      expect(run(FrameBudget(refreshRate: 120), 12, 5000), isFalse);
     });
   });
 

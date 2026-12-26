@@ -199,9 +199,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    for (final label in ['Today', 'Calendar', 'Log', 'Insights', 'Care']) {
+    for (final label in ['Today', 'Calendar', 'Insights', 'Care']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
+
+    expect(find.bySemanticsLabel('Log'), findsOneWidget);
 
     await tester.drag(find.byType(ListView), const Offset(0, -600));
     await tester.pumpAndSettle();

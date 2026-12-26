@@ -89,6 +89,12 @@ void main() {
           final bounds = tester.getRect(item);
           expect(bounds.width, greaterThanOrEqualTo(48));
           expect(bounds.height, greaterThanOrEqualTo(48));
+          // Log is a round button beside the bar, named for screen readers.
+          if (i == 2) {
+            expect(bounds.width, closeTo(bounds.height, 0.01));
+            expect(bounds.right, lessThan(viewport.right));
+            continue;
+          }
           final label = find.descendant(of: item, matching: find.byType(Text));
           final text = tester.renderObject<RenderParagraph>(label);
           expect(text.didExceedMaxLines, isFalse);

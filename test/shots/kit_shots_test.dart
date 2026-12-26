@@ -10,6 +10,104 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'shot_harness.dart';
 
+/// The 3.1 choices: pills by category, discs, a rail of picture cards.
+class _Choices extends StatelessWidget {
+  const _Choices();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.transparent,
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.xl,
+          vertical: AppSpacing.xl,
+        ),
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              ItemDisc(
+                icon: AppIcons.flow,
+                label: 'Period',
+                tone: AppTone.rose,
+                solid: true,
+                onTap: () {},
+              ),
+              ItemDisc(
+                icon: AppIcons.pain,
+                label: 'Symptoms',
+                tone: AppTone.violet,
+                onTap: () {},
+              ),
+              ItemDisc(
+                icon: AppIcons.moodHappy,
+                label: 'Mood',
+                tone: AppTone.peach,
+                selected: true,
+                onTap: () {},
+              ),
+              ItemDisc(
+                icon: AppIcons.pill,
+                label: 'Pill',
+                tone: AppTone.sage,
+                onTap: () {},
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Rail(
+            height: 168,
+            itemCount: 5,
+            itemBuilder: (context, i) => PictureCard(
+              eyebrow: 'Day 23',
+              title: 'What this part of your cycle can feel like',
+              icon: AppIcons.breath,
+              tone: AppTone.values[i],
+              done: i == 1,
+              onTap: () {},
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          for (final tone in AppTone.values) ...[
+            AppCard(
+              padding: AppInsets.compactCard,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(tone.name, style: AppTextStyles.headline),
+                  const SizedBox(height: AppSpacing.md),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      for (final (i, label) in const [
+                        'Cramps',
+                        'Headache',
+                        'Tender breasts',
+                        'Tired',
+                      ].indexed)
+                        ItemPill(
+                          label: label,
+                          icon: AppIcons.pain,
+                          tone: tone,
+                          selected: i.isOdd,
+                          strength: i == 1 ? 2 : 0,
+                          onTap: () {},
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
 class _Gallery extends StatelessWidget {
   const _Gallery();
 
@@ -312,6 +410,13 @@ class _Controls extends StatelessWidget {
 void _nothing() {}
 
 void main() {
+  for (final dark in [false, true]) {
+    testShot('choices ${dark ? 'dark' : 'light'}', (tester) async {
+      await pumpShotScreen(tester, const _Choices(), dark: dark, height: 1500);
+      await captureShot(tester, 'kit-choices${dark ? '-dark' : ''}');
+    });
+  }
+
   testShot('controls at 320 and 200 percent', (tester) async {
     await pumpShotScreen(
       tester,

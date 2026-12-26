@@ -7,10 +7,10 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/services/haptics.dart';
 import '../../core/theme/cyclecare_theme.dart';
-import '../../widgets/fluid_selection.dart';
 import '../../widgets/glass.dart';
 import '../../widgets/glass_button.dart';
 import '../../widgets/glass_sheet.dart';
+import '../../widgets/liquid_lens.dart';
 import '../../widgets/motion.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 
@@ -22,7 +22,13 @@ const _destinations = <_Destination>[
   _Destination(icon: AppIcons.selfCare, label: 'Care'),
 ];
 
-final int _careIndex = _destinations.indexWhere((d) => d.label == 'Care');
+final int _logIndex = _destinations.indexWhere((d) => d.isLog);
+
+/// The branches with a tab of their own, in the bar's order.
+final List<int> _places = [
+  for (var i = 0; i < _destinations.length; i++)
+    if (!_destinations[i].isLog) i,
+];
 
 @immutable
 class _Destination {
@@ -127,7 +133,7 @@ class _Dock extends StatelessWidget {
                     end: Alignment.bottomCenter,
                     colors: [
                       base.withValues(alpha: 0),
-                      base.withValues(alpha: 0.72),
+                      base.withValues(alpha: 0.42),
                     ],
                   ),
                 ),
@@ -141,13 +147,14 @@ class _Dock extends StatelessWidget {
   }
 }
 
-/// The floating Liquid Glass tab bar.
+/// The floating Liquid Glass tab bar, and the round Log button beside it.
 ///
-/// Five places in one capsule, with the accent kept for the one in the middle:
-/// Log is what the app is opened for. The selection is a pill of accent-tinted
-/// glass. Tap a tab, or slide along the bar and let go.
+/// Four places in one capsule. The selection is a neutral pill that lifts into a
+/// clear lens under a finger: tap a tab, or slide along the bar and let go. See
+/// `liquid_lens.dart`. Log is not a place but the thing the app is opened for, so
+/// it stands apart in the accent, where the thumb is.
 ///
-/// Labels grow with the person's text size for as long as all five fit on one
+/// Labels grow with the person's text size for as long as all four fit on one
 /// row. Past that the bar would cover half the page, so instead the tab being
 /// touched is shown above the bar at full size, the way iOS does it. A screen
 /// reader hears the same names either way.
@@ -157,6 +164,8 @@ class CycleNavigationBar extends StatefulWidget {
     required this.selectedIndex,
     required this.onDestinationSelected,
   });
+
+  /// Branch indexes, Log included.
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
 
@@ -166,6 +175,7 @@ class CycleNavigationBar extends StatefulWidget {
 
 class _CycleNavigationBarState extends State<CycleNavigationBar> {
   static const double _barPadding = 5;
+  static const double _gap = 8;
 
   static final TextStyle _label = AppTextStyles.body(
     fontSize: 12,
@@ -187,33 +197,19 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
   /// The label scale and slot widths that fit [inner].
   (double, List<double>) _fit(BuildContext context, double inner) {
     final asked = MediaQuery.textScalerOf(context).scale(12) / 12;
-    final natural = <double>[];
-    for (final d in _destinations) {
+    var widest = 0.0;
+    for (final i in _places) {
       final painter = TextPainter(
-        text: TextSpan(text: d.label, style: _label),
+        text: TextSpan(text: _destinations[i].label, style: _label),
         textDirection: Directionality.of(context),
       )..layout();
-      natural.add(painter.width);
+      widest = math.max(widest, painter.width);
       painter.dispose();
     }
-    List<double> at(double scale, [double gutter = 5]) => [
-      for (final width in natural)
-        math.max(
-          AppLayout.minTouchTarget,
-          (width * scale).ceilToDouble() + gutter * 2,
-        ),
-    ];
-    double total(List<double> widths) => widths.fold(0, (a, b) => a + b);
-
-    var scale = asked;
-    var widths = at(scale);
-    while (scale > 1 && total(widths) > inner) {
-      scale = math.max(1, scale - 0.05);
-      widths = at(scale);
-    }
-    if (total(widths) > inner) widths = at(scale, 1);
-    final spare = (inner - total(widths)) / widths.length;
-    return (scale, [for (final w in widths) w + spare]);
+    // Equal slots, so the lens keeps its size as it goes along the bar.
+    final slot = inner / _places.length;
+    final scale = math.min(asked, math.max(1.0, (slot - 4) / widest));
+    return (scale, List<double>.filled(_places.length, slot));
   }
 
   @override
@@ -234,25 +230,40 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
             constraints: const BoxConstraints(maxWidth: 520),
             child: LayoutBuilder(
               builder: (context, outer) {
+                // The round button is as tall as the bar, unless that leaves a
+                // tab too narrow to touch.
+                const around = _gap + _barPadding * 2;
+                final button = math.min(
+                  _height(1) + _barPadding * 2,
+                  math.max(
+                    AppLayout.minTouchTarget,
+                    outer.maxWidth -
+                        around -
+                        AppLayout.minTouchTarget * _places.length,
+                  ),
+                );
                 final (scale, widths) = _fit(
                   context,
-                  outer.maxWidth - _barPadding * 2,
+                  outer.maxWidth - button - around,
                 );
                 final asked = MediaQuery.textScalerOf(context).scale(12) / 12;
+                final small = asked > scale + 0.1;
                 return Stack(
+                  key: const ValueKey('floating-navigation-surface'),
                   clipBehavior: Clip.none,
                   children: [
-                    GlassSurface(
-                      key: const ValueKey('floating-navigation-surface'),
-                      tone: GlassTone.chrome,
-                      elevation: GlassElevation.floating,
-                      // The garden on Care moves for as long as it is open.
-                      readsBackdrop: widget.selectedIndex != _careIndex,
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                      padding: const EdgeInsets.all(_barPadding),
-                      child: _track(context, scale, widths, asked),
+                    Row(
+                      children: [
+                        Expanded(child: _track(context, scale, widths, small)),
+                        const SizedBox(width: _gap),
+                        _LogButton(
+                          size: button,
+                          selected: widget.selectedIndex == _logIndex,
+                          onTap: () => widget.onDestinationSelected(_logIndex),
+                        ),
+                      ],
                     ),
-                    if (asked > scale + 0.1)
+                    if (small)
                       Positioned(
                         left: 0,
                         right: 0,
@@ -272,62 +283,63 @@ class _CycleNavigationBarState extends State<CycleNavigationBar> {
   double _iconSize(double scale) => 24 * math.min(scale, 1.25);
 
   double _height(double scale) => math.max(
-    60,
-    14 + _iconSize(scale) + 6 + 3 + (12 * scale * 1.25).ceilToDouble(),
+    56,
+    10 + _iconSize(scale) + 4 + 3 + (12 * scale * 1.25).ceilToDouble(),
   );
 
   Widget _track(
     BuildContext context,
     double scale,
     List<double> widths,
-    double asked,
+    bool small,
   ) {
-    final small = asked > scale + 0.1;
-    return SizedBox(
+    final brightness = Theme.of(context).brightness;
+    final plain = GlassPreferences.reduceTransparencyOf(context);
+    final radius = BorderRadius.circular(AppRadii.pill);
+    return LiquidTrack(
+      widths: widths,
       height: _height(scale),
-      child: FluidTrack(
-        widths: widths,
-        selected: widget.selectedIndex,
-        onSelected: widget.onDestinationSelected,
-        onScrub: small ? (index) => _peek.value = index : null,
-        pill: const _SelectionPill(),
-        slotBuilder: (context, i, highlighted) => Listener(
-          onPointerDown: small ? (_) => _peek.value = i : null,
+      padding: const EdgeInsets.all(_barPadding),
+      selected: _places.indexOf(widget.selectedIndex),
+      onSelected: (i) => widget.onDestinationSelected(_places[i]),
+      onScrub: small
+          ? (i) => _peek.value = i == null ? null : _places[i]
+          : null,
+      swell: 0.03,
+      surface: (track) => GlassSurface(
+        tone: GlassTone.chrome,
+        elevation: GlassElevation.floating,
+        borderRadius: radius,
+        padding: const EdgeInsets.all(_barPadding),
+        child: track,
+      ),
+      look: LensLook(
+        ink: GlassTokens.chromeAccentInk(context.accent, brightness),
+        pill: GlassDecoration(
+          fill: GlassTokens.chromeSelection(brightness),
+          borderRadius: radius,
+          rimWidth: 0,
+          stroke: plain ? context.accent.text : null,
+        ),
+      ),
+      slotBuilder: (context, i, highlighted) {
+        final index = _places[i];
+        return Listener(
+          onPointerDown: small ? (_) => _peek.value = index : null,
           onPointerUp: small ? (_) => _peek.value = null : null,
           onPointerCancel: small ? (_) => _peek.value = null : null,
           child: _NavItem(
-            key: ValueKey('main-nav-$i'),
-            destination: _destinations[i],
-            selected: i == widget.selectedIndex,
+            key: ValueKey('main-nav-$index'),
+            destination: _destinations[index],
+            selected: index == widget.selectedIndex,
             highlighted: highlighted,
             position: i,
             labelScale: scale,
             iconSize: _iconSize(scale),
-            onTap: () => widget.onDestinationSelected(i),
+            onTap: () => widget.onDestinationSelected(index),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The selection: a pill of accent-tinted glass resting in the bar.
-class _SelectionPill extends StatelessWidget {
-  const _SelectionPill();
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final dark = brightness == Brightness.dark;
-    final plain = GlassPreferences.reduceTransparencyOf(context);
-    return DecoratedBox(
-      decoration: GlassDecoration(
-        fill: GlassTokens.chromeSelection(context.accent.fill, brightness),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        rimTop: Colors.white.withValues(alpha: dark ? 0.30 : 0.95),
-        rimBottom: Colors.white.withValues(alpha: dark ? 0.06 : 0.40),
-        rimWidth: plain ? 0 : 0.8,
-      ),
+        );
+      },
     );
   }
 }
@@ -370,20 +382,20 @@ class _NavItem extends StatelessWidget {
       selected: selected,
       inMutuallyExclusiveGroup: true,
       semanticLabel: destination.label,
-      semanticValue: 'Tab ${position + 1} of ${_destinations.length}',
+      semanticValue: 'Tab ${position + 1} of ${_places.length}',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.pill),
-      growth: 5,
+      // The lens answers the finger. The icons stay where they are.
+      growth: 0,
+      glowColor: Colors.transparent,
       child: SizedBox.expand(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(
-              height: iconSize + 6,
+              height: iconSize + 4,
               child: Center(
-                child: destination.isLog
-                    ? _LogMark(icon: destination.icon, size: iconSize)
-                    : Icon(destination.icon, size: iconSize, color: ink),
+                child: Icon(destination.icon, size: iconSize, color: ink),
               ),
             ),
             const SizedBox(height: 3),
@@ -394,10 +406,7 @@ class _NavItem extends StatelessWidget {
               overflow: TextOverflow.visible,
               textAlign: TextAlign.center,
               textScaler: TextScaler.linear(labelScale),
-              style: _CycleNavigationBarState._label.copyWith(
-                color: ink,
-                fontWeight: highlighted ? FontWeight.w700 : FontWeight.w500,
-              ),
+              style: _CycleNavigationBarState._label.copyWith(color: ink),
             ),
           ],
         ),
@@ -406,22 +415,36 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// The primary action's mark: the one solid accent shape on the bar.
-class _LogMark extends StatelessWidget {
-  const _LogMark({required this.icon, required this.size});
+/// Log, beside the bar: the one solid accent shape down here.
+class _LogButton extends StatelessWidget {
+  const _LogButton({
+    required this.size,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final IconData icon;
   final double size;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final accent = context.accent;
-    return DecoratedBox(
-      decoration: prominentGlass(context, accent.fill),
-      child: SizedBox(
-        width: size * 1.8,
-        height: size + 6,
-        child: Icon(icon, size: size * 0.86, color: accent.onFill),
+    return SpringPressable(
+      key: ValueKey('main-nav-$_logIndex'),
+      onTap: onTap,
+      haptic: false,
+      selected: selected,
+      semanticLabel: 'Log',
+      excludeChildSemantics: true,
+      borderRadius: BorderRadius.circular(AppRadii.pill),
+      growth: 8,
+      child: DecoratedBox(
+        decoration: prominentGlass(context, accent.fill),
+        child: SizedBox.square(
+          dimension: size,
+          child: Icon(AppIcons.plus, size: 28, color: accent.onFill),
+        ),
       ),
     );
   }

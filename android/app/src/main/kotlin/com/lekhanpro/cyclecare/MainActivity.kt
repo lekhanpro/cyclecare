@@ -41,6 +41,29 @@ class MainActivity : FlutterFragmentActivity() {
         // A recreated activity already delivered its launch intent.
         if (savedInstanceState != null) initialRouteConsumed = true
         super.onCreate(savedInstanceState)
+        useFastestRefreshRate()
+    }
+
+    /**
+     * Many phones run an app at 60 Hz until it asks for more. Picks the fastest
+     * mode of the resolution in use. A preference only: battery saver and the
+     * phone's own display settings still win.
+     */
+    private fun useFastestRefreshRate() {
+        @Suppress("DEPRECATION")
+        val screen = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display
+            else windowManager.defaultDisplay) ?: return
+        val current = screen.mode
+        val fastest = screen.supportedModes
+            .filter {
+                it.physicalWidth == current.physicalWidth &&
+                    it.physicalHeight == current.physicalHeight
+            }
+            .maxByOrNull { it.refreshRate } ?: return
+        if (fastest.refreshRate <= current.refreshRate + 1) return
+        window.attributes = window.attributes.apply {
+            preferredDisplayModeId = fastest.modeId
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

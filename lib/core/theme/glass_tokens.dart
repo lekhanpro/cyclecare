@@ -251,9 +251,20 @@ class GlassTokens {
     brightness == Brightness.dark ? Colors.white : Colors.black,
   );
 
-  /// The selection pill on floating chrome: the accent as a wash.
-  static Color chromeSelection(Color accentFill, Brightness brightness) =>
-      accentFill.withValues(alpha: brightness == Brightness.dark ? 0.17 : 0.13);
+  /// The selection pill on floating chrome: neutral, as on iOS. The accent is in
+  /// the icon and the word.
+  static Color chromeSelection(Brightness brightness) =>
+      brightness == Brightness.dark
+      ? const Color(0x24FFFFFF)
+      : const Color(0x12201018);
+
+  /// The fill of chrome drawn by the lens. Clearer than the frosted tier's: the
+  /// lens holds what it shows between two levels (`u_range` in
+  /// glass_lens.frag), so ink on it is never worse off than on [worstChrome].
+  static Color lensChromeFill(Brightness brightness) => spec(
+    GlassMaterial.chrome,
+    brightness,
+  ).fill.withValues(alpha: brightness == Brightness.dark ? 0.50 : 0.48);
 
   /// The accent as ink on floating chrome, deepened or lifted until it holds
   /// 4.5:1 on [worstChrome] with the selection pill under it.
@@ -261,7 +272,7 @@ class GlassTokens {
       _chromeInk[(accent.text, accent.fill, brightness)] ??=
           AccentRoles.readableOn(
             Color.alphaBlend(
-              chromeSelection(accent.fill, brightness),
+              chromeSelection(brightness),
               worstChrome(brightness),
             ),
             accent.text,

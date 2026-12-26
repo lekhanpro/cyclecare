@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('only GlassBackdrop and the alert read what is behind them', () {
+  test('only GlassBackdrop, the moving lens and the alert read what is behind', () {
     // A stray BackdropFilter costs several passes over the whole screen at
     // every frame. Glass goes through GlassSurface or GlassBlur.
     final readers = [
@@ -15,7 +15,12 @@ void main() {
             ).hasMatch(file.readAsStringSync()))
           file.uri.pathSegments.last,
     ]..sort();
-    expect(readers, ['app_feedback.dart', 'refractive_pane.dart']);
+    // The lens reads only while a finger has it out of the bar.
+    expect(readers, [
+      'app_feedback.dart',
+      'liquid_lens.dart',
+      'refractive_pane.dart',
+    ]);
   });
 
   test('nothing in the app asks for a mask or a colour filter layer', () {

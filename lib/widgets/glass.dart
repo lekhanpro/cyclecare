@@ -676,7 +676,10 @@ class GlassSurface extends StatelessWidget {
             ? LensShape(
                 radius: radius,
                 circle: shape == BoxShape.circle,
-                fill: fill,
+                fill: tone == GlassTone.chrome && tint == null
+                    ? GlassTokens.lensChromeFill(brightness)
+                    : fill,
+                frost: tone == GlassTone.chrome ? 9 : 20,
               )
             : null,
         builder: (context, lensed) => DecoratedBox(

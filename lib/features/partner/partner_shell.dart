@@ -689,11 +689,9 @@ class _PartnerNavigationBar extends StatelessWidget {
                 58.0,
                 42 + (scaler.scale(11) * 1.3).ceilToDouble(),
               );
-              final rtl = Directionality.of(context) == TextDirection.rtl;
-              final column = selected.index % columns;
-              final row = selected.index ~/ columns;
+              final brightness = Theme.of(context).brightness;
               final rows = _Tab.values.length ~/ columns;
-              return GlassSurface(
+              Widget surface(Widget child) => GlassSurface(
                 key: const ValueKey('partner-navigation'),
                 tone: GlassTone.chrome,
                 elevation: GlassElevation.floating,
@@ -701,38 +699,49 @@ class _PartnerNavigationBar extends StatelessWidget {
                   rows == 1 ? AppRadii.pill : 30,
                 ),
                 padding: const EdgeInsets.all(_padding),
-                child: SizedBox(
-                  height: height * rows,
-                  child: Stack(
-                    children: [
-                      FluidSelection(
-                        start: (rtl ? columns - 1 - column : column) * width,
+                child: child,
+              );
+              final pill = GlassDecoration(
+                fill: GlassTokens.chromeSelection(brightness),
+                borderRadius: BorderRadius.circular(AppRadii.pill),
+                rimWidth: 0,
+              );
+              if (rows == 1) {
+                return LiquidTrack(
+                  widths: List<double>.filled(columns, width),
+                  height: height,
+                  padding: const EdgeInsets.all(_padding),
+                  selected: selected.index,
+                  onSelected: (i) => onSelected(_Tab.values[i]),
+                  swell: 0.03,
+                  surface: surface,
+                  look: LensLook(
+                    pill: pill,
+                    ink: GlassTokens.chromeAccentInk(
+                      context.accent,
+                      brightness,
+                    ),
+                  ),
+                  slotBuilder: (context, i, highlighted) =>
+                      _item(context, _Tab.values[i], highlighted),
+                );
+              }
+              // Enlarged text wraps the tabs into rows, where nothing slides.
+              return surface(
+                Wrap(
+                  children: [
+                    for (final tab in _Tab.values)
+                      SizedBox(
                         width: width,
-                        top: row * height,
-                        bottom: (rows - 1 - row) * height,
+                        height: height,
                         child: DecoratedBox(
-                          decoration: GlassDecoration.of(
-                            context,
-                            material: GlassMaterial.thin,
-                            borderRadius: BorderRadius.circular(AppRadii.pill),
-                            tint: context.accent.fill.withValues(
-                              alpha: context.isDark ? 0.28 : 0.13,
-                            ),
-                          ),
+                          decoration: tab == selected
+                              ? pill
+                              : const BoxDecoration(),
+                          child: _item(context, tab, tab == selected),
                         ),
                       ),
-                      Wrap(
-                        children: [
-                          for (final tab in _Tab.values)
-                            SizedBox(
-                              width: width,
-                              height: height,
-                              child: _item(context, tab),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               );
             },
@@ -759,9 +768,14 @@ class _PartnerNavigationBar extends StatelessWidget {
     return widest;
   }
 
-  Widget _item(BuildContext context, _Tab tab) {
+  Widget _item(BuildContext context, _Tab tab, bool highlighted) {
     final on = tab == selected;
-    final color = on ? context.accent.text : context.mutedColor;
+    final color = highlighted
+        ? GlassTokens.chromeAccentInk(
+            context.accent,
+            Theme.of(context).brightness,
+          )
+        : context.inkColor;
     return Pressable(
       key: ValueKey('partner-tab-${tab.name}'),
       onTap: () => onSelected(tab),
@@ -772,8 +786,7 @@ class _PartnerNavigationBar extends StatelessWidget {
       semanticValue: 'Tab ${tab.index + 1} of ${_Tab.values.length}',
       excludeChildSemantics: true,
       borderRadius: BorderRadius.circular(AppRadii.pill),
-      scale: 1.07,
-      bloom: true,
+      scale: 1,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -784,7 +797,7 @@ class _PartnerNavigationBar extends StatelessWidget {
             style: AppTextStyles.body(
               fontSize: 11,
               height: 1.3,
-              fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ).copyWith(color: color),
           ),
         ],
