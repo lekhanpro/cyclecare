@@ -255,7 +255,7 @@ class _Dot extends StatelessWidget {
 /// True when two columns side by side would be too tight: a narrow screen
 /// or large text. The two sides are then stacked.
 bool _stack(BuildContext context, double width) =>
-    width < 340 || MediaQuery.textScalerOf(context).scale(10) > 13;
+    width < 270 || MediaQuery.textScalerOf(context).scale(10) > 13;
 
 /// Two values for one thing, side by side, or one above the other when
 /// there is no room.
@@ -705,8 +705,18 @@ class _TemperatureCard extends StatelessWidget {
                   spacing: AppSpacing.lg,
                   runSpacing: AppSpacing.xs,
                   children: [
-                    Text('━ $aName', style: legend),
-                    Text('┅ $bName', style: legend),
+                    _Key(
+                      name: aName,
+                      tone: _firstTone,
+                      dashed: false,
+                      style: legend,
+                    ),
+                    _Key(
+                      name: bName,
+                      tone: _secondTone,
+                      dashed: true,
+                      style: legend,
+                    ),
                     Text('Day 1 to $days, °C', style: legend),
                   ],
                 ),
@@ -796,4 +806,42 @@ class _TemperaturePainter extends CustomPainter {
   @override
   bool shouldRepaint(_TemperaturePainter old) =>
       old.a != a || old.b != b || old.first != first || old.second != second;
+}
+
+/// A line sample and a name, for the temperature legend.
+class _Key extends StatelessWidget {
+  const _Key({
+    required this.name,
+    required this.tone,
+    required this.dashed,
+    required this.style,
+  });
+
+  final String name;
+  final AppTone tone;
+  final bool dashed;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = tone.of(context).solid;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < (dashed ? 3 : 1); i++) ...[
+          Container(
+            width: dashed ? 6 : 22,
+            height: 3,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          if (dashed && i < 2) const SizedBox(width: 2),
+        ],
+        const SizedBox(width: AppSpacing.xs),
+        Text(name, style: style),
+      ],
+    );
+  }
 }

@@ -440,9 +440,8 @@ class _Steps extends StatelessWidget {
   );
 }
 
-/// What goes into the shared picture. Everything starts off except the
-/// drawing of pages whose drawing shows nothing recorded; the person adds
-/// what they want.
+/// What goes into the shared picture. Everything starts off, leaving a
+/// plain sky and "My year"; the person adds what they want.
 class YearShareSheet extends ConsumerStatefulWidget {
   const YearShareSheet({super.key, required this.year, required this.page});
 
@@ -455,7 +454,9 @@ class YearShareSheet extends ConsumerStatefulWidget {
 
 class _YearShareSheetState extends ConsumerState<YearShareSheet> {
   final _picture = GlobalKey();
-  late bool _drawing = !widget.page.pictureShowsRecords;
+  // Off to start: even a drawing says something (how many cycles, which
+  // months were logged). The person adds what they want.
+  bool _drawing = false;
   bool _words = false;
   bool _busy = false;
 

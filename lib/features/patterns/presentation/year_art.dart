@@ -225,7 +225,7 @@ class YearArtPainter extends CustomPainter {
             : i / (year.monthDays.length - 1);
         final x = w * (0.28 + 0.66 * t);
         final y = h * (0.42 - 0.26 * math.sin(math.pi * t));
-        final s = r * (0.18 + 0.5 * (n / most));
+        final s = r * (0.14 + 0.3 * (n / most));
         final paint = Paint()
           ..color = _star.withValues(alpha: n == 0 ? 0.35 : 1);
         canvas.drawCircle(
