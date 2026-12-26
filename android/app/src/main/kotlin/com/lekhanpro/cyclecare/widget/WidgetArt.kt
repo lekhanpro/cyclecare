@@ -61,12 +61,6 @@ object WidgetArt {
         days(ring.fertileFrom, ring.fertileTo, R.color.widget_mark_fertile)
         days(ring.ovulation, ring.ovulation, R.color.widget_mark_ovulation)
 
-        // A line of light along the inner edge, as on the ring in the app.
-        paint.strokeWidth = max(1f, size * 0.006f)
-        paint.color = context.getColor(R.color.widget_glass_sheen)
-        val inner = RectF(box).apply { inset(width * 0.42f, width * 0.42f) }
-        canvas.drawArc(inner, 150f, 130f, false, paint)
-
         val angle = Math.toRadians((-90 + (min(ring.day, ring.length) - 0.5f) * step).toDouble())
         val x = size / 2f + radius * cos(angle).toFloat()
         val y = size / 2f + radius * sin(angle).toFloat()

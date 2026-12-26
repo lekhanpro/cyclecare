@@ -309,10 +309,10 @@ class WidgetFaces(private val context: Context, private val state: WidgetState) 
         return views(if (beside) R.layout.widget_companion_beside else R.layout.widget_companion).apply {
             setImageViewBitmap(R.id.widget_still, still)
             val line = entry.line
-            text(R.id.widget_title, if (line.isEmpty() || beside && lines >= 110) state.companionName else "")
+            text(R.id.widget_title, if (line.isEmpty()) state.companionName else "")
             text(R.id.widget_subtitle, if (beside || lines >= 130) line else "", if (lines < 70) 13f else 15f)
             setInt(R.id.widget_subtitle, "setMaxLines", if (beside) (lines / 24).toInt().coerceIn(2, 5) else 2)
-            card(sentence("${state.companionName}.", line))
+            card(line.ifEmpty { state.companionName })
         }
     }
 

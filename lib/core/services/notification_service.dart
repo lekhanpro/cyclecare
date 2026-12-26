@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/reminders/domain/reminder.dart';
 import '../../features/reminders/domain/reminder_planner.dart';
+import '../../features/system/domain/app_look.dart';
 import '../../features/tracking/domain/cycle_models.dart';
 import '../platform/launch_route_bridge.dart';
 import '../platform/launch_routes.dart';
@@ -17,8 +18,9 @@ export '../../features/reminders/domain/reminder.dart';
 export '../../features/reminders/domain/reminder_planner.dart'
     show NoticeRepeat, ReminderFacts;
 
-/// What a discreet notification says, whatever it is about.
-const String discreetTitle = 'CycleCare';
+/// What a discreet notification says, whatever it is about: the name under the
+/// app's icon, which can be another one, and that there is something.
+String get discreetTitle => CurrentLook.value.appName;
 const String discreetBody = 'You have a reminder.';
 
 /// A single notice at a chosen moment, such as an appointment.
@@ -245,7 +247,12 @@ class NotificationService {
       );
     }
 
-    final settings = await loadSettings();
+    final stored = await loadSettings();
+    // Under another name nothing may say what the app is about.
+    final settings = CurrentLook.value.discreet &&
+            stored.privacy == ReminderPrivacy.full
+        ? stored.copyWith(privacy: ReminderPrivacy.discreet)
+        : stored;
     final now = _clock();
     final failures = <ScheduleFailure>[];
     final skipped = <ScheduleSkip>[];

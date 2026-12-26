@@ -16,7 +16,6 @@
     <color name="widget_glass_blush_end">#00C77BA0</color>
     <color name="widget_glass_rim">#4DFFFFFF</color>
     <color name="widget_glass_edge">#40000000</color>
-    <color name="widget_glass_sheen">#40FFFFFF</color>
     <color name="widget_text_primary">#F8EEF3</color>
     <color name="widget_text_secondary">#DDD1D9</color>
     <color name="widget_button_fill">#E2A7BF</color>

@@ -38,6 +38,9 @@ import '../../features/health/presentation/medicines_screen.dart';
 import '../../features/reminders/reminders_screen.dart';
 import '../../features/tracking/presentation/health_report_screen.dart';
 import '../../features/splash/splash_screen.dart';
+import '../../features/system/presentation/breathe_entry.dart';
+import '../../features/system/presentation/discreet_screen.dart';
+import '../../features/system/presentation/widgets_screen.dart';
 import '../../features/tracking/application/cycle_tracker_controller.dart';
 import '../theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
@@ -77,6 +80,9 @@ class AppRoutes {
   static const cycleReview = '/cycle-review';
   static const csvExport = '/export-csv';
   static const breastCheck = '/breast-check';
+  static const discreet = '/discreet';
+  static const widgets = '/widgets';
+  static const breathe = '/breathe';
 }
 
 final _partnerRoleStoreProvider = FutureProvider<SharedPreferences>(
@@ -353,6 +359,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, __) => pushPage(child: const CsvExportScreen()),
       ),
       GoRoute(path: AppRoutes.breastCheck, pageBuilder: (_, __) => pushPage(child: const BreastCheckScreen())),
+      GoRoute(path: AppRoutes.discreet, pageBuilder: (_, __) => pushPage(child: const DiscreetScreen())),
+      GoRoute(path: AppRoutes.widgets, pageBuilder: (_, __) => pushPage(child: const WidgetsScreen())),
+      GoRoute(path: AppRoutes.breathe, pageBuilder: (_, __) => pushPage(child: const BreatheEntry())),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(

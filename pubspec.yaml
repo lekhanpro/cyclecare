@@ -75,6 +75,7 @@ flutter:
 
   assets:
     - assets/
+    - assets/launcher/
     - assets/pets/still/
     - assets/pets/rig/
     - assets/pets/garden/
