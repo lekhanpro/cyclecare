@@ -218,7 +218,12 @@ class DayWords {
     final future = day.isAfter(data.today);
     return DayWords(
       big: number == null ? shortDate(day) : 'Day $number',
-      phase: period != null || cycle?.when == DialCycle.current && _past(cycle!)
+      // A record, or a likely period day, says more than the phase.
+      phase:
+          period != null ||
+              cycle?.when == DialCycle.current && _past(cycle!) ||
+              status == DayStatus.predictedPeriod &&
+                  phase != CyclePhase.menstrual
           ? null
           : phase,
       line: switch (status) {
@@ -230,7 +235,7 @@ class DayWords {
         DayStatus.fertile => 'Estimated fertile day',
         DayStatus.fertilePossible => 'Could be fertile, estimated',
         DayStatus.ovulation => 'Estimated ovulation',
-        DayStatus.pms => 'Estimated days before a period',
+        DayStatus.pms => 'Estimated PMS day',
         DayStatus.normal when future && phase == null =>
           'Nothing estimated for this day',
         DayStatus.normal => future ? 'Estimated' : '',

@@ -159,7 +159,7 @@ class _StoryReaderState extends ConsumerState<StoryReader>
       context,
     ).scaffoldBackgroundColor.withValues(alpha: 1);
     final top = Color.alphaBlend(roles.wash.first, paper);
-    final foot = Color.lerp(roles.wash.last, context.cardColor, 0.35)!;
+    final sheet = context.cardColor;
     final page = CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.arrowRight): () => _go(1),
@@ -175,10 +175,13 @@ class _StoryReaderState extends ConsumerState<StoryReader>
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [top, foot],
+                // The words' sheet runs on under a page pulled past its end.
+                colors: [top, top, sheet, sheet],
+                stops: const [0, 0.7, 0.7, 1],
               ),
             ),
             child: SafeArea(
+              bottom: false,
               child: Column(
                 children: [
                   Padding(
@@ -261,69 +264,81 @@ class _StoryReaderState extends ConsumerState<StoryReader>
   );
 
   Widget _content(ToneRoles roles) => LayoutBuilder(
-    builder: (context, constraints) => GestureDetector(
-      key: const ValueKey('story-page'),
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      onTapUp: (details) => _tap(details, constraints.maxWidth),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: ClampingScrollPhysics(),
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 560),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                      height: (constraints.maxHeight * 0.42).clamp(140, 340),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.sm,
-                        ),
-                        child: StoryPicture(
-                          art: widget.story.art,
-                          tone: widget.story.tone,
-                        ),
-                      ),
+    builder: (context, constraints) {
+      final height = constraints.maxHeight;
+      final picture = (height * 0.46).clamp(150.0, 380.0);
+      return GestureDetector(
+        key: const ValueKey('story-page'),
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTapUp: (details) => _tap(details, constraints.maxWidth),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: ClampingScrollPhysics(),
+            ),
+            child: Stack(
+              children: [
+                SizedBox(
+                  height: picture,
+                  width: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: _overlap * 0.6),
+                    child: StoryPicture(
+                      art: widget.story.art,
+                      tone: widget.story.tone,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.xxl,
-                        AppSpacing.xxl,
-                        AppSpacing.xxl,
-                        AppSpacing.xxl,
-                      ),
-                      child: AnimatedSwitcher(
-                        duration: Motion.of(context)(AppDurations.normal),
-                        switchInCurve: AppCurves.out,
-                        layoutBuilder: (current, previous) => Stack(
-                          alignment: Alignment.topCenter,
-                          children: [...previous, ?current],
-                        ),
-                        child: _Words(
-                          key: ValueKey(_page),
-                          page: _pages[_page],
-                          tone: widget.story.tone,
-                          more: _last ? _moreLabel : null,
-                          onMore: _openMore,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                // The words stand on a sheet laid over the foot of the picture.
+                Container(
+                  margin: EdgeInsets.only(top: picture - _overlap),
+                  constraints: BoxConstraints(
+                    minHeight: height - picture + _overlap,
+                  ),
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: context.cardColor,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(AppRadii.sheet),
+                    ),
+                  ),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.xxl,
+                    AppSpacing.xxl + AppSpacing.xs,
+                    AppSpacing.xxl,
+                    AppSpacing.xxl + MediaQuery.viewPaddingOf(context).bottom,
+                  ),
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: AnimatedSwitcher(
+                      duration: Motion.of(context)(AppDurations.normal),
+                      switchInCurve: AppCurves.out,
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.topCenter,
+                        children: [...previous, ?current],
+                      ),
+                      child: _Words(
+                        key: ValueKey(_page),
+                        page: _pages[_page],
+                        tone: widget.story.tone,
+                        more: _last ? _moreLabel : null,
+                        onMore: _openMore,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
+
+  static const double _overlap = 30;
 
   String? get _moreLabel {
     final story = widget.story;
@@ -338,7 +353,12 @@ class _StoryReaderState extends ConsumerState<StoryReader>
 
   /// Plain buttons for anyone who cannot use the sides of the screen.
   Widget _steps() => Padding(
-    padding: const EdgeInsets.all(AppSpacing.md),
+    padding: EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.xs,
+      AppSpacing.md,
+      AppSpacing.xs + MediaQuery.viewPaddingOf(context).bottom,
+    ),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -463,8 +483,12 @@ class _Words extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           if (page.care)
-            AppCard(
+            Container(
               padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: roles.surface,
+                borderRadius: BorderRadius.circular(AppRadii.control),
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -484,7 +508,7 @@ class _Words extends StatelessWidget {
                 key: const ValueKey('story-more'),
                 label: more!,
                 icon: AppIcons.article,
-                kind: GlassButtonKind.glass,
+                kind: GlassButtonKind.tonal,
                 onPressed: onMore,
               ),
             ),

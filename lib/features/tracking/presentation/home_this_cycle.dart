@@ -25,13 +25,11 @@ class HomeThisCycle extends StatefulWidget {
     required this.data,
     required this.prediction,
     required this.model,
-    required this.bleed,
   });
 
   final CycleTrackerState data;
   final CyclePrediction prediction;
   final CyclePhaseModel model;
-  final double bleed;
 
   @override
   State<HomeThisCycle> createState() => _HomeThisCycleState();
@@ -80,15 +78,30 @@ class _HomeThisCycleState extends State<HomeThisCycle> {
               ),
             )
         else
-          Rail(
-            height: _WindowCard.heightFor(context),
-            controller: _scroll,
-            bleed: widget.bleed,
-            semanticLabel: 'Phases and dates',
-            itemCount: rows.length,
-            itemBuilder: (context, i) => _WindowCard(
-              key: ValueKey('home-window-${rows[i].name}'),
-              window: rows[i],
+          // Six cards as tall as the one with the most to say, so no word is cut
+          // at any text size.
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            label: 'Phases and dates',
+            child: SingleChildScrollView(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, row) in rows.indexed) ...[
+                      if (i > 0) const SizedBox(width: AppSpacing.md),
+                      _WindowCard(
+                        key: ValueKey('home-window-${row.name}'),
+                        window: row,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
       ],
@@ -233,18 +246,6 @@ class _WindowCard extends ConsumerWidget {
   final bool wide;
 
   static const double width = 196;
-
-  static double heightFor(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    return 32 +
-        36 +
-        10 +
-        scaler.scale(16) * 1.3 +
-        scaler.scale(14) * 1.4 * 2 +
-        6 +
-        scaler.scale(13) * 1.4 * 3 +
-        4;
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

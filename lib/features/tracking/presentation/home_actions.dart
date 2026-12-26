@@ -76,7 +76,7 @@ class HomeActions extends ConsumerWidget {
         icon: AppIcons.symptoms,
         label: 'Symptoms',
         tone: AppTone.violet,
-        onTap: () => openLog(context, ref, day: day, group: 'symptoms'),
+        onTap: () => openLog(context, ref, day: day, section: 'symptoms'),
       ),
       ItemDisc(
         width: _discWidth,
@@ -84,7 +84,7 @@ class HomeActions extends ConsumerWidget {
         icon: AppIcons.moodHappy,
         label: 'Mood',
         tone: AppTone.peach,
-        onTap: () => openLog(context, ref, day: day, group: 'mood'),
+        onTap: () => openLog(context, ref, day: day, section: 'mood'),
       ),
       ..._byGoal(context, ref),
     ];
@@ -269,7 +269,7 @@ class HomeActions extends ConsumerWidget {
           label: 'Temp',
           semanticLabel: 'Temperature',
           tone: AppTone.teal,
-          onTap: () => openLog(context, ref, day: day, group: 'body'),
+          onTap: () => openLog(context, ref, day: day, section: 'body'),
         ),
         if (!ref.watch(logPrivacyProvider))
           ItemDisc(
@@ -278,7 +278,7 @@ class HomeActions extends ConsumerWidget {
             icon: AppIcons.heart,
             label: 'Sex',
             tone: AppTone.magenta,
-            onTap: () => openLog(context, ref, day: day, group: 'intimacy'),
+            onTap: () => openLog(context, ref, day: day, section: 'intimacy'),
           ),
       ];
     }
@@ -323,7 +323,7 @@ class HomeActions extends ConsumerWidget {
                 // A glass: 250 ml, or 8 oz.
                 ref.read(appSettingsSyncProvider).units.volume.quickAdds[1],
               )
-            : () => openLog(context, ref, day: day, group: 'rest'),
+            : () => openLog(context, ref, day: day, section: 'rest'),
       ),
     ];
   }

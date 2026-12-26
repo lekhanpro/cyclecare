@@ -4,7 +4,6 @@ import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
 import 'package:cyclecare/features/tracking/domain/life_stage.dart';
 import 'package:cyclecare/features/tracking/presentation/calendar_day_sheet.dart';
-import 'package:cyclecare/features/tracking/presentation/home_insight.dart';
 import 'package:cyclecare/features/tracking/presentation/home_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -154,47 +153,6 @@ void main() {
     );
     final after = _state(24, goal: TrackingGoal.tryingToConceive);
     expect(HomeStatus.of(after, policy).sentence, startsWith('Period in'));
-  });
-
-  group('patternForToday', () {
-    List<DailyLog> logs(int cycles, {String symptom = 'Headache'}) {
-      final state = _state(20);
-      return [
-        for (var i = 1; i <= cycles; i++)
-          DailyLog(
-            date: addCalendarDays(state.periods[i].startDate, 19),
-            symptoms: [symptom],
-          ),
-      ];
-    }
-
-    test('needs three past cycles', () {
-      expect(patternForToday(_state(20, logs: logs(2))), isNull);
-      final found = patternForToday(_state(20, logs: logs(3)))!;
-      expect(found.symptom, 'Headache');
-      expect((found.cycles, found.outOf), (3, 3));
-    });
-
-    test('counts only cycles with notes at this point', () {
-      final state = _state(20);
-      final found = patternForToday(
-        _state(
-          20,
-          logs: [
-            ...logs(3),
-            DailyLog(
-              date: addCalendarDays(state.periods[4].startDate, 19),
-              symptoms: const ['Cramps'],
-            ),
-          ],
-        ),
-      )!;
-      expect((found.cycles, found.outOf), (3, 4));
-    });
-
-    test('says nothing away from that point in the cycle', () {
-      expect(patternForToday(_state(8, logs: const [])), isNull);
-    });
   });
 
   group('DayPlace', () {

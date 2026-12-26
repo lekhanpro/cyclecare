@@ -168,22 +168,6 @@ void main() {
       await tester.pumpWidget(host(SizedBox(width: 310, child: PhaseBar(model: model))));
       expect(find.bySemanticsLabel(model.spokenSummary), findsOneWidget);
     });
-
-    testWidgets('tabs report selection and call back', (tester) async {
-      final model = designModel();
-      CyclePhase? tapped;
-      await tester.pumpWidget(host(PhaseTabs(
-        model: model,
-        selected: CyclePhase.luteal,
-        onSelected: (p) => tapped = p,
-      )));
-      await tester.tap(find.byKey(const ValueKey('phase-tab-follicular')));
-      expect(tapped, CyclePhase.follicular);
-      final luteal = tester.getSemantics(find.byKey(const ValueKey('phase-tab-luteal')));
-      expect(luteal, containsSemantics(isSelected: true, isButton: true));
-      expect(tester.getSize(find.byKey(const ValueKey('phase-tab-luteal'))).height,
-          greaterThanOrEqualTo(54));
-    });
   });
 
   group('CycleDial', () {

@@ -49,7 +49,7 @@ class QuickChoices {
 }
 
 /// The colour of a kind of record.
-AppTone logGroupTone(String groupId) => switch (groupId) {
+AppTone _toneOf(String groupId) => switch (groupId) {
   'flow' => AppTone.rose,
   'mood' => AppTone.peach,
   'symptoms' => AppTone.violet,
@@ -385,13 +385,13 @@ class _HomeLoggedState extends ConsumerState<HomeLogged> {
                   icon: items[i - 1].icon,
                   label: items[i - 1].label,
                   semanticLabel: '${items[i - 1].label}, logged',
-                  tone: logGroupTone(items[i - 1].groupId),
+                  tone: _toneOf(items[i - 1].groupId),
                   selected: true,
                   onTap: () => openLog(
                     context,
                     ref,
                     day: day,
-                    group: items[i - 1].groupId,
+                    section: items[i - 1].groupId,
                   ),
                 ),
         ),

@@ -180,15 +180,17 @@ Story? _day(StoryFacts facts) {
   final (tone, art, heading) = _phaseLook(phase);
   // The card about a logged symptom already says these.
   final told = _logged(facts)?.id;
-  final tips = [
-    for (var i = 0; i < 4; i++) PhaseGuidance.tipFor(phase, day: day + i),
-  ].where((tip) => _tipOf[told] != tip.title).toList();
+  final tips =
+      [for (var i = 0; i < 4; i++) PhaseGuidance.tipFor(phase, day: day + i)]
+          .where((tip) => _tipOf[told] != tip.title)
+          .where((tip) => day == 1 || tip.title != 'Log the first day')
+          .toList();
   final first = tips.first;
   final second = tips[1];
   return Story(
     id: 'day',
     title: first.title,
-    eyebrow: 'Day $day',
+    eyebrow: 'For day $day',
     context: 'Day $day, ${phase.label.toLowerCase()} phase, estimated',
     tone: tone,
     art: art,
@@ -690,7 +692,7 @@ List<Story> _pregnant(int atWeek) {
     if (trimester == 1) _earlySigns(),
     Story(
       id: 'vaccines',
-      title: 'Vaccines offered in pregnancy',
+      title: 'Vaccines on offer',
       eyebrow: 'Good to know',
       tone: AppTone.teal,
       art: StoryArt.umbrella,

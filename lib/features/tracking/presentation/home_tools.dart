@@ -127,7 +127,7 @@ class HomeTools extends ConsumerWidget {
         const SectionHeader(title: 'Tools'),
         Rail(
           key: const ValueKey('home-tools'),
-          height: _side + 8 + 14 * scale * 1.3 * (scale > 1.3 ? 2 : 1) + 4,
+          height: _side + 8 + 14 * scale * 1.3 * (scale > 1.1 ? 2 : 1) + 4,
           bleed: bleed,
           semanticLabel: 'Tools',
           itemCount: tools.length,
@@ -172,16 +172,18 @@ class _ToolTile extends StatelessWidget {
               child: StoryPicture(art: tool.art, tone: tool.tone),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              tool.label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.body(
-                fontSize: 14,
-                height: 1.3,
-                fontWeight: FontWeight.w500,
-              ).copyWith(color: context.inkColor),
+            Flexible(
+              child: Text(
+                tool.label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.body(
+                  fontSize: 14,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
+                ).copyWith(color: context.inkColor),
+              ),
             ),
           ],
         ),

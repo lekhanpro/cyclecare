@@ -412,7 +412,6 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
           data: data,
           prediction: prediction!,
           model: model,
-          bleed: gutter,
         ),
         _gap,
         ValueListenableBuilder(

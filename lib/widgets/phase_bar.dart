@@ -6,14 +6,13 @@ import '../core/theme/app_accents.dart';
 import '../core/theme/app_icons.dart';
 import '../core/theme/app_motion.dart';
 import '../core/theme/app_text_styles.dart';
-import '../core/theme/app_tokens.dart';
 import '../core/theme/phase_colors.dart';
 import '../core/utils/date_helpers.dart';
 import '../features/tracking/domain/cycle_models.dart';
 import '../features/tracking/domain/cycle_phase_model.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The four-phase bar and its phase tabs (design: section.card.home-cycle-map).
+// The four-phase bar (design: section.card.home-cycle-map).
 //
 // Everything is placed from [CyclePhaseModel] fractions, never from the
 // design's Oct 8 example. The bar is one picture for assistive technology:
@@ -283,117 +282,4 @@ class _PinPainter extends CustomPainter {
   @override
   bool shouldRepaint(_PinPainter old) =>
       old.color != color || old.ring != ring || old.late != late;
-}
-
-/// Four phase tabs beneath the bar. Selection is owned by the parent.
-class PhaseTabs extends StatelessWidget {
-  const PhaseTabs({
-    super.key,
-    required this.model,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final CyclePhaseModel model;
-  final CyclePhase? selected;
-  final ValueChanged<CyclePhase> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      label: 'Explore each phase',
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < model.segments.length; i++) ...[
-            if (i > 0) const SizedBox(width: AppSpacing.xs),
-            Expanded(
-              child: _PhaseTab(
-                segment: model.segments[i],
-                selected: model.segments[i].phase == selected,
-                onTap: () => onSelected(model.segments[i].phase),
-                ovulationHidden: model.segments[i].phase == CyclePhase.ovulation &&
-                    !model.showsOvulation,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _PhaseTab extends StatelessWidget {
-  const _PhaseTab({
-    required this.segment,
-    required this.selected,
-    required this.onTap,
-    required this.ovulationHidden,
-  });
-
-  final CyclePhaseSegment segment;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool ovulationHidden;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.accent;
-    final swatch = PhaseColors.of(context).phase(segment.phase);
-    final motion = Motion.of(context);
-    final label = segment.phase.label;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '$label phase, ${segment.dateRangeLabel}',
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          key: ValueKey('phase-tab-${segment.phase.name}'),
-          duration: motion(AppDurations.micro),
-          curve: AppCurves.out,
-          constraints: const BoxConstraints(minHeight: 54),
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-          decoration: BoxDecoration(
-            color: selected ? accent.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected ? accent.border : Colors.transparent,
-              width: AppStrokes.hairline,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 25,
-                height: 25,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? context.canvasColor : swatch.surface,
-                ),
-                child: Icon(phaseIcon(segment.phase), size: 17, color: swatch.text),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: AppTextStyles.body(
-                  fontSize: 11,
-                  height: 1.2,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                ).copyWith(color: selected ? accent.text : context.mutedColor),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
