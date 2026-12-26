@@ -312,25 +312,28 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
           ),
         ..._quick(log, groups, policy.stage, suggestions),
         _Piece(
-          'words',
-          null,
-          (_) => const GoCard([
-            (
-              'quick_words',
-              'Say it in your own words',
-              '“Bad cramps, slept 6 hours”',
-              QuickWordsScreen.route,
-            ),
-          ]),
-        ),
-        _Piece(
           'tools',
           null,
           (_) => _Tools(hasPrivate: groups.hasPrivate),
           gap: AppSpacing.xs,
         ),
-        for (final group in groups.shown)
+        for (final (i, group) in groups.shown.indexed) ...[
           ..._cards(group, groups, log, pregnant, suggestions),
+          // After the first card, so flow stays on the first screen.
+          if (i == 0)
+            _Piece(
+              'words',
+              null,
+              (_) => const GoCard([
+                (
+                  'quick_words',
+                  'Say it in your own words',
+                  '“Bad cramps, slept 6 hours”',
+                  QuickWordsScreen.route,
+                ),
+              ]),
+            ),
+        ],
         if (hasPhoneDay(ref, widget.day))
           _Piece('phone', null, (_) => PhoneDayCard(day: widget.day, log: log)),
         _Piece(

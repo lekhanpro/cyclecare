@@ -75,14 +75,8 @@ List<(String, Map<String, Object>)> homeStates() {
       'predictions-off',
       homeSeed(cycleDay: 23, extra: const {'cc.predict_periods': false}),
     ),
-    (
-      'hormonal',
-      homeSeed(cycleDay: 23, extra: const {'cc.bc.method': 'pill'}),
-    ),
-    (
-      'conceive',
-      homeSeed(cycleDay: 9, goal: TrackingGoal.tryingToConceive),
-    ),
+    ('hormonal', homeSeed(cycleDay: 23, extra: const {'cc.bc.method': 'pill'})),
+    ('conceive', homeSeed(cycleDay: 9, goal: TrackingGoal.tryingToConceive)),
     (
       'pregnant',
       homeSeed(

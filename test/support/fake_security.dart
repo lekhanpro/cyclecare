@@ -10,8 +10,7 @@ class FastHasher extends PinHasher {
   Future<String> hash(String pin) async => 'fast:$pin';
 
   @override
-  Future<bool> verify(String pin, String stored) async =>
-      stored == 'fast:$pin';
+  Future<bool> verify(String pin, String stored) async => stored == 'fast:$pin';
 }
 
 class FakeAuth implements LocalAuthentication {

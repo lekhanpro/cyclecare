@@ -28,10 +28,8 @@ class FakePartnerServer {
 
   Future<http.Response> handle(http.Request request) async {
     if (offline) throw http.ClientException('no route');
-    http.Response json(Object? body, [int status = 200]) => http.Response.bytes(
-      utf8.encode(jsonEncode(body)),
-      status,
-    );
+    http.Response json(Object? body, [int status = 200]) =>
+        http.Response.bytes(utf8.encode(jsonEncode(body)), status);
     final args = request.body.isEmpty
         ? <String, dynamic>{}
         : jsonDecode(request.body) as Map<String, dynamic>;
@@ -65,7 +63,9 @@ class FakePartnerServer {
     final theirs = link?['partner'] == user;
     switch (name) {
       case 'create_code':
-        links.removeWhere((_, l) => l['owner'] == user && l['state'] == 'invited');
+        links.removeWhere(
+          (_, l) => l['owner'] == user && l['state'] == 'invited',
+        );
         final id = 'link${_next++}';
         links[id] = {
           'id': id,
@@ -126,11 +126,7 @@ class FakePartnerServer {
         return [
           for (final l in links.values)
             if (l['owner'] == user)
-              {
-                ...l,
-                'role': 'owner',
-                'revealed': l['owner_key'] != null,
-              }
+              {...l, 'role': 'owner', 'revealed': l['owner_key'] != null}
             else if (l['partner'] == user)
               {
                 ...l,
