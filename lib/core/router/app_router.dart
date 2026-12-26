@@ -44,6 +44,7 @@ import '../../widgets/widgets.dart';
 import 'app_transitions.dart';
 import 'rising_screen.dart';
 import '../theme/app_icons.dart';
+import '../../features/quick_words/quick_words.dart';
 
 // ─── Route names ─────────────────────────────────────────────────────────────
 class AppRoutes {
@@ -353,6 +354,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, __) => pushPage(child: const CsvExportScreen()),
       ),
       GoRoute(path: AppRoutes.breastCheck, pageBuilder: (_, __) => pushPage(child: const BreastCheckScreen())),
+      GoRoute(path: QuickWordsScreen.route, pageBuilder: (_, __) => pushPage(child: const QuickWordsScreen())),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(

@@ -1,0 +1,7 @@
+{"data": [
+  {"day": "2026-08-01T00:00:00Z", "period": "medium", "tags": ["cramps"]},
+  {"day": "2026-08-02T00:00:00Z", "period": "heavy"},
+  {"day": "2026-08-03T00:00:00Z", "period": "light"},
+  {"day": "2026-08-10T00:00:00Z", "pain": ["headache"]},
+  {"day": "2026-08-29T00:00:00Z", "period": "medium"}
+]}

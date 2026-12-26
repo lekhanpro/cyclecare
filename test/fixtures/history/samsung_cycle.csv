@@ -1,0 +1,8 @@
+com.samsung.health.cycle.flow,6313001,3
+com.samsung.health.cycle.flow.start_time,com.samsung.health.cycle.flow.flow,com.samsung.health.cycle.flow.time_offset,com.samsung.health.cycle.flow.datauuid,
+2026-09-04 09:00:00.000,2,UTC+0100,a1,
+2026-09-05 09:00:00.000,3,UTC+0100,a2,
+2026-09-06 09:00:00.000,1,UTC+0100,a3,
+2026-10-02 09:00:00.000,2,UTC+0100,a4,
+2026-10-03 09:00:00.000,0,UTC+0100,a5,
+not a date,2,UTC+0100,a6,

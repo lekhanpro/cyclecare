@@ -1,0 +1,12 @@
+{
+  "user": {"name": "not read"},
+  "operationalData": {
+    "cycles": [
+      {"period_start_date": "2026-06-03", "period_end_date": "2026-06-07", "period_intensity": "{\"2026-06-03\":3}"},
+      {"period_start_date": "2026-07-01", "period_end_date": "2026-07-05"},
+      {"period_start_date": "2026-07-29"},
+      {"period_start_date": "2026-08-26", "period_end_date": "2026-08-20"},
+      {"period_start_date": "2027-01-05", "period_end_date": "2027-01-09"}
+    ]
+  }
+}
