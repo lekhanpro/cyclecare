@@ -69,8 +69,9 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   final _active = ValueNotifier<String?>(null);
   final _pages = <DateTime, GlobalKey<LogDayPageState>>{};
 
-  /// Days something was changed on since the log was opened.
-  final _changed = <DateTime>{};
+  /// Steps back there already were for each day when the log was opened. More
+  /// than that means something was changed on this visit.
+  late final Map<DateTime, int> _undoAtOpen;
 
   /// Questions about bleeding, by day, until they are answered.
   final _offers = <DateTime, PeriodOffer>{};
@@ -89,7 +90,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
   @override
   void initState() {
     super.initState();
-    _autosave; // Read while `ref` can be, for [dispose].
+    // Read while `ref` can be, for [dispose].
+    _undoAtOpen = {
+      for (final MapEntry(:key, :value) in _autosave.stepsBack.entries)
+        key: value.length,
+    };
+    // Loads before the first symptom is tapped.
+    ref.read(logStrengthTaughtProvider);
   }
 
   @override
@@ -115,7 +122,6 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     }
     setState(() {
       _teaching = first;
-      if (issue == null) _changed.add(day);
       for (final edit in edits) {
         _errors.remove(edit.field.id);
         if (edit.field.id == 'flow') {
@@ -148,8 +154,18 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     if (offer != null) setState(() => _offers[event.day] = offer);
   }
 
+  /// Writes what is waiting once the page has gone from the router's own
+  /// record. A save makes the router look at its pages again, and one it had not
+  /// yet noted as closed would open again.
+  void _flushAfterClosing() {
+    final autosave = _autosave;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => Future.microtask(autosave.flush),
+    );
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   void _close() {
-    unawaited(_autosave.flush());
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.maybePop();
@@ -234,7 +250,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final data = state.valueOrNull;
     return PopScope(
       onPopInvokedWithResult: (popped, _) {
-        if (popped) unawaited(_autosave.flush());
+        if (popped) _flushAfterClosing();
       },
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -243,7 +259,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         bottomNavigationBar: data == null || _day == null
             ? null
             : _Shelf(
-                changed: _changed,
+                undoAtOpen: _undoAtOpen,
                 day: _day!,
                 hint: _teaching
                     ? 'Tap again to say how strong: light, medium, strong.'
@@ -442,10 +458,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       onEdit: (edits) => _edit(day, edits),
       onOfferAnswered: () => setState(() => _offers.remove(day)),
       onKeepOpen: () => setState(() => _keptOpen.add(day)),
-      onDeleted: () => setState(() {
-        _offers.remove(day);
-        _changed.add(day);
-      }),
+      onDeleted: () => setState(() => _offers.remove(day)),
     );
   }
 
@@ -472,14 +485,14 @@ class _Grabber extends StatelessWidget {
 /// is saved already: this only closes the log.
 class _Shelf extends ConsumerWidget {
   const _Shelf({
-    required this.changed,
+    required this.undoAtOpen,
     required this.day,
     required this.hint,
     required this.onUndo,
     required this.onDone,
   });
 
-  final Set<DateTime> changed;
+  final Map<DateTime, int> undoAtOpen;
   final DateTime day;
 
   /// Something worth knowing about the last tap.
@@ -490,10 +503,12 @@ class _Shelf extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final autosave = ref.watch(logAutosaveProvider);
+    bool changed(DateTime day) =>
+        (autosave.undo[day]?.length ?? 0) > (undoAtOpen[day] ?? 0);
     final up =
         MediaQuery.viewInsetsOf(context).bottom == 0 &&
-        changed.any((day) => autosave.canUndo(day));
-    final canUndo = changed.contains(day) && autosave.canUndo(day);
+        autosave.undo.keys.any(changed);
+    final canUndo = changed(day);
     return IgnorePointer(
       ignoring: !up,
       child: ExcludeSemantics(

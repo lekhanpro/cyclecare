@@ -1,11 +1,12 @@
 import 'package:cyclecare/core/theme/app_colors.dart';
+import 'package:cyclecare/core/theme/app_icons.dart';
 import 'package:cyclecare/core/theme/app_theme.dart';
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
 import 'package:cyclecare/features/tracking/application/log_autosave_controller.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/logging_catalog.dart';
+import 'package:cyclecare/features/tracking/presentation/log_day_page.dart';
 import 'package:cyclecare/features/tracking/presentation/log_screen.dart';
-import 'package:cyclecare/features/tracking/presentation/log_tiles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,12 +46,14 @@ class _RecordingController extends CycleTrackerController {
   }
 }
 
-Widget _app() => ProviderScope(
+Widget _app({bool dark = false}) => ProviderScope(
   overrides: [
     cycleTrackerControllerProvider.overrideWith(_RecordingController.new),
   ],
   child: MaterialApp(
-    theme: AppTheme.light(AppPalette.pinkRose.seed),
+    theme: dark
+        ? AppTheme.dark(AppPalette.pinkRose.seed)
+        : AppTheme.light(AppPalette.pinkRose.seed),
     home: const LogScreen(),
   ),
 );
@@ -65,13 +68,14 @@ Future<void> _settle(WidgetTester tester) async {
 Finder _option(String field, String label) =>
     find.byKey(ValueKey('log-option-$field-$label'));
 
+/// The page of the day in view.
+final Finder _page = find.byWidgetPredicate(
+  (w) => w is Scrollable && w.axis == Axis.vertical,
+);
+
 Future<void> _tapOption(WidgetTester tester, String field, String label) async {
   final finder = _option(field, label);
-  await tester.scrollUntilVisible(
-    finder,
-    120,
-    scrollable: find.byType(Scrollable).first,
-  );
+  await tester.scrollUntilVisible(finder, 120, scrollable: _page.first);
   await tester.tap(finder);
   await _settle(tester);
 }
@@ -94,12 +98,9 @@ void main() {
   }
 
   testWidgets('flow and mood tiles save into the log', (tester) async {
-    size(tester, const Size(430, 3000));
+    size(tester, const Size(430, 11000));
     await tester.pumpWidget(_app());
     await _settle(tester);
-
-    // Flow and mood are the two groups the screen opens with.
-    expect(find.byType(LogTile), findsWidgets);
 
     await _tapOption(tester, 'flow', 'Medium');
     await _tapOption(tester, 'mood', 'Calm');
@@ -115,7 +116,7 @@ void main() {
   testWidgets('re-tapping a recorded tile leaves the field unlogged', (
     tester,
   ) async {
-    size(tester, const Size(430, 3000));
+    size(tester, const Size(430, 11000));
     await tester.pumpWidget(_app());
     await _settle(tester);
 
@@ -130,71 +131,85 @@ void main() {
     expect(log.flow, FlowIntensity.medium);
   });
 
-  testWidgets('a closed group opens and records into it', (tester) async {
-    size(tester, const Size(430, 6000));
-    await tester.pumpWidget(_app());
-    await _settle(tester);
-
-    // Movement starts closed, so its options are not built at all.
-    expect(_option('exerciseType', 'Yoga'), findsNothing);
-
-    final header = find.descendant(
-      of: find.byKey(const ValueKey('log-group-movement')),
-      matching: find.text('Movement and appetite'),
-    );
-    await tester.scrollUntilVisible(
-      header,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(header);
-    await _settle(tester);
-
-    await _tapOption(tester, 'exerciseType', 'Yoga');
-    await _autosave(tester);
-
-    expect(_RecordingController.saved.last.exerciseTypes, ['Yoga']);
-  });
-
-  testWidgets('flow is six drops in one row, on the first screen', (
-    tester,
-  ) async {
+  testWidgets('every option can be reached by scrolling alone', (tester) async {
     size(tester, const Size(390, 844));
     await tester.pumpWidget(_app());
     await _settle(tester);
-    final drops = [
-      for (final label in [
-        'None',
-        'Spotting',
-        'Light',
-        'Medium',
-        'Heavy',
-        'Very heavy',
-      ])
-        tester.getRect(_option('flow', label)),
-    ];
-    expect(drops.map((r) => r.top).toSet(), hasLength(1));
-    expect(drops.every((r) => r.width >= 48 && r.height >= 48), isTrue);
-    expect(drops.first.bottom, lessThan(400));
+    final left = <String>{
+      for (final group in LoggingCatalog.groups)
+        for (final field in group.fields)
+          if (field.kind != LogFieldKind.scale)
+            for (final option in field.options)
+              // Side by side in one control, found by its words instead.
+              '${field.id}-${option.label}',
+    }..removeWhere((id) => id.startsWith('temperatureContext'));
+    final position = tester.state<ScrollableState>(_page.first).position;
+    var built = 0;
+    while (true) {
+      final now = <String>{};
+      for (final widget in tester.allWidgets) {
+        if (widget.key case ValueKey<String>(
+          :final value,
+        ) when value.startsWith('log-option-')) {
+          now.add(value.substring('log-option-'.length));
+        }
+      }
+      for (final field in LoggingCatalog.fields) {
+        final row = find.byKey(ValueKey('log-choice-${field.id}'));
+        if (row.evaluate().isEmpty) continue;
+        for (final option in field.options) {
+          expect(
+            find.descendant(of: row, matching: find.text(option.label)),
+            findsOneWidget,
+          );
+          now.add('${field.id}-${option.label}');
+        }
+      }
+      built = now.length > built ? now.length : built;
+      left.removeAll(now);
+      if (position.pixels >= position.maxScrollExtent) break;
+      position.jumpTo(
+        (position.pixels + 400).clamp(0, position.maxScrollExtent),
+      );
+      await tester.pump();
+    }
+    expect(left, isEmpty);
+    // Never a wall: only what is near the screen exists.
+    expect(built, lessThan(110));
   });
 
-  testWidgets('moods are never a wall: a few, then one family at a time', (
-    tester,
-  ) async {
-    size(tester, const Size(390, 2000));
+  testWidgets('no arrow opens anything on the page', (tester) async {
+    size(tester, const Size(390, 9000));
     await tester.pumpWidget(_app());
     await _settle(tester);
-    Finder moods() => find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('log-option-mood-'),
+    expect(find.byType(ExpansionTile), findsNothing);
+    expect(find.byIcon(AppIcons.down), findsNothing);
+    expect(find.textContaining(RegExp('^More (moods|symptoms)')), findsNothing);
+    expect(find.textContaining('Show all'), findsNothing);
+    // The rail is the only thing that scrolls sideways, the days aside.
+    final sideways = find.descendant(
+      of: find.byType(LogDayPage),
+      matching: find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axis == Axis.horizontal,
+      ),
     );
-    expect(moods(), findsNWidgets(8));
-    await tester.tap(find.byKey(const ValueKey('log-more-mood')));
+    expect(
+      sideways.evaluate().where(
+        (e) => e.findAncestorWidgetOfExactType<TextField>() == null,
+      ),
+      isEmpty,
+    );
+  });
+
+  testWidgets('flow is on the first screen', (tester) async {
+    size(tester, const Size(390, 844));
+    await tester.pumpWidget(_app());
     await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('log-family-Tired')));
-    await _settle(tester);
-    expect(moods(), findsNWidgets(4));
+    for (final option in LoggingCatalog.field('flow')!.options) {
+      final box = tester.getRect(_option('flow', option.label));
+      expect(box.height, greaterThanOrEqualTo(48));
+      expect(box.bottom, lessThan(844 - 80));
+    }
   });
 
   testWidgets('every option says its name and whether it is on', (
@@ -217,19 +232,17 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('everything opened fits 320 points at 200% text', (tester) async {
-    size(tester, const Size(320, 14000));
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(_app());
-    await _settle(tester);
-    for (final group in LoggingCatalog.groups) {
-      if (const {'flow', 'mood', 'symptoms'}.contains(group.id)) continue;
-      final box = tester.getRect(find.byKey(ValueKey('log-group-${group.id}')));
-      await tester.tapAt(box.topLeft + const Offset(120, 24));
+  for (final dark in [false, true]) {
+    testWidgets('the whole page fits 320 points at 200% text, dark: $dark', (
+      tester,
+    ) async {
+      size(tester, const Size(320, 40000));
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(_app(dark: dark));
       await _settle(tester);
-    }
-    expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey('log-text-notes')), findsOneWidget);
-  });
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('log-text-notes')), findsOneWidget);
+    });
+  }
 }

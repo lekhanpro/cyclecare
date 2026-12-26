@@ -190,11 +190,15 @@ void main() {
         height: 1000,
       );
       await captureShot(tester, 'glass-home-$mode');
-      await tester.tap(find.byKey(const ValueKey('main-nav-3')));
+      await tester.tap(find.byKey(const ValueKey('main-nav-2')));
       await settleShot(tester);
       await captureShot(tester, 'glass-insights-$mode');
-      for (final (index, name) in [(1, 'calendar'), (2, 'log'), (4, 'care')]) {
-        await tester.tap(find.byKey(ValueKey('main-nav-$index')));
+      for (final (tab, name) in [
+        ('1', 'calendar'),
+        ('3', 'care'),
+        ('log', 'log'),
+      ]) {
+        await tester.tap(find.byKey(ValueKey('main-nav-$tab')));
         await settleShot(tester);
         await captureShot(tester, 'glass-$name-$mode');
       }

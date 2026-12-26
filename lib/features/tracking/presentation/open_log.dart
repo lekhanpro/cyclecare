@@ -16,9 +16,15 @@ Future<void> openLog(
   WidgetRef ref, {
   DateTime? day,
   String? section,
-}) {
-  ref
-      .read(cycleTrackerControllerProvider.notifier)
-      .selectDate(day ?? ref.read(todayProvider));
-  return context.push<void>(AppRoutes.log, extra: section);
+}) async {
+  try {
+    await ref
+        .read(cycleTrackerControllerProvider.notifier)
+        .selectDate(day ?? ref.read(todayProvider));
+  } catch (_) {
+    // The log says so itself, and offers to try again.
+  }
+  if (context.mounted) {
+    await context.push<void>(AppRoutes.log, extra: section);
+  }
 }

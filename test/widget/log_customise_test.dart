@@ -43,7 +43,7 @@ Future<void> _settle(WidgetTester tester) async {
 void main() {
 
   void size(WidgetTester tester) {
-    tester.view.physicalSize = const Size(430, 4000);
+    tester.view.physicalSize = const Size(430, 11000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
   }
@@ -95,9 +95,7 @@ void main() {
     expect(find.text('Switched off, has an entry'), findsOneWidget);
   });
 
-  testWidgets('choosing a field in the search opens its closed section', (
-    tester,
-  ) async {
+  testWidgets('choosing a number in the search opens it', (tester) async {
     SharedPreferences.setMockInitialValues({});
     size(tester);
     await tester.pumpWidget(_app());

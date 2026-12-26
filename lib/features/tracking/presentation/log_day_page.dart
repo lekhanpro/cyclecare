@@ -1320,13 +1320,15 @@ class _Tool extends StatelessWidget {
         children: [
           Icon(icon, size: 17, color: context.accent.text),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: AppTextStyles.body(
-              fontSize: 14,
-              height: 1.3,
-              fontWeight: FontWeight.w600,
-            ).copyWith(color: context.accent.text),
+          Flexible(
+            child: Text(
+              label,
+              style: AppTextStyles.body(
+                fontSize: 14,
+                height: 1.3,
+                fontWeight: FontWeight.w600,
+              ).copyWith(color: context.accent.text),
+            ),
           ),
         ],
       ),

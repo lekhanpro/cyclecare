@@ -35,7 +35,7 @@ void main() {
     Map<String, Object> prefs = const {},
   }) async {
     _Tracker.failing = false;
-    tester.view.physicalSize = const Size(430, 4000);
+    tester.view.physicalSize = const Size(430, 11000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues(prefs);
@@ -73,9 +73,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openSection(WidgetTester tester, String group) async {
-    final box = tester.getRect(key('log-group-$group'));
-    await tester.tapAt(box.topLeft + const Offset(120, 24));
+  /// A number opens on a sheet of its own.
+  Future<void> openNumber(WidgetTester tester, String field) async {
+    await tester.tap(key('log-cell-$field'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> closeNumber(WidgetTester tester) async {
+    await tester.tap(key('log-number-done'));
     await tester.pumpAndSettle();
   }
 
@@ -105,7 +110,7 @@ void main() {
     await tap(tester, option('mood', 'Calm'));
     final yesterday = addCalendarDays(today, -1);
     await tracker().selectDate(yesterday);
-    await tester.pump();
+    await tester.pumpAndSettle();
     await tap(tester, option('mood', 'Sad'));
     await autosave(tester);
     expect(stored(today)!.moods, ['Calm']);
@@ -140,9 +145,11 @@ void main() {
 
   testWidgets('undo leaves what changed somewhere else since', (tester) async {
     await open(tester);
-    await openSection(tester, 'rest');
+    await openNumber(tester, 'waterMl');
     await tester.enterText(key('log-number-waterMl'), '500');
     await autosave(tester);
+    await closeNumber(tester);
+    expect(find.text('500 ml', findRichText: true), findsOneWidget);
     await tracker().patchLog(today, (log) => log.copyWith(waterMl: 750));
     await tester.pumpAndSettle();
     await tap(tester, key('log-undo'));
@@ -178,7 +185,7 @@ void main() {
         .read(appSettingsProvider.notifier)
         .setTemperatureUnit(TemperatureUnit.fahrenheit);
     await tester.pumpAndSettle();
-    await openSection(tester, 'body');
+    await openNumber(tester, 'temperatureCelsius');
     await tester.enterText(key('log-number-temperatureCelsius'), '97.7');
     await autosave(tester);
     expect(stored(today)!.temperatureCelsius, closeTo(36.5, 1e-9));
@@ -187,7 +194,13 @@ void main() {
       find.bySemanticsLabel('More, Basal body temperature').first,
     );
     await autosave(tester);
-    expect(find.text('97.8'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(key('log-number-temperatureCelsius'))
+          .controller!
+          .text,
+      '97.8',
+    );
 
     // Celsius typed by habit is refused in Fahrenheit, and stays in the box.
     await tester.enterText(key('log-number-temperatureCelsius'), '36.6');
@@ -199,7 +212,6 @@ void main() {
 
   testWidgets('no pain is a recorded zero, clearing it is not', (tester) async {
     await open(tester);
-    await openSection(tester, 'pain');
     await tap(tester, option('painLevel', '0'));
     await autosave(tester);
     expect(stored(today)!.painLevel, 0);
@@ -296,16 +308,17 @@ void main() {
       (log) => log.copyWith(pregnancyTest: 'Negative'),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Negative'), findsOneWidget);
-    await tap(tester, key('log-menu'));
+    expect(key('log-choice-pregnancyTest'), findsOneWidget);
+    expect(key('log-rail-tests'), findsOneWidget);
+    await tap(tester, key('log-private-toggle'));
     await tester.pumpAndSettle();
-    await tap(tester, key('log-menu-private'));
-    await tester.pumpAndSettle();
+    expect(key('log-rail-tests'), findsNothing);
     for (final group in ['tests', 'intimacy', 'fertility', 'personal']) {
       expect(key('log-group-$group'), findsNothing);
     }
     expect(find.textContaining('Negative'), findsNothing);
     expect(find.text('4 private sections hidden'), findsOneWidget);
+    expect(find.text('Show private'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(LogPreferenceKeys.hidePrivate), isTrue);
     expect(stored(today)!.pregnancyTest, 'Negative');
@@ -355,9 +368,7 @@ void main() {
     await open(tester);
     await tap(tester, option('mood', 'Calm'));
     await autosave(tester);
-    await tap(tester, key('log-menu'));
-    await tester.pumpAndSettle();
-    await tap(tester, key('log-menu-delete'));
+    await tap(tester, key('log-delete'));
     await tester.pump(const Duration(seconds: 1));
     expect(stored(today), isNull);
     await tester.tap(find.text('Undo'));

@@ -115,6 +115,9 @@ class LogAutosaveController extends Notifier<LogAutosaveState> {
   DailyLog? _stored(DateTime day) =>
       ref.read(cycleTrackerControllerProvider).valueOrNull?.logFor(day);
 
+  /// The steps back there are, by day.
+  Map<DateTime, List<List<LogEdit>>> get stepsBack => state.undo;
+
   /// Queues [edits] as one step, which [undo] takes back together. Returns
   /// the reason when the result is not a valid day; nothing is queued then.
   DailyLogIssue? edit(DateTime date, List<LogEdit> edits) {
