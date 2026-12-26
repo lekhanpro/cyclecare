@@ -13,6 +13,7 @@ import '../health/presentation/health_widgets.dart';
 import '../health/presentation/urgent_advice_card.dart';
 import 'ai_connection.dart';
 import 'assistant_controller.dart';
+import 'assistant_suggestions.dart';
 import 'assistant_markdown.dart';
 import 'assistant_report.dart';
 
@@ -47,13 +48,6 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
 
   /// The input bar's measured height, so the last answer clears it.
   double _barHeight = AppLayout.minTouchTarget + AppSpacing.lg;
-
-  static const _suggestions = <(String, String)>[
-    ('cycle_basics', 'What are the phases of a cycle?'),
-    ('cramps', 'What helps with cramps?'),
-    ('fertile_window', 'How does the fertile window work?'),
-    ('stressed', 'Can stress change my cycle?'),
-  ];
 
   @override
   void dispose() {
@@ -161,7 +155,9 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.sm,
                             children: [
-                              for (final (symbol, question) in _suggestions)
+                              for (final (symbol, question) in ref.watch(
+                                assistantSuggestionsProvider,
+                              ))
                                 if (!messages.any((m) => m.text == question))
                                   ItemPill(
                                     symbol: symbol,

@@ -24,6 +24,7 @@ List<ArticlePick> pickArticles({
   required Set<String> read,
   int? age,
   bool fertility = true,
+  bool phases = true,
   int limit = 3,
 }) {
   final byId = {for (final article in articles) article.id: article};
@@ -56,7 +57,8 @@ List<ArticlePick> pickArticles({
         symptomDays[symptom] = (symptomDays[symptom] ?? 0) + 1;
       }
     }
-    if (log.moods.any(_lowMoods.contains)) {
+    // Low days explained as PMS only where a cycle's phases may be named.
+    if (phases && log.moods.any(_lowMoods.contains)) {
       symptomDays['mood'] = (symptomDays['mood'] ?? 0) + 1;
     }
   }

@@ -20,14 +20,13 @@ final articlePicksProvider = Provider<List<ArticlePick>>((ref) {
   final policy = ref.watch(estimatePolicyProvider);
   return pickArticles(
     today: today,
-    articles: afterLoss
-        ? [
-            for (final article in kArticles)
-              if (!kNotAfterLoss.contains(article.category)) article,
-          ]
-        : kArticles,
+    articles: [
+      for (final article in kArticles)
+        if (offeredNow(article, afterLoss: afterLoss)) article,
+    ],
     logs: tracker.logs,
     stage: policy.stage,
+    phases: policy.phases,
     // Off with the policy, and on the days someone trying to conceive asked
     // for a break, so Care, Learn and the stories agree.
     fertility:
