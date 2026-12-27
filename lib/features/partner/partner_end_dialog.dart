@@ -118,52 +118,62 @@ class TogetherLine extends StatelessWidget {
       tone: AppTone.peach,
       onTap: onTap,
       semanticLabel: '$title. $text',
-      child: SizedBox(
-        height: large ? null : 116,
-        child: Row(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 4, 16),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTextStyles.heading(
-                        fontSize: 21,
-                        height: 1.15,
-                      ).copyWith(color: context.inkColor),
+      // As tall as its words need. The picture takes what that leaves.
+      child: Stack(
+        children: [
+          if (!large)
+            const PositionedDirectional(
+              end: 38,
+              top: AppSpacing.sm,
+              bottom: 0,
+              width: 128,
+              child: PaperArt(ArtScene.twoMugs, tone: AppTone.peach),
+            ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 116),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      20,
+                      16,
+                      4,
+                      16,
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    PartnerText.muted(text),
-                  ],
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: AppTextStyles.heading(
+                            fontSize: 21,
+                            height: 1.15,
+                          ).copyWith(color: context.inkColor),
+                        ),
+                        const SizedBox(height: AppSpacing.xxs),
+                        PartnerText.muted(text),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            if (!large)
-              const SizedBox(
-                width: 128,
-                height: double.infinity,
-                child: Padding(
-                  padding: EdgeInsets.only(top: AppSpacing.sm),
-                  child: PaperArt(ArtScene.twoMugs, tone: AppTone.peach),
+                if (!large) const SizedBox(width: 128),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    start: AppSpacing.xs,
+                    end: AppSpacing.lg,
+                  ),
+                  child: Icon(
+                    AppIcons.forward,
+                    size: 18,
+                    color: context.mutedColor,
+                  ),
                 ),
-              ),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                start: AppSpacing.xs,
-                end: AppSpacing.lg,
-              ),
-              child: Icon(
-                AppIcons.forward,
-                size: 18,
-                color: context.mutedColor,
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
