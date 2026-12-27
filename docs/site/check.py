@@ -199,7 +199,7 @@ at = [home.find(f'id="{i}"') for i in ORDER]
 if -1 in at or at != sorted(at):
     problems.append(f"index.html: sections missing or out of order: {[i for i, a in zip(ORDER, at) if a < 0] or 'order'}")
 # Without script, WebGL or motion there is a picture for each scene of the stage.
-if home.count('class="poster ') != 3:
+if home.count('class="poster ') != 4:
     problems.append("index.html: a still of the stage is missing")
 for name in ("today", "late"):
     if f"/assets/shots/{name}-light-540.webp" not in home:

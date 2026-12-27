@@ -16,5 +16,5 @@ for (name, (x, y, side)) in BOX.items():
         cx, cy, r = im.width / 2 + x / U * H, H / 2 - y / U * H, side * H / 2
         im = im.crop((round(cx - r), round(cy - r), round(cx + r), round(cy + r))).resize((1080, 1080), Image.LANCZOS)
         im.save(OUT / f"poster-{name}-{mode}.avif", quality=50, speed=3)
-        im.save(OUT / f"poster-{name}-{mode}.webp", quality=34 if name == "garden" else 66, method=6)
+        im.save(OUT / f"poster-{name}-{mode}.webp", quality=30 if name == "garden" else 66, method=6)
 print({p.name: p.stat().st_size for p in OUT.glob("poster-*")})
