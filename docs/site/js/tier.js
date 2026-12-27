@@ -8,6 +8,7 @@
   r.dataset.tier = own === "still" || (!own && mq("(prefers-reduced-motion: reduce)")) ? "still"
     : save || (n.deviceMemory && n.deviceMemory < 3) || !("WebGL2RenderingContext" in window) ? "lite" : "full";
   if (r.dataset.tier !== "still") r.dataset.move = "";
+  // A very small or very enlarged page keeps the calm layout.
   // The film needs WebGL 2. Its layout is chosen here, before anything is painted, so nothing jumps later.
-  if (r.dataset.tier === "full") r.dataset.film = "";
+  if (r.dataset.tier === "full" && innerWidth >= 340 && innerHeight >= 520) r.dataset.film = "";
 })();

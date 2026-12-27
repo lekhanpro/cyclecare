@@ -10,10 +10,12 @@
 /* The poster is a square of 1.2 view heights around the middle of the ring, drawn by the stage itself. */
 .p-hero{width:120svh;left:calc(50vw + min(40.1svh,25.2vw));top:52.3svh;translate:-50% -50%}
 @media(min-width:1024px){.hero-copy{grid-column:1/span 9}}
-@media(max-aspect-ratio:95/100){.hero{align-content:start;padding-top:max(104px,13svh)}.p-hero{left:53.7vw;top:73.8svh}.hero .state{display:none}}
+@media(max-aspect-ratio:95/100){.hero{align-content:start;padding-top:max(104px,13svh)}.p-hero{width:65.5svh;left:53.7vw;top:73.8svh}.hero .state{display:none}}
+@media(max-aspect-ratio:95/100) and (max-height:739px){.p-hero{width:54.5svh;top:79.6svh}}
 .filmroll{overflow-x:clip}
+@media(max-aspect-ratio:95/100){html:not([data-film]) .p-hero{position:static;translate:none;width:min(100%,60svh);margin:26px auto 0;order:2}}
 [data-gl=on] .poster{visibility:hidden}
-.one{padding-block:var(--beat);display:grid;gap:clamp(28px,4vw,60px);align-items:center}
+.one{padding:var(--beat) var(--side);display:grid;gap:clamp(28px,4vw,60px);align-items:center}
 .one .p-bloom{position:static;width:min(100%,640px);margin:auto}
 @media(min-width:1024px){.one{grid-template-columns:1fr 1.5fr 1fr}.one .b{align-self:end}}
 .caps{display:grid;gap:var(--beat);padding-bottom:var(--beat)}
@@ -23,14 +25,14 @@
 [data-film] .hero{height:100svh}
 [data-film] .one{position:absolute;inset:112svh var(--side) auto;padding:0;height:60svh;display:block}[data-film] .one .p-bloom{display:none}
 [data-film] .one p{position:absolute}[data-film] .one .b{max-width:6.3em}[data-film] .one .a{left:0;top:0}[data-film] .one .b{right:0;bottom:0}
-[data-film] .caps{display:block;padding:0}[data-film] .cap{position:absolute;left:0;right:0;height:100svh;align-content:center}[data-film] .cap figure{display:none}
+[data-film] .caps{display:block;padding:0;scroll-margin-top:calc(104px - 178svh)}@media(max-aspect-ratio:95/100){[data-film] .caps{scroll-margin-top:calc(84px - 206svh)}}[data-film] .cap{position:absolute;left:0;right:0;height:100svh;align-content:center}[data-film] .cap figure{display:none}
 [data-film] .cap:nth-child(1){top:252svh}[data-film] .cap:nth-child(2){top:384svh}
 @media(max-aspect-ratio:95/100){[data-film] .one .a{top:4svh}[data-film] .one .b{bottom:auto;top:71svh;left:0;max-width:none}
 [data-film] .cap{display:block;padding-bottom:0}[data-film] .cap:nth-child(1){top:336svh;height:96svh}[data-film] .cap:nth-child(2){top:480svh;height:80svh}
 [data-film] .cap .stack{position:sticky;top:auto;bottom:max(96px,11svh);padding:22px 24px 24px;border-radius:var(--r);background:color-mix(in srgb,var(--sheet),transparent 10%);box-shadow:inset 0 0 0 1.5px var(--line),0 30px 50px -36px var(--shade)}[data-film] .cap :is(.d2,h2){font-size:clamp(2rem,9vw,3rem)}[data-film] .cap .stack>*+*{margin-top:.7em}}
 /* 7. The ring to turn, the line, the month */
 .turn .stage{position:relative}
-.ring-pic{position:relative;touch-action:pan-y;width:min(100%,440px);margin-inline:auto}
+.ring-pic{position:relative;touch-action:pan-y;width:min(100%,520px);margin-inline:auto}
 .beads{width:100%;height:auto;overflow:visible}.beads .chan{fill:none;stroke:var(--key);stroke-width:44}
 .bd circle:first-child{fill:var(--c)}.bd .gl{fill:#fff;fill-opacity:.6}.bd.ahead circle:first-child{fill-opacity:.34;stroke:var(--c);stroke-width:1.6;stroke-dasharray:3 3}.beads text{font:600 13px var(--text);text-anchor:middle;fill:var(--ink)}
 .t-p{--c:var(--period)}.t-e{--c:var(--foll)}.t-f{--c:var(--fertile)}.t-o{--c:var(--ov)}.t-l{--c:var(--luteal)}

@@ -65,7 +65,8 @@
 .their{margin-top:20px}
 @media(min-width:1024px){.two-copy{grid-column:1/-1}.can{grid-column:1/span 6}.their{grid-column:8/-1;align-self:center;margin-top:clamp(36px,4.4vw,72px)}.two-more{grid-column:1/span 6;margin-top:44px}.tog{grid-column:8/-1;margin-top:44px}}
 .two-more{margin-top:36px;color:var(--soft)}
-.tog{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;margin-top:44px}
+.tog{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center;margin-top:44px}
+@media(max-width:380px){.tog{grid-template-columns:1fr}}
 .deck{position:relative;perspective:1200px;width:clamp(150px,17vw,220px);aspect-ratio:9/11.6;touch-action:pan-y}
 .card{position:absolute;inset:0;border-radius:24px;color:#33202b;background:linear-gradient(160deg,#fffafc,#f7dfe8);padding:20px 18px;display:flex;align-items:flex-end;box-shadow:inset 0 0 0 1.5px #fff,0 2px 0 #eccbd8,0 22px 30px -20px var(--shade)}
 .card p{font:400 clamp(1.125rem,1rem + .5vw,1.4rem)/1.14 var(--display);letter-spacing:-.018em;backface-visibility:hidden}.c1{cursor:pointer;z-index:5}.c2{z-index:4;translate:4px 8px;rotate:3deg}.c3{z-index:3;translate:-4px 14px;rotate:-3deg}

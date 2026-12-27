@@ -19,7 +19,7 @@
 /* Light and dark. @day and @night are filled in by build.py, so each value is written once. */
 :root{@day}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){@night}}
-:root[data-theme=dark],.deep{@night}
+:root[data-theme=dark],.deep,.on-deep{@night}
 /*day*/
 color-scheme:light;
 --ink:#2d2530;--soft:#53475a;--muted:#6a5d6e;--line:rgb(90 50 74/.17);--sheet:#fffafc;--canvas:#f9f1f4;

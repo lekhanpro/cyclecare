@@ -51,9 +51,12 @@
   const bar = $("#bar"), dock = $("#dock"), ring = $("#dayring"), num = $("b", ring);
   let last = scrollY, down = 0, tick = false, H = innerHeight, full = 1;
   const topOf = (el) => el.getBoundingClientRect().top + scrollY;
-  function measure() { H = innerHeight; full = Math.max(1, root.scrollHeight - H); }
+  let deeps = [];
+  function measure() { H = innerHeight; full = Math.max(1, root.scrollHeight - H); deeps = $$(".deep").map((e) => [topOf(e), topOf(e) + e.offsetHeight]); }
   function onScroll() {
     tick = false; const y = scrollY, p = clamp(y / full); down = y > last ? down + y - last : 0; last = y;
+    // Over a deep sheet the glass bar takes the deep sheet's inks.
+    const over = (at) => deeps.some(([a, b]) => at > a && at < b); bar.classList.toggle("on-deep", over(y + 46)); if (dock) dock.classList.toggle("on-deep", over(y + H - 46));
     bar.classList.toggle("away", down > 480 && y > 200);
     ring.style.setProperty("--p", (Math.floor(p * 28 + .001) / 28 + (p > 0 ? 1 / 56 : 0)).toFixed(3));
     if (num) { const d = String(Math.min(28, 1 + Math.floor(p * 28))); if (num.textContent !== d) num.textContent = d; }
@@ -243,6 +246,9 @@
     };
     new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { write(); slip.classList.add("print"); o.disconnect(); addEventListener("scrollend", write); } }, { threshold: .3 }).observe(slip);
   }
+
+  // ── From the opening, the way down is a ride, not a jump ──
+  for (const a of $$(".hero a[href*='#']")) a.addEventListener("click", (e) => { const t = $(a.hash); if (!t || calm()) return; e.preventDefault(); history.pushState(null, "", a.hash); t.scrollIntoView({ behavior: "smooth" }); });
 
   // ── Same-origin pages are fetched when a finger or pointer comes near ──
   const done = new Set([location.pathname]);

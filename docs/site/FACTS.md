@@ -62,6 +62,30 @@ Internal. Not published: `build.py --list` leaves it out and `docs/_config.yml` 
 | Report to share, chosen contents | home | Health report screen |
 | Free, no subscription | home, terms | Owner decision |
 
+## Claims new with the app-theme site
+
+| Claim | Where | Proven by |
+| --- | --- | --- |
+| Every answer in the log has its own picture | home | CI: every option in `tool/symbols/options.json` is in `tool/symbols/map`. The wall shows the ones that are not about sex, protection or tests, and counts them itself |
+| A second tap makes a symptom stronger | home | Log, `symptoms` capture |
+| Six courses with these titles, seven sounds, six widgets, eight colours, names Calendar, Notes, Weather and Moon | home | CI |
+| Sounds play with the screen off, two or more at once, with a sleep timer | home | `relax_courses_shots_test.dart`, tested on the emulator for 3.1 |
+| The three sounds on the page are the app's own files | home | Same files as `assets/sounds`, made by `tool/sounds/make_sounds.py`; the `.m4a` twins are for browsers that cannot play Ogg |
+| Widgets, Health Connect kinds off until turned on | home | `health_connect_controller_test.dart` |
+| Import from Clue, Flo, Apple Health, Samsung Health, CSV, read on the phone, shown before saving | home | `history_import` tests |
+| A first period: no estimates until there is something to estimate from | home | `EstimatePolicy.firstPeriods`, first period tests. The page is not written for children: see the age question below |
+| Pain map, product timer, medicines, discreet reminder words | home | `period_care` and reminder tests |
+| The day beads fold into the app's own month | home | `demo.json`; `kept()` in `pieces.py` gives each day what the app's calendar gives it |
+| "28 small flowers", "one plant for each day you record" | home | Companion garden in the release |
+| Nothing is drawn while the page rests | not claimed, but promised to the owner | `window.__cc.frames` stops within three seconds |
+
+The version in `site.json` may be newer than `pubspec.yaml` on this branch. Publish the site with that release, not before.
+
+## Pictures made by the site itself
+
+`make_walls.py` (wallpaper in eight colours, from the app's own rules), `make_symbols.py` (the wall of pictures), `stage/build.mjs`
+(the 3D stage), then `posters.mjs` and `posters.py` (its stills), `social.mjs` (sharing pictures). After a change in `stage/`, run them in that order.
+
 ## Only the owner can confirm
 
 - Developer name as shown in Google Play, and a postal address if Play or local law asks for one.

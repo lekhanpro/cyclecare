@@ -55,7 +55,7 @@ function boot() {
     const side = parseFloat(getComputedStyle(root).getPropertyValue("--side-px")) || Math.max(20, VW * .039), n = beads.length;
     const cell = tall ? Math.min((VW - 40) / 7, 52) : Math.min(VH * .108, VW * .058, 96), dot = cell * .80; G.dot = dot;
     G.line = beads.map((_, i) => ({ x: lerp(side + dot * .2, VW - side - dot * .2, i / (n - 1)), y: VH * (tall ? .55 + .085 * Math.sin(i / (n - 1) * Math.PI * 3) : .60), s: Math.min(1, (VW - 2 * side) / n * (tall ? 1.42 : .84) / dot) }));
-    const mx = tall ? VW / 2 - cell * 3 : VW * .955 - side * .5 - cell * 6, my = tall ? VH * .46 : VH * .34;
+    const mx = tall ? VW / 2 - cell * 3 : VW * .955 - side * .5 - cell * 6, my = tall ? VH * (VH < 740 ? .50 : .46) : VH * .34;
     G.month = beads.map((_, i) => { const c = i + 3 + 1; return { x: mx + (c % 7) * cell, y: my + Math.floor(c / 7) * cell, s: 1 }; });
     const grid = $(".month-grid"); if (grid) { grid.style.setProperty("--cell", cell + "px"); grid.style.left = mx - cell / 2 + "px"; grid.style.top = my - cell / 2 + "px"; }
     for (const b of beads) { b.style.width = b.style.height = dot + "px"; b.style.margin = `${-dot / 2}px 0 0 ${-dot / 2}px`; b.style.fontSize = dot * .36 + "px"; }
@@ -79,8 +79,8 @@ function boot() {
     const through = io(part(f, 1.55, 2.5));
     if (y < at.filmEnd && through < 1) {
       ringOn = true; const a = io(part(f, .05, 1.02)), b = through, o = part(f, .02, 1.1);
-      uF.uOpen.value = lerp(.36, 1, io(o)); uF.uFly.value = b * 1.9; const s0 = tall ? .60 : 1.10, s1 = tall ? .50 : .87;
-      const from = tall ? [.16, -1.02] : [Math.min(1.72, asp * 1.08), -.10], drift = (y - at.film) / VH - f;
+      uF.uOpen.value = lerp(.36, 1, io(o)); uF.uFly.value = b * 1.9; const low = VH < 740, s0 = tall ? (low ? .50 : .60) : 1.10, s1 = tall ? .50 : .87;
+      const from = tall ? [.16, low ? -1.27 : -1.02] : [Math.min(1.72, asp * 1.08), -.10], drift = (y - at.film) / VH - f;
       lead([lerp(from[0], 0, a), lerp(from[1], 0, a) + (tall ? drift * 0 : 0), b * b * 5.4], lerp(s0, s1, a) * (1 + b * .7));
       world.rotation.set(lerp(-.70, -.10, a) + S.py * .10 * (1 - b) + breathe, lerp(.56, .06, a) + S.px * .16 * (1 - b), lerp(-.10, 0, a) - b * .9);
       ring.u.uToday.value = .5 + clamp(f / 1.5) * 27; wall.u.uRingK.value = 1 - b;

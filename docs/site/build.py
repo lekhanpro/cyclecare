@@ -199,7 +199,7 @@ def build():
         page["jsonld"] = structured(page, name)
         page["head_nav"] = pieces.head_nav(name)
         page["gl"] = '<canvas id="gl" aria-hidden="true"></canvas>\n' if name == "index" else ""
-        page["ring_text"] = "<b>1</b>" if name == "index" else ""
+        page["ring_text"] = "<b>1</b>" if name == "index" else '<svg class="i" viewBox="0 0 24 24"><path d="M7.500 9.500h9M7.500 14.500h9"/></svg>'
         page["data"] = pieces.data(ver["stage.js"]) if name == "index" else ""
         page["content"] = render(body, page)
         out = render(base, page)
