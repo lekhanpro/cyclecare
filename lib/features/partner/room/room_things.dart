@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../together/domain/together_card.dart' show CardDeck;
 import '../domain/partner_help.dart';
 import '../domain/partner_offers.dart';
 import 'room_art.dart';
@@ -98,6 +99,37 @@ class RoomItem {
     AppTone.blue,
   );
   static const key = RoomItem('key', 'A code', ArtScene.notebook, AppTone.honey);
+  static const lantern = RoomItem(
+    'lantern',
+    'One minute',
+    ArtScene.twoCircles,
+    AppTone.teal,
+  );
+  static const listening = RoomItem(
+    'mugs',
+    'Ten minutes each',
+    ArtScene.twoChairs,
+    AppTone.clay,
+  );
+  static const warmth = RoomItem(
+    'rub',
+    'Massage and warmth',
+    ArtScene.warmTowels,
+    AppTone.peach,
+  );
+  static RoomItem deck(CardDeck deck) => RoomItem(
+    'deck_${deck.name}',
+    deck.title,
+    ArtScene.cardFan,
+    switch (deck) {
+      CardDeck.easy => AppTone.sage,
+      CardDeck.remember => AppTone.blue,
+      CardDeck.whatIf => AppTone.honey,
+      CardDeck.closer => AppTone.violet,
+      CardDeck.thanks => AppTone.clay,
+    },
+  );
+
   static const plant = RoomItem('plant', '', ArtScene.leaves, AppTone.sage);
 }
 

@@ -232,6 +232,9 @@ void main() {
             if (other.endsWith('partner/application/partner_together.dart')) {
               continue;
             }
+            // The furniture. It knows the hour and nothing else; room_test holds
+            // it to that.
+            if (other.contains('partner/room/')) continue;
             expect(
               RegExp(
                 '(tracking|health|partner|patterns|journal|modes|stages|ai|pet|'

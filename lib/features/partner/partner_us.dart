@@ -23,6 +23,7 @@ import 'partner_about_editor.dart';
 import 'partner_about_view.dart';
 import 'partner_end_dialog.dart';
 import 'partner_kit.dart';
+import 'room/room_page.dart';
 import 'safety/sharing_safely_screen.dart';
 import 'space/space_section.dart';
 
@@ -59,21 +60,15 @@ class PartnerSource {
 class PartnerUsTab extends ConsumerWidget {
   const PartnerUsTab({
     super.key,
-    required this.title,
     required this.source,
     required this.sources,
     required this.today,
-    required this.onSelect,
-    required this.onEnterCode,
-    required this.onSavedChanged,
+    required this.onConnection,
   });
-  final String title;
   final PartnerSource source;
   final List<PartnerSource> sources;
   final DateTime today;
-  final ValueChanged<String> onSelect;
-  final VoidCallback onEnterCode;
-  final Future<void> Function() onSavedChanged;
+  final VoidCallback onConnection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,65 +82,66 @@ class PartnerUsTab extends ConsumerWidget {
     final shared = current?.about ?? const <AboutLine, String>{};
     // Without a dashboard's name, none: a one-off that ran out says no more.
     final name = current?.ownerName;
-    return GlassPageScaffold(
-      title: title,
-      children: [
-        TogetherSection(name: name ?? ''),
-        const SectionGap(large: true),
-        // Each connection, also while it is quiet: the space says the same
-        // sentence for every kind of silence.
-        for (final s in sources)
-          if (s.link case final link? when !link.isPairing) ...[
-            SpaceSection(
-              key: ValueKey('partner-space-${link.id}'),
-              linkId: link.id,
-              name: s.current(now, today)?.ownerName ?? '',
-            ),
-            const SectionGap(large: true),
-          ],
-        // Without an update everything about the link goes, so that a pause, a
-        // hold and a stop leave the same page.
-        if (link != null &&
-            link.isActive &&
-            current != null &&
-            link.reactionsAllowed) ...[
-          _SendThought(link: link),
-          const SectionGap(large: true),
-        ],
-        if (!pairing) ...[
-          AboutPane(
-            name: name,
-            shared: shared,
-            own: own,
-            onWrite: () => _write(context, ref, own, shared),
+    Widget wall(Widget child, {double gap = AppSpacing.xxl}) => Padding(
+      padding: EdgeInsets.fromLTRB(16, gap, 16, 0),
+      child: child,
+    );
+    return RoomSurface(
+      room: 'us',
+      light: TogetherTable.light,
+      builder: (context, _) => RoomScroll(
+        roomHeight: 420,
+        builder: (context, scroll) => [
+          TogetherTable(
+            title: name == null ? 'You two' : 'You and $name',
+            scroll: scroll,
           ),
-          const SectionGap(large: true),
-        ],
-        PartnerGroup(
-          children: [
-            ListRow(
-              key: const ValueKey('partner-connection'),
-              symbol: 'connect_code',
-              title: 'Connection',
-              subtitle: 'Codes, reminder, safety number, disconnect',
-              showDivider: false,
-              showChevron: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PartnerConnectionScreen(
-                    source: source,
-                    sources: sources,
-                    today: today,
-                    onSelect: onSelect,
-                    onEnterCode: onEnterCode,
-                    onSavedChanged: onSavedChanged,
-                  ),
+          TogetherSection(name: name ?? ''),
+          // Each connection, also while it is quiet: the space says the same
+          // sentence for every kind of silence.
+          for (final s in sources)
+            if (s.link case final link? when !link.isPairing)
+              wall(
+                SpaceSection(
+                  key: ValueKey('partner-space-${link.id}'),
+                  linkId: link.id,
+                  name: s.current(now, today)?.ownerName ?? '',
                 ),
+                gap: 32,
+              ),
+          // Without an update everything about the link goes, so that a pause, a
+          // hold and a stop leave the same page.
+          if (link != null &&
+              link.isActive &&
+              current != null &&
+              link.reactionsAllowed)
+            wall(_SendThought(link: link)),
+          if (!pairing)
+            wall(
+              AboutPane(
+                name: name,
+                shared: shared,
+                own: own,
+                onWrite: () => _write(context, ref, own, shared),
               ),
             ),
-          ],
-        ),
-      ],
+          wall(
+            PartnerGroup(
+              children: [
+                ListRow(
+                  key: const ValueKey('partner-us-connection'),
+                  symbol: 'connect_code',
+                  title: 'Connection',
+                  subtitle: 'Codes, a reminder, sharing safely',
+                  showDivider: false,
+                  showChevron: true,
+                  onTap: onConnection,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

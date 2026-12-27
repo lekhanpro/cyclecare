@@ -15,6 +15,7 @@ import 'room/room_art.dart';
 import 'room/room_light.dart';
 import 'room/room_page.dart';
 import 'room/room_parts.dart';
+import 'room/room_shelf.dart';
 import 'room/room_things.dart';
 import 'room/room_view.dart';
 
@@ -113,17 +114,25 @@ class PartnerHelpScreen extends StatelessWidget {
       for (var i = 0; i < offers.length; i += across)
         Padding(
           padding: EdgeInsets.only(top: i == 0 ? 12 : 26),
-          child: _OfferShelf(
-            offers: offers.sublist(i, (i + across).clamp(0, offers.length)),
+          child: ThingShelf(
             across: across,
-            light: light,
-            onOpen: (offer) => PartnerOfferScreen.open(
-              context,
-              offer,
-              name: name,
-              picks: picks,
-              about: about,
-            ),
+            things: [
+              for (final offer in offers.sublist(
+                i,
+                (i + across).clamp(0, offers.length),
+              ))
+                ShelfThing(
+                  RoomItem.offer(offer),
+                  () => PartnerOfferScreen.open(
+                    context,
+                    offer,
+                    name: name,
+                    picks: picks,
+                    about: about,
+                  ),
+                  key: ValueKey('partner-offer-${offer.id}'),
+                ),
+            ],
           ),
         ),
     ];
@@ -143,92 +152,6 @@ class PartnerHelpScreen extends StatelessWidget {
         if (!chosen.contains(offer)) offer,
     ],
   );
-}
-
-class _OfferShelf extends StatelessWidget {
-  const _OfferShelf({
-    required this.offers,
-    required this.across,
-    required this.light,
-    required this.onOpen,
-  });
-  final List<PartnerOffer> offers;
-  final int across;
-  final RoomLight light;
-  final ValueChanged<PartnerOffer> onOpen;
-
-  static const double _high = 118;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = RoomPalette.of(light);
-    return LayoutBuilder(
-      builder: (context, box) {
-        final cell = (box.maxWidth - 16) / across;
-        return Stack(
-          children: [
-            const Positioned(left: 0, right: 0, top: _high, child: RoomShelf()),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final offer in offers)
-                    SizedBox(
-                      width: cell,
-                      child: SpringPressable(
-                        key: ValueKey('partner-offer-${offer.id}'),
-                        onTap: () => onOpen(offer),
-                        growth: -4,
-                        semanticLabel: RoomItem.offer(offer).name,
-                        excludeChildSemantics: true,
-                        child: Column(
-                          children: [
-                            SizedBox(
-                              height: _high + 3,
-                              child: Align(
-                                alignment: Alignment.bottomCenter,
-                                child: _fitted(offer, cell - 8, _high - 6),
-                              ),
-                            ),
-                            const SizedBox(height: 22),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: Text(
-                                RoomItem.offer(offer).name,
-                                textAlign: TextAlign.center,
-                                style: AppTextStyles.body(
-                                  fontSize: 15,
-                                  height: 1.2,
-                                  fontWeight: FontWeight.w600,
-                                ).copyWith(color: p.ink),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _fitted(PartnerOffer offer, double wide, double high) {
-    final item = RoomItem.offer(offer);
-    final size = roomThingSize(item);
-    final scale = [
-      1.0,
-      wide / size.width,
-      high / size.height,
-    ].reduce((a, b) => a < b ? a : b);
-    return RoomThingView(item: item, light: light, scale: scale, alive: false);
-  }
 }
 
 /// One offer, seen from close by: the thing itself, the question to ask, then how
