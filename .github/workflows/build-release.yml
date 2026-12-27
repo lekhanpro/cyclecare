@@ -110,8 +110,17 @@ jobs:
           if [ "$PARTNER_LIVE" = "true" ]; then
             DEFINES=("--dart-define=PARTNER_URL=$PARTNER_URL" "--dart-define=PARTNER_KEY=$PARTNER_KEY")
           fi
-          flutter build apk --release --no-pub "${DEFINES[@]}"
+          # Phones only. Intel code would add 29 MB for emulators and a few
+          # Chromebooks; the bundle for Google Play has it.
+          flutter build apk --release --no-pub --target-platform android-arm,android-arm64 "${DEFINES[@]}"
           flutter build appbundle --release --no-pub "${DEFINES[@]}"
+          # The same app with the same key for an Intel emulator, to try the
+          # update from an older release. Kept with the run, not published.
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/phones.apk"
+          flutter build apk --release --no-pub --split-per-abi --target-platform android-x64 "${DEFINES[@]}"
+          mkdir -p build/emulator
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "build/emulator/cyclecare-$RELEASE_TAG-emulator.apk"
+          cp "$RUNNER_TEMP/phones.apk" build/app/outputs/flutter-apk/app-release.apk
 
       - name: Verify signatures and checksum release files
         run: |
@@ -135,6 +144,7 @@ jobs:
           name: cyclecare-${{ env.RELEASE_TAG }}
           path: |
             build/release/*
+            build/emulator/*
             build/shots/release-*.png
           if-no-files-found: error
           retention-days: 30
@@ -150,7 +160,8 @@ jobs:
             gh release upload "$RELEASE_TAG" build/release/* --clobber
             gh release edit "$RELEASE_TAG" --title "CycleCare $RELEASE_TAG" --notes-file "$NOTES"
           else
-            gh release create "$RELEASE_TAG" build/release/* \
+            # A draft: somebody tries it and then presses Publish.
+            gh release create "$RELEASE_TAG" build/release/* --draft \
               --verify-tag --title "CycleCare $RELEASE_TAG" --notes-file "$NOTES"
           fi
 

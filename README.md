@@ -190,8 +190,8 @@ Screens are written to `build/shots/`. Picture tests are skipped in an ordinary 
 <br>
 
 Push a tag `vX.Y.Z` that matches `pubspec.yaml`. [Build & Release](.github/workflows/build-release.yml) tests the code,
-builds a signed APK and app bundle, checks the signature and publishes them with checksums. The notes come from
-`docs/releases/X.Y.Z.md`.
+builds a signed APK and app bundle, checks the signature and prepares a draft release with checksums. The notes come from
+`docs/releases/X.Y.Z.md`. Try the files, then press Publish.
 
 </details>
 
