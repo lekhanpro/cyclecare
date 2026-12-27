@@ -2,8 +2,18 @@ import 'dart:io';
 
 import 'package:cyclecare/core/services/notification_actions.dart';
 import 'package:cyclecare/core/services/notification_service.dart';
+import 'package:cyclecare/core/utils/calendar_day.dart';
+import 'package:cyclecare/features/birth_control/application/method_schedule_controller.dart';
+import 'package:cyclecare/features/birth_control/domain/birth_control_method.dart';
+import 'package:cyclecare/features/birth_control/domain/method_schedule.dart';
+import 'package:cyclecare/features/partner/application/partner_reminder.dart';
+import 'package:cyclecare/features/pregnancy/application/appointments_controller.dart';
+import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
+import 'package:cyclecare/features/settings/application/csv_export.dart';
+import 'package:cyclecare/features/settings/application/full_backup.dart';
 import 'package:cyclecare/features/system/domain/app_look.dart';
 import 'package:cyclecare/features/system/domain/look_switch.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // Comes with the PDF package, and only the tests read XML.
@@ -253,5 +263,108 @@ void main() {
     expect(gateway.scheduled.single.title, 'Weather');
     expect(gateway.scheduled.single.body, discreetBody);
     expect(gateway.scheduled.single.privacy, isNot(ReminderPrivacy.full));
+  });
+
+  test('dated notices go by the new name, also those set before', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    addTearDown(() => CurrentLook.value = AppLook.classic);
+    SharedPreferences.setMockInitialValues({});
+    final gateway = FakeNotificationGateway();
+    final service = NotificationService(gateway: gateway);
+    final when = DateTime.now().add(const Duration(days: 3));
+
+    // Everything that sets a dated notice, through its own code.
+    Future<void> book() async {
+      final container = ProviderContainer(
+        overrides: [notificationServiceProvider.overrideWithValue(service)],
+      );
+      addTearDown(container.dispose);
+      await container
+          .read(appointmentsProvider.notifier)
+          .add(
+            Appointment(
+              id: 'visit',
+              title: 'Scan',
+              dateTime: when,
+              reminderMinutes: 60,
+            ),
+          );
+      final today = calendarDay(DateTime.now());
+      await container
+          .read(methodSchedulesProvider.notifier)
+          .save(
+            MethodSchedule(
+              method: BirthControlMethod.injection,
+              start: today,
+              interval: const MethodInterval.weeks(13),
+              remind: true,
+            ),
+          );
+      await PartnerReminders(notifications: service).apply([when]);
+    }
+
+    await book();
+    expect(gateway.scheduled.length, greaterThanOrEqualTo(3));
+    expect(
+      gateway.scheduled.map((r) => r.body),
+      contains('Open CycleCare for the time and your questions.'),
+    );
+
+    void expectHidden(String name) {
+      expect(gateway.scheduled.length, greaterThanOrEqualTo(3));
+      for (final request in gateway.scheduled) {
+        expect((request.title, request.body), (name, discreetBody));
+        expect(
+          '${request.channelName} ${request.channelDescription}',
+          isNot(contains('CycleCare')),
+        );
+      }
+    }
+
+    // The look changes; [LookController.choose] sets everything again.
+    CurrentLook.value = AppLook.calendar;
+    gateway.scheduled.clear();
+    await service.reschedule([]);
+    expectHidden('Calendar');
+
+    gateway.scheduled.clear();
+    await book();
+    expectHidden('Calendar');
+
+    // And back: the words were kept.
+    CurrentLook.value = AppLook.classic;
+    gateway.scheduled.clear();
+    await service.reschedule([]);
+    expect(
+      gateway.scheduled.map((r) => r.body),
+      contains('Open CycleCare for the time and your questions.'),
+    );
+  });
+
+  test('saved files go by the name on the icon', () {
+    addTearDown(() => CurrentLook.value = AppLook.classic);
+    final day = DateTime(2026, 12, 6);
+    expect(BackupFile.nameFor(day), 'cyclecare-2026-12-06.cyclecare');
+    for (final look in AppLook.hidden) {
+      CurrentLook.value = look;
+      for (final name in [BackupFile.nameFor(day), csvFileName(day)]) {
+        expect(name, startsWith('${look.id}-'));
+        expect(name, isNot(contains('cyclecare')));
+      }
+    }
+  });
+
+  // What Android shows is written in Kotlin, which these tests cannot run.
+  test('the sound player shows the current name and picture', () {
+    final player = File(
+      'android/app/src/main/kotlin/com/lekhanpro/cyclecare/relax/RelaxService.kt',
+    ).readAsStringSync();
+    expect(player, isNot(contains('"CycleCare Relax"')));
+    expect(player, isNot(contains('ic_stat_cyclecare')));
+    expect(player, contains('setSmallIcon(LauncherLooks.current(this).statusIcon)'));
+    final looks = File(
+      'android/app/src/main/kotlin/com/lekhanpro/cyclecare/system/LauncherLooks.kt',
+    ).readAsStringSync();
+    expect(looks, contains('RelaxService.follow(app)'));
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
@@ -8,9 +9,16 @@ import 'quick_words_card.dart';
 
 /// The page at [route]: the card, and a few things people say.
 class QuickWordsScreen extends StatelessWidget {
-  const QuickWordsScreen({super.key});
+  const QuickWordsScreen({super.key, this.day});
 
   static const route = '/quick-words';
+
+  /// [route] for the log of [day].
+  static String routeFor(DateTime day) =>
+      '$route?day=${DateFormat('yyyy-MM-dd').format(day)}';
+
+  /// The day to record for unless the words name one. Null is today.
+  final DateTime? day;
 
   static const _examples = [
     'Mild headache and bloated, slept 7 hours',
@@ -24,7 +32,7 @@ class QuickWordsScreen extends StatelessWidget {
   Widget build(BuildContext context) => GlassPageScaffold(
     title: 'Tell CycleCare',
     children: [
-      const QuickWordsCard(autofocus: true, showTitle: false),
+      QuickWordsCard(autofocus: true, showTitle: false, day: day),
       const SectionGap(),
       AppCard(
         padding: const EdgeInsets.all(AppSpacing.lg),

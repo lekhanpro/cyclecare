@@ -27,6 +27,9 @@ enum AppLook {
   /// Whether it hides which app this is.
   bool get discreet => appName != 'CycleCare';
 
+  /// What the name of a file saved or shared starts with.
+  String get fileName => discreet ? id : 'cyclecare';
+
   /// From tool/brand/launcher/build.py, square; a launcher cuts the shape.
   String get picture => 'assets/launcher/$id.png';
 

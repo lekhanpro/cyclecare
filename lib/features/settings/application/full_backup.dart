@@ -12,6 +12,7 @@ import '../../../core/services/secret_hasher.dart';
 import '../../../core/storage/storage_registry.dart';
 import '../../../core/storage/store_cipher.dart';
 import '../../../core/utils/calendar_day.dart';
+import '../../system/domain/app_look.dart';
 import '../../tracking/domain/cycle_models.dart';
 import 'backup_service.dart';
 
@@ -183,9 +184,13 @@ class BackupFile {
   static const int minPassphraseLength = 8;
   static const String extension = 'cyclecare';
 
+  /// Follows the name on the app's icon. Any name opens again: a backup is known
+  /// by what is in it.
   static String nameFor(DateTime day) {
+    final look = CurrentLook.value;
     String two(int value) => value.toString().padLeft(2, '0');
-    return 'cyclecare-${day.year}-${two(day.month)}-${two(day.day)}.$extension';
+    return '${look.fileName}-${day.year}-${two(day.month)}-${two(day.day)}'
+        '.${look.discreet ? 'backup' : extension}';
   }
 
   // ── Writing ───────────────────────────────────────────────────────────────

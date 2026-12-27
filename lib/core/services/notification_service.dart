@@ -450,24 +450,32 @@ class NotificationService {
   static ScheduleRequest _oneTimeRequest(
     OneTimeNotice notice,
     ReminderPrivacy privacy,
-  ) => ScheduleRequest(
-    id: notice.id,
-    title: notice.title,
-    body: notice.body,
-    when: notice.when,
-    channelId: 'cyclecare_appointments',
-    channelName: 'Appointments',
-    channelDescription: 'Dates you asked to be reminded about',
-    privacy: privacy,
-    payload: NotificationPayload(
-      reminderId: 'one-time',
-      launchUri: launchUriFor(notice.launchKey),
-    ),
-  );
+  ) {
+    // The words are kept as they were given and decided here, so a notice set
+    // before the look changed follows it, there and back.
+    final hidden = CurrentLook.value.discreet;
+    return ScheduleRequest(
+      id: notice.id,
+      title: hidden ? discreetTitle : notice.title,
+      body: hidden ? discreetBody : notice.body,
+      when: notice.when,
+      channelId: 'cyclecare_appointments',
+      channelName: 'Appointments',
+      channelDescription: 'Dates you asked to be reminded about',
+      privacy: hidden && privacy == ReminderPrivacy.full
+          ? ReminderPrivacy.discreet
+          : privacy,
+      payload: NotificationPayload(
+        reminderId: 'one-time',
+        launchUri: launchUriFor(notice.launchKey),
+      ),
+    );
+  }
 
   /// Sets one notice at [scheduledDate]. [title] and [body] are shown as they
-  /// are, so the caller keeps them fit for a lock screen. Quiet hours do not
-  /// apply. Setting the same [id] again replaces it.
+  /// are, so the caller keeps them fit for a lock screen; under another name
+  /// the notice says only that name. Quiet hours do not apply. Setting the same
+  /// [id] again replaces it.
   Future<void> scheduleOneTimeNotification({
     required int id,
     required String title,

@@ -2,8 +2,7 @@ import '../../../core/utils/calendar_day.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/cycle_phase_model.dart';
 import '../../tracking/domain/life_stage.dart';
-import '../../tracking/domain/logging_catalog.dart';
-import '../../tracking/domain/tracking_options.dart';
+import '../../tracking/domain/never_shared.dart';
 import '../application/partner_sharing_controller.dart';
 import 'partner_help.dart';
 import 'partner_share_code.dart';
@@ -97,12 +96,12 @@ PartnerSnapshot buildPartnerSnapshot({
   final symptoms = [
     if (options.shareSymptoms)
       for (final symptom in log?.symptoms ?? const <String>[])
-        if (_mayShareSymptom(symptom)) symptom,
+        if (mayLeavePhoneSymptom(symptom)) symptom,
   ];
   final moods = [
     if (options.shareMood)
       for (final mood in log?.moods ?? const <String>[])
-        if (_mayShareMood(mood)) mood,
+        if (mayLeavePhoneMood(mood)) mood,
   ];
 
   // Noon, whatever the time is: an update must not say when the phone was in
@@ -175,34 +174,6 @@ PartnerSnapshot buildPartnerSnapshot({
     about: options.about.isEmpty ? null : options.about,
   );
 }
-
-/// Moods that never leave the phone. They are about sex.
-const Set<String> neverSharedMoods = {'Sexy', 'Horny'};
-
-/// Symptoms that never leave the phone. They are about sex or intimate parts,
-/// give ovulation away, tell of bleeding outside a period (which can mean new
-/// contraception or a pregnancy), or name weight, which we say is never shared.
-const Set<String> neverSharedSymptoms = {
-  'Vaginal dryness',
-  'Vaginal irritation',
-  'Ovulation pain',
-  'Breast texture changes',
-  'Bleeding',
-  'Spotting',
-  'Weight gain',
-};
-
-/// Only moods the app offers. A word from an import could say anything.
-bool _mayShareMood(String mood) {
-  final known = canonicalOption('mood', mood);
-  return catalogueMoodOptions.contains(known) &&
-      !neverSharedMoods.contains(known);
-}
-
-/// Nor the person's own tags, which are private like notes.
-bool _mayShareSymptom(String symptom) =>
-    !isCustomTag(symptom) &&
-    !neverSharedSymptoms.contains(canonicalOption('symptoms', symptom));
 
 /// The range moves on as days pass without a period, so the one first given is
 /// what counts.
