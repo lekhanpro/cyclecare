@@ -101,16 +101,16 @@ class WindowWords extends StatelessWidget {
               child: SizedBox(
                 width: glass * _wide,
                 child: onTap == null
-                ? MergeSemantics(child: text)
-                : Semantics(
-                    button: true,
-                    hint: 'Another one',
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onTap,
-                      child: MergeSemantics(child: text),
-                    ),
-                  ),
+                    ? MergeSemantics(child: text)
+                    : Semantics(
+                        button: true,
+                        hint: 'Another one',
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onTap,
+                          child: MergeSemantics(child: text),
+                        ),
+                      ),
               ),
             ),
           ),
@@ -277,12 +277,7 @@ class _DialPainter extends CustomPainter {
 
 /// A sheet of paper in a thin wooden frame, hung a little askew.
 class PaperFrame extends StatelessWidget {
-  const PaperFrame({
-    super.key,
-    required this.child,
-    this.tilt = 0,
-    this.color,
-  });
+  const PaperFrame({super.key, required this.child, this.tilt = 0, this.color});
   final Widget child;
 
   /// In degrees.
@@ -383,10 +378,7 @@ class RoomLake extends StatelessWidget {
               ? this.level
               : (size.height - water!) / size.height;
           if (plan == null) {
-            return CustomPaint(
-              size: size,
-              painter: _LakePainter(light, level),
-            );
+            return CustomPaint(size: size, painter: _LakePainter(light, level));
           }
           final k = size.width / plan.frame.size.width;
           final high = plan.frame.size.height * k;
@@ -605,11 +597,7 @@ class RoomShelf extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(p.wood, Colors.white, .26)!,
-            p.wood,
-            p.woodDark,
-          ],
+          colors: [Color.lerp(p.wood, Colors.white, .26)!, p.wood, p.woodDark],
           stops: const [0, .35, 1],
         ),
         boxShadow: [

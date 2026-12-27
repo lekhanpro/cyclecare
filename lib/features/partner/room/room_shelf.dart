@@ -50,7 +50,12 @@ class ThingShelf extends StatelessWidget {
         return Stack(
           children: [
             if (board)
-              Positioned(left: 0, right: 0, top: high, child: const RoomShelf()),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: high,
+                child: const RoomShelf(),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Row(
@@ -87,24 +92,26 @@ class ThingShelf extends StatelessWidget {
                                   Text(
                                     thing.name ?? thing.item.name,
                                     textAlign: TextAlign.center,
-                                    style: AppTextStyles.body(
-                                      fontSize: across > 4 ? 14 : 15,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w600,
-                                    ).copyWith(
-                                      color: board ? p.ink : inherited,
-                                    ),
+                                    style:
+                                        AppTextStyles.body(
+                                          fontSize: across > 4 ? 12.5 : 15,
+                                          height: 1.2,
+                                          fontWeight: FontWeight.w600,
+                                        ).copyWith(
+                                          color: board ? p.ink : inherited,
+                                        ),
                                   ),
                                   if (thing.line case final line?)
                                     Text(
                                       line,
                                       textAlign: TextAlign.center,
-                                      style: AppTextStyles.body(
-                                        fontSize: 13,
-                                        height: 1.25,
-                                      ).copyWith(
-                                        color: board ? p.muted : inherited,
-                                      ),
+                                      style:
+                                          AppTextStyles.body(
+                                            fontSize: 13,
+                                            height: 1.25,
+                                          ).copyWith(
+                                            color: board ? p.muted : inherited,
+                                          ),
                                     ),
                                 ],
                               ),
@@ -127,10 +134,7 @@ class ThingShelf extends StatelessWidget {
     return RoomThingView(
       item: item,
       light: light,
-      scale: math.min(
-        1,
-        math.min(wide / size.width, (high - 6) / size.height),
-      ),
+      scale: math.min(1, math.min(wide / size.width, (high - 6) / size.height)),
       alive: false,
     );
   }

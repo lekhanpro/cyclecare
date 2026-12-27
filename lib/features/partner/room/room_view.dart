@@ -95,8 +95,7 @@ class RoomView extends StatelessWidget {
         final s = frame.glass / from.glass;
         for (final layer in view.layers.where((l) => l.z < 6)) {
           final box = Rect.fromCenter(
-            center:
-                (frame.centre + (layer.rect.center - from.centre) * s) * k,
+            center: (frame.centre + (layer.rect.center - from.centre) * s) * k,
             width: layer.rect.width * s * k,
             height: layer.rect.height * s * k,
           );
@@ -147,6 +146,14 @@ class RoomView extends StatelessWidget {
             ),
           ),
         );
+        if (room == 'us') {
+          front.add(
+            Positioned.fromRect(
+              rect: whole,
+              child: _Baked(light: light, painter: RoomTablePainter(light)),
+            ),
+          );
+        }
       } else {
         for (final layer in plan.layers.where((l) => l.z >= 6)) {
           final box = Rect.fromLTWH(
@@ -212,13 +219,16 @@ class RoomView extends StatelessWidget {
               height: 46 * k,
               child: IgnorePointer(child: _Foot(light: light)),
             ),
-            RoomScale(scale: k, child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                SizedBox.fromSize(size: whole.size),
-                ...children,
-              ],
-            )),
+            RoomScale(
+              scale: k,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  SizedBox.fromSize(size: whole.size),
+                  ...children,
+                ],
+              ),
+            ),
           ],
         ),
       );
@@ -317,10 +327,8 @@ class _Baked extends StatelessWidget {
     duration: Motion.of(context)(const Duration(milliseconds: 1200)),
     switchInCurve: AppCurves.fade,
     switchOutCurve: const Threshold(1),
-    layoutBuilder: (child, before) => Stack(
-      fit: StackFit.expand,
-      children: [...before, ?child],
-    ),
+    layoutBuilder: (child, before) =>
+        Stack(fit: StackFit.expand, children: [...before, ?child]),
     child: SizedBox.expand(
       key: ValueKey(light),
       child: BakedScenery(painter: painter),
@@ -411,4 +419,45 @@ class _Foot extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The lake through a round pane of its own, for a door or a picture.
+class RoomOutlook extends StatelessWidget {
+  const RoomOutlook({super.key, required this.light, required this.radius});
+  final RoomLight light;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => ClipOval(
+    child: SizedBox.square(
+      dimension: radius * 2,
+      child: ValueListenableBuilder(
+        valueListenable: RoomArt.now,
+        builder: (context, art, _) {
+          final view = art.rooms['today'];
+          if (view == null) {
+            return CustomPaint(
+              painter: RoomViewPainter(light),
+              foregroundPainter: RoomGlassPainter(light),
+            );
+          }
+          final s = radius / view.frame.glass;
+          return Stack(
+            children: [
+              for (final layer in view.layers.where((l) => l.z < 6))
+                Positioned(
+                  left: radius + (layer.rect.left - view.frame.centre.dx) * s,
+                  top: radius + (layer.rect.top - view.frame.centre.dy) * s,
+                  child: RoomPicture(
+                    file: layer.files.of(light),
+                    size: layer.rect.size * s,
+                    sharpness: 2,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }

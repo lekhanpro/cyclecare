@@ -176,7 +176,11 @@ class _PartnerTodayRoomState extends ConsumerState<PartnerTodayRoom> {
   ({String over, String words, bool theirs}) get _said {
     final note = _s?.note;
     if (note != null) {
-      return (over: 'From ${_name ?? 'your partner'}', words: note, theirs: true);
+      return (
+        over: 'From ${_name ?? 'your partner'}',
+        words: note,
+        theirs: true,
+      );
     }
     return (
       over: RoomEdition.askAt(ref.watch(roomHourProvider)),
@@ -345,11 +349,7 @@ class _PartnerTodayRoomState extends ConsumerState<PartnerTodayRoom> {
         Row(
           children: [
             if (widget.onBack case final back?) ...[
-              RoomRoundButton(
-                icon: AppIcons.back,
-                label: 'Back',
-                onTap: back,
-              ),
+              RoomRoundButton(icon: AppIcons.back, label: 'Back', onTap: back),
               const SizedBox(width: AppSpacing.sm),
             ],
             Expanded(
@@ -487,11 +487,7 @@ class _PartnerTodayRoomState extends ConsumerState<PartnerTodayRoom> {
               Text(
                 _question,
                 key: const ValueKey('room-question'),
-                style: roomSay(
-                  34,
-                  PaintedPanel.inkOf(context),
-                  height: 1.12,
-                ),
+                style: roomSay(34, PaintedPanel.inkOf(context), height: 1.12),
               ),
               const SizedBox(height: AppSpacing.xl),
               AnotherButton(onTap: _another),
@@ -584,17 +580,14 @@ class _PartnerTodayRoomState extends ConsumerState<PartnerTodayRoom> {
         ? null
         : 'From a snapshot, ${partnerWhen(s.createdAt, DateTime.now())}';
     if (day.noEstimate || (outlook == null && day.cycleDay != null)) {
-      return pane(
-        [
-          if (from != null) PartnerText.muted(from, size: 14),
-          title(PartnerDay.noEstimateText),
-          if (open != null) ...[
-            const SizedBox(height: 4),
-            const _Onward('Open the calendar'),
-          ],
+      return pane([
+        if (from != null) PartnerText.muted(from, size: 14),
+        title(PartnerDay.noEstimateText),
+        if (open != null) ...[
+          const SizedBox(height: 4),
+          const _Onward('Open the calendar'),
         ],
-        onTap: open,
-      );
+      ], onTap: open);
     }
     if (outlook == null) {
       return from == null
@@ -648,26 +641,23 @@ class _PartnerTodayRoomState extends ConsumerState<PartnerTodayRoom> {
         hint: open == null ? null : 'Opens the calendar',
         child: KeyedSubtree(
           key: const ValueKey('partner-facts'),
-          child: pane(
-            [
-              if (dial == null)
-                words
-              else if (roomIsRoomy(context))
-                Row(
-                  children: [
-                    dial,
-                    const SizedBox(width: AppSpacing.xl),
-                    Expanded(child: words),
-                  ],
-                )
-              else ...[
-                dial,
-                const SizedBox(height: AppSpacing.md),
-                words,
-              ],
+          child: pane([
+            if (dial == null)
+              words
+            else if (roomIsRoomy(context))
+              Row(
+                children: [
+                  dial,
+                  const SizedBox(width: AppSpacing.xl),
+                  Expanded(child: words),
+                ],
+              )
+            else ...[
+              dial,
+              const SizedBox(height: AppSpacing.md),
+              words,
             ],
-            onTap: open,
-          ),
+          ], onTap: open),
         ),
       ),
     );
@@ -1054,7 +1044,8 @@ class _ReadRow extends StatelessWidget {
     final p = RoomPalette.of(RoomScope.of(context));
     final article = read.article == null ? null : articleById(read.article!);
     final topic = partnerTopics.where((t) => t.id == read.topic).firstOrNull;
-    final minutes = article?.readMinutes ??
+    final minutes =
+        article?.readMinutes ??
         (topic == null ? 5 : partnerTopicMinutes(topic));
     void open() => article != null
         ? Navigator.of(context).push(

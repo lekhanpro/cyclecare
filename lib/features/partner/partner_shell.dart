@@ -12,21 +12,19 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../app/main_shell.dart'
     show CycleNavigationBar, NavigationDock, NavigationTab;
-import '../together/together.dart' show togetherOpenProvider;
+import '../together/together.dart' show TogetherTable, togetherOpenProvider;
 import 'application/partner_about_notes.dart';
 import 'application/partner_live_controller.dart';
 import 'data/partner_inbox_repository.dart';
-import 'domain/partner_help.dart';
 import 'domain/partner_link.dart';
 import 'partner_calendar.dart';
-import 'partner_flows.dart';
 import 'partner_join_screen.dart';
 import 'partner_kit.dart';
 import 'partner_today.dart';
 import 'partner_topics_screen.dart';
 import 'partner_us.dart';
-import 'partner_view.dart';
 import 'room/room_page.dart';
+import 'room/room_parts.dart';
 
 enum _Tab {
   today('Today', AppIcons.home),
@@ -142,64 +140,44 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) setState(() => _tab = _Tab.today);
       },
-      child: RoomSurface(builder: (context, _) => Scaffold(
-        backgroundColor: Colors.transparent,
-        body: IndexedStack(
-          index: _tab.index,
-          children: [
-            _today(source, today),
-            _page(_Tab.calendar, [_calendar(source, today)]),
-            const _LearnTab(),
-            PartnerUsTab(
-              source: source,
-              sources: sources,
-              today: today,
-              onConnection: () => _openConnection(source, today),
-            ),
-          ],
-        ),
-        extendBody: true,
-        bottomNavigationBar: NavigationDock(
-          child: CycleNavigationBar(
-            semanticLabel: 'Partner navigation',
-            tabs: [
-              for (final tab in _Tab.values)
-                NavigationTab('partner-tab-${tab.name}', tab.icon, tab.label),
+      child: RoomSurface(
+        // The tab bar goes with the light of the page over it.
+        light: _tab == _Tab.us ? TogetherTable.light : null,
+        builder: (context, _) => Scaffold(
+          backgroundColor: Colors.transparent,
+          body: IndexedStack(
+            index: _tab.index,
+            children: [
+              _today(source, today),
+              _calendar(source, today),
+              PartnerLearnRoom(corner: _corner(source, today)),
+              PartnerUsTab(
+                source: source,
+                sources: sources,
+                today: today,
+                onConnection: () => _openConnection(source, today),
+              ),
             ],
-            selectedIndex: _tab.index,
-            onDestinationSelected: (i) {
-              if (i != _tab.index) Haptics.scrub();
-              setState(() => _tab = _Tab.values[i]);
-            },
+          ),
+          extendBody: true,
+          bottomNavigationBar: NavigationDock(
+            child: CycleNavigationBar(
+              semanticLabel: 'Partner navigation',
+              tabs: [
+                for (final tab in _Tab.values)
+                  NavigationTab('partner-tab-${tab.name}', tab.icon, tab.label),
+              ],
+              selectedIndex: _tab.index,
+              onDestinationSelected: (i) {
+                if (i != _tab.index) Haptics.scrub();
+                setState(() => _tab = _Tab.values[i]);
+              },
+            ),
           ),
         ),
-      )),
+      ),
     );
   }
-
-  Widget _page(_Tab tab, List<Widget> children) => RefreshIndicator(
-    onRefresh: _refresh,
-    child: GlassPageScaffold(title: tab.label, children: children),
-  );
-
-  /// Null when there is something to show. One look for every kind of silence:
-  /// paused, held, stopped, run out and offline.
-  Widget? _unavailable(PartnerSource source, DateTime today) {
-    final link = source.link;
-    if (link?.isPairing ?? false) return _Waiting(link: link!);
-    if (source.current(DateTime.now(), today) != null) return null;
-    return link == null
-        ? EmptyState(
-            icon: AppIcons.clock,
-            title: 'This snapshot has run out',
-            message: 'Ask for a new one.',
-            actionLabel: 'Enter a code',
-            onAction: _enterCode,
-          )
-        : const PartnerNoUpdate();
-  }
-
-  void _openUs() => setState(() => _tab = _Tab.us);
 
   Widget _today(PartnerSource source, DateTime today) {
     final current = source.current(DateTime.now(), today);
@@ -222,7 +200,9 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
         _day = day;
         _tab = _Tab.calendar;
       }),
-      onTogether: ref.watch(togetherOpenProvider) ? _openUs : null,
+      onTogether: ref.watch(togetherOpenProvider)
+          ? () => setState(() => _tab = _Tab.us)
+          : null,
       onConnection: () => _openConnection(source, today),
       onCode: _enterCode,
       onRefresh: _refresh,
@@ -258,21 +238,61 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
   }
 
   Widget _calendar(PartnerSource source, DateTime today) {
-    final blocked = _unavailable(source, today);
-    if (blocked != null) return blocked;
-    final snapshot = source.current(DateTime.now(), today)!;
-    if (partnerEvents(snapshot).isEmpty) {
-      return const EmptyState(
-        symbol: 'goal_track_cycle',
-        title: 'No dates here',
-        message: 'Dates appear when your partner shares some.',
-      );
-    }
-    return PartnerCalendar(
-      snapshot: snapshot,
-      today: today,
-      day: _day,
-      weekStart: ref.watch(appSettingsSyncProvider.select((s) => s.weekStart)),
+    final pairing = source.link?.isPairing ?? false;
+    final weekStart = ref.watch(
+      appSettingsSyncProvider.select((s) => s.weekStart),
+    );
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: RoomSurface(
+        builder: (context, light) => RoomScroll(
+          builder: (context, _) => [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                MediaQuery.paddingOf(context).top + 4,
+                16,
+                0,
+              ),
+              child: Row(
+                children: [
+                  Expanded(child: RoomHeading(_Tab.calendar.label, size: 26)),
+                  _corner(source, today),
+                ],
+              ),
+            ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: PartnerCalendar(
+                    snapshot: pairing
+                        ? null
+                        : source.current(DateTime.now(), today),
+                    today: today,
+                    day: _day,
+                    weekStart: weekStart,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The round button of every page but Us, which has a row for it.
+  Widget _corner(PartnerSource source, DateTime today) {
+    final name = source.link?.isPairing ?? false
+        ? null
+        : source.current(DateTime.now(), today)?.ownerName;
+    return RoomRoundButton(
+      letter: name?.characters.firstOrNull?.toUpperCase(),
+      icon: AppIcons.settings,
+      label: 'Connection',
+      onTap: () => _openConnection(source, today),
     );
   }
 }
@@ -332,49 +352,4 @@ class _Waiting extends ConsumerWidget {
       ],
     ),
   );
-}
-
-class _LearnTab extends StatelessWidget {
-  const _LearnTab();
-
-  @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    title: _Tab.learn.label,
-    children: [
-      const PartnerTopicGrid(),
-      const SectionGap(large: true),
-      for (final (i, (title, ids)) in partnerReadingList.indexed) ...[
-        SectionHeader(title: title),
-        Builder(
-          builder: (context) {
-            final articles = [for (final id in ids) ?articleById(id)];
-            final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
-            return Rail(
-              height: 168 * scale.clamp(1.0, 1.7),
-              bleed: AppLayout.pageGutterFor(MediaQuery.sizeOf(context).width),
-              semanticLabel: title,
-              itemCount: articles.length,
-              itemBuilder: (context, at) => PictureCard(
-                key: ValueKey('partner-article-${articles[at].id}'),
-                title: articles[at].title,
-                eyebrow: '${articles[at].readMinutes} min',
-                symbol: articles[at].symbol,
-                tone: _tones[i % _tones.length],
-                width: 150,
-                onTap: () => openPartnerArticle(context, articles[at]),
-              ),
-            );
-          },
-        ),
-        const SectionGap(large: true),
-      ],
-    ],
-  );
-
-  static const _tones = [
-    AppTone.rose,
-    AppTone.sage,
-    AppTone.violet,
-    AppTone.clay,
-  ];
 }

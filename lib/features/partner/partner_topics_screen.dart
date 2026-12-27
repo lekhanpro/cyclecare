@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,42 +14,381 @@ import '../health/domain/help_lines.dart';
 import '../health/domain/urgent_advice.dart';
 import '../health/presentation/get_help_sheet.dart';
 import '../pregnancy/presentation/care_widgets.dart' show openExternal;
+import 'domain/partner_help.dart' show partnerReadingList;
 import 'domain/partner_topics.dart';
 import 'partner_kit.dart';
 import 'partner_offers_screen.dart';
 import 'partner_view.dart' show articleById, openPartnerArticle;
+import 'room/room_art.dart';
+import 'room/room_light.dart';
+import 'room/room_page.dart';
+import 'room/room_parts.dart';
+import 'room/room_picture.dart';
+import 'room/room_things.dart';
 
 // "Good to know": the partner's Learn tab, and one subject of it.
 
-/// Every subject, always, in the same order. See `partner_topics.dart`.
-class PartnerTopicGrid extends StatelessWidget {
-  const PartnerTopicGrid({super.key});
+/// Learn as a bookshelf: ten books, always all ten and always in this order,
+/// whatever is or was shared. See `partner_topics.dart`.
+class PartnerLearnRoom extends StatelessWidget {
+  const PartnerLearnRoom({super.key, this.corner});
+
+  /// The round button at the top right.
+  final Widget? corner;
+
+  static const _shelves = [3, 3, 2, 2];
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const SectionHeader(
-        title: 'Good to know',
-        subtitle: 'Five minutes at most. One idea a card, one thing to do.',
-      ),
-      PictureGrid(
-        itemCount: partnerTopics.length,
-        itemBuilder: (context, i, width) {
-          final topic = partnerTopics[i];
-          return PictureCard(
-            key: ValueKey('partner-topic-${topic.id}'),
-            title: topic.title,
-            eyebrow: '${partnerTopicMinutes(topic)} min',
-            symbol: topic.symbol,
-            tone: topic.tone,
-            width: width,
-            onTap: () => PartnerTopicScreen.open(context, topic),
-          );
-        },
-      ),
-    ],
+  Widget build(BuildContext context) => RoomSurface(
+    builder: (context, light) => RoomScroll(
+      builder: (context, _) {
+        final p = RoomPalette.of(light);
+        final roomy = roomIsRoomy(context);
+        final top = MediaQuery.paddingOf(context).top;
+        var at = 0;
+        return [
+          Padding(
+            padding: EdgeInsets.fromLTRB(24, top + 4, 16, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      'Good to know',
+                      textScaler: MediaQuery.textScalerOf(
+                        context,
+                      ).clamp(maxScaleFactor: 1.4),
+                      style: AppTextStyles.heading(
+                        fontSize: 26,
+                        height: 1.15,
+                        letterSpacing: -.6,
+                      ).copyWith(color: p.ink),
+                    ),
+                  ),
+                ),
+                if (roomy) const _HelpLinesButton(),
+                const SizedBox(width: 6),
+                ?corner,
+              ],
+            ),
+          ),
+          if (!roomy)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 12, 24, 0),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _HelpLinesButton(),
+              ),
+            ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 6, 24, 12),
+            child: RoomText.muted('Each card has one thing to do.'),
+          ),
+          if (roomy)
+            for (final (row, count) in _shelves.indexed)
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: _BookShelf(
+                  row: row,
+                  books: partnerTopics.sublist(at, at += count),
+                  light: light,
+                ),
+              )
+          else
+            for (final topic in partnerTopics)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: PartnerGroup(
+                  children: [
+                    ListRow(
+                      key: ValueKey('partner-topic-${topic.id}'),
+                      symbol: topic.symbol,
+                      title: topic.title,
+                      subtitle: '${partnerTopicMinutes(topic)} min',
+                      showDivider: false,
+                      showChevron: true,
+                      onTap: () => PartnerTopicScreen.open(context, topic),
+                    ),
+                  ],
+                ),
+              ),
+          for (final (i, (title, ids)) in partnerReadingList.indexed) ...[
+            Padding(
+              padding: EdgeInsets.fromLTRB(24, i == 0 ? 44 : 30, 24, 10),
+              child: RoomHeading(
+                // The books above have that name already.
+                title == 'Good to know' ? 'More to read' : title,
+                size: 20,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _Reads(ids: ids, title: title, tone: _tones[i % 4]),
+            ),
+          ],
+        ];
+      },
+    ),
   );
+
+  static const _tones = [
+    AppTone.rose,
+    AppTone.sage,
+    AppTone.violet,
+    AppTone.clay,
+  ];
+}
+
+class _HelpLinesButton extends StatelessWidget {
+  const _HelpLinesButton();
+
+  @override
+  Widget build(BuildContext context) => GlassButton(
+    key: const ValueKey('partner-help-lines'),
+    label: 'Help lines',
+    kind: GlassButtonKind.glass,
+    compact: true,
+    onPressed: () => showGetHelpSheet(context),
+  );
+}
+
+class _Reads extends StatelessWidget {
+  const _Reads({required this.ids, required this.title, required this.tone});
+  final List<String> ids;
+  final String title;
+  final AppTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final articles = [for (final id in ids) ?articleById(id)];
+    final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+    return Rail(
+      height: 168 * scale.clamp(1.0, 1.7),
+      bleed: 16,
+      semanticLabel: title,
+      itemCount: articles.length,
+      itemBuilder: (context, at) => PictureCard(
+        key: ValueKey('partner-article-${articles[at].id}'),
+        title: articles[at].title,
+        eyebrow: '${articles[at].readMinutes} min',
+        symbol: articles[at].symbol,
+        tone: tone,
+        width: 150,
+        onTap: () => openPartnerArticle(context, articles[at]),
+      ),
+    );
+  }
+}
+
+/// A board with books that face out, no two of a size.
+class _BookShelf extends StatelessWidget {
+  const _BookShelf({
+    required this.row,
+    required this.books,
+    required this.light,
+  });
+  final int row;
+  final List<PartnerTopic> books;
+  final RoomLight light;
+
+  static const _heights = [
+    [178.0, 162.0, 172.0],
+    [158.0, 176.0, 164.0],
+    [166.0, 178.0],
+    [176.0, 164.0],
+  ];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wide = box.maxWidth.clamp(0.0, 560.0);
+      final plant = books.length == 2;
+      final cell = (wide - 32) / 3;
+      final spare = SizedBox(
+        width: cell,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: RoomThingView(
+            item: RoomItem.plant,
+            light: light,
+            scale: math.min(
+              1,
+              (cell - 10) / roomThingSize(RoomItem.plant).width,
+            ),
+          ),
+        ),
+      );
+      return Column(
+        children: [
+          SizedBox(
+            width: wide - 32,
+            height: 180,
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              maxHeight: 183,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (plant && row.isEven) spare,
+                  for (final (i, topic) in books.indexed)
+                    SizedBox(
+                      width: cell,
+                      child: _Book(
+                        topic: topic,
+                        light: light,
+                        width: cell - 7,
+                        height: _heights[row][i],
+                      ),
+                    ),
+                  if (plant && row.isOdd) spare,
+                ],
+              ),
+            ),
+          ),
+          const RoomShelf(),
+        ],
+      );
+    },
+  );
+}
+
+class _Book extends StatelessWidget {
+  const _Book({
+    required this.topic,
+    required this.light,
+    required this.width,
+    required this.height,
+  });
+  final PartnerTopic topic;
+  final RoomLight light;
+  final double width, height;
+
+  @override
+  Widget build(BuildContext context) => SpringPressable(
+    key: ValueKey('partner-topic-${topic.id}'),
+    onTap: () => PartnerTopicScreen.open(context, topic),
+    growth: -4,
+    semanticLabel: '${topic.title}, ${partnerTopicMinutes(topic)} minutes',
+    excludeChildSemantics: true,
+    child: Align(
+      alignment: Alignment.bottomCenter,
+      heightFactor: 1,
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ValueListenableBuilder(
+              valueListenable: RoomArt.now,
+              builder: (context, art, _) => RoomPicture(
+                file: art.things['book_${topic.id}']?.files.of(light),
+                size: Size(width, height),
+                orElse: (context) => CustomPaint(
+                  painter: _BookPainter(topic.tone.seed, light.dark),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                width * .21,
+                height * .10,
+                width * .10,
+                height * .09,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    topic.title,
+                    maxLines: 4,
+                    style: AppTextStyles.body(
+                      fontSize: 14.5,
+                      height: 1.14,
+                      letterSpacing: -.2,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(color: const Color(0xFF332D31)),
+                  ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      // The label is pale in every light.
+                      child: Theme(
+                        data: ThemeData(brightness: Brightness.light),
+                        child: FittedBox(
+                          child: AppSymbol(topic.symbol, size: 60),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Cloth boards with a pale label, for a book without a picture of its own.
+class _BookPainter extends CustomPainter {
+  const _BookPainter(this.seed, this.dark);
+  final Color seed;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final base = Color.lerp(seed, const Color(0xFF3A2430), dark ? .34 : .10)!;
+    final box = RRect.fromRectAndCorners(
+      Offset.zero & size,
+      topLeft: const Radius.circular(3),
+      bottomLeft: const Radius.circular(3),
+      topRight: const Radius.circular(7),
+      bottomRight: const Radius.circular(7),
+    );
+    canvas
+      ..drawRRect(
+        box.shift(const Offset(3, 2)),
+        Paint()
+          ..color = const Color(0x55301810)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+      )
+      ..drawRRect(
+        box,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              Color.lerp(base, Colors.black, .22)!,
+              Color.lerp(base, Colors.white, .10)!,
+              Color.lerp(base, Colors.black, .10)!,
+              base,
+              Color.lerp(base, Colors.white, .08)!,
+            ],
+            stops: const [0, .06, .115, .16, 1],
+          ).createShader(Offset.zero & size),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(
+          w * .165,
+          h * .055,
+          w * .945,
+          h * .945,
+          const Radius.circular(5),
+        ),
+        Paint()
+          ..color = Color.lerp(
+            const Color(0xFFFFF8EE),
+            seed,
+            dark ? .30 : .16,
+          )!,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_BookPainter old) => old.seed != seed || old.dark != dark;
 }
 
 /// One subject: cards to swipe, then when to get help, longer reads and sources.
@@ -96,87 +437,89 @@ class _PartnerTopicScreenState extends State<PartnerTopicScreen> {
     final help = topic.help;
     final last = _page == _count - 1;
     final articles = [for (final id in topic.articles) ?articleById(id)];
-    return GlassPageScaffold(
-      title: topic.title,
-      controller: _scroll,
-      bottomBar: Row(
-        children: [
-          if (_page > 0) ...[
-            GlassIconButton(
-              key: const ValueKey('partner-topic-back'),
-              icon: AppIcons.back,
-              semanticLabel: 'Previous card',
-              onTap: () => _go(_page - 1),
+    return RoomSurface(
+      builder: (context, light) => GlassPageScaffold(
+        title: topic.title,
+        controller: _scroll,
+        bottomBar: Row(
+          children: [
+            if (_page > 0) ...[
+              GlassIconButton(
+                key: const ValueKey('partner-topic-back'),
+                icon: AppIcons.back,
+                semanticLabel: 'Previous card',
+                onTap: () => _go(_page - 1),
+              ),
+              const SizedBox(width: AppSpacing.md),
+            ],
+            Expanded(
+              child: PrimaryButton(
+                key: const ValueKey('partner-topic-next'),
+                label: last ? 'Done' : 'Next',
+                icon: last ? AppIcons.check : AppIcons.arrowForward,
+                onPressed: () =>
+                    last ? Navigator.of(context).pop() : _go(_page + 1),
+              ),
             ),
-            const SizedBox(width: AppSpacing.md),
           ],
-          Expanded(
-            child: PrimaryButton(
-              key: const ValueKey('partner-topic-next'),
-              label: last ? 'Done' : 'Next',
-              icon: last ? AppIcons.check : AppIcons.arrowForward,
-              onPressed: () =>
-                  last ? Navigator.of(context).pop() : _go(_page + 1),
+        ),
+        children: [
+          _Progress(index: _page, count: _count),
+          const SizedBox(height: AppSpacing.md),
+          SwipePages(
+            index: _page,
+            count: _count,
+            onChanged: _go,
+            builder: (context, i) => i < topic.cards.length
+                ? _TopicPage(card: topic.cards[i], tone: topic.tone)
+                : _HelpPage(topic: topic, help: help!),
+          ),
+          // Under every card and never only at the end: somebody may need it now.
+          if (help == null || _page < topic.cards.length) ...[
+            const SectionGap(),
+            PartnerGroup(
+              children: [
+                ListRow(
+                  key: const ValueKey('partner-topic-help'),
+                  symbol: 'help_now',
+                  title: help?.title ?? 'Get help',
+                  subtitle: help == null ? 'Numbers to call, by country' : null,
+                  showDivider: false,
+                  showChevron: true,
+                  onTap: () => help == null
+                      ? showGetHelpSheet(context)
+                      : _go(topic.cards.length),
+                ),
+              ],
             ),
+          ],
+          if (articles.isNotEmpty) ...[
+            const SectionGap(large: true),
+            PartnerGroup(
+              title: 'More to read',
+              children: [
+                for (final article in articles)
+                  ListRow(
+                    symbol: article.symbol,
+                    title: article.title,
+                    subtitle: '${article.readMinutes} min',
+                    showDivider: false,
+                    showChevron: true,
+                    onTap: () => openPartnerArticle(context, article),
+                  ),
+              ],
+            ),
+          ],
+          const SectionGap(large: true),
+          PartnerSources(topic.sources),
+          const SizedBox(height: AppSpacing.md),
+          const PartnerText.muted(
+            'General information, not advice about one person. It has not been '
+            'reviewed by a clinician.',
+            size: 13,
           ),
         ],
       ),
-      children: [
-        _Progress(index: _page, count: _count),
-        const SizedBox(height: AppSpacing.md),
-        SwipePages(
-          index: _page,
-          count: _count,
-          onChanged: _go,
-          builder: (context, i) => i < topic.cards.length
-              ? _TopicPage(card: topic.cards[i], tone: topic.tone)
-              : _HelpPage(topic: topic, help: help!),
-        ),
-        // Under every card and never only at the end: somebody may need it now.
-        if (help == null || _page < topic.cards.length) ...[
-          const SectionGap(),
-          PartnerGroup(
-            children: [
-              ListRow(
-                key: const ValueKey('partner-topic-help'),
-                symbol: 'help_now',
-                title: help?.title ?? 'Get help',
-                subtitle: help == null ? 'Numbers to call, by country' : null,
-                showDivider: false,
-                showChevron: true,
-                onTap: () => help == null
-                    ? showGetHelpSheet(context)
-                    : _go(topic.cards.length),
-              ),
-            ],
-          ),
-        ],
-        if (articles.isNotEmpty) ...[
-          const SectionGap(large: true),
-          PartnerGroup(
-            title: 'Longer reads',
-            children: [
-              for (final article in articles)
-                ListRow(
-                  symbol: article.symbol,
-                  title: article.title,
-                  subtitle: '${article.readMinutes} min',
-                  showDivider: false,
-                  showChevron: true,
-                  onTap: () => openPartnerArticle(context, article),
-                ),
-            ],
-          ),
-        ],
-        const SectionGap(large: true),
-        PartnerSources(topic.sources),
-        const SizedBox(height: AppSpacing.md),
-        const PartnerText.muted(
-          'General information, not advice about one person. It has not been '
-          'reviewed by a clinician.',
-          size: 13,
-        ),
-      ],
     );
   }
 }

@@ -131,6 +131,40 @@ void main() {
       await captureShot(tester, 'room-offer-$name');
     });
 
+    testShot('room tabs $name', (tester) async {
+      await open(tester, hour: hour, snapshot: _snapshot(), height: 1700);
+      for (final tab in ['calendar', 'learn', 'us']) {
+        await tester.tap(find.byKey(ValueKey('partner-tab-$tab')));
+        await _settle(tester);
+        await captureShot(tester, 'room-$tab-$name');
+      }
+      await tester.tap(find.byKey(const ValueKey('partner-tab-learn')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('partner-topic-cramps')));
+      await _settle(tester);
+      await captureShot(tester, 'room-topic-$name');
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('partner-tab-today')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('partner-connection')));
+      await _settle(tester);
+      await captureShot(tester, 'room-connection-$name');
+    });
+
+    testShot('room join $name', (tester) async {
+      await pumpShotScreen(
+        tester,
+        const PartnerShell(),
+        dark: hour > 20,
+        overrides: [...partnerOverrides(), _at(hour)],
+        width: 412,
+        height: 1100,
+      );
+      await _settle(tester);
+      await captureShot(tester, 'room-join-$name');
+    });
+
     testShot('room quiet $name', (tester) async {
       await open(tester, hour: hour, height: 1500);
       await captureShot(tester, 'room-quiet-$name');
@@ -155,6 +189,11 @@ void main() {
         textScale: 2,
       );
       await captureShot(tester, 'room-today-$name-320-large');
+      for (final tab in ['calendar', 'learn', 'us']) {
+        await tester.tap(find.byKey(ValueKey('partner-tab-$tab')));
+        await _settle(tester);
+        await captureShot(tester, 'room-$tab-$name-320-large');
+      }
       expect(tester.takeException(), isNull);
     });
   }

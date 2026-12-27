@@ -352,11 +352,12 @@ class RoomWallPainter extends CustomPainter {
 
     final r = frame.frame, g = frame.glass, w = r - g;
     ring(g, g + w * .34, p.frame, p.frameDark);
-    ring(g + w * .34, g + w * .74, p.channel, Color.lerp(
+    ring(
+      g + w * .34,
+      g + w * .74,
       p.channel,
-      p.frameDark,
-      .35,
-    )!);
+      Color.lerp(p.channel, p.frameDark, .35)!,
+    );
     ring(g + w * .74, r, p.frame, p.frameDark);
     // A line of shade where the pane sits in the frame.
     canvas.drawCircle(
@@ -446,8 +447,10 @@ class RoomWallPainter extends CustomPainter {
     canvas
       ..save()
       ..clipPath(cloth);
-    canvas.drawRect(Rect.fromLTRB(x(-6), -6, x(70), foot).normalize(), Paint()
-      ..color = p.cloth);
+    canvas.drawRect(
+      Rect.fromLTRB(x(-6), -6, x(70), foot).normalize(),
+      Paint()..color = p.cloth,
+    );
     // Folds that gather at the tie.
     for (var i = 0; i < 7; i++) {
       final a = 2.0 + i * 10.4;
@@ -460,11 +463,15 @@ class RoomWallPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 4.6
-          ..color = (i.isEven ? p.clothDark : Color.lerp(
-            p.cloth,
-            Colors.white,
-            light.lit ? .10 : .30,
-          )!).withValues(alpha: .55)
+          ..color =
+              (i.isEven
+                      ? p.clothDark
+                      : Color.lerp(
+                          p.cloth,
+                          Colors.white,
+                          light.lit ? .10 : .30,
+                        )!)
+                  .withValues(alpha: .55)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.4),
       );
     }
@@ -533,4 +540,167 @@ class RoomGlassPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(RoomGlassPainter old) => old.light != light;
+}
+
+/// Two chairs at a round table, for a room for two without its pictures.
+class RoomTablePainter extends CustomPainter {
+  const RoomTablePainter(this.light);
+  final RoomLight light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = RoomPalette.of(light);
+    final shade = light == RoomLight.night ? .44 : .16;
+    Color dim(Color c, [double more = 0]) =>
+        Color.lerp(c, const Color(0xFF2A1624), (shade + more).clamp(0, 1))!;
+    canvas
+      ..save()
+      ..scale(size.width / RoomFrame.width);
+    // The rug.
+    final rug = Rect.fromCenter(
+      center: const Offset(206, 446),
+      width: 372,
+      height: 74,
+    );
+    canvas
+      ..drawOval(rug, Paint()..color = dim(const Color(0xFF8A4A5E)))
+      ..drawOval(
+        rug.deflate(9),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = dim(const Color(0xFFF0C9B8)).withValues(alpha: .6),
+      );
+    void chair(double x, Color seed, {required bool left}) {
+      final c = dim(seed), dark = dim(seed, .22);
+      final lightEdge = Color.lerp(c, Colors.white, .16)!;
+      canvas
+        ..save()
+        ..translate(x, 0);
+      if (!left) canvas.scale(-1, 1);
+      Paint soft(Rect box) => Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [lightEdge, c, dark],
+          stops: const [0, .4, 1],
+        ).createShader(box);
+      for (final foot in const [-44.0, 34.0]) {
+        canvas.drawRRect(
+          RRect.fromLTRBR(foot, 424, foot + 8, 446, const Radius.circular(3)),
+          Paint()..color = p.woodDark,
+        );
+      }
+      final back = RRect.fromLTRBAndCorners(
+        -50,
+        292,
+        26,
+        420,
+        topLeft: const Radius.circular(30),
+        topRight: const Radius.circular(26),
+        bottomLeft: const Radius.circular(12),
+        bottomRight: const Radius.circular(12),
+      );
+      canvas.drawRRect(back, soft(back.outerRect));
+      final seat = RRect.fromLTRBR(
+        -40,
+        372,
+        52,
+        412,
+        const Radius.circular(16),
+      );
+      canvas.drawRRect(seat, soft(seat.outerRect));
+      final front = RRect.fromLTRBR(
+        -50,
+        398,
+        52,
+        432,
+        const Radius.circular(12),
+      );
+      canvas.drawRRect(front, Paint()..color = dark);
+      final arm = RRect.fromLTRBR(
+        -58,
+        356,
+        -30,
+        432,
+        const Radius.circular(14),
+      );
+      canvas
+        ..drawRRect(arm, soft(arm.outerRect))
+        ..restore();
+    }
+
+    chair(82, const Color(0xFFD5785E), left: true);
+    chair(330, const Color(0xFFD0A04A), left: false);
+
+    // The table.
+    canvas.drawPath(
+      Path()
+        ..moveTo(196, 404)
+        ..lineTo(216, 404)
+        ..cubicTo(214, 430, 224, 440, 240, 452)
+        ..lineTo(172, 452)
+        ..cubicTo(188, 440, 198, 430, 196, 404),
+      Paint()..color = p.woodDark,
+    );
+    final top = Rect.fromCenter(
+      center: const Offset(206, 402),
+      width: 196,
+      height: 34,
+    );
+    canvas
+      ..drawOval(
+        top.shift(const Offset(0, 6)),
+        Paint()..color = Color.lerp(p.woodDark, Colors.black, .15)!,
+      )
+      ..drawOval(
+        top,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(0, -.6),
+            radius: 1.2,
+            colors: [
+              Color.lerp(p.wood, const Color(0xFFFFD9A0), .45)!,
+              p.wood,
+              p.woodDark,
+            ],
+          ).createShader(top),
+      );
+    // The candle on its dish, under a flame at (206, 376).
+    canvas
+      ..drawOval(
+        Rect.fromCenter(center: const Offset(206, 404), width: 44, height: 10),
+        Paint()..color = dim(const Color(0xFFC9973F)),
+      )
+      ..drawRRect(
+        RRect.fromLTRBR(199, 377, 213, 404, const Radius.circular(4)),
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFEFC9), Color(0xFFE9D2AE)],
+          ).createShader(const Rect.fromLTRB(199, 377, 213, 404)),
+      );
+    // Three cards.
+    for (final (x, a, c) in const [
+      (248.0, -.20, Color(0xFFFFF6E8)),
+      (258.0, .05, Color(0xFFF6DCD6)),
+      (268.0, .28, Color(0xFFFFF6E8)),
+    ]) {
+      canvas
+        ..save()
+        ..translate(x, 402)
+        ..rotate(a)
+        ..scale(1, .42)
+        ..drawRRect(
+          RRect.fromLTRBR(-9, -13, 9, 13, const Radius.circular(3)),
+          Paint()..color = dim(c, -.08),
+        )
+        ..restore();
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(RoomTablePainter old) => old.light != light;
 }

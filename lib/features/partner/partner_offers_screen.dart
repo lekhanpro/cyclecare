@@ -52,10 +52,8 @@ class PartnerHelpScreen extends StatelessWidget {
     builder: (context, light) {
       final p = RoomPalette.of(light);
       final (chosen, others) = partnerOffersFor(picks);
-      Widget wall(Widget child, {double gap = AppSpacing.xxl}) => Padding(
-        padding: EdgeInsets.fromLTRB(24, gap, 24, 0),
-        child: child,
-      );
+      Widget wall(Widget child, {double gap = AppSpacing.xxl}) =>
+          Padding(padding: EdgeInsets.fromLTRB(24, gap, 24, 0), child: child);
       return Scaffold(
         backgroundColor: Colors.transparent,
         body: RoomScroll(
@@ -359,10 +357,8 @@ class _PartnerOfferScreenState extends State<PartnerOfferScreen> {
       AnimatedSwitcher(
         duration: Motion.of(context)(AppDurations.normal),
         switchInCurve: AppCurves.out,
-        layoutBuilder: (now, before) => Stack(
-          alignment: Alignment.topCenter,
-          children: [...before, ?now],
-        ),
+        layoutBuilder: (now, before) =>
+            Stack(alignment: Alignment.topCenter, children: [...before, ?now]),
         child: Column(
           key: ValueKey(offer.id),
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -399,10 +395,7 @@ class _PartnerOfferScreenState extends State<PartnerOfferScreen> {
                 children: [
                   const RoomText.muted('Ask first'),
                   const SizedBox(height: 4),
-                  Text(
-                    offer.ask,
-                    style: roomSay(34, p.ink, height: 1.12),
-                  ),
+                  Text(offer.ask, style: roomSay(34, p.ink, height: 1.12)),
                 ],
               ),
               gap: 34,

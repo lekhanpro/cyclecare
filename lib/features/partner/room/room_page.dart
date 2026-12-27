@@ -34,9 +34,7 @@ class RoomScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(RoomScope old) =>
-      old.light != light ||
-      old.foot != foot ||
-      old.appearance != appearance;
+      old.light != light || old.foot != foot || old.appearance != appearance;
 }
 
 /// A page that is a room: its wall behind everything, and the light of the hour on

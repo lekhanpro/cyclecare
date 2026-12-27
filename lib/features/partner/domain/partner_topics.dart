@@ -256,7 +256,7 @@ final List<PartnerTopic> partnerTopics = List.unmodifiable([
   PartnerTopic(
     id: 'pms',
     title: 'PMS and PMDD',
-    symbol: 'condition_pmdd',
+    symbol: 'premenstrual_days',
     tone: AppTone.violet,
     cards: const [
       TopicCard(

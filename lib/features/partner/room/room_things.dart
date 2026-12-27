@@ -50,12 +50,7 @@ class RoomItem {
       ArtScene.twoChairs,
       AppTone.peach,
     ),
-    'rub': RoomItem(
-      'rub',
-      'A gentle rub',
-      ArtScene.warmTowels,
-      AppTone.violet,
-    ),
+    'rub': RoomItem('rub', 'A gentle rub', ArtScene.warmTowels, AppTone.violet),
     'rest': RoomItem('rest', 'A quiet evening', ArtScene.book, AppTone.violet),
     'sleep': RoomItem(
       'sleep',
@@ -63,12 +58,7 @@ class RoomItem {
       ArtScene.moonHills,
       AppTone.blue,
     ),
-    'space': RoomItem(
-      'space',
-      'Some space',
-      ArtScene.sunWindow,
-      AppTone.honey,
-    ),
+    'space': RoomItem('space', 'Some space', ArtScene.sunWindow, AppTone.honey),
     'hug': RoomItem('hug', 'A hug', ArtScene.blanket, AppTone.magenta),
     'walk': RoomItem('walk', 'A walk', ArtScene.path, AppTone.sage),
     'stock': RoomItem('stock', 'The cupboard', ArtScene.leaves, AppTone.clay),
@@ -98,7 +88,12 @@ class RoomItem {
     ArtScene.lightsOut,
     AppTone.blue,
   );
-  static const key = RoomItem('key', 'A code', ArtScene.notebook, AppTone.honey);
+  static const key = RoomItem(
+    'key',
+    'A code',
+    ArtScene.notebook,
+    AppTone.honey,
+  );
   static const lantern = RoomItem(
     'lantern',
     'One minute',
@@ -214,7 +209,11 @@ class RoomThingView extends StatelessWidget {
 /// In place of a picture that is not there: the cut-paper scene of the same thing,
 /// in a small wooden frame that stands on the sill.
 class _Propped extends StatelessWidget {
-  const _Propped({required this.item, required this.light, required this.scale});
+  const _Propped({
+    required this.item,
+    required this.light,
+    required this.scale,
+  });
   final RoomItem item;
   final RoomLight light;
   final double scale;
@@ -273,10 +272,8 @@ class RoomGlow extends StatelessWidget {
   final double strength;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _GlowPainter(strength),
-    size: Size.infinite,
-  );
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _GlowPainter(strength), size: Size.infinite);
 }
 
 class _GlowPainter extends CustomPainter {
@@ -382,12 +379,7 @@ class _RoomFlameViewState extends State<RoomFlameView> {
       builder: (context, program, _) => RepaintBoundary(
         child: CustomPaint(
           size: const Size(90, 130) * widget.scale,
-          painter: _FlamePainter(
-            _flame,
-            _clock,
-            program,
-            widget.scale,
-          ),
+          painter: _FlamePainter(_flame, _clock, program, widget.scale),
         ),
       ),
     ),
@@ -411,16 +403,20 @@ class _FlamePainter extends CustomPainter {
       glow,
       Paint()
         ..blendMode = BlendMode.plus
-        ..shader = const RadialGradient(
-          colors: [
-            Color.fromRGBO(255, 176, 102, .50),
-            Color.fromRGBO(255, 154, 72, .14),
-            Color.fromRGBO(255, 154, 72, 0),
-          ],
-          stops: [0, .42, 1],
-        ).createShader(
-          Rect.fromCircle(center: foot - Offset(0, 16 * scale), radius: glow),
-        ),
+        ..shader =
+            const RadialGradient(
+              colors: [
+                Color.fromRGBO(255, 176, 102, .50),
+                Color.fromRGBO(255, 154, 72, .14),
+                Color.fromRGBO(255, 154, 72, 0),
+              ],
+              stops: [0, .42, 1],
+            ).createShader(
+              Rect.fromCircle(
+                center: foot - Offset(0, 16 * scale),
+                radius: glow,
+              ),
+            ),
     );
     final program = this.program;
     if (program != null) {
@@ -435,10 +431,7 @@ class _FlamePainter extends CustomPainter {
       canvas
         ..save()
         ..scale(scale)
-        ..drawRect(
-          const Rect.fromLTWH(0, 0, 90, 130),
-          Paint()..shader = shader,
-        )
+        ..drawRect(const Rect.fromLTWH(0, 0, 90, 130), Paint()..shader = shader)
         ..restore();
       shader.dispose();
       return;
@@ -448,16 +441,31 @@ class _FlamePainter extends CustomPainter {
     canvas.drawPath(
       Path()
         ..moveTo(foot.dx, foot.dy)
-        ..cubicTo(foot.dx - w * 1.5, foot.dy - h * .28, foot.dx - w * .5,
-            foot.dy - h * .62, tip.dx, tip.dy)
-        ..cubicTo(foot.dx + w * .5, foot.dy - h * .62, foot.dx + w * 1.5,
-            foot.dy - h * .28, foot.dx, foot.dy),
+        ..cubicTo(
+          foot.dx - w * 1.5,
+          foot.dy - h * .28,
+          foot.dx - w * .5,
+          foot.dy - h * .62,
+          tip.dx,
+          tip.dy,
+        )
+        ..cubicTo(
+          foot.dx + w * .5,
+          foot.dy - h * .62,
+          foot.dx + w * 1.5,
+          foot.dy - h * .28,
+          foot.dx,
+          foot.dy,
+        ),
       Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [Color(0xFFFF9A34), Color(0xFFFFE9A8), Color(0xFFFFB347)],
-        ).createShader(Rect.fromLTRB(foot.dx - w, tip.dy, foot.dx + w, foot.dy)),
+        ..shader =
+            const LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              colors: [Color(0xFFFF9A34), Color(0xFFFFE9A8), Color(0xFFFFB347)],
+            ).createShader(
+              Rect.fromLTRB(foot.dx - w, tip.dy, foot.dx + w, foot.dy),
+            ),
     );
   }
 
@@ -482,7 +490,8 @@ class RoomSteamView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clock = RoomLife.maybeOf(context);
-    if (clock == null || RoomLife.still(context)) return const SizedBox.shrink();
+    if (clock == null || RoomLife.still(context))
+      return const SizedBox.shrink();
     RoomShaders.ensureLoaded();
     return IgnorePointer(
       child: ListenableBuilder(
