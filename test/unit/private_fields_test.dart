@@ -7,6 +7,7 @@ import 'package:cyclecare/features/partner/domain/partner_snapshot_builder.dart'
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
 import 'package:cyclecare/features/tracking/domain/logging_catalog.dart';
+import 'package:cyclecare/features/tracking/domain/never_shared.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Intimacy, protection, libido and test results are private observations.
@@ -35,7 +36,16 @@ const _privateValues = [
   _noteMarker,
   'During or after sex',
   'zq-private-day-note',
+  'zq-own-tag',
+  'zq-imported-mood',
+  'Head',
+  'Egg-white',
+  'Partially open',
 ];
+
+/// Moods and symptoms kept back everywhere. Not looked for in the fixed words
+/// of the system prompt, which speak of bleeding.
+const _keptBack = [...neverSharedMoods, ...neverSharedSymptoms];
 const _privateWords = [
   'intimacy',
   'protection',
@@ -46,6 +56,10 @@ const _privateWords = [
   'ovulationtest',
   'test note',
   'testnote',
+  'pain place',
+  'discharge',
+  'mucus',
+  'cervical',
 ];
 
 class _CapturingClient implements AIClient {
@@ -83,8 +97,8 @@ void main() {
   final log = DailyLog(
     date: DateTime(2026, 10, 3),
     flow: FlowIntensity.light,
-    mood: 'Calm',
-    symptoms: const ['Cramps'],
+    moods: const ['Calm', ...neverSharedMoods, 'zq-imported-mood'],
+    symptoms: const ['Cramps', ...neverSharedSymptoms, 'zq-own-tag'],
     symptomLevels: const {'Cramps': 3},
     painLevel: 4,
     sleepHours: 7,
@@ -95,12 +109,20 @@ void main() {
     ovulationTest: 'Unclear',
     testNote: _noteMarker,
     painContexts: const ['During or after sex'],
+    painLocations: const ['Head'],
+    discharge: 'Egg-white',
+    cervicalMucus: 'Egg-white',
+    cervicalOpening: 'Partially open',
     notes: 'zq-private-day-note',
   );
 
-  void expectNoPrivateData(String text, {required String where}) {
+  void expectNoPrivateData(
+    String text, {
+    required String where,
+    List<String> keptBack = _keptBack,
+  }) {
     final lower = text.toLowerCase();
-    for (final value in _privateValues) {
+    for (final value in [..._privateValues, ...keptBack]) {
       expect(
         RegExp('\\b${RegExp.escape(value.toLowerCase())}\\b').hasMatch(lower),
         isFalse,
@@ -180,11 +202,12 @@ void main() {
 
     final context = client.messages.map((m) => m['content']).join('\n');
     // The non-private parts of the log are sent, so the check is real.
-    expect(context, contains('mood: Calm'));
+    expect(context, contains('mood: Calm, symptoms: Cramps, pain level'));
     expect(context, contains('pain level: 4/10'));
 
     expectNoPrivateData(context, where: 'the AI messages');
-    expectNoPrivateData(client.systemPrompt!, where: 'the AI system prompt');
+    expectNoPrivateData(client.systemPrompt!,
+        where: 'the AI system prompt', keptBack: const []);
   });
 
   test('the context builder alone never carries private fields', () {
