@@ -20,6 +20,7 @@ import 'package:cyclecare/features/partner/safety/sharing_safely_screen.dart';
 import 'package:cyclecare/features/settings/application/app_lock_controller.dart';
 import 'package:cyclecare/features/stages/application/first_period_controller.dart';
 import 'package:cyclecare/features/tracking/domain/life_stage.dart';
+import 'package:cyclecare/features/pet/pet_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -199,6 +200,11 @@ void main() {
   testWidgets('4. paused, held, stopped, expired and offline are one page', (
     tester,
   ) async {
+    // The companion looks where it likes, the same on every page. Without it only
+    // the page itself can differ.
+    SharedPreferences.setMockInitialValues({
+      'cc.companion.v2': '{"visibility":"${CompanionVisibility.quiet.name}"}',
+    });
     final pages = <String, List<String>>{};
     final pictures = <String, List<int>>{};
     for (final state in ['paused', 'held', 'stopped', 'expired', 'offline']) {
