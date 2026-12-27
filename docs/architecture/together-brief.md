@@ -85,3 +85,7 @@ Shared contract, so that art and app are built at the same time. Art lands in `r
 `{"rooms": {id: {"size":[w,h], "layers":[{"name","file","z","parallax"}], "light":["day","golden","dusk","night"]}},
 "objects": {id: {"size","anchor":[x,y] on its foot,"shadow","files":{light: file}, "offer"|"use"}}}`, WebP, at most 6 MB.
 The app must run with any entry missing (it falls back to the paper art), so neither waits for the other.
+
+## Website: owner's decision, 27 December, late afternoon
+"The website theme should not be the partner sharing theme, it should be everything about the complete app, and the app theme."
+The room stays in the app's partner pages only. The website shows the whole app in the app's own look.
