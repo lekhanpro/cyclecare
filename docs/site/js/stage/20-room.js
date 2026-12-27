@@ -6,7 +6,7 @@ const HOURS = [ // day gold night lamp candle cottage
 const SKY = [["#8FC1E3", "#BFDDEA", "#F3ECDC"], ["#8D7FB6", "#EFA79A", "#FFD79A"], ["#4A4582", "#A878A0", "#F0B08E"], ["#1B2150", "#343A78", "#6C6299"], ["#5C6AA6", "#C79BB4", "#F7CDA6"]].map((s) => s.map(hexl));
 const SUNY = [-.9, .12, 1.2, 1.4, 1.4], MOONY = [1.2, 1.1, .22, -.06, .4];
 const VIEW = M.view, BOX = {}, DEEP = {};
-for (const l of [...VIEW.layers, { name: "cloud", ...VIEW.cloud }]) { const b = l.box || VIEW.box; BOX[l.name] = [b.x[0], b.x[1], b.z[0], b.z[1]]; DEEP[l.name] = l.y; }
+for (const l of [...VIEW.layers, { name: "cloud", ...VIEW.cloud }]) { BOX[l.name] = l.box; DEEP[l.name] = l.y; }
 
 const TRI = `void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(p*2.-1., 0., 1.); }`;
 const COMMON = `
@@ -16,14 +16,16 @@ vec3 enc(vec3 c){ c = clamp(c, 0., 1.); return max(1.055*pow(c, vec3(.416666667)
 vec3 bend(vec3 x){ return mix(x, .9+.1*(1.-exp(-(x-.9)/.1)), step(.9, x)); }
 float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h1(i), h1(i+vec2(1,0)), f.x), mix(h1(i+vec2(0,1)), h1(i+vec2(1,1)), f.x), f.y); }
+#ifdef FRAG
 vec2 here(){ return vec2(gl_FragCoord.x/dpr, V.y-gl_FragCoord.y/dpr); }
 vec3 ray(vec2 s){ return vec3((s.x-pp.x)/pp.z, 1., -(s.y-pp.y)/pp.z); }
 vec3 dith(vec3 c){ return c + (h1(gl_FragCoord.xy*.137)-.5)/255.; }
+#endif
 `;
 const FVIEW = `${COMMON}
 uniform sampler2D fd, fg, fn, md, mg, mn, nd, ng, nn, cl, wt, ho;
 uniform vec3 w; uniform float cot, time, soft, lens, hasW; uniform vec3 s0, s1, s2; uniform vec3 sun, moon; uniform vec3 hole; // x y r on screen
-uniform vec4 bf, bm, bn, bc; uniform vec4 dp; out vec4 o;
+uniform vec4 bf, bm, bn, bc, bh; uniform vec4 dp; out vec4 o;
 vec3 sky(float v){ v = clamp(v, 0., 1.); float t = v/.55; return v < .55 ? mix(s0, s1, smoothstep(0., 1., t)*.5+t*.5) : mix(s1, s2, (v-.55)/.45); }
 vec2 at(vec3 d, float y, vec4 b, out vec2 h){ float f = 9./(9.+y); h = vec2((cam.x+d.x*(y-cam.y))*f, (cam.z+d.z*(y-cam.y)-1.3)*f+1.3); return vec2((h.x-b.x)/(b.y-b.x), (b.w-h.y)/(b.w-b.z)); }
 vec4 mixed(sampler2D a, sampler2D b, sampler2D c, vec2 q, float e){
@@ -54,7 +56,7 @@ void main(){
   p = at(d, dp.y, bf, h); t = mixed(fd, fg, fn, p, soft); c = mix(c, t.rgb, t.a);
   p = at(d, dp.z, bm, h); float wm = hasW > .5 ? texture(wt, p).r : 0.;
   if (wm > .01) p += wm*vec2(sin(h.y*150.+time*1.1)*.0009+sin(h.y*61.-time*.7)*.0007, sin(h.x*40.+time*.9)*.0006);
-  t = mixed(md, mg, mn, p, soft); if (hasW > .5) t.rgb += cot*lin(texture(ho, p).rgb);
+  t = mixed(md, mg, mn, p, soft); if (cot > .001) { vec2 g = vec2((h.x-bh.x)/(bh.y-bh.x), (bh.w-h.y)/(bh.w-bh.z)); if (g.x > 0. && g.x < 1. && g.y > 0. && g.y < 1.) { if (wm > .01) g.x += sin(h.y*150.+time*1.1)*.006; t.rgb += cot*lin(texture(ho, g).rgb); } }
   if (wm > .01) { for (int i = 0; i < 2; i++) { vec3 b = i == 0 ? sun : moon; if (b.z < .01) continue; float sx = b.x*.14944, dep = clamp((BMZ-h.y)/.9, 0., 1.);
       float n = vn(vec2(h.x*15./(.25+dep), log(dep+.05)*34.+time*.5))*.6+vn(vec2(h.x*34./(.25+dep)+7., log(dep+.05)*61.-time*.8))*.4;
       float wd = (.010+.055*dep)*(i == 0 ? 1. : .8), k = (d.x-sx)/wd; float g = exp(-k*k)*(smoothstep(.50-.30*exp(-dep*6.), .74, n)+.10)*(1.-.55*dep)*wm;
@@ -138,7 +140,7 @@ const room = {
   },
   build() {
     const gl = this.gl;
-    this.P = { view: program(gl, TRI, FVIEW.replace("BMZ", (VIEW.water ? VIEW.water.top : -.06).toFixed(4))), wall: program(gl, TRI, FWALL), quad: program(gl, VQUAD, FQUAD), pet: program(gl, VQUAD, FPET), air: program(gl, VQUAD, FAIR) };
+    this.P = { view: program(gl, TRI, FVIEW.replace("BMZ", VIEW.shore.toFixed(4))), wall: program(gl, TRI, FWALL), quad: program(gl, VQUAD, FQUAD), pet: program(gl, VQUAD, FPET), air: program(gl, VQUAD, FAIR) };
     gl.bindVertexArray(gl.createVertexArray()); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); this.none = t;
   },
@@ -180,6 +182,7 @@ const room = {
     gl.uniform1f(P.at("time"), time); gl.uniform1f(P.at("soft"), (s.soft || 0) * .5); gl.uniform1f(P.at("lens"), s.lens || 0);
     s.sky.forEach((c, i) => gl.uniform3f(P.at("s" + i), ...c.map(Math.sqrt))); gl.uniform3f(P.at("sun"), ...s.sun); gl.uniform3f(P.at("moon"), ...s.moon);
     for (const [u, n] of [["bf", "far"], ["bm", "mid"], ["bn", "near"], ["bc", "cloud"]]) gl.uniform4f(P.at(u), ...BOX[n]);
+    gl.uniform4f(P.at("bh"), ...VIEW.cottage);
     gl.uniform4f(P.at("dp"), DEEP.cloud, DEEP.far, DEEP.mid, DEEP.near);
     const k0 = s.F / (.32 - s.cam[1]); let hx = s.X0 - s.cam[0] * k0, hy = s.Y0 + s.cam[2] * k0, hr = 1.37 * k0;
     if (s.iris) { hx = s.iris[0]; hy = s.iris[1]; hr = s.iris[2]; }
@@ -188,14 +191,14 @@ const room = {
     const iris = s.iris ? [...s.iris, 1] : [0, 0, 0, 0], five = ["day", "gold", "night", "lamp", "candle"];
     P = this.P.wall; this.common(P, s); five.forEach((n, i) => this.bind(P, i, "p" + n[0], K(`wall_${n}`))); this.bind(P, 5, "gd", K("glass_day")); this.bind(P, 6, "gn", K("glass_night"));
     gl.uniform1f(P.at("hasG"), this.tex[K("glass_day")] || this.tex[K("glass_night")] ? 1 : 0);
-    const R = M.rooms[this.shape], pl = R.plate; gl.uniform1fv(P.at("w"), L.slice(0, 5)); gl.uniform4f(P.at("box"), pl.x[0], pl.x[1], pl.z[0], pl.z[1]); gl.uniform4f(P.at("iris"), ...iris); gl.uniform1f(P.at("soft"), s.soft || 0);
+    const R = M.rooms[this.shape], pl = R.plate; gl.uniform1fv(P.at("w"), L.slice(0, 5)); gl.uniform4f(P.at("box"), ...pl); gl.uniform4f(P.at("iris"), ...iris); gl.uniform1f(P.at("soft"), s.soft || 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // Things, from the wall towards us
     const list = [], pet = R.anchors.companion, kd = this.tex[K("things_day")] || this.tex[K("things_gold")] || this.tex[K("things_night")];
-    if (this.key("curtain_day")) list.push({ y: R.curtain ? R.curtain.y : -.2, q: "curtain", box: R.curtain.box, rect: [0, 0, 1, 1] });
+    if (R.curtain) list.push({ y: R.curtain.y, q: "curtain", box: R.curtain.box, rect: [0, 0, 1, 1] });
     if (kd) for (const t of R.things) list.push({ y: t.y, q: "things", box: t.box, rect: t.uv });
     if (this.tex.luna) list.push({ y: pet.y, pet });
-    if (this.tex[K("bead_day")] && R.bead) { const a = (s.bead ?? 23) - .5, q = a / 28 * Math.PI * 2, f = 9 / (9 - .125), x = 1.48 * Math.sin(q) * f, z = (1.48 * Math.cos(q) - CAMZ) * f + CAMZ, h = .1 * f; list.push({ y: -.125, q: "bead", box: [x - h, x + h, z - h, z + h], rect: [0, 0, 1, 1] }); }
+    if (this.tex[K("bead_day")] && M.bead) { const a = (s.bead ?? 23) - .5, q = a / 28 * Math.PI * 2, f = 9 / (9 - .125), x = 1.48 * Math.sin(q) * f, z = (1.48 * Math.cos(q) - CAMZ) * f + CAMZ, h = .1 * f; list.push({ y: -.125, q: "bead", box: [x - h, x + h, z - h, z + h], rect: [0, 0, 1, 1] }); }
     list.sort((a, b) => b.y - a.y);
     for (const t of list) {
       if (t.y - s.cam[1] < .15) continue; const near = clamp((2.6 - (t.y - s.cam[1])) / 1.6);

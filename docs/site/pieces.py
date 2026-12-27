@@ -415,10 +415,37 @@ def sill_phone(name="today", dark=False):
     return f'<div class="ph sill-ph js-only" aria-hidden="true"><div class="scr">{s}</div></div>'
 
 
+def geometry(m):
+    """The artist's manifest, cut down to what the engine reads. Every box lies on the wall plane as seen from home."""
+    def flat(q, y):
+        f = 9 / (9 + y)
+        return [round(q["x"][0] * f, 4), round(q["x"][1] * f, 4), round((q["z"][0] - 1.3) * f + 1.3, 4), round((q["z"][1] - 1.3) * f + 1.3, 4)]
+
+    def box(o):
+        b = o.get("plate") or o.get("box")
+        return [*b["x"], *b["z"]] if b else flat(o["quad"], o["y"])
+
+    rooms = {}
+    for shape, r in m["rooms"].items():
+        w, h = r.get("atlas", (1, 1))
+        rooms[shape] = {"plate": box(r), "anchors": r["anchors"],
+                        "things": [{"y": t["y"], "box": box(t), "uv": [round(v / d, 5) for v, d in zip(t["rect"], (w, h, w, h))]} for t in r.get("things", ())]}
+        if r.get("curtain"):
+            rooms[shape]["curtain"] = {"y": r["curtain"]["y"], "box": box(r["curtain"])}
+    v = m["view"]
+    view = {"layers": [{"name": k["name"], "y": k["y"], "box": box(k)} for k in v["layers"]], "cloud": {"y": v["cloud"]["y"], "box": box(v["cloud"])},
+            "cottage": box(v["cottage"]), "shore": v["water"]["shore"]}
+    out = {"rooms": rooms, "view": view, "bead": bool(m.get("bead"))}
+    for k in ("garden", "steam"):
+        if m.get(k):
+            out[k] = m[k]
+    return out
+
+
 def data(stage_v):
     keep = re.compile(r"(desk|tall)/(wall|things|curtain|glass|view|bead|cottage|water)|sill/|plants|view_|bead_|cottage|water|glass_|luna")
     files = {re.sub(r"\.\w+$", "", k): v for k, v in ART["files"].items() if keep.match(k) and "poster" not in k}
-    m = {k: v for k, v in ART["manifest"].items() if v is not None and k not in ("units", "stills", "version")}
+    m = geometry(ART["manifest"])
     frames = {s: len(film(s)) for s in ("desk", "tall")}
     blob = {"stage": f"/assets/stage.js?v={stage_v}", "art": "/assets/art/", "files": files, "manifest": m, "frames": frames,
             "ring": [ring_words(d) for d in range(1, 29)], "tones": "".join(tone(d) for d in range(1, 29)), "plants": plants()}

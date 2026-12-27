@@ -2,7 +2,7 @@
 function program(gl, vs, fs) {
   const p = gl.createProgram();
   for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-    const x = gl.createShader(t); gl.shaderSource(x, `#version 300 es\nprecision highp float;\n${s}`); gl.compileShader(x);
+    const x = gl.createShader(t); gl.shaderSource(x, `#version 300 es\n${t === gl.FRAGMENT_SHADER ? "#define FRAG\n" : ""}precision highp float;\n${s}`); gl.compileShader(x);
     if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(x));
     gl.attachShader(p, x);
   }

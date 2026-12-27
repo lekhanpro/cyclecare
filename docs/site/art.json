@@ -1,178 +1,5 @@
 {
  "manifest": {
-  "version": 1,
-  "standin": true,
-  "units": "world units; x right, y away from the viewer (the wall is y=0, the room is y<0, outside is y>0), z up, 0 = window centre",
-  "home": {
-   "camera": [
-    0,
-    -9,
-    1.3
-   ],
-   "sill": -1.8,
-   "sillDepth": 1.2,
-   "glassR": 1.345,
-   "ringR": 1.48,
-   "frameR": 1.62,
-   "desk": {
-    "design": [
-     1440,
-     900
-    ],
-    "pxPerUnit": 182,
-    "centre": [
-     1020.3,
-     400
-    ]
-   },
-   "tall": {
-    "design": [
-     390,
-     844
-    ],
-    "pxPerUnit": 94.7,
-    "centre": [
-     195,
-     572
-    ]
-   }
-  },
-  "rooms": {
-   "desk": {
-    "plate": {
-     "x": [
-      -6.4,
-      3.2
-     ],
-     "z": [
-      -3.0,
-      3.0
-     ],
-     "px": [
-      2400,
-      1500
-     ]
-    },
-    "anchors": {
-     "phone": {
-      "x": -1.02,
-      "y": -0.42,
-      "scale": 1.0,
-      "lean": -5
-     },
-     "companion": {
-      "x": -0.05,
-      "y": -0.62,
-      "h": 1.12
-     },
-     "lampSwitch": {
-      "x": -2.36,
-      "y": -0.42,
-      "z": [
-       -1.42,
-       -0.8
-      ],
-      "r": 0.3
-     },
-     "wick": {
-      "x": -3.05,
-      "y": -0.72,
-      "z": -1.45
-     },
-     "steam": [
-      {
-       "x": 0.72,
-       "y": -0.42,
-       "z": -1.33
-      },
-      {
-       "x": 1.2,
-       "y": -0.66,
-       "z": -1.33
-      }
-     ]
-    }
-   },
-   "tall": {
-    "plate": {
-     "x": [
-      -2.6,
-      2.6
-     ],
-     "z": [
-      -3.1,
-      6.3
-     ],
-     "px": [
-      1196,
-      2162
-     ]
-    },
-    "anchors": {
-     "phone": {
-      "x": -0.6,
-      "y": -0.5,
-      "scale": 1.12,
-      "lean": -5
-     },
-     "companion": {
-      "x": 0.52,
-      "y": -0.66,
-      "h": 1.12
-     },
-     "lampSwitch": {
-      "x": -1.55,
-      "y": -0.36,
-      "z": [
-       -1.45,
-       -0.86
-      ],
-      "r": 0.28
-     },
-     "wick": null,
-     "steam": [
-      {
-       "x": 1.3,
-       "y": -0.62,
-       "z": -1.33
-      }
-     ]
-    }
-   }
-  },
-  "things": null,
-  "view": {
-   "layers": [
-    {
-     "name": "far",
-     "y": 6.5
-    },
-    {
-     "name": "mid",
-     "y": 3.5
-    },
-    {
-     "name": "near",
-     "y": 1.2
-    }
-   ],
-   "cloud": {
-    "y": 6.0
-   },
-   "box": {
-    "x": [
-     -1.649,
-     1.649
-    ],
-    "z": [
-     -1.649,
-     1.649
-    ]
-   },
-   "note": "box at the wall plane, as seen from the home camera"
-  },
-  "sill": null,
-  "stills": null,
   "garden": {
    "desk": {
     "size": [
@@ -629,14 +456,634 @@
     ]
    }
   },
+  "version": 1,
+  "standin": true,
+  "units": "world units; x right, y away from the viewer (the wall is y=0, the room is y<0, outside is y>0), z up, 0 = window centre",
+  "home": {
+   "camera": [
+    0,
+    -9,
+    1.3
+   ],
+   "sill": -1.8,
+   "sillDepth": 1.2,
+   "glassR": 1.345,
+   "ringR": 1.48,
+   "frameR": 1.62,
+   "desk": {
+    "design": [
+     1440,
+     900
+    ],
+    "pxPerUnit": 182,
+    "centre": [
+     1020.3,
+     400
+    ]
+   },
+   "tall": {
+    "design": [
+     390,
+     844
+    ],
+    "pxPerUnit": 94.7,
+    "centre": [
+     195,
+     572
+    ]
+   }
+  },
+  "rooms": {
+   "desk": {
+    "plate": {
+     "x": [
+      -6.4,
+      3.2
+     ],
+     "z": [
+      -3.0,
+      3.0
+     ],
+     "px": [
+      2400,
+      1500
+     ]
+    },
+    "anchors": {
+     "phone": {
+      "x": -1.02,
+      "y": -0.42,
+      "scale": 1.0,
+      "lean": -5
+     },
+     "companion": {
+      "x": -0.05,
+      "y": -0.62,
+      "h": 1.12
+     },
+     "lampSwitch": {
+      "x": -2.36,
+      "y": -0.42,
+      "z": [
+       -1.15,
+       -0.82
+      ],
+      "r": 0.27
+     },
+     "wick": {
+      "x": -3.05,
+      "y": -0.72,
+      "z": -1.428
+     },
+     "steam": [
+      {
+       "x": 0.72,
+       "y": -0.42,
+       "z": -1.41
+      },
+      {
+       "x": 1.2,
+       "y": -0.66,
+       "z": -1.41
+      }
+     ]
+    },
+    "curtain": {
+     "y": -0.2,
+     "px": [
+      700,
+      1500
+     ],
+     "plate": {
+      "x": [
+       1.2,
+       4.0
+      ],
+      "z": [
+       -3.0,
+       3.0
+      ]
+     },
+     "quad": {
+      "x": [
+       1.1733,
+       3.9111
+      ],
+      "z": [
+       -2.9044,
+       2.9622
+      ]
+     }
+    },
+    "atlas": [
+     2048,
+     1024
+    ],
+    "things": [
+     {
+      "name": "lamp",
+      "rect": [
+       504,
+       8,
+       521,
+       647
+      ],
+      "y": -0.42,
+      "quad": {
+       "x": [
+        -2.8328,
+        -1.9149
+       ],
+       "z": [
+        -1.9079,
+        -0.7685
+       ]
+      },
+      "foot": [
+       -2.3739,
+       -1.8
+      ],
+      "w": 0.918,
+      "h": 1.1394
+     },
+     {
+      "name": "mug_teal",
+      "rect": [
+       1387,
+       8,
+       324,
+       311
+      ],
+      "y": -0.42,
+      "quad": {
+       "x": [
+        0.3814,
+        0.9519
+       ],
+       "z": [
+        -1.8813,
+        -1.3339
+       ]
+      },
+      "foot": [
+       0.6666,
+       -1.8
+      ],
+      "w": 0.5705,
+      "h": 0.5474
+     },
+     {
+      "name": "bottle",
+      "rect": [
+       8,
+       8,
+       488,
+       707
+      ],
+      "y": -0.42,
+      "quad": {
+       "x": [
+        1.5059,
+        2.3654
+       ],
+       "z": [
+        -1.8588,
+        -0.6133
+       ]
+      },
+      "foot": [
+       1.9357,
+       -1.8
+      ],
+      "w": 0.8595,
+      "h": 1.2455
+     },
+     {
+      "name": "mug_blue",
+      "rect": [
+       1033,
+       8,
+       346,
+       321
+      ],
+      "y": -0.66,
+      "quad": {
+       "x": [
+        0.9711,
+        1.563
+       ],
+       "z": [
+        -1.8818,
+        -1.3317
+       ]
+      },
+      "foot": [
+       1.2671,
+       -1.8
+      ],
+      "w": 0.5919,
+      "h": 0.55
+     },
+     {
+      "name": "candle",
+      "rect": [
+       8,
+       723,
+       372,
+       282
+      ],
+      "y": -0.72,
+      "quad": {
+       "x": [
+        -3.4325,
+        -2.8004
+       ],
+       "z": [
+        -1.8853,
+        -1.406
+       ]
+      },
+      "foot": [
+       -3.1164,
+       -1.8
+      ],
+      "w": 0.6321,
+      "h": 0.4793
+     },
+     {
+      "name": "note",
+      "rect": [
+       388,
+       723,
+       306,
+       220
+      ],
+      "y": -0.8,
+      "quad": {
+       "x": [
+        -4.1609,
+        -3.6451
+       ],
+       "z": [
+        -1.8699,
+        -1.4996
+       ]
+      },
+      "foot": [
+       -3.903,
+       -1.8
+      ],
+      "w": 0.5158,
+      "h": 0.3703
+     }
+    ]
+   },
+   "tall": {
+    "plate": {
+     "x": [
+      -2.6,
+      2.6
+     ],
+     "z": [
+      -3.1,
+      6.3
+     ],
+     "px": [
+      1196,
+      2162
+     ]
+    },
+    "anchors": {
+     "phone": {
+      "x": -0.6,
+      "y": -0.5,
+      "scale": 1.12,
+      "lean": -5
+     },
+     "companion": {
+      "x": 0.52,
+      "y": -0.66,
+      "h": 1.12
+     },
+     "lampSwitch": {
+      "x": -1.55,
+      "y": -0.36,
+      "z": [
+       -1.19,
+       -0.88
+      ],
+      "r": 0.25
+     },
+     "wick": null,
+     "steam": [
+      {
+       "x": 1.3,
+       "y": -0.62,
+       "z": -1.41
+      }
+     ]
+    },
+    "curtain": {
+     "y": -0.2,
+     "px": [
+      1196,
+      1200
+     ],
+     "plate": {
+      "x": [
+       -2.6,
+       2.6
+      ],
+      "z": [
+       -2.2,
+       3.0174
+      ]
+     },
+     "quad": {
+      "x": [
+       -2.5422,
+       2.5422
+      ],
+      "z": [
+       -2.1222,
+       2.9792
+      ]
+     }
+    },
+    "atlas": [
+     1024,
+     1024
+    ],
+    "things": [
+     {
+      "name": "lamp",
+      "rect": [
+       8,
+       8,
+       546,
+       713
+      ],
+      "y": -0.36,
+      "quad": {
+       "x": [
+        -1.9699,
+        -1.1509
+       ],
+       "z": [
+        -1.9022,
+        -0.8327
+       ]
+      },
+      "foot": [
+       -1.5604,
+       -1.8
+      ],
+      "w": 0.819,
+      "h": 1.0695
+     },
+     {
+      "name": "mug_blue",
+      "rect": [
+       562,
+       8,
+       409,
+       378
+      ],
+      "y": -0.62,
+      "quad": {
+       "x": [
+        1.0707,
+        1.6657
+       ],
+       "z": [
+        -1.8816,
+        -1.3317
+       ]
+      },
+      "foot": [
+       1.3682,
+       -1.8
+      ],
+      "w": 0.595,
+      "h": 0.5499
+     }
+    ]
+   }
+  },
+  "things": null,
+  "view": {
+   "layers": [
+    {
+     "name": "far",
+     "y": 6.5,
+     "plate": {
+      "x": [
+       -2.9,
+       2.9
+      ],
+      "z": [
+       -1.8,
+       1.1
+      ]
+     },
+     "quad": {
+      "x": [
+       -4.9944,
+       4.9944
+      ],
+      "z": [
+       -4.0389,
+       0.9556
+      ]
+     },
+     "px": [
+      2048,
+      1024
+     ]
+    },
+    {
+     "name": "mid",
+     "y": 3.5,
+     "plate": {
+      "x": [
+       -2.9,
+       2.9
+      ],
+      "z": [
+       -1.8,
+       1.1
+      ]
+     },
+     "quad": {
+      "x": [
+       -4.0278,
+       4.0278
+      ],
+      "z": [
+       -3.0056,
+       1.0222
+      ]
+     },
+     "px": [
+      2048,
+      1024
+     ]
+    },
+    {
+     "name": "near",
+     "y": 1.2,
+     "plate": {
+      "x": [
+       -3.2,
+       3.2
+      ],
+      "z": [
+       -1.95,
+       0.3
+      ]
+     },
+     "quad": {
+      "x": [
+       -3.6267,
+       3.6267
+      ],
+      "z": [
+       -2.3833,
+       0.1667
+      ]
+     },
+     "px": [
+      2560,
+      900
+     ]
+    }
+   ],
+   "cloud": {
+    "y": 6.0,
+    "plate": {
+     "x": [
+      -2.2,
+      2.2
+     ],
+     "z": [
+      -0.6,
+      1.6
+     ]
+    },
+    "quad": {
+     "x": [
+      -3.6667,
+      3.6667
+     ],
+     "z": [
+      -1.8667,
+      1.8
+     ]
+    },
+    "px": [
+     1024,
+     512
+    ],
+    "alpha": {
+     "day": 1,
+     "gold": 0.89,
+     "night": 0.93
+    },
+    "tint": {
+     "day": "#FFFFFF",
+     "gold": "#D9C6DA",
+     "night": "#5C66A8"
+    }
+   },
+   "box": null,
+   "note": "plate: where the picture lies on the wall plane y=0 seen from home. quad: the same rectangle standing at its own depth y. Use one of the two.",
+   "cottage": {
+    "y": 3.5,
+    "plate": {
+     "x": [
+      0.1,
+      1.35
+     ],
+     "z": [
+      -1.48,
+      -0.23
+     ]
+    },
+    "quad": {
+     "x": [
+      0.1389,
+      1.875
+     ],
+     "z": [
+      -2.5611,
+      -0.825
+     ]
+    },
+    "px": [
+     512,
+     512
+    ]
+   },
+   "water": {
+    "px": [
+     1024,
+     512
+    ],
+    "frame": "mid",
+    "shore": -0.5355
+   }
+  },
+  "sill": null,
+  "stills": null,
   "paper": null,
-  "phoneFrame": null
+  "phoneFrame": null,
+  "glass": {
+   "plate": {
+    "x": [
+     -1.4,
+     1.4
+    ],
+    "z": [
+     -1.4,
+     1.4
+    ]
+   },
+   "y": 0,
+   "gain": 0.6,
+   "hole": [
+    {
+     "y": -0.085,
+     "r": 1.333
+    },
+    {
+     "y": 0.32,
+     "r": 1.349
+    }
+   ],
+   "holeNote": "A view ray goes outside when it passes inside BOTH circles (centre 0,0 at those depths). That keeps the lit wooden reveal under the pane and gives it thickness as the camera moves. A single cut at glassR also works."
+  },
+  "bead": {
+   "size": 0.2,
+   "y": -0.125,
+   "r": 1.48,
+   "px": 128,
+   "angle": "(day - 0.5) / 28 of a turn, clockwise from the top; the 28 enamel cells have their brass wires at whole days"
+  }
  },
  "files": {
+  "bead_day.avif": "bead_day.543a9108.avif",
+  "bead_night.avif": "bead_night.6bb92170.avif",
+  "cottage_lit.avif": "cottage_lit.7d36fea0.avif",
   "desk/bed_first.avif": "desk-bed_first.e12fc36e.avif",
   "desk/bed_night.avif": "desk-bed_night.38d769bd.avif",
+  "desk/curtain_day.avif": "desk-curtain_day.02b0955a.avif",
+  "desk/curtain_gold.avif": "desk-curtain_gold.9530e930.avif",
+  "desk/curtain_lamp.avif": "desk-curtain_lamp.d6a20d84.avif",
+  "desk/curtain_night.avif": "desk-curtain_night.cf0371e5.avif",
   "desk/garden_first.avif": "desk-garden_first.da5f3ba0.avif",
   "desk/garden_first.webp": "desk-garden_first.0aec3ee7.webp",
+  "desk/glass_day.avif": "desk-glass_day.0f07d004.avif",
+  "desk/glass_night.avif": "desk-glass_night.7e076824.avif",
   "desk/hero_day.avif": "desk-hero_day.966e1022.avif",
   "desk/hero_day.webp": "desk-hero_day.c7bd11cf.webp",
   "desk/hero_night.avif": "desk-hero_night.3099fdee.avif",
@@ -651,21 +1098,16 @@
   "desk/offline_on.webp": "desk-offline_on.8cec6f99.webp",
   "desk/room_dusk.avif": "desk-room_dusk.3099fdee.avif",
   "desk/room_dusk.webp": "desk-room_dusk.b0827a96.webp",
-  "desk/view_cloud.avif": "desk-view_cloud.7b37702e.avif",
-  "desk/view_far_day.avif": "desk-view_far_day.e6a7c2b7.avif",
-  "desk/view_far_gold.avif": "desk-view_far_gold.5df95f5b.avif",
-  "desk/view_far_night.avif": "desk-view_far_night.2ddbde2b.avif",
-  "desk/view_mid_day.avif": "desk-view_mid_day.94c0418f.avif",
-  "desk/view_mid_gold.avif": "desk-view_mid_gold.5a8a5cd7.avif",
-  "desk/view_mid_night.avif": "desk-view_mid_night.de5b794d.avif",
-  "desk/view_near_day.avif": "desk-view_near_day.8142f67c.avif",
-  "desk/view_near_gold.avif": "desk-view_near_gold.3051a3a6.avif",
-  "desk/view_near_night.avif": "desk-view_near_night.afab3016.avif",
-  "desk/wall_candle.avif": "desk-wall_candle.051f1baa.avif",
-  "desk/wall_day.avif": "desk-wall_day.9dfe43bf.avif",
-  "desk/wall_gold.avif": "desk-wall_gold.dc2b874b.avif",
-  "desk/wall_lamp.avif": "desk-wall_lamp.2b7f1712.avif",
-  "desk/wall_night.avif": "desk-wall_night.220da8f6.avif",
+  "desk/things_candle.avif": "desk-things_candle.37607b4f.avif",
+  "desk/things_day.avif": "desk-things_day.a4e2696b.avif",
+  "desk/things_gold.avif": "desk-things_gold.029914b4.avif",
+  "desk/things_lamp.avif": "desk-things_lamp.0297154d.avif",
+  "desk/things_night.avif": "desk-things_night.ae6a9186.avif",
+  "desk/wall_candle.avif": "desk-wall_candle.85f96048.avif",
+  "desk/wall_day.avif": "desk-wall_day.f2f3d1a2.avif",
+  "desk/wall_gold.avif": "desk-wall_gold.83a9c126.avif",
+  "desk/wall_lamp.avif": "desk-wall_lamp.36c99992.avif",
+  "desk/wall_night.avif": "desk-wall_night.d7e267a2.avif",
   "luna.webp": "luna.4dfdf616.webp",
   "maple.webp": "maple.01513af2.webp",
   "miso.webp": "miso.24da0fd7.webp",
@@ -695,8 +1137,14 @@
   "strip.webp": "strip.46b29fa4.webp",
   "tall/bed_first.avif": "tall-bed_first.e4397ca0.avif",
   "tall/bed_night.avif": "tall-bed_night.c1641d5a.avif",
+  "tall/curtain_day.avif": "tall-curtain_day.6c1f76d7.avif",
+  "tall/curtain_gold.avif": "tall-curtain_gold.f8046ccc.avif",
+  "tall/curtain_lamp.avif": "tall-curtain_lamp.75b7a164.avif",
+  "tall/curtain_night.avif": "tall-curtain_night.0aaff0f0.avif",
   "tall/garden_first.avif": "tall-garden_first.97bd9f47.avif",
   "tall/garden_first.webp": "tall-garden_first.70129972.webp",
+  "tall/glass_day.avif": "tall-glass_day.d4f3a471.avif",
+  "tall/glass_night.avif": "tall-glass_night.64da1f12.avif",
   "tall/hero_day.avif": "tall-hero_day.b9ebcbf2.avif",
   "tall/hero_day.webp": "tall-hero_day.1568ee7b.webp",
   "tall/hero_night.avif": "tall-hero_night.227594a9.avif",
@@ -711,20 +1159,26 @@
   "tall/offline_on.webp": "tall-offline_on.6e13bd36.webp",
   "tall/room_dusk.avif": "tall-room_dusk.227594a9.avif",
   "tall/room_dusk.webp": "tall-room_dusk.c92a0916.webp",
-  "tall/view_cloud.avif": "tall-view_cloud.7b37702e.avif",
-  "tall/view_far_day.avif": "tall-view_far_day.e6a7c2b7.avif",
-  "tall/view_far_gold.avif": "tall-view_far_gold.5df95f5b.avif",
-  "tall/view_far_night.avif": "tall-view_far_night.2ddbde2b.avif",
-  "tall/view_mid_day.avif": "tall-view_mid_day.94c0418f.avif",
-  "tall/view_mid_gold.avif": "tall-view_mid_gold.5a8a5cd7.avif",
-  "tall/view_mid_night.avif": "tall-view_mid_night.de5b794d.avif",
-  "tall/view_near_day.avif": "tall-view_near_day.8142f67c.avif",
-  "tall/view_near_gold.avif": "tall-view_near_gold.3051a3a6.avif",
-  "tall/view_near_night.avif": "tall-view_near_night.afab3016.avif",
-  "tall/wall_candle.avif": "tall-wall_candle.ca4e040c.avif",
-  "tall/wall_day.avif": "tall-wall_day.15439d5f.avif",
-  "tall/wall_gold.avif": "tall-wall_gold.c87efd4b.avif",
-  "tall/wall_lamp.avif": "tall-wall_lamp.1e622c10.avif",
-  "tall/wall_night.avif": "tall-wall_night.6ebe636a.avif"
+  "tall/things_candle.avif": "tall-things_candle.064dc124.avif",
+  "tall/things_day.avif": "tall-things_day.cfc55f8e.avif",
+  "tall/things_gold.avif": "tall-things_gold.aec64aa6.avif",
+  "tall/things_lamp.avif": "tall-things_lamp.33e598ad.avif",
+  "tall/things_night.avif": "tall-things_night.e865c8f7.avif",
+  "tall/wall_candle.avif": "tall-wall_candle.55af82d1.avif",
+  "tall/wall_day.avif": "tall-wall_day.8ef2f1ab.avif",
+  "tall/wall_gold.avif": "tall-wall_gold.2af21a3a.avif",
+  "tall/wall_lamp.avif": "tall-wall_lamp.3ce8250a.avif",
+  "tall/wall_night.avif": "tall-wall_night.51df423d.avif",
+  "view_cloud.avif": "view_cloud.6b0b9bc3.avif",
+  "view_far_day.avif": "view_far_day.6ec08dbf.avif",
+  "view_far_gold.avif": "view_far_gold.3f6eca9f.avif",
+  "view_far_night.avif": "view_far_night.258d7871.avif",
+  "view_mid_day.avif": "view_mid_day.2f201d72.avif",
+  "view_mid_gold.avif": "view_mid_gold.8fa6464b.avif",
+  "view_mid_night.avif": "view_mid_night.aca4abd9.avif",
+  "view_near_day.avif": "view_near_day.8175d4a7.avif",
+  "view_near_gold.avif": "view_near_gold.238892b5.avif",
+  "view_near_night.avif": "view_near_night.ee34bfc2.avif",
+  "water.png": "water.9106681a.png"
  }
 }

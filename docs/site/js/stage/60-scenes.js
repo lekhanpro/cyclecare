@@ -14,7 +14,7 @@ const putPhone = (el, s) => { const a = M.rooms[room.shape].anchors.phone; if (!
 let owner = null, clock = 0, came = 0;
 function shoot(stage, s, dt, now) {
   if (!glOn || room.lost || slow.off) { stage.classList.remove("live"); return false; }
-  if (owner !== stage) { owner = stage; stage.prepend(room.canvas); if (stage.firstChild !== room.canvas) stage.prepend(room.canvas); stage.insertBefore(room.canvas, $(".sill-ph", stage) || null); }
+  if (owner !== stage) { owner = stage; stage.insertBefore(room.canvas, [...stage.children].find((n) => n.matches(".actors,.sill-ph")) || null); }
   clock += dt / 1000; room.draw(s, clock);
   stage.classList.add("live"); return true;
 }
