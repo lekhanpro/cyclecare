@@ -1,0 +1,1106 @@
+{
+ "about": "Real screens of the app, one made-up person (Asha), partner Sam, Saturday 26 December 2026. Encoded by encode_shots.py: screens to /assets/shots/NAME-MODE-{360,540,780}.avif and NAME-MODE-540.webp; cut-outs, on transparent ground at 2x, to /assets/shots/cut/NAME-MODE.{avif,webp}; symbols to /assets/shots/symbols/NAME.svg. ready is false until the picture is in.",
+ "screens": [
+  {
+   "name": "today",
+   "title": "Today",
+   "shows": "Cycle day 23 on the ring, the next period as a range, and the day's log",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "today-light.webp",
+    "dark": "today-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "log",
+   "title": "Log",
+   "shows": "One page for the day: flow, mood, symptoms, pain, sleep and more, as flat symbols",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "log-light.webp",
+    "dark": "log-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "symptoms",
+   "title": "Log, symptoms",
+   "shows": "Symptoms with a strength: one more tap makes it stronger",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "symptoms-light.webp",
+    "dark": "symptoms-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "words",
+   "title": "Your own words",
+   "shows": "A sentence read on the phone into a log to check before saving",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "words-light.webp",
+    "dark": "words-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "calendar",
+   "title": "Calendar, month",
+   "shows": "The month with recorded days, and later days marked as estimates",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "calendar-light.webp",
+    "dark": "calendar-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "calendar-year",
+   "title": "Calendar, year",
+   "shows": "Twelve months at once",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "calendar-year-light.webp",
+    "dark": "calendar-year-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "period-edit",
+   "title": "Edit periods",
+   "shows": "Tapping days on or off to correct a recorded period",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "period-edit-light.webp",
+    "dark": "period-edit-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "insights",
+   "title": "Insights",
+   "shows": "What the recorded cycles say, first page",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "insights-light.webp",
+    "dark": "insights-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "trend",
+   "title": "Insights, trend",
+   "shows": "Cycle lengths over time with their usual range",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "trend-light.webp",
+    "dark": "trend-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "temperature",
+   "title": "Insights, temperature",
+   "shows": "Temperature over the cycle",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "temperature-light.webp",
+    "dark": "temperature-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "patterns",
+   "title": "What goes together",
+   "shows": "Links found on the phone between two things that were logged",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "patterns-light.webp",
+    "dark": "patterns-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "compare",
+   "title": "Compare cycles",
+   "shows": "Two cycles side by side, day by day",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "compare-light.webp",
+    "dark": "compare-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "year",
+   "title": "Your year",
+   "shows": "A story of the year, made on the phone",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "year-light.webp",
+    "dark": "year-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "report",
+   "title": "Report for a doctor",
+   "shows": "Choosing what goes into the report",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "report-light.webp",
+    "dark": "report-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "report-preview",
+   "title": "Report, preview",
+   "shows": "The report as it will be shared or printed",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "report-preview-light.webp",
+    "dark": "report-preview-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "pain-map",
+   "title": "Pain map",
+   "shows": "Where it hurts, how strongly and what it feels like",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "pain-map-light.webp",
+    "dark": "pain-map-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "products",
+   "title": "Period products",
+   "shows": "A tampon in for two hours, with a reminder, and today's changes",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "products-light.webp",
+    "dark": "products-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "medicines",
+   "title": "Medicines",
+   "shows": "Medicines with times and what was taken",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "medicines-light.webp",
+    "dark": "medicines-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "reminders",
+   "title": "Reminders",
+   "shows": "Which reminders are on, and at what time",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "reminders-light.webp",
+    "dark": "reminders-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "breast-check",
+   "title": "Breast check",
+   "shows": "One step of the guided check",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "breast-check-light.webp",
+    "dark": "breast-check-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "relax",
+   "title": "Relax sounds",
+   "shows": "Rain and a fireplace playing together, each with its own volume",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "relax-light.webp",
+    "dark": "relax-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "breathe",
+   "title": "Breathing",
+   "shows": "A breathing exercise in progress",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "breathe-light.webp",
+    "dark": "breathe-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "courses",
+   "title": "Courses",
+   "shows": "Short courses, a page or two a day",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "courses-light.webp",
+    "dark": "courses-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "course-day",
+   "title": "A course day",
+   "shows": "One page of a course",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "course-day-light.webp",
+    "dark": "course-day-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "articles",
+   "title": "Learn",
+   "shows": "The library of articles",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "articles-light.webp",
+    "dark": "articles-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "article",
+   "title": "An article",
+   "shows": "The reader, with its sources",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "article-light.webp",
+    "dark": "article-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "fact",
+   "title": "Fact or myth",
+   "shows": "A claim answered, with the reason",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "fact-light.webp",
+    "dark": "fact-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "care",
+   "title": "Care",
+   "shows": "The companion in its garden, and small things to do",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "care-light.webp",
+    "dark": "care-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "garden",
+   "title": "The garden",
+   "shows": "The companions' garden, which grows with the records",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "garden-light.webp",
+    "dark": "garden-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "pregnancy",
+   "title": "Pregnancy",
+   "shows": "The week of a pregnancy",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "pregnancy-light.webp",
+    "dark": "pregnancy-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "movements",
+   "title": "Baby's movements",
+   "shows": "Movements noted, without a count to reach",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "movements-light.webp",
+    "dark": "movements-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "conceive-chart",
+   "title": "Trying to conceive, chart",
+   "shows": "Temperature, mucus and ovulation tests in one chart",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "conceive-chart-light.webp",
+    "dark": "conceive-chart-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "first-period",
+   "title": "First period",
+   "shows": "What to expect, before the first period",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "first-period-light.webp",
+    "dark": "first-period-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "after-birth",
+   "title": "After birth",
+   "shows": "Recovery, feeding and the baby's nappies",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "after-birth-light.webp",
+    "dark": "after-birth-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "perimenopause",
+   "title": "Perimenopause",
+   "shows": "Hot flushes and longer gaps between periods",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "perimenopause-light.webp",
+    "dark": "perimenopause-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "import",
+   "title": "Bring your history",
+   "shows": "What a file from another app holds, checked before it is added",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "import-light.webp",
+    "dark": "import-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "health-connect",
+   "title": "Health Connect",
+   "shows": "Choosing each kind of record to read or write",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "health-connect-light.webp",
+    "dark": "health-connect-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "widgets",
+   "title": "Widgets",
+   "shows": "Six widgets for the home screen",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "widgets-light.webp",
+    "dark": "widgets-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "icon",
+   "title": "Secret icon",
+   "shows": "The app under another name and picture",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "icon-light.webp",
+    "dark": "icon-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "lock",
+   "title": "App lock",
+   "shows": "The lock before the records open",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "lock-light.webp",
+    "dark": "lock-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "backup",
+   "title": "Backup",
+   "shows": "An encrypted backup file, with a password of your own",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "backup-light.webp",
+    "dark": "backup-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "late",
+   "title": "Today, late",
+   "shows": "A period four days later than the estimate",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "late-light.webp",
+    "dark": "late-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "stage-periods",
+   "title": "Today, on a period",
+   "shows": "The third day of a period",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "stage-periods-light.webp",
+    "dark": "stage-periods-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "stage-irregular",
+   "title": "Today, cycles that vary",
+   "shows": "A wider range, said plainly",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "stage-irregular-light.webp",
+    "dark": "stage-irregular-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "stage-conceive",
+   "title": "Today, trying to conceive",
+   "shows": "Today for someone trying to conceive",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "stage-conceive-light.webp",
+    "dark": "stage-conceive-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "stage-pregnant",
+   "title": "Today, pregnant",
+   "shows": "Today in week 24 of a pregnancy",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "stage-pregnant-light.webp",
+    "dark": "stage-pregnant-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "stage-after-loss",
+   "title": "Today, after a loss",
+   "shows": "A quiet Today after a loss",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "stage-after-loss-light.webp",
+    "dark": "stage-after-loss-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "stage-perimenopause",
+   "title": "Today, perimenopause",
+   "shows": "Today when cycles spread out",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "stage-perimenopause-light.webp",
+    "dark": "stage-perimenopause-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "stage-off",
+   "title": "Today, predictions off",
+   "shows": "Records only, no estimates",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "stage-off-light.webp",
+    "dark": "stage-off-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "theme-plum",
+   "title": "Today in Plum",
+   "shows": "The same Today with the colour Plum",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "theme-plum-light.webp",
+    "dark": "theme-plum-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "theme-rose",
+   "title": "Today in Rose",
+   "shows": "The same Today with the colour Rose",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "theme-rose-light.webp",
+    "dark": "theme-rose-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "theme-lavender",
+   "title": "Today in Lavender",
+   "shows": "The same Today with the colour Lavender",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "theme-lavender-light.webp",
+    "dark": "theme-lavender-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "theme-ocean",
+   "title": "Today in Ocean",
+   "shows": "The same Today with the colour Ocean",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "theme-ocean-light.webp",
+    "dark": "theme-ocean-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "theme-mint",
+   "title": "Today in Mint",
+   "shows": "The same Today with the colour Mint",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "theme-mint-light.webp",
+    "dark": "theme-mint-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "theme-peach",
+   "title": "Today in Peach",
+   "shows": "The same Today with the colour Peach",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "theme-peach-light.webp",
+    "dark": "theme-peach-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "theme-berry",
+   "title": "Today in Berry",
+   "shows": "The same Today with the colour Berry",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "theme-berry-light.webp",
+    "dark": "theme-berry-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "theme-teal",
+   "title": "Today in Teal",
+   "shows": "The same Today with the colour Teal",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "theme-teal-light.webp",
+    "dark": "theme-teal-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "partner-room",
+   "title": "Partner, Today",
+   "shows": "The partner's page: a room, with only what was shared",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "partner-room-light.webp",
+    "dark": "partner-room-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "partner-quiet",
+   "title": "Partner, nothing to estimate",
+   "shows": "The partner's page when no estimate is shared",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "partner-quiet-light.webp",
+    "dark": "partner-quiet-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "partner-choose",
+   "title": "Sharing choice",
+   "shows": "Every kind of record is off until it is chosen",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "partner-choose-light.webp",
+    "dark": "partner-choose-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "one-off",
+   "title": "One-off code",
+   "shows": "A code holding only what was chosen, to send by any chat",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "one-off-light.webp",
+    "dark": "one-off-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "together",
+   "title": "Together",
+   "shows": "Things for two to do on one phone",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "together-light.webp",
+    "dark": "together-dark.webp"
+   },
+   "ready": true
+  }
+ ],
+ "cutouts": [
+  {
+   "name": "tabbar-today",
+   "shows": "The glass tab bar, lens on Today",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/tabbar-today-light.webp",
+    "dark": "cut/tabbar-today-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "tabbar-calendar",
+   "shows": "The glass tab bar, lens on Calendar",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/tabbar-calendar-light.webp",
+    "dark": "cut/tabbar-calendar-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "tabbar-care",
+   "shows": "The glass tab bar, lens on Care",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/tabbar-care-light.webp",
+    "dark": "cut/tabbar-care-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "ring",
+   "shows": "The cycle ring alone, day 23",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/ring-light.webp",
+    "dark": "cut/ring-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-today",
+   "shows": "Today's ring and estimate",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-today-light.webp",
+    "dark": "cut/card-today-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-week",
+   "shows": "The week strip",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-week-light.webp",
+    "dark": "cut/card-week-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-trend",
+   "shows": "Cycle lengths over time",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-trend-light.webp",
+    "dark": "cut/card-trend-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-pattern",
+   "shows": "One link: what goes together",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-pattern-light.webp",
+    "dark": "cut/card-pattern-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-compare",
+   "shows": "Two cycles, side by side",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-compare-light.webp",
+    "dark": "cut/card-compare-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-temperature",
+   "shows": "The temperature curve",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-temperature-light.webp",
+    "dark": "cut/card-temperature-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-words",
+   "shows": "What was understood from a sentence",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-words-light.webp",
+    "dark": "cut/card-words-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-medicine",
+   "shows": "Medicines of the day",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-medicine-light.webp",
+    "dark": "cut/card-medicine-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-reminder",
+   "shows": "Reminders with their switches",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-reminder-light.webp",
+    "dark": "cut/card-reminder-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-relax",
+   "shows": "Two sounds with their volumes",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-relax-light.webp",
+    "dark": "cut/card-relax-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-fact",
+   "shows": "Fact or myth, answered",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-fact-light.webp",
+    "dark": "cut/card-fact-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-product",
+   "shows": "A tampon in, with its time",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-product-light.webp",
+    "dark": "cut/card-product-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "card-body",
+   "shows": "The pain map's figure",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/card-body-light.webp",
+    "dark": "cut/card-body-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "widget-ring",
+   "shows": "Widget: the cycle ring",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/widget-ring-light.webp",
+    "dark": "cut/widget-ring-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "widget-week",
+   "shows": "Widget: the week",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/widget-week-light.webp",
+    "dark": "cut/widget-week-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "widget-quick-log",
+   "shows": "Widget: quick log",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/widget-quick-log-light.webp",
+    "dark": "cut/widget-quick-log-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "widget-countdown",
+   "shows": "Widget: days to the next estimate",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/widget-countdown-light.webp",
+    "dark": "cut/widget-countdown-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "widget-overview",
+   "shows": "Widget: overview",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/widget-overview-light.webp",
+    "dark": "cut/widget-overview-dark.webp"
+   },
+   "ready": false
+  },
+  {
+   "name": "widget-companion",
+   "shows": "Widget: the companion",
+   "width": null,
+   "height": null,
+   "files": {
+    "light": "cut/widget-companion-light.webp",
+    "dark": "cut/widget-companion-dark.webp"
+   },
+   "ready": false
+  }
+ ],
+ "symbols": [
+  {
+   "name": "period",
+   "file": "symbols/period.svg",
+   "ready": true
+  },
+  {
+   "name": "flow_medium",
+   "file": "symbols/flow_medium.svg",
+   "ready": true
+  },
+  {
+   "name": "cramps",
+   "file": "symbols/cramps.svg",
+   "ready": true
+  },
+  {
+   "name": "mood",
+   "file": "symbols/mood.svg",
+   "ready": true
+  },
+  {
+   "name": "happy",
+   "file": "symbols/happy.svg",
+   "ready": true
+  },
+  {
+   "name": "sleep",
+   "file": "symbols/sleep.svg",
+   "ready": true
+  },
+  {
+   "name": "water",
+   "file": "symbols/water.svg",
+   "ready": true
+  },
+  {
+   "name": "temperature",
+   "file": "symbols/temperature.svg",
+   "ready": true
+  },
+  {
+   "name": "heat_pad",
+   "file": "symbols/heat_pad.svg",
+   "ready": true
+  },
+  {
+   "name": "medicine",
+   "file": "symbols/medicine.svg",
+   "ready": true
+  },
+  {
+   "name": "headache",
+   "file": "symbols/headache.svg",
+   "ready": true
+  },
+  {
+   "name": "bloating",
+   "file": "symbols/bloating.svg",
+   "ready": true
+  },
+  {
+   "name": "pain_map",
+   "file": "symbols/pain_map.svg",
+   "ready": true
+  },
+  {
+   "name": "calm",
+   "file": "symbols/calm.svg",
+   "ready": true
+  },
+  {
+   "name": "energy_high",
+   "file": "symbols/energy_high.svg",
+   "ready": true
+  },
+  {
+   "name": "reminders",
+   "file": "symbols/reminders.svg",
+   "ready": true
+  },
+  {
+   "name": "patterns",
+   "file": "symbols/patterns.svg",
+   "ready": true
+  },
+  {
+   "name": "pregnancy_week",
+   "file": "symbols/pregnancy_week.svg",
+   "ready": true
+  },
+  {
+   "name": "garden",
+   "file": "symbols/garden.svg",
+   "ready": true
+  },
+  {
+   "name": "privacy_lock",
+   "file": "symbols/privacy_lock.svg",
+   "ready": true
+  }
+ ]
+}
