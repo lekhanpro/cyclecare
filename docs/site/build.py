@@ -46,7 +46,7 @@ def fmt_date(iso):
 
 BUTTON = {
     "none": ("Look inside", "Look inside", "down", "/#today"),
-    "apk": ("Get CycleCare for Android", "Get the app", "forward", "/install/"),
+    "apk": ("Get the app", "Get the app", "forward", "/install/"),
     "play": ("Get it on Google Play", "Get the app", "forward", CFG["playUrl"]),
 }
 
@@ -73,7 +73,7 @@ def dock_button():
 def state_line():
     return {
         "none": f"Version {CFG['version']} is built. There is no public download yet.",
-        "apk": "Free, from this website. Not in Google Play yet.",
+        "apk": "From this website, not in Google Play yet.",
         "play": 'Also as a file: <a href="/install/">install page</a>.' if CFG["apkUrl"] else "",
     }[CFG["state"]]
 
