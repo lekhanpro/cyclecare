@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../application/contraction_controller.dart';
+import '../application/pregnancy_controller.dart';
 import '../domain/contraction.dart';
 import 'care_widgets.dart';
 import 'help_screen.dart';
@@ -44,10 +45,16 @@ class _ContractionTimerScreenState
     super.dispose();
   }
 
+  /// Timings of an earlier pregnancy are not part of this one.
+  DateTime? get _from =>
+      ref.read(pregnancyProvider).valueOrNull?.gestationStart;
+
   Future<void> _toggle() async {
     HapticFeedback.mediumImpact();
     try {
-      await ref.read(contractionControllerProvider.notifier).toggle();
+      await ref
+          .read(contractionControllerProvider.notifier)
+          .toggle(from: _from);
     } catch (_) {
       if (mounted) {
         showAppToast(
@@ -96,7 +103,8 @@ class _ContractionTimerScreenState
     if (confirmed == true && mounted) {
       await trySave(
         context,
-        () => ref.read(contractionControllerProvider.notifier).reset(),
+        () =>
+            ref.read(contractionControllerProvider.notifier).reset(from: _from),
         failure: 'Could not clear your timings. They are unchanged.',
       );
     }
@@ -124,7 +132,12 @@ class _ContractionTimerScreenState
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(contractionControllerProvider);
+    final from = ref.watch(
+      pregnancyProvider.select((p) => p.valueOrNull?.gestationStart),
+    );
+    final saved = ref.watch(contractionControllerProvider);
+    final async = saved.whenData((state) => state.from(from));
+    final earlier = saved.valueOrNull?.before(from) ?? const <Contraction>[];
     final now = ref.watch(contractionClockProvider)();
     return GlassPageScaffold(
       title: 'Contraction timer',
@@ -158,6 +171,68 @@ class _ContractionTimerScreenState
             onDelete: _delete,
           ),
         ),
+        // Only a way to them: after a loss nobody should meet them by chance.
+        if (earlier.isNotEmpty) ...[
+          const SectionGap(),
+          GlassGroup(
+            padding: EdgeInsets.zero,
+            children: [
+              ListRow(
+                key: const ValueKey('earlier-timings'),
+                title: 'Earlier timings',
+                subtitle: 'From before this pregnancy',
+                showDivider: false,
+                showChevron: true,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => _EarlierTimings(
+                      from: from!,
+                      onCopy: _copy,
+                      onDelete: _delete,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// What was timed before this pregnancy, to read, copy or delete.
+class _EarlierTimings extends ConsumerWidget {
+  const _EarlierTimings({
+    required this.from,
+    required this.onCopy,
+    required this.onDelete,
+  });
+
+  final DateTime from;
+  final ValueChanged<List<Contraction>> onCopy;
+  final ValueChanged<String> onDelete;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items =
+        ref.watch(contractionControllerProvider).valueOrNull?.before(from) ??
+        const <Contraction>[];
+    return GlassPageScaffold(
+      title: 'Earlier timings',
+      actions: [
+        if (items.isNotEmpty)
+          IconButton(
+            tooltip: 'Copy timings',
+            icon: const Icon(AppIcons.copy),
+            onPressed: () => onCopy(items),
+          ),
+      ],
+      children: [
+        if (items.isEmpty)
+          Text('Nothing here now.', style: careBody(context))
+        else
+          _Recorded(items: items, onDelete: onDelete, over: true),
       ],
     );
   }
@@ -303,27 +378,45 @@ class _Body extends StatelessWidget {
         ),
         if (state.contractions.isNotEmpty) ...[
           const SectionGap(),
-          GlassGroup(
-            title: 'Recorded',
-            dividerInset: AppSpacing.lg,
-            padding: EdgeInsets.zero,
-            children: [
-              for (var i = 0; i < state.contractions.length; i++)
-                _HistoryRow(
-                  contraction: state.contractions[i],
-                  previous: i + 1 < state.contractions.length
-                      ? state.contractions[i + 1]
-                      : null,
-                  onDelete: state.storedByNewerVersion
-                      ? null
-                      : () => onDelete(state.contractions[i].id),
-                ),
-            ],
+          _Recorded(
+            items: state.contractions,
+            onDelete: state.storedByNewerVersion ? null : onDelete,
           ),
         ],
       ],
     );
   }
+}
+
+class _Recorded extends StatelessWidget {
+  const _Recorded({
+    required this.items,
+    required this.onDelete,
+    this.over = false,
+  });
+
+  /// Newest first.
+  final List<Contraction> items;
+  final ValueChanged<String>? onDelete;
+
+  /// Long past, so one without an end is not still going on.
+  final bool over;
+
+  @override
+  Widget build(BuildContext context) => GlassGroup(
+    title: 'Recorded',
+    dividerInset: AppSpacing.lg,
+    padding: EdgeInsets.zero,
+    children: [
+      for (final (i, item) in items.indexed)
+        _HistoryRow(
+          contraction: item,
+          previous: i + 1 < items.length ? items[i + 1] : null,
+          over: over,
+          onDelete: onDelete == null ? null : () => onDelete!(item.id),
+        ),
+    ],
+  );
 }
 
 class _TimerButton extends StatelessWidget {
@@ -418,11 +511,13 @@ class _HistoryRow extends StatelessWidget {
   const _HistoryRow({
     required this.contraction,
     required this.previous,
+    required this.over,
     required this.onDelete,
   });
 
   final Contraction contraction;
   final Contraction? previous;
+  final bool over;
   final VoidCallback? onDelete;
 
   @override
@@ -454,7 +549,7 @@ class _HistoryRow extends StatelessWidget {
                 Text(
                   [
                     duration == null
-                        ? 'In progress'
+                        ? (over ? 'End not recorded' : 'In progress')
                         : 'Lasted ${formatContractionDuration(duration)}',
                     // A long gap is a new session, not a measurement.
                     if (gap != null && gap < contractionSessionGap)
