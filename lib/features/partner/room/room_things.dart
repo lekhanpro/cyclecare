@@ -133,6 +133,15 @@ class RoomItem {
 Size roomThingSize(RoomItem item) =>
     RoomArt.now.value.things[item.id]?.size ?? const Size(92, 108);
 
+/// How far what a thing stands on is from the middle of its picture: a spoon or a
+/// handle on one side does not move the name away from under the bowl.
+double roomThingLean(RoomItem item) {
+  final thing = RoomArt.now.value.things[item.id];
+  return thing == null
+      ? 0
+      : (thing.size.width / 2 - thing.anchor.dx).clamp(-10.0, 10.0);
+}
+
 /// One thing with its shadow, its light and what moves on it. It stands on the
 /// lower edge of its box.
 class RoomThingView extends StatelessWidget {
@@ -142,6 +151,7 @@ class RoomThingView extends StatelessWidget {
     required this.light,
     this.scale = 1,
     this.alive = true,
+    this.lit,
   });
 
   final RoomItem item;
@@ -150,6 +160,9 @@ class RoomThingView extends StatelessWidget {
 
   /// False leaves out flame and steam, for a thing in flight or in a list.
   final bool alive;
+
+  /// Whether what can burn on it does. Null: after sunset.
+  final bool? lit;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
@@ -160,7 +173,8 @@ class RoomThingView extends StatelessWidget {
         return _Propped(item: item, light: light, scale: scale);
       }
       final size = thing.size * scale;
-      final glow = light.lit ? thing.glow : null;
+      final burns = lit ?? light.lit;
+      final glow = burns ? thing.glow : null;
       return SizedBox.fromSize(
         size: size,
         child: Stack(
@@ -181,7 +195,7 @@ class RoomThingView extends StatelessWidget {
                 ),
               ),
             RoomPicture(
-              file: thing.files.of(light, lit: light.lit),
+              file: thing.files.of(light, lit: burns),
               size: size,
               orElse: (_) => _Propped(item: item, light: light, scale: scale),
             ),
@@ -193,7 +207,7 @@ class RoomThingView extends StatelessWidget {
                 ),
                 child: const IgnorePointer(child: RoomGlow()),
               ),
-            if (thing.flame case final wick? when light.lit)
+            if (thing.flame case final wick? when burns)
               Positioned(
                 left: wick.dx * scale - 45 * scale * .62,
                 top: wick.dy * scale - 104 * scale * .62,

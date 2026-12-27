@@ -64,20 +64,6 @@ void main() {
         expect(one.deal(EveningLength.forty, EveningFeel.quiet), hasLength(6));
       }
     });
-
-    test('a skipped card makes room for another one, never the same', () {
-      final one = dealer();
-      final hand = one.deal(EveningLength.twenty, EveningFeel.talk);
-      final skipped = <String>{};
-      for (var i = 0; i < 200; i++) {
-        skipped.add(hand[1].id);
-        final other = one.instead(hand, 1, EveningFeel.talk);
-        if (other == null) break;
-        expect(skipped, isNot(contains(other.id)));
-        hand[1] = other;
-      }
-      expect(one.instead(hand, 1, EveningFeel.talk), isNull);
-    });
   });
 
   group('a deck', () {

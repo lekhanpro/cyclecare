@@ -8,6 +8,12 @@ Future<void> setPartnerStart({required bool partner}) async {
   await prefs.setBool(PartnerKeys.startAsPartner, partner);
 }
 
+/// After a code was opened: a phone that tracks nothing opens on the dashboard from
+/// now on. Somebody with a cycle of their own keeps their own start.
+Future<void> startAsPartnerIfNothingElse({required bool onboarded}) async {
+  if (!onboarded) await setPartnerStart(partner: true);
+}
+
 /// Whether somebody without a code asked to see the dashboard all the same.
 Future<bool> partnerLooksAround() async =>
     (await SharedPreferences.getInstance()).getBool(PartnerKeys.lookAround) ??

@@ -254,6 +254,24 @@ class _PartnerTodayRoomState extends ConsumerState<PartnerTodayRoom> {
       Stack(
         clipBehavior: Clip.none,
         children: [
+          // Over it the wall goes on up to the edge of the screen.
+          if (down > 0)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: down + 1,
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: Alignment.bottomCenter,
+                  maxHeight: double.infinity,
+                  child: Transform.flip(
+                    flipY: true,
+                    child: RoomView(light: light, width: width),
+                  ),
+                ),
+              ),
+            ),
           // The panelling under the sill runs on behind the first pane.
           Container(
             height: down + 560 * k,
@@ -464,9 +482,11 @@ class _PartnerTodayRoomState extends ConsumerState<PartnerTodayRoom> {
         ),
       if (together != null) ...[
         const SizedBox(height: AppSpacing.xxl),
-        TimeForTwoBand(
-          key: const ValueKey('partner-open-together'),
-          onTap: together,
+        _ComesUp(
+          child: TimeForTwoBand(
+            key: const ValueKey('partner-open-together'),
+            onTap: together,
+          ),
         ),
       ],
       if (s != null) ...?_feelings(context, s),
@@ -963,6 +983,58 @@ class _HelpShelf extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Something with a ground of its own that starts near the foot of the first
+/// screen. A strip of it behind the tab bar would look like a mistake, so it is
+/// there only once enough of it is.
+class _ComesUp extends StatefulWidget {
+  const _ComesUp({required this.child});
+  final Widget child;
+
+  @override
+  State<_ComesUp> createState() => _ComesUpState();
+}
+
+class _ComesUpState extends State<_ComesUp> {
+  final ValueNotifier<double> _shown = ValueNotifier(0);
+  ScrollPosition? _position;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _position?.removeListener(_look);
+    _position = Scrollable.maybeOf(context)?.position?..addListener(_look);
+    MediaQuery.sizeOf(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+  }
+
+  void _look() {
+    if (!mounted) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    final seen =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).bottom -
+        top;
+    _shown.value = ((seen - 110) / 90).clamp(0.0, 1.0);
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_look);
+    _shown.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: _shown,
+    child: widget.child,
+    builder: (context, shown, child) =>
+        Opacity(opacity: shown, alwaysIncludeSemantics: true, child: child),
+  );
 }
 
 /// The lake across the page, with one way into it.

@@ -160,15 +160,19 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
           body: IndexedStack(
             index: _tab.index,
             children: [
-              _today(source, today),
-              _calendar(source, today),
-              PartnerLearnRoom(corner: _corner(source, today)),
-              PartnerUsTab(
-                source: source,
-                sources: sources,
-                today: today,
-                onConnection: () => _openConnection(source, today),
-              ),
+              // What is not shown does not move.
+              for (final (i, page) in [
+                _today(source, today),
+                _calendar(source, today),
+                PartnerLearnRoom(corner: _corner(source, today)),
+                PartnerUsTab(
+                  source: source,
+                  sources: sources,
+                  today: today,
+                  onConnection: () => _openConnection(source, today),
+                ),
+              ].indexed)
+                TickerMode(enabled: i == _tab.index, child: page),
             ],
           ),
           extendBody: true,

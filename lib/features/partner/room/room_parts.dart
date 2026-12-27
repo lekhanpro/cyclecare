@@ -15,13 +15,10 @@ import 'room_view.dart';
 
 /// Words on the sky: small ones over large ones, as large as fit above the hills.
 class WindowWords extends StatelessWidget {
-  const WindowWords({
-    super.key,
-    required this.over,
-    required this.words,
-    this.onTap,
-  });
-  final String over;
+  const WindowWords({super.key, this.over, required this.words, this.onTap});
+
+  /// Small, before the words: whose they are.
+  final String? over;
   final String words;
 
   /// Asks for other words. Null for what somebody wrote.
@@ -63,17 +60,18 @@ class WindowWords extends StatelessWidget {
       final text = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            over,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.body(
-              fontSize: 16,
-              height: 1.25,
-              fontWeight: FontWeight.w600,
-            ).copyWith(color: ink),
-          ),
+          if (over case final over?)
+            Text(
+              over,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.body(
+                fontSize: 16,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
+              ).copyWith(color: ink),
+            ),
           const SizedBox(height: 5),
           AnimatedSwitcher(
             duration: Motion.of(context)(AppDurations.normal),
@@ -359,7 +357,16 @@ class PaintedPanel extends StatelessWidget {
 /// same picture turned over. [level] is where the water begins, as a share from the
 /// top.
 class RoomLake extends StatelessWidget {
-  const RoomLake({super.key, required this.light, this.level = .5, this.water});
+  const RoomLake({
+    super.key,
+    required this.light,
+    this.level = .5,
+    this.water,
+    this.sun = 42,
+  });
+
+  /// How high the sun or the moon stands over the water.
+  final double sun;
   final RoomLight light;
   final double level;
 
@@ -380,23 +387,36 @@ class RoomLake extends StatelessWidget {
           if (plan == null) {
             return CustomPaint(size: size, painter: _LakePainter(light, level));
           }
-          final k = size.width / plan.frame.size.width;
-          final high = plan.frame.size.height * k;
           final at = size.height * level;
+          // The picture covers the sky there is, on any screen.
+          final k = math.max(
+            size.width / plan.frame.size.width,
+            at / plan.frame.size.height,
+          );
+          final high = plan.frame.size.height * k;
+          final side = (size.width - plan.frame.size.width * k) / 2;
           Widget half() => SizedBox(
             width: size.width,
             height: high,
             child: Stack(
+              clipBehavior: Clip.none,
               children: [
-                for (final layer in plan.layers)
+                for (final (i, layer) in plan.layers.indexed) ...[
+                  // Behind the shore, in front of the sky.
+                  if (i == 1)
+                    Positioned.fill(
+                      child: CustomPaint(painter: _LakeSun(light, sun)),
+                    ),
                   Positioned(
-                    left: layer.rect.left * k,
+                    left: side + layer.rect.left * k,
                     top: layer.rect.top * k,
                     child: RoomPicture(
                       file: layer.files.of(light),
                       size: layer.rect.size * k,
+                      sharpness: layer.name == 'sky' ? 1 : 3,
                     ),
                   ),
+                ],
               ],
             ),
           );
@@ -427,6 +447,7 @@ class RoomLake extends StatelessWidget {
                         ],
                       ),
                     ),
+                    child: CustomPaint(painter: _Glints(light)),
                   ),
                 ),
               ],
@@ -436,6 +457,110 @@ class RoomLake extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The sun going down behind the hills, or the moon.
+class _LakeSun extends CustomPainter {
+  const _LakeSun(this.light, this.lift);
+  final RoomLight light;
+  final double lift;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final at = Offset(size.width * .5, size.height - lift);
+    final night = light == RoomLight.night;
+    final (air, disc, rim) = switch (light) {
+      RoomLight.night => (
+        const Color(0xFFCFC8FF),
+        const Color(0xFFFFF7DC),
+        const Color(0xFFE9DDB6),
+      ),
+      RoomLight.dusk => (
+        const Color(0xFFFFB27C),
+        const Color(0xFFFFE3AE),
+        const Color(0xFFFFB878),
+      ),
+      _ => (
+        const Color(0xFFFFE9A6),
+        const Color(0xFFFFFCE6),
+        const Color(0xFFFFE59A),
+      ),
+    };
+    final reach = night ? 96.0 : 150.0, r = night ? 19.0 : 25.0;
+    canvas
+      ..drawCircle(
+        at,
+        reach,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              air.withValues(alpha: night ? .34 : .62),
+              air.withValues(alpha: night ? .10 : .22),
+              air.withValues(alpha: 0),
+            ],
+            stops: const [0, .42, 1],
+          ).createShader(Rect.fromCircle(center: at, radius: reach)),
+      )
+      ..drawCircle(
+        at,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-.2, -.3),
+            colors: [disc, disc, rim],
+            stops: const [0, .55, 1],
+          ).createShader(Rect.fromCircle(center: at, radius: r)),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_LakeSun old) => old.light != light || old.lift != lift;
+}
+
+/// Where the light breaks on the water: short strokes, wider as they come nearer.
+class _Glints extends CustomPainter {
+  const _Glints(this.light);
+  final RoomLight light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final colour = switch (light) {
+      RoomLight.night => const Color(0xFFDCD6FF),
+      RoomLight.dusk => const Color(0xFFFFD0A0),
+      _ => const Color(0xFFFFF6CE),
+    };
+    final paint = Paint()..strokeCap = StrokeCap.round;
+    final random = math.Random(7);
+    for (var y = 5.0; y < math.min(size.height, 190); y += 5 + y * .05) {
+      final near = y / 190;
+      for (var i = 0; i < 2; i++) {
+        final wide = 8 + random.nextDouble() * 34 * (.5 + near);
+        final x =
+            size.width / 2 +
+            (random.nextDouble() - .5) * (46 + 90 * near) * (i == 0 ? .5 : 1);
+        canvas.drawLine(
+          Offset(x - wide / 2, y),
+          Offset(x + wide / 2, y),
+          paint
+            ..strokeWidth = 1 + near * 1.4
+            ..color = colour.withValues(
+              alpha: (1 - near) * (.18 + random.nextDouble() * .40),
+            ),
+        );
+      }
+    }
+    // The line where the water begins.
+    canvas.drawLine(
+      Offset.zero,
+      Offset(size.width, 0),
+      Paint()
+        ..strokeWidth = 1
+        ..color = colour.withValues(alpha: .34),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Glints old) => old.light != light;
 }
 
 class _LakePainter extends CustomPainter {
