@@ -208,13 +208,21 @@ void main() {
   });
 
   test('every file the shipped manifest names is there, under 6 MB', () {
-    final art = RoomArt.read(
-      jsonDecode(File('assets/room/manifest.json').readAsStringSync()),
+    final manifest = jsonDecode(
+      File('assets/room/manifest.json').readAsStringSync(),
     );
+    final art = RoomArt.read(manifest);
+    // Us is an evening room and the lake has no day: each says its lights.
+    bool lit(String room, RoomLight light) =>
+        ((manifest as Map)['rooms'][room]['light'] as List?)?.contains(
+          light.name,
+        ) ??
+        true;
     final files = <String>{
-      for (final room in art.rooms.values)
+      for (final MapEntry(key: name, value: room) in art.rooms.entries)
         for (final layer in room.layers)
-          for (final light in RoomLight.values) ?layer.files.of(light),
+          for (final light in RoomLight.values)
+            if (lit(name, light)) ?layer.files.of(light),
       for (final thing in art.things.values)
         for (final light in RoomLight.values) ...[
           ?thing.files.of(light, lit: light.lit),

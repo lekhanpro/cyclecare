@@ -11,6 +11,7 @@ import 'package:cyclecare/features/partner/data/partner_repository.dart';
 import 'package:cyclecare/features/partner/data/partner_storage.dart';
 import 'package:cyclecare/features/partner/domain/partner_about.dart';
 import 'package:cyclecare/features/partner/domain/partner_help.dart';
+import 'package:cyclecare/features/partner/data/partner_inbox_repository.dart';
 import 'package:cyclecare/features/partner/domain/partner_offers.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
 import 'package:cyclecare/features/partner/domain/partner_topics.dart';
@@ -368,6 +369,19 @@ void main() {
     await tap(tester, key('partner-end-confirm'));
     expect(find.byType(PartnerJoinScreen), findsOneWidget);
     expect(await container.read(partnerAboutNotesProvider.future), isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('a kept snapshot has a way back for somebody who tracks', (
+    tester,
+  ) async {
+    await PartnerInboxRepository().receive(encodeShareCode(update()));
+    await open(tester, AppRoutes.partner, withServer: false);
+    await settle(tester);
+    expect(find.text('Shared with you'), findsOneWidget);
+    expect(find.text('I have a code'), findsNothing);
+    await tap(tester, key('partner-open-receiver'));
+    expect(find.byType(PartnerShell), findsOneWidget);
     await close(tester);
   });
 
