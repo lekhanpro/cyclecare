@@ -58,7 +58,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     server = FakePartnerServer();
-    security = SecurityService(localAuth: FakeAuth(), hasher: const FastHasher());
+    security = SecurityService(
+      localAuth: FakeAuth(),
+      hasher: const FastHasher(),
+    );
   });
 
   PartnerRepository phone(MemoryPartnerStorage storage) => PartnerRepository(
@@ -143,8 +146,8 @@ void main() {
       for (final text in tester.widgetList<Text>(find.byType(Text))) {
         words.add(
           (text.data ?? text.textSpan!.toPlainText())
-              // Every pair of phones has its own safety number.
-              .replaceAll(RegExp(r'\d{3} \d{3}'), 'number'),
+          // Every pair of phones has its own safety number.
+          .replaceAll(RegExp(r'\d{3} \d{3}'), 'number'),
         );
       }
       for (final icon in tester.widgetList<Icon>(find.byType(Icon))) {
@@ -239,7 +242,11 @@ void main() {
   testWidgets('the app lock is asked before a code, an approval and more, and '
       'never before less', (tester) async {
     await security.setPin('4826');
-    await show(tester, const PartnerHubScreen(), storage: MemoryPartnerStorage());
+    await show(
+      tester,
+      const PartnerHubScreen(),
+      storage: MemoryPartnerStorage(),
+    );
     await tap(tester, key('partner-start'));
     await tap(tester, key('partner-choose-done'));
     expect(find.text('Enter your PIN'), findsOneWidget);
@@ -309,6 +316,7 @@ void main() {
     expect(key('partner-review'), findsOneWidget);
     expect(find.text('Sam sees this'), findsOneWidget);
     expect(find.text('Still right?'), findsOneWidget);
+    await tester.ensureVisible(key('partner-review-right'));
     await tap(tester, key('partner-review-right'));
     expect(key('partner-review'), findsNothing);
     await tester.pumpWidget(const SizedBox());
@@ -365,7 +373,9 @@ void main() {
       }
     });
 
-    testWidgets('keeps nothing: not the visit, not the country', (tester) async {
+    testWidgets('keeps nothing: not the visit, not the country', (
+      tester,
+    ) async {
       final opened = <Uri>[];
       final prefs = await SharedPreferences.getInstance();
       await show(

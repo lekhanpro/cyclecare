@@ -1,5 +1,7 @@
 // Every way into the partner pages and Together, through the app's own router:
 // a tap opens the right page, and back returns to where it began.
+import 'dart:async';
+
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/theme/cyclecare_theme.dart';
 import 'package:cyclecare/features/partner/application/partner_about_notes.dart';
@@ -290,9 +292,18 @@ void main() {
       top(find.byType(TogetherSection)),
       lessThan(top(find.byType(SpaceSection))),
     );
-    expect(top(find.byType(SpaceSection)), lessThan(top(key('partner-react-proud'))));
-    expect(top(key('partner-react-proud')), lessThan(top(key('partner-about-write'))));
-    expect(top(key('partner-about-write')), lessThan(top(key('partner-connection'))));
+    expect(
+      top(find.byType(SpaceSection)),
+      lessThan(top(key('partner-react-proud'))),
+    );
+    expect(
+      top(key('partner-react-proud')),
+      lessThan(top(key('partner-about-write'))),
+    );
+    expect(
+      top(key('partner-about-write')),
+      lessThan(top(key('partner-connection'))),
+    );
     expect(find.text('Strong tea'), findsOneWidget);
 
     await tap(tester, key('together-go-time'));
@@ -321,9 +332,21 @@ void main() {
 
     // Ended on the other side: the space stays in place, and says nothing.
     await tester.runAsync(() => asha.unlink(asha.links.single.id));
-    await tester.runAsync(
-      () => container.read(partnerLiveProvider.notifier).refresh(),
+    // It waits for work begun in the test's own time, so both have to run.
+    var refreshed = false;
+    unawaited(
+      container
+          .read(partnerLiveProvider.notifier)
+          .refresh()
+          .then((_) => refreshed = true),
     );
+    for (var i = 0; i < 100 && !refreshed; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(refreshed, isTrue);
     await settle(tester);
     expect(find.byType(SpaceSection, skipOffstage: false), findsOneWidget);
     expect(find.text('Strong tea'), findsNothing);
@@ -332,7 +355,9 @@ void main() {
     await tap(tester, key('partner-connection'));
     await tap(tester, key('partner-disconnect'));
     expect(
-      find.text('What you wrote to each other here is deleted from this phone.'),
+      find.text(
+        'What you wrote to each other here is deleted from this phone.',
+      ),
       findsOneWidget,
     );
     expect(key('partner-end-clear'), findsNothing, reason: 'nothing is kept');
@@ -407,16 +432,17 @@ void main() {
 
   testWidgets('Care leads to Together', (tester) async {
     SharedPreferences.setMockInitialValues({
-      'cc.companion.v2':
-          '{"visibility":"${CompanionVisibility.hide.name}"}',
+      'cc.companion.v2': '{"visibility":"${CompanionVisibility.hide.name}"}',
     });
     await care(tester);
     await tester.dragUntilVisible(
       key('care-together'),
-      find.descendant(
-        of: find.byType(PetScreen),
-        matching: find.byType(Scrollable),
-      ).first,
+      find
+          .descendant(
+            of: find.byType(PetScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
       const Offset(0, -300),
     );
     await tap(tester, key('care-together'));
@@ -571,8 +597,7 @@ void main() {
         await tap(tester, key('partner-tab-us'));
         await tap(tester, key('partner-connection'));
         await tap(tester, key('partner-disconnect'));
-        bool on() =>
-            tester.widget<SwitchRow>(key('partner-end-clear')).value;
+        bool on() => tester.widget<SwitchRow>(key('partner-end-clear')).value;
         expect(on(), isTrue, reason: 'switched on');
         if (!clear) await tap(tester, key('partner-end-clear'));
         await tap(tester, key('partner-end-confirm'));
@@ -583,8 +608,12 @@ void main() {
         );
         // The id of the one that is gone is forgotten as well.
         final prefs = await SharedPreferences.getInstance();
-        final left =
-            container.read(partnerLiveProvider).requireValue.links.single.id;
+        final left = container
+            .read(partnerLiveProvider)
+            .requireValue
+            .links
+            .single
+            .id;
         expect(prefs.getString(PartnerKeys.togetherSettled), '["$left"]');
         await close(tester);
 
@@ -592,8 +621,9 @@ void main() {
         final own = await owner(tester);
         await const TogetherStore().save(const TogetherRecords());
         container = await open(tester, AppRoutes.partner, storage: own);
-        expect(container.read(togetherHoldProvider), TogetherHold.none);
+        container.read(togetherHoldProvider);
         await settle(tester);
+        expect(container.read(togetherHoldProvider), TogetherHold.none);
         await tester.runAsync(
           () => container.read(togetherProvider.notifier).restore(_kept),
         );

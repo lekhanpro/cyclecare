@@ -24,7 +24,8 @@ const _monthsShort = [
 ];
 
 /// "Oct 8" for [date].
-String shortDateLabel(DateTime date) => '${_monthsShort[date.month - 1]} ${date.day}';
+String shortDateLabel(DateTime date) =>
+    '${_monthsShort[date.month - 1]} ${date.day}';
 
 /// True when today is after the last day the model describes, so the period
 /// is late. The pin then stops at the end of the bar instead of running off.
@@ -33,19 +34,19 @@ bool phaseModelIsPastCycleEnd(CyclePhaseModel model) =>
 
 /// The `AppSymbol` of a phase.
 String phaseSymbol(CyclePhase phase) => switch (phase) {
-      CyclePhase.menstrual => 'phase_menstrual',
-      CyclePhase.follicular => 'phase_follicular',
-      CyclePhase.ovulation => 'phase_ovulation',
-      CyclePhase.luteal => 'phase_luteal',
-    };
+  CyclePhase.menstrual => 'phase_menstrual',
+  CyclePhase.follicular => 'phase_follicular',
+  CyclePhase.ovulation => 'phase_ovulation',
+  CyclePhase.luteal => 'phase_luteal',
+};
 
 /// Band colour of [phase] on the bar.
 Color phaseBandColor(PhaseColors colors, CyclePhase phase) => switch (phase) {
-      CyclePhase.menstrual => colors.period.fill,
-      CyclePhase.follicular => colors.follicular.band,
-      CyclePhase.ovulation => colors.ovulation.fill,
-      CyclePhase.luteal => colors.luteal().band,
-    };
+  CyclePhase.menstrual => colors.period.fill,
+  CyclePhase.follicular => colors.follicular.band,
+  CyclePhase.ovulation => colors.ovulation.fill,
+  CyclePhase.luteal => colors.luteal().band,
+};
 
 /// The 11 px four-phase track, overlay lane, today pin and date scale.
 class PhaseBar extends StatelessWidget {
@@ -68,7 +69,9 @@ class PhaseBar extends StatelessWidget {
     final available = math.max(0.0, width - segmentGap * (segments.length - 1));
     final raw = [for (final s in segments) s.fractionWidth * available];
     final ovIndex = segments.indexWhere((s) => s.phase == CyclePhase.ovulation);
-    if (ovIndex >= 0 && raw[ovIndex] < ovulationFloor && available > ovulationFloor * 2) {
+    if (ovIndex >= 0 &&
+        raw[ovIndex] < ovulationFloor &&
+        available > ovulationFloor * 2) {
       final deficit = ovulationFloor - raw[ovIndex];
       raw[ovIndex] = ovulationFloor;
       // Take the deficit from the widest segment so the total still fits.
@@ -91,8 +94,10 @@ class PhaseBar extends StatelessWidget {
       height: 1.1,
       fontWeight: FontWeight.w600,
     ).copyWith(color: accent.text);
-    final scaleStyle = AppTextStyles.body(fontSize: 11, height: 1.1)
-        .copyWith(color: context.mutedColor);
+    final scaleStyle = AppTextStyles.body(
+      fontSize: 11,
+      height: 1.1,
+    ).copyWith(color: context.mutedColor);
     final pinLabel = pastEnd
         ? 'Today · after day ${model.cycleLength}'
         : 'Today · day ${model.cycleDay}';
@@ -101,138 +106,154 @@ class PhaseBar extends StatelessWidget {
       container: true,
       label: model.spokenSummary,
       excludeSemantics: true,
-      child: LayoutBuilder(builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final widths = segmentWidths(model, width);
-        final pinFraction = pastEnd ? 1.0 : model.todayFraction.clamp(0.0, 1.0);
-        final pinX = (pinFraction * width).clamp(1.0, width - 1.0);
-        final textScale = MediaQuery.textScalerOf(context).scale(11) / 11;
-        final labelZone = pinZone + (textScale - 1) * 13;
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final widths = segmentWidths(model, width);
+          final pinFraction = pastEnd
+              ? 1.0
+              : model.todayFraction.clamp(0.0, 1.0);
+          final pinX = (pinFraction * width).clamp(1.0, width - 1.0);
+          final textScale = MediaQuery.textScalerOf(context).scale(11) / 11;
+          final labelZone = pinZone + (textScale - 1) * 13;
 
-        // Beside the dates there is no room for it once the words are large.
-        final large = textScale > 1.3;
-        final callout = !model.showsOvulation
-            ? null
-            : Text(
-                'Ovulation est. ${shortDateLabel(model.segmentOf(CyclePhase.ovulation).start)}',
-                key: const ValueKey('phase-bar-ovulation-callout'),
-                style: scaleStyle,
-                textAlign: TextAlign.center,
-              );
+          // Beside the dates there is no room for it once the words are large.
+          final large = textScale > 1.3;
+          final callout = !model.showsOvulation
+              ? null
+              : Text(
+                  'Ovulation est. ${shortDateLabel(model.segmentOf(CyclePhase.ovulation).start)}',
+                  key: const ValueKey('phase-bar-ovulation-callout'),
+                  style: scaleStyle,
+                  textAlign: TextAlign.center,
+                );
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              height: labelZone + trackHeight + 4 + laneHeight,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Today label, centred on the pin but kept inside the card.
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: _PinLabel(
-                      x: pinX,
-                      width: width,
-                      text: pinLabel,
-                      style: labelStyle,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: labelZone + trackHeight + 4 + laneHeight,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // Today label, centred on the pin but kept inside the card.
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: _PinLabel(
+                        x: pinX,
+                        width: width,
+                        text: pinLabel,
+                        style: labelStyle,
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    key: const ValueKey('phase-bar-track'),
-                    top: labelZone,
-                    left: 0,
-                    right: 0,
-                    height: trackHeight,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(trackRadius),
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < model.segments.length; i++) ...[
-                            if (i > 0) const SizedBox(width: segmentGap),
-                            Container(
-                              key: ValueKey('phase-bar-${model.segments[i].phase.name}'),
-                              width: widths[i],
-                              color: phaseBandColor(colors, model.segments[i].phase),
-                            ),
+                    Positioned(
+                      key: const ValueKey('phase-bar-track'),
+                      top: labelZone,
+                      left: 0,
+                      right: 0,
+                      height: trackHeight,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(trackRadius),
+                        child: Row(
+                          children: [
+                            for (var i = 0; i < model.segments.length; i++) ...[
+                              if (i > 0) const SizedBox(width: segmentGap),
+                              Container(
+                                key: ValueKey(
+                                  'phase-bar-${model.segments[i].phase.name}',
+                                ),
+                                width: widths[i],
+                                color: phaseBandColor(
+                                  colors,
+                                  model.segments[i].phase,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Overlay lane.
-                  for (final overlay in model.overlays)
-                    Positioned(
-                      key: ValueKey('phase-lane-${overlay.kind.name}'),
-                      top: labelZone + trackHeight + 4,
-                      left: overlay.fractionStart * width,
-                      width: overlay.fractionWidth * width,
-                      height: laneBarHeight,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: overlay.kind == CycleOverlayKind.fertile
-                              ? colors.fertile.band.withValues(alpha: 0.4)
-                              : colors.pms.band,
-                          borderRadius: BorderRadius.circular(6),
                         ),
                       ),
                     ),
-                  if (model.likelyFertile case final likely?)
-                    Positioned(
-                      key: const ValueKey('phase-lane-fertile-likely'),
-                      top: labelZone + trackHeight + 3,
-                      left: likely.fractionStart * width,
-                      width: likely.fractionWidth * width,
-                      height: laneBarHeight + 2,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.fertile.fill,
-                          borderRadius: BorderRadius.circular(6),
+                    // Overlay lane.
+                    for (final overlay in model.overlays)
+                      Positioned(
+                        key: ValueKey('phase-lane-${overlay.kind.name}'),
+                        top: labelZone + trackHeight + 4,
+                        left: overlay.fractionStart * width,
+                        width: overlay.fractionWidth * width,
+                        height: laneBarHeight,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: overlay.kind == CycleOverlayKind.fertile
+                                ? colors.fertile.band.withValues(alpha: 0.4)
+                                : colors.pms.band,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    if (model.likelyFertile case final likely?)
+                      Positioned(
+                        key: const ValueKey('phase-lane-fertile-likely'),
+                        top: labelZone + trackHeight + 3,
+                        left: likely.fractionStart * width,
+                        width: likely.fractionWidth * width,
+                        height: laneBarHeight + 2,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.fertile.fill,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    // Today pin: 2 px accent line with a paper-ringed dot.
+                    AnimatedPositioned(
+                      key: const ValueKey('phase-bar-pin'),
+                      duration: Motion.of(context)(AppDurations.normal),
+                      curve: AppCurves.out,
+                      top: labelZone - 6,
+                      left: pinX - 4,
+                      width: 8,
+                      height: trackHeight + 10,
+                      child: CustomPaint(
+                        painter: _PinPainter(
+                          color: accent.fill,
+                          ring: context.cardColor,
+                          late: pastEnd,
                         ),
                       ),
                     ),
-                  // Today pin: 2 px accent line with a paper-ringed dot.
-                  AnimatedPositioned(
-                    key: const ValueKey('phase-bar-pin'),
-                    duration: Motion.of(context)(AppDurations.normal),
-                    curve: AppCurves.out,
-                    top: labelZone - 6,
-                    left: pinX - 4,
-                    width: 8,
-                    height: trackHeight + 10,
-                    child: CustomPaint(
-                      painter: _PinPainter(
-                        color: accent.fill,
-                        ring: context.cardColor,
-                        late: pastEnd,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 3),
-            Row(
-              children: [
-                Text(shortDateLabel(model.cycleStart), style: scaleStyle),
-                Expanded(
-                  child: callout == null || large
-                      ? const SizedBox.shrink()
-                      : callout,
+                  ],
                 ),
-                Text(shortDateLabel(model.cycleEnd), style: scaleStyle),
+              ),
+              const SizedBox(height: 3),
+              if (large)
+                // Two dates in large letters may need a line each.
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  children: [
+                    Text(shortDateLabel(model.cycleStart), style: scaleStyle),
+                    Text(shortDateLabel(model.cycleEnd), style: scaleStyle),
+                  ],
+                )
+              else
+                Row(
+                  children: [
+                    Text(shortDateLabel(model.cycleStart), style: scaleStyle),
+                    Expanded(child: callout ?? const SizedBox.shrink()),
+                    Text(shortDateLabel(model.cycleEnd), style: scaleStyle),
+                  ],
+                ),
+              if (callout != null && large) ...[
+                const SizedBox(height: 4),
+                callout,
               ],
-            ),
-            if (callout != null && large) ...[
-              const SizedBox(height: 4),
-              callout,
             ],
-          ],
-        );
-      }),
+          );
+        },
+      ),
     );
   }
 }
