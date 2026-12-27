@@ -73,3 +73,15 @@ one set of real 3D objects, modelled by us, rendered with real light and materia
 and moved by code: steam, flame, light that travels with the hour, cloth, glass that bends, weight and springs.
 Cute and cosy, never uncanny: no realistic people, faces or hands. The companions stay exactly as they are and
 set the style. Small symbols in lists stay flat. Art and motion files: `~/.cache/repo-upgrade-tools/cyclecare/real/`.
+
+## The look is chosen (27 December, afternoon)
+**Real materials miniature**: `~/.cache/repo-upgrade-tools/cyclecare/real/miniature/look/t6_day.png` and `t6_night.png`
+(knitted wool, glazed mugs, oiled wood, linen, brass, a lake outside, the companion on the sill). Every hero picture of
+the partner pages, Together and the website is made from this set. `dash/final/SPEC.md` gives layout, states and words;
+where its pictures are flat, the miniature replaces them. The critic's list is in the journal of that design round:
+objects re-lit for day, golden hour, dusk and night; a deep sill with things in front of each other.
+
+Shared contract, so that art and app are built at the same time. Art lands in `real/final/` with `manifest.json`:
+`{"rooms": {id: {"size":[w,h], "layers":[{"name","file","z","parallax"}], "light":["day","golden","dusk","night"]}},
+"objects": {id: {"size","anchor":[x,y] on its foot,"shadow","files":{light: file}, "offer"|"use"}}}`, WebP, at most 6 MB.
+The app must run with any entry missing (it falls back to the paper art), so neither waits for the other.
