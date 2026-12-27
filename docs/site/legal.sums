@@ -1,0 +1,136 @@
+privacy 278e2d9365fb1861 CycleCare privacy policy
+privacy 6aa7ad22e07078b1 Applies to CycleCare for Android, version {{version}} and la
+privacy 46fab5a9b047c52f The short version
+privacy 6a65c80d9e4a7d01 Your records stay on your phone, encrypted. There is no acco
+privacy 696ab4d5bfb5383b Who we are
+privacy 1c0a2dd709cf9898 CycleCare is made by {{developer}}, an independent developer
+privacy 01e6c4444df07820 What stays on your phone
+privacy 1f2dd3f8477940e8 CycleCare stores what you enter, such as:
+privacy 5468b3594dbbd6dd period dates, flow and cycle settings
+privacy e83224aae7b31814 symptoms, mood, pain, sleep, temperature, medication and you
+privacy 55d810e8a44bd9a6 notes, intimacy and test results
+privacy c0ac4c57451cb1d1 contraception, pregnancy, appointments and reminders
+privacy 3a2fc4d2c4cbecb0 your companion, bookmarks and app preferences
+privacy bc0e592a63236f19 This is health information. Nothing on this list is sent to 
+privacy 221acaf01e41f5b8 Records are kept in the app’s private storage and encrypted 
+privacy 0498f75480a4305a Two small exceptions: Android has to be able to show a home-
+privacy af863fe2f6a8ed01 Android cloud backup is turned off for CycleCare, so your re
+privacy 9fb00fd1691c07b5 What can leave your phone
+privacy ec715eac62cb6a4c Exports, reports and backups
+privacy c9aa2692fe99b38d When you make a file, it goes where you save or send it. Rep
+privacy 628a7cb02d526158 Partner sharing
+privacy bb609231953f11fd Partner sharing is off until you set it up. If you do:
+privacy a5cb9335ef00dd3c You choose each kind of information that is shared. Daily no
+privacy c2556444bfc43b79 Updates are encrypted on your phone before they are sent to 
+privacy 590b760798199058 The server stores the latest encrypted update, the latest en
+privacy ace17e00f2ad6452 If your partner types a first name when using the code, the 
+privacy 0b7ba827d69dc9e7 To limit guessing of codes, the server counts attempts by in
+privacy 6a936bf20b2049f3 The server is run for us on Supabase, a hosting company that
+privacy 54b743ac0a6e3df7 You and your partner can also turn on a small space for two:
+privacy d42722796282ef64 Your partner’s app shows what you shared. They can keep what
+privacy 60820ddb02f4df89 The assistant
+privacy 6a8812c845eaed05 The assistant answers from the article library on your phone
+privacy 9024c197d84940e4 Links
+privacy 8dc40b96ccabc532 Links to sources open in your own browser. The website you o
+privacy fadd825f167484bc What we do not do
+privacy 9f69289d9f35a95f We do not sell personal information or use it for advertisin
+privacy 5762a2f773a6c924 The app contains no analytics, advertising or crash-reportin
+privacy d750d962303dad49 We do not collect your location, contacts, photos or adverti
+privacy 83ec67ff390e91b8 Health Connect
+privacy 0ce97d0d9fe9e5c6 Health Connect is Android’s shared place for health data on 
+privacy 0a844935d34f4f7c Reading: periods and flow, basal temperature, cervical mucus
+privacy 2dd0025775d2a2aa Writing: the periods, flow, basal temperature and water you 
+privacy 9bc2aaa59195684d Where it goes: what is read is kept encrypted on your phone 
+privacy 7c7cd548f2fd0ce8 What we never do: use this data for advertising, sell it, or
+privacy 3a00dbb45cf771be Stopping: turn a kind off at any time. In CycleCare, “Forget
+privacy abccc78cc93c0793 Permissions
+privacy 229efc8f526335f1 Permission
+privacy d3ae14a50bfe463f Why
+privacy 57e8a431deec0d70 Internet
+privacy b6b007a12621323c Partner sharing{{if aiProvider}} and an AI provider you conn
+privacy 788011833a5a0f22 Notifications
+privacy e21f8921314e3d0c The reminders you turn on. They are scheduled on your phone.
+privacy b39f0e4186c82efb Exact alarms
+privacy 33580c5172c74a9b Optional, so a reminder arrives at the minute you chose.
+privacy fe497e6345f4013e Run at startup
+privacy a1e29847f0550ed9 Puts your reminders back after the phone restarts.
+privacy 3d5ead07f70d5162 Playing in the background, keeping the phone awake
+privacy 0196da53e94f35ff Only while a Relax sound is playing, so it goes on with the 
+privacy 1c24ea1408839ddf Biometrics
+privacy c03e23b1f2ec1bc9 Optional, to unlock the app.
+privacy 83ec67ff390e91b8 Health Connect
+privacy 5fdaca6c7392f1ae Optional, one for each kind of data you choose to read or wr
+privacy 1ea896b6feb75c35 How long information is kept
+privacy 9772cfbcba1364f8 On your phone: until you delete it, erase everything or unin
+privacy d41a179347f750d5 Unused invitation codes: they stop working after {{codeHours
+privacy ff5da329269f4a57 Shared updates: only the latest is kept. It expires {{update
+privacy b1784b3f507dba3c Replies from a partner: only the latest is kept. It is delet
+privacy be393af527b93260 What you write to each other: answers leave a phone after ab
+privacy ac3712dc119f46f7 Connections: one that gets no updates ends after {{linkDays}
+privacy 0f81b4019d51bc2d Emails to us: as long as needed to help you, then deleted.
+privacy 4dfe1283de42b5fa Deleting your information
+privacy f1b1c5af84b3ffda You can delete single entries or erase everything in the app
+privacy dfd0ae0c7b04de2e Your choices and rights
+privacy be298078ad3ada24 You use CycleCare because you choose to, and each kind of sh
+privacy d513d677a465c018 If the law asks us for data
+privacy f4a35c7ac2ebed72 We do not hold your records, so we could not produce them. F
+privacy 8f6fb4eb7f42c0e2 Security
+privacy c4602a1ada325b80 All connections use HTTPS. Records on the phone and partner 
+privacy 39b7370f30a36139 Age
+privacy 587b1fc816ac100f CycleCare is not directed at children under 13. Partner shar
+privacy 60b896e5173a5e7d This website
+privacy f9a5e5a059a68314 These pages use no cookies, analytics or outside fonts and s
+privacy bbd4b6a86bc65b6a Changes
+privacy 8849959d7d955979 If this policy changes, the new version and its date will ap
+terms 8c45a486e4b1cad8 Terms of use
+terms d147c44d98980049 For CycleCare version {{version}} and later. In effect from 
+terms f786c1f83f7c9e7c By using CycleCare you agree to these terms. If you do not a
+terms f09bd1ad93bd93c3 What CycleCare is for
+terms c8c9c336582379fe CycleCare helps you record your cycle and wellbeing, and lea
+terms 3d673b92e9fb1147 What it is not for
+terms c5dcd5179f56a419 CycleCare is not a medical device and does not diagnose, tre
+terms b4ed4615fb0934b4 Do not use its estimates as contraception. No day shown in t
+terms e9eef00fc3ecd1c7 Do not use it in an emergency. If you have severe pain, very
+terms 057f79d61d2a55f4 Do not delay asking a healthcare professional because of som
+terms 383778e18450b6a9 Estimates
+terms 6865c6212329679c Dates, phases and patterns are estimates based on what you e
+terms bc8f04d755fd948f Your records
+terms 211fd178f5ed9c5d Your records belong to you. They are kept on your phone, so 
+terms 08c69d4514fad838 Sharing with a partner
+terms 068fb2be9f2b0711 Share only your own information.
+terms b1676a28c8bf1475 Share only with someone you trust, and never under pressure.
+terms a3bce8c7cef08bd2 If someone shares with you, treat it as private. Do not pass
+terms 8fd74cf3fbdee570 Do not try to guess codes or get into another person’s conne
+terms a6187817710d5e55 Partner sharing depends on an online service. It may be inte
+terms 2c4aed90f68a9826 AI providers
+terms eddad3eb5834c21c If you connect an AI provider, you use it under that provide
+terms 335e53d48f1ef1bb The app and its content
+terms 898d1e7ca55cc4f6 You may use CycleCare for yourself. The name, logo, artwork 
+terms 703e5c7ddb7fccd2 No warranty
+terms 4489aa8d68c955fd CycleCare is provided as it is. We work to keep it correct a
+terms a1e928b4961ae8d3 Ending use
+terms df637f65df276b4d You can stop at any time by deleting your data and uninstall
+terms 4364c34e3191dd1e Changes and contact
+terms dc44b2d607579cf2 If these terms change, the new version and its date will app
+delete-data 26ef3b70db8fa324 Delete your CycleCare data
+delete-data 82a25fb3413ba2e5 There is no account to close. Your records are on your phone
+delete-data 9f9dda69264eaf53 Erase everything in the app
+delete-data 1965d8e9f5616ac7 Open CycleCare and go to Settings.
+delete-data de62955c5fa67c2a Under your data, choose Erase everything.
+delete-data 9eb59b00c88f271b Read what will be removed, then confirm.
+delete-data 693199129d3f2582 This removes your records, settings, reminders, companion an
+delete-data d456e83d24125149 There is no undo. Make a backup first if you might want the 
+delete-data 4fe7884e3ba2d032 Uninstall instead
+delete-data 7661886342c5896a Uninstalling CycleCare removes everything it stored on the p
+delete-data 3dd85a176e1f3452 Only stop partner sharing
+delete-data 07928662d8a9e413 Open Partner, choose the connection, then Stop sharing. Your
+delete-data 5c94ffaf8db8f1af If you lost the phone
+delete-data 8e71c31f7300db22 You do not need to install CycleCare again. If you used part
+delete-data c1e501938d32dc4a You can also email {{email}} with the subject “Delete my Cyc
+delete-data 5bd3847eca954d0a What we cannot delete
+delete-data bf2959a6f953e53d Exports, reports and backup files you saved or sent
+delete-data b0c90a4b43b8bfcb What a partner already saw, or saved outside the app
+delete-data 7d88e1acedae7ad4 Messages you sent to an AI provider you connected. Ask that 
+delete-data e12796a571a160e9 What we keep
+delete-data 6213adde1d783f85 No health information. Ended partner connections are removed
+delete-data 954b65807fbbbd67 Read the privacy policy{{icon forward}}

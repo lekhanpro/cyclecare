@@ -1,10 +1,9 @@
-Screenshot slots. Drop 780x1688 captures here, light and dark, as .webp or .png:
+The app's own screens, 780 x 1688, light and dark. One made-up person (Asha), partner Sam,
+one day: Saturday 26 December 2026, cycle day 23. Fictional data only.
 
-  home  calendar  log  insights  partner-owner  partner-today  garden  report  pregnancy
-
-for example home-light.webp and home-dark.webp. Then:
+They are made by docs/site/demo/shots_test.dart (see its first lines) from the app's code, with the
+clock set to that day, and stored here as NAME-light.webp and NAME-dark.webp. Then:
 
   python3 docs/site/encode_shots.py && python3 docs/site/build.py
 
-Use sample data only. Sections for empty partner and garden slots show a drawn
-version instead, so the page is complete either way.
+Never use a picture that shows a partner "Luteal phase", private rows of the log, or a clock time.

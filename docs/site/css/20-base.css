@@ -1,0 +1,65 @@
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:88px;interpolate-size:allow-keywords;background:var(--panel)}
+body{margin:0;background:var(--panel);color:var(--ink);font:400 var(--body)/1.55 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0;border:0}
+ul,ol{list-style:none}a{color:inherit}img,svg{display:block;max-width:100%}img{height:auto}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+h1,h2,.d2,.d3,.num,.hand{font-family:var(--display);font-weight:400;font-kerning:normal;text-wrap:balance}
+h1{font-size:var(--d1);line-height:.96;letter-spacing:-.045em;word-spacing:.05em}
+h2,.d2{font-size:var(--d2);line-height:.98;letter-spacing:-.038em;word-spacing:.04em}
+.d3{font-size:var(--d3);line-height:1.06;letter-spacing:-.026em}
+.num{font-size:var(--num);line-height:.92;letter-spacing:-.045em;font-variant-numeric:lining-nums tabular-nums}
+.night :is(h1,h2,.d2,.d3,.num),[data-theme=dark] :is(h1,h2,.d2,.d3,.num){font-weight:380}
+@media(max-width:700px){h1{line-height:.98;letter-spacing:-.036em}h2,.d2{line-height:1.02;letter-spacing:-.03em}}
+.t1{font-size:var(--t1);line-height:1.25;font-weight:600;letter-spacing:-.018em}
+.t2{font-size:var(--t2);line-height:1.45;color:var(--soft);text-wrap:pretty}
+.small{font-size:var(--small);line-height:1.5;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:var(--gap);padding-inline:var(--side)}
+.week>*{grid-column:1/-1}
+:focus-visible{outline:3px solid var(--focus);outline-offset:4px;border-radius:6px}
+::selection{background:var(--plum);color:var(--on-plum)}
+.i{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.skip{position:fixed;left:16px;top:-80px;z-index:60;background:var(--plum);color:var(--on-plum);padding:14px 22px;border-radius:99px;font-weight:600}
+.skip:focus{top:14px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html:not([data-js]) .js-only,[data-js] .nojs{display:none!important}
+br.m{display:none}@media(max-width:700px){br.m{display:inline}br.d{display:none}}
+
+/* The panel: painted boards under the sill. One board to a column, so text and wood line up. */
+.panel{position:relative;color:var(--ink);background:linear-gradient(90deg,var(--joint-a) 0 1px,var(--joint-b) 1px 2px,transparent 2px) calc(var(--side) - var(--gap)/2) 0/var(--board) 100%,linear-gradient(var(--panel),var(--foot));transition:background-color .6s}
+.panel.even{background:linear-gradient(90deg,var(--joint-a) 0 1px,var(--joint-b) 1px 2px,transparent 2px) calc(var(--side) - var(--gap)/2) 0/var(--board) 100%,var(--panel)}
+.panel.under::before{content:"";position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(var(--shade),transparent);opacity:.75;pointer-events:none}
+.block{padding-block:var(--beat)}
+.stack>*+*{margin-top:1.4em}.stack>h2+*{margin-top:clamp(1.5rem,2.4vw,2.5rem)}
+
+/* Buttons: a capsule with the ball of the brand mark in it. The ball rolls when you mean it. */
+.btn{--h:60px;display:inline-flex;align-items:center;gap:16px;min-height:var(--h);padding:0 28px;border:0;border-radius:99px;font:600 1.0625rem/1.2 var(--text);letter-spacing:-.005em;color:var(--ink);background:none;text-decoration:none;cursor:pointer;transition:scale .5s var(--spring);touch-action:manipulation;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+.btn.go{padding-right:9px;color:var(--on-plum);background:var(--plum);box-shadow:inset 0 1px 0 rgb(255 255 255/.28),inset 0 -8px 16px -8px rgb(0 0 0/.28),0 14px 26px -14px var(--shade)}
+.ball{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 28%,color-mix(in srgb,var(--on-plum),#fff 60%),var(--on-plum) 46%,color-mix(in srgb,var(--on-plum),var(--plum) 22%));color:var(--plum);transition:rotate .6s var(--spring),scale .5s var(--spring)}
+.ball .i{width:20px;height:20px;stroke-width:2.2}
+.btn.text{padding-inline:4px}.btn.text span{background:linear-gradient(currentColor 0 0) 0 100%/100% 1.5px no-repeat;padding-bottom:4px}
+@media(hover:hover){.btn.go:hover{scale:1.02}.btn.go:hover .ball{scale:1.08}.btn.text:hover span{animation:rule .7s var(--spring)}}
+@keyframes rule{0%{background-size:0 1.5px}100%{background-size:100% 1.5px}}
+.btn:active{scale:.965;transition-duration:.12s}.btn.go:active .ball{rotate:90deg;transition-duration:.12s}
+.btn.sm{--h:48px;padding-inline:20px;font-size:1rem}.btn.sm.go{padding-right:6px}.btn.sm .ball{width:36px;height:36px}
+.btn.quiet{background:var(--key)}
+.acts{display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center}
+.more{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.28em}
+.prose a,.t2 a,.small a,.body a{text-underline-offset:.22em;text-decoration-thickness:1.5px}
+
+/* Switch: the one from the app */
+.sw{display:flex;align-items:center;gap:18px;min-height:56px;cursor:pointer;font-weight:500;-webkit-tap-highlight-color:transparent}
+.sw input{appearance:none;flex:none;width:60px;height:36px;margin:0;border-radius:99px;background:color-mix(in srgb,var(--ink),transparent 74%);position:relative;cursor:pointer;transition:background-color .26s;box-shadow:inset 0 1px 3px rgb(0 0 0/.18)}
+.sw input::before{content:"";position:absolute;left:4px;top:4px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff,#fbf4ee 55%,#e7dad2);box-shadow:0 2px 6px rgb(0 0 0/.3);transition:translate .42s var(--spring),scale .2s}
+.sw input:checked{background:#477a63}.sw input:checked::before{translate:24px 0}.sw input:active::before{scale:1.12 .94}
+
+/* The phone: plain, dark, nobody's brand. Everything in it scales with its own width. */
+.ph{position:relative;container-type:inline-size;aspect-ratio:840/1792;border-radius:11.4% / 5.35%;background:#17121a;box-shadow:inset 0 0 0 .3cqw #000;isolation:isolate}
+.ph::before{content:"";position:absolute;inset:-.7%  -1.5%;border-radius:12.2% / 5.9%;z-index:-1;background:linear-gradient(100deg,#75656f,#3a2e36 7%,#2a2028 48%,#4a3b44 93%,#8a7882);box-shadow:0 1px 0 rgb(255 255 255/.2)}
+.ph .scr{position:absolute;inset:1.55% 3.3% 1.55%;border-radius:8.7% / 3.95%;overflow:hidden;background:#241a22}
+.ph picture{position:absolute;inset:0}.ph img{width:100%;height:100%;object-fit:cover;object-position:top}
+.ph.free{filter:drop-shadow(0 30px 34px var(--shade))}
+.shot{max-width:100%}
+.sample{margin-top:14px;font-size:var(--small);color:var(--muted)}
+.crop{border-radius:26px;box-shadow:0 24px 50px -26px var(--shade),0 2px 6px var(--key);width:100%;height:auto}
+.th-dark{display:none}

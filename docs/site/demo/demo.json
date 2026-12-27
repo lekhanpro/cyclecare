@@ -1,0 +1,653 @@
+{
+ "ring": [
+  {
+   "day": 1,
+   "date": "2026-12-04",
+   "phase": "Menstrual",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 28,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 2,
+   "date": "2026-12-05",
+   "phase": "Menstrual",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 27,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 3,
+   "date": "2026-12-06",
+   "phase": "Menstrual",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 26,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 4,
+   "date": "2026-12-07",
+   "phase": "Menstrual",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 25,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 5,
+   "date": "2026-12-08",
+   "phase": "Menstrual",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 24,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 6,
+   "date": "2026-12-09",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 23,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 7,
+   "date": "2026-12-10",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 22,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 8,
+   "date": "2026-12-11",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 21,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 9,
+   "date": "2026-12-12",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 20,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 10,
+   "date": "2026-12-13",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 19,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 11,
+   "date": "2026-12-14",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 18,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 12,
+   "date": "2026-12-15",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 17,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 13,
+   "date": "2026-12-16",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 16,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 14,
+   "date": "2026-12-17",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 15,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 15,
+   "date": "2026-12-18",
+   "phase": "Follicular",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 14,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 16,
+   "date": "2026-12-19",
+   "phase": "Ovulation",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 13,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 17,
+   "date": "2026-12-20",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 12,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 18,
+   "date": "2026-12-21",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 11,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 19,
+   "date": "2026-12-22",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 10,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 20,
+   "date": "2026-12-23",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 9,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 21,
+   "date": "2026-12-24",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 8,
+   "fertileFrom": "2026-12-11",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 22,
+   "date": "2026-12-25",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 7,
+   "fertileFrom": "2026-12-12",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 23,
+   "date": "2026-12-26",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 6,
+   "fertileFrom": "2026-12-12",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 24,
+   "date": "2026-12-27",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 5,
+   "fertileFrom": "2026-12-12",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 25,
+   "date": "2026-12-28",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 4,
+   "fertileFrom": "2026-12-12",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 26,
+   "date": "2026-12-29",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-30",
+   "to": "2027-01-03",
+   "days": 3,
+   "fertileFrom": "2026-12-12",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 27,
+   "date": "2026-12-30",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-31",
+   "to": "2027-01-03",
+   "days": 2,
+   "fertileFrom": "2026-12-12",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  },
+  {
+   "day": 28,
+   "date": "2026-12-31",
+   "phase": "Luteal",
+   "late": false,
+   "likely": "2027-01-01",
+   "from": "2026-12-31",
+   "to": "2027-01-03",
+   "days": 1,
+   "fertileFrom": "2026-12-12",
+   "fertileTo": "2026-12-23",
+   "mostFertileFrom": "2026-12-14",
+   "mostFertileTo": "2026-12-19",
+   "ovulation": "2026-12-19"
+  }
+ ],
+ "vary": {
+  "hardly": {
+   "lengths": [
+    28,
+    28,
+    28,
+    28,
+    28,
+    28
+   ],
+   "start": "2026-06-01",
+   "likely": "2026-06-29",
+   "from": "2026-06-28",
+   "to": "2026-07-01",
+   "days": 19
+  },
+  "bit": {
+   "lengths": [
+    30,
+    27,
+    28,
+    26,
+    29,
+    28
+   ],
+   "start": "2026-06-01",
+   "likely": "2026-06-29",
+   "from": "2026-06-27",
+   "to": "2026-07-02",
+   "days": 19
+  },
+  "lot": {
+   "lengths": [
+    24,
+    37,
+    28,
+    41,
+    26,
+    33
+   ],
+   "start": "2026-06-01",
+   "likely": "2026-06-30",
+   "from": "2026-06-24",
+   "to": "2026-07-06",
+   "days": 20
+  }
+ },
+ "words": [
+  {
+   "text": "bad cramps since morning, sad, slept 6 hours, took ibuprofen",
+   "entries": [
+    {
+     "field": "symptomsBody",
+     "label": "Cramps",
+     "words": "cramps",
+     "level": 3,
+     "value": null
+    },
+    {
+     "field": "mood",
+     "label": "Sad",
+     "words": "sad",
+     "level": null,
+     "value": null
+    },
+    {
+     "field": "sleepHours",
+     "label": "Slept 6 h",
+     "words": "6 hours",
+     "level": null,
+     "value": "6.0"
+    },
+    {
+     "field": "medicineName",
+     "label": "Ibuprofen",
+     "words": "ibuprofen",
+     "level": null,
+     "value": "Ibuprofen"
+    }
+   ],
+   "leftOut": [],
+   "unknown": []
+  },
+  {
+   "text": "happy, 6 glasses of water, went for a run, no headache",
+   "entries": [
+    {
+     "field": "mood",
+     "label": "Happy",
+     "words": "happy",
+     "level": null,
+     "value": null
+    },
+    {
+     "field": "waterMl",
+     "label": "Water 1500 ml",
+     "words": "6 glasses",
+     "level": null,
+     "value": "1500"
+    },
+    {
+     "field": "exerciseType",
+     "label": "Running",
+     "words": "went for a run",
+     "level": null,
+     "value": null
+    }
+   ],
+   "leftOut": [
+    "Headache"
+   ],
+   "unknown": []
+  },
+  {
+   "text": "tired, bloated, slept 9 hours, light flow",
+   "entries": [
+    {
+     "field": "mood",
+     "label": "Tired",
+     "words": "tired",
+     "level": null,
+     "value": null
+    },
+    {
+     "field": "symptomsDigestion",
+     "label": "Bloating",
+     "words": "bloated",
+     "level": null,
+     "value": null
+    },
+    {
+     "field": "sleepHours",
+     "label": "Slept 9 h",
+     "words": "9 hours",
+     "level": null,
+     "value": "9.0"
+    },
+    {
+     "field": "flow",
+     "label": "Light",
+     "words": "light flow",
+     "level": null,
+     "value": null
+    }
+   ],
+   "leftOut": [],
+   "unknown": []
+  },
+  {
+   "text": "back pain 4, anxious, yoga, drank 2 l of water",
+   "entries": [
+    {
+     "field": "symptomsBody",
+     "label": "Back pain",
+     "words": "back pain",
+     "level": null,
+     "value": null
+    },
+    {
+     "field": "painLevel",
+     "label": "Pain 4 of 10",
+     "words": "4",
+     "level": null,
+     "value": "4"
+    },
+    {
+     "field": "mood",
+     "label": "Anxious",
+     "words": "anxious",
+     "level": null,
+     "value": null
+    },
+    {
+     "field": "exerciseType",
+     "label": "Yoga",
+     "words": "yoga",
+     "level": null,
+     "value": null
+    },
+    {
+     "field": "waterMl",
+     "label": "Water 2000 ml",
+     "words": "2 l",
+     "level": null,
+     "value": "2000"
+    }
+   ],
+   "leftOut": [],
+   "unknown": []
+  }
+ ],
+ "note": {
+  "part": "Between periods",
+  "cycleDay": 23,
+  "from": "2026-12-30",
+  "to": "2027-01-03",
+  "inFrom": 4,
+  "inTo": 8,
+  "mood": "Calm",
+  "helps": [
+   "A heat pad",
+   "A quiet evening"
+  ],
+  "noEstimate": false,
+  "opensDays": 7
+ },
+ "late": {
+  "part": null,
+  "cycleDay": null,
+  "from": null,
+  "to": null,
+  "inFrom": null,
+  "inTo": null,
+  "mood": "Calm",
+  "helps": [
+   "A heat pad",
+   "A quiet evening"
+  ],
+  "noEstimate": true,
+  "opensDays": 7
+ },
+ "sources": {
+  "lib/features/tracking/domain/cycle_prediction_service.dart": "c7e6e8fe37b7543a5be95226fffb0bc042b13577edd7659e2b4729a7087b4d67",
+  "lib/features/tracking/domain/cycle_models.dart": "2e554ffc917dcc534bafaf058094c20d202e6ee014edb8c3ed8ce862b60c1352",
+  "lib/features/quick_words/domain/quick_words_parser.dart": "054a01ff4c387216d2dc14c1148280bf84bdc5ae3c92ac85a143368a40c853fa",
+  "lib/features/quick_words/domain/quick_words_lexicon.dart": "e877624a69b54b726b3af8d80ef11a6c135149da1cfd7b4157ca95026fd79ae0",
+  "lib/features/partner/domain/partner_snapshot_builder.dart": "853902fba4a4854c2e1a59a1d40142e4f6e10835ef14998c066fa35ac5ddeb69",
+  "lib/features/partner/domain/partner_share_code.dart": "1d291b9c236801b69e069d7aea7165f39770e533455dcbfa15f0db942855c6f5"
+ }
+}

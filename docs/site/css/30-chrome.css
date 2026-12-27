@@ -1,0 +1,71 @@
+/* Header. Over a room it has no ground; over boards it is painted like them. */
+.bar{position:fixed;inset:0 0 auto;z-index:40;color:var(--ink);transition:translate .45s var(--iris),color .4s;view-transition-name:bar}
+.bar::before{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--panel),transparent 3%);border-bottom:1px solid var(--joint-a);opacity:0;transition:opacity .3s}
+.bar[data-on=panel]::before{opacity:1}
+.bar.away:not(:focus-within){translate:0 -110%}
+.bar-in{position:relative;display:flex;align-items:center;gap:clamp(20px,3vw,44px);height:76px;padding-inline:var(--side)}
+.logo{display:inline-flex;min-height:48px;align-items:center;gap:10px;font:600 1.1875rem/1 var(--text);letter-spacing:-.025em;text-decoration:none;flex:none}
+.logo svg{width:32px;height:32px}.logo .m1{stroke:var(--period)}.logo .m2{fill:var(--period)}.logo .m3{fill:var(--plum)}
+.rail{position:relative;flex:1;height:76px;--p:0}
+.rail ul{position:absolute;inset:0}
+.rail li{position:absolute;left:calc(var(--at)*100%);top:0;translate:-6px 0}
+.rail a{display:flex;align-items:flex-start;height:76px;padding:17px 8px 0;font-weight:600;font-size:1rem;line-height:1.2;text-decoration:none;white-space:nowrap}
+.rail li:last-child{translate:-60% 0}
+@media(hover:hover){.rail a:hover{text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:1.5px}}
+.rail .days{position:absolute;inset:auto 0 24px;height:4px;pointer-events:none}
+.days i{position:absolute;inset:0;border-radius:4px;opacity:.3;background:currentColor;--w:calc(100%/28);-webkit-mask:linear-gradient(90deg,transparent 0 2px,#000 2px calc(100% - 2px),transparent 0) 0 0/var(--w) 100%;mask:linear-gradient(90deg,transparent 0 2px,#000 2px calc(100% - 2px),transparent 0) 0 0/var(--w) 100%}
+.days i.done{opacity:1;background:var(--plum);clip-path:inset(0 calc(100% - var(--p)*100%) 0 0)}
+.days b{position:absolute;left:calc(var(--p)*100%);top:2px;translate:-50% -50%;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 .8125rem/1 var(--text);font-variant-numeric:tabular-nums;color:#793f58;background:radial-gradient(circle at 36% 28%,#fff,#fff8f0 60%,#ecdcd2);box-shadow:0 0 0 2.5px var(--plum),0 5px 10px -3px var(--shade)}
+.bar .btn{flex:none}
+.bar-links{display:flex;gap:26px;flex:1}.bar-links a{font-weight:600;font-size:1rem;text-decoration:none;min-height:48px;display:flex;align-items:center}.bar-links a[aria-current],.bar-links a:hover{text-decoration:underline;text-underline-offset:.35em;text-decoration-thickness:2px}
+.bar-links a[aria-current]{text-decoration-color:var(--period)}
+.menu-key{margin-left:auto;border:0;background:none;font-weight:600;min-height:48px;padding:0 6px;cursor:pointer}
+@media(max-width:899px){.rail,.bar .btn,.bar-links{display:none}.bar-in{height:62px}html{scroll-padding-top:72px}}
+@media(min-width:900px){.page-index .menu-key{display:none!important}.menu-key{margin-left:0}}
+/* Without script the menu key is a plain link to the footer. */
+/* The app's own tab bar, on a phone */
+.dock{position:fixed;z-index:39;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px;transition:translate .5s var(--spring),visibility .5s}
+.dock.away:not(:focus-within){translate:0 130%;visibility:hidden}
+.dock nav{flex:1;display:flex;border-radius:36px;padding:5px;background:color-mix(in srgb,var(--sheet),transparent 5%);box-shadow:0 14px 30px -14px var(--shade),0 1px 4px var(--key),inset 0 1px 0 rgb(255 255 255/.35)}
+.dock nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:56px;border-radius:30px;text-decoration:none;font-weight:600;font-size:.8125rem}
+.dock nav a[aria-current]{color:var(--plum);background:var(--key)}.dock .i{width:23px;height:23px;stroke-width:1.8}
+.dock .fab{width:66px;height:66px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--plum);color:var(--on-plum);box-shadow:inset 0 1px 0 rgb(255 255 255/.3),0 14px 26px -12px var(--shade)}.dock .fab .i{width:27px;height:27px;stroke-width:2.2}
+@media(min-width:900px){.dock{display:none!important}}
+/* Menu: opens as an iris from its key */
+.menu{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:auto;color:var(--ink);background:linear-gradient(90deg,var(--joint-a) 0 1px,var(--joint-b) 1px 2px,transparent 2px) calc(var(--side) - var(--gap)/2) 0/var(--board) 100%,var(--panel);clip-path:circle(0 at calc(100% - 46px) 31px);transition:clip-path .5s var(--iris),overlay .5s allow-discrete,display .5s allow-discrete}
+.menu[open]{clip-path:circle(150% at calc(100% - 46px) 31px)}
+@starting-style{.menu[open]{clip-path:circle(0 at calc(100% - 46px) 31px)}}
+.menu::backdrop{background:none}
+.menu-in{min-height:100%;padding:0 var(--side) 32px;display:flex;flex-direction:column;gap:22px}
+.menu-top{display:flex;justify-content:space-between;align-items:center;height:62px}
+.menu .big a{display:block;font:380 clamp(2.4rem,11vw,4.5rem)/1.14 var(--display);letter-spacing:-.03em;text-decoration:none;padding:3px 0}.menu .big a:hover{color:var(--plum)}
+.menu .lesser{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:auto}.menu .lesser a{min-height:44px;display:inline-flex;align-items:center}
+.menu .sets{display:flex;flex-wrap:wrap;gap:4px 34px;border-top:1px solid var(--line);padding-top:14px}
+
+/* Footer: the earth under the garden */
+.foot{--soil:#4b3129;position:relative;color:#f6e7da;--ink:#f6e7da;--soft:#ecd8ca;--muted:#dfc7b8;--plum:#f6e7da;--on-plum:#4b3129;--focus:#f0c98a;--key:rgb(255 236 220/.13);background:radial-gradient(circle at 12% 30%,rgb(255 220 190/.05) 0 2px,transparent 3px) 0 0/67px 53px,radial-gradient(circle at 70% 60%,rgb(0 0 0/.16) 0 3px,transparent 4px) 0 0/91px 79px,linear-gradient(var(--soil),color-mix(in srgb,var(--soil),#000 26%))}
+[data-theme=dark] .foot{--soil:#2a1a18;--on-plum:#2a1a18}
+@media(prefers-color-scheme:dark){:root:not([data-theme]) .foot{--soil:#2a1a18;--on-plum:#2a1a18}}
+.foot .week{padding-block:clamp(48px,6vw,96px) 44px;row-gap:clamp(40px,5vw,72px)}
+.foot .med{grid-column:1/span 6;font-size:1.0625rem;line-height:1.6;color:var(--soft);max-width:58ch}
+.foot nav{grid-column:8/-1;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:28px var(--gap)}
+.foot h2{font:600 1rem/1.3 var(--text);letter-spacing:0;color:var(--muted);margin-bottom:8px}
+.foot nav a,.foot .post a{display:inline-flex;min-height:44px;align-items:center;font-size:1.125rem;font-weight:500;letter-spacing:-.01em;text-decoration:none}.foot nav a:hover,.foot .post a:hover{text-decoration:underline;text-underline-offset:.25em}
+.foot .post{grid-column:8/-1;display:flex;flex-wrap:wrap;gap:0 30px}
+.foot .end{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between}
+.foot .end p{max-width:62ch}
+.lampbtn{display:inline-flex;align-items:center;gap:14px;min-height:56px;padding:0 24px 0 12px;border:0;border-radius:99px;background:var(--key);font-weight:600;cursor:pointer;transition:scale .5s var(--spring)}.lampbtn:active{scale:.965}
+.lampbtn svg{width:38px;height:38px;overflow:visible}.lampbtn .sh{fill:#cbb8a4;transition:fill .5s}.lampbtn .gl{opacity:0;transition:opacity .5s}.lampbtn[aria-pressed=true] .sh{fill:#ffe9b8}.lampbtn[aria-pressed=true] .gl{opacity:1}
+@media(max-width:1023px){.foot .med,.foot nav,.foot .post{grid-column:1/-1}}
+@media(max-width:560px){.foot nav{grid-template-columns:1fr 1fr}}
+@media(max-width:899px){.page-index .foot .end{padding-bottom:84px}}
+.strip{display:block;width:100%;height:clamp(110px,13.75vw,220px);object-fit:cover;object-position:50% 100%;margin-bottom:-1px}
+.rise{background:var(--foot);overflow:clip}
+
+/* From page to page: an iris */
+@media(prefers-reduced-motion:no-preference){
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:iris .42s var(--iris);mix-blend-mode:normal}
+}
+@keyframes iris{from{clip-path:circle(0 at var(--side,56px) 38px)}to{clip-path:circle(150vmax at var(--side,56px) 38px)}}

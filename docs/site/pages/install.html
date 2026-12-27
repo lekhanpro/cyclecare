@@ -1,0 +1,33 @@
+{
+  "title": "The CycleCare preview for Android",
+  "description": "What the free Android preview of CycleCare is, and what a preview build means before you trust it with your records.",
+  "crumb": "The Android app"
+}
+---
+{{if state:none}}<section class="wall day">
+<div class="week"><div class="wall-copy"><h1>The Android app is built. It is not out yet.</h1><p class="lead">CycleCare {{version}} runs on Android {{androidVersion}} or later. There is no file to give you here today.</p><div class="acts">{{main_button}}</div></div>{{window morning}}</div>
+</section>
+{{else}}<section class="wall day">
+<div class="week"><div class="wall-copy"><h1>Install the CycleCare preview</h1><p class="lead">This is an early test version. It is the real app, but it is not from a store, and it is signed with a test key.</p></div>{{window morning}}</div>
+</section>
+{{end}}<section class="panel auto even">
+<div class="week body">
+{{if state:none}}<article class="prose">
+<h2>What a preview is</h2><p>An early test version for people who want to look before the store version comes. It is signed with a test key, does not update by itself, and may have faults. Make backups if you use it.</p>
+<h2>When it is ready</h2><p>This page will hold the file, its size, and a fingerprint to check it with. We plan to put CycleCare in Google Play as well.</p>
+<p>Want to hear about it? Write to <a href="mailto:{{email}}?subject=When%20is%20CycleCare%20ready%3F">{{email}}</a>. We answer by email and keep no list.</p>
+<h2>What it is not</h2><p>CycleCare is not a medical device. Its estimates are not birth control and not a diagnosis.</p>
+</article>{{else}}<article class="prose">
+<h2>Before you start</h2>
+<ul><li>When the store version comes, it will be a separate app. Make a backup in the preview and restore it there.</li><li>Updates do not arrive by themselves. Come back here for them.</li><li>Make backups. It is a preview.</li></ul>
+<h2>1. Download</h2><p>Choose the file for newer phones. If that will not install, take the file for any phone.</p>
+{{apk_list}}
+<h2>2. Allow it once</h2><p>Android asks if your browser may install apps. Say yes for this one.</p>
+<h2>3. Open the file and tap Install</h2><p>Android may offer to scan it. Let it.</p>
+<h2>4. Switch that permission off again</h2><p>Settings, Apps, Special app access, Install unknown apps. The names differ a little between phones.</p>
+<h2>Check the file</h2><p>Optional: compare the SHA-256 of your file with the one above. If yours is different, do not install it.</p>
+<p>Rather wait for the store? That is sensible.</p>
+<p>CycleCare is not a medical device. Its estimates are not birth control and not a diagnosis.</p>
+</article>{{end}}
+</div>
+</section>

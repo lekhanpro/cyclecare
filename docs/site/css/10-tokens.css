@@ -1,0 +1,45 @@
+/* Literata for the big words, Google Sans Flex for everything read or pressed. Both OFL 1.1, both ours to host. */
+@font-face{font-family:"Literata Display";src:url(/assets/fonts/lit-disp-var.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Google Sans Flex";src:url(/assets/fonts/gflex-wght.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:"Literata Fallback";src:local("Noto Serif"),local("NotoSerif");size-adjust:96.8%;ascent-override:121.5%;descent-override:31.8%;line-gap-override:0%}
+@font-face{font-family:"Literata Fallback D";src:local("Times New Roman"),local("Liberation Serif");size-adjust:115.6%;ascent-override:101.8%;descent-override:26.6%;line-gap-override:0%}
+@font-face{font-family:"Google Sans Fallback";src:local("Roboto"),local("Arial"),local("Liberation Sans");size-adjust:102%;ascent-override:94.7%;descent-override:28%;line-gap-override:0%}
+:root{
+ --display:"Literata Display","Literata Fallback","Literata Fallback D",Georgia,serif;
+ --text:"Google Sans Flex","Google Sans Fallback",system-ui,sans-serif;
+ --d1:min(6.1vw,11.6svh,7.5rem);
+ --d2:clamp(2.75rem,1.42rem + 5vw,6rem);
+ --d3:clamp(2.125rem,1.625rem + 2vw,3.375rem);
+ --num:clamp(3.25rem,1.3rem + 7.4vw,8.5rem);
+ --t1:clamp(1.375rem,1.25rem + .56vw,1.75rem);
+ --t2:clamp(1.1875rem,1.125rem + .28vw,1.375rem);
+ --body:clamp(1.0625rem,1.042rem + .093vw,1.125rem);
+ --small:.9375rem;
+ --edge:clamp(1.25rem,3.9vw,4.5rem);--gap:clamp(.75rem,1.67vw,1.75rem);
+ --side:max(var(--edge),calc((100vw - 1680px)/2));--cols:14;
+ --board:calc((100vw - 2*var(--side) + var(--gap))/var(--cols));
+ --beat:clamp(6rem,3.3rem + 12vw,13rem);
+ --spring:linear(0,.06 4%,.23 9%,.61 19%,.86 28%,.98 36%,1.03 44%,1.036 51%,1.022 60%,1.006 73%,.998 85%,1);
+ --iris:cubic-bezier(.5,0,.3,1);
+}
+@media(max-width:1023px){:root{--cols:7}}
+@media(max-width:700px){:root{--d1:min(12.1vw,6.6svh)}}
+/* Morning and evening. @day and @night are filled in by build.py, so each value is written once. */
+:root,.day{@day}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){@night}}
+:root[data-theme=dark],.night{@night}
+/*day*/
+color-scheme:light;
+--panel:#f7ede0;--foot:#f1e2cf;--sheet:#fffaf1;--ink:#332d31;--soft:#53494e;--muted:#685e62;--line:#dccbb8;
+--joint-a:rgb(112 78 52/.17);--joint-b:rgb(255 255 255/.75);
+--plum:#793f58;--on-plum:#fff;--focus:#793f58;--rose-text:#97506a;
+--period:#cc758d;--foll:#bacab0;--fertile:#87ad98;--luteal:#d6b6c4;--ov:#8371b0;
+--shade:rgb(84 52 38/.22);--key:rgb(84 52 38/.13);--glow:255 226 176;
+/*night*/
+color-scheme:dark;
+--panel:#3a2230;--foot:#2c1a26;--sheet:#4a2f3d;--ink:#f3e9ec;--soft:#d6c8cf;--muted:#b6a7b0;--line:#5c414f;
+--joint-a:rgb(12 3 9/.42);--joint-b:rgb(255 214 226/.06);
+--plum:#e2a7bf;--on-plum:#32212a;--focus:#f0c98a;--rose-text:#e5a3b9;
+--period:#d88da6;--foll:#7d987a;--fertile:#7baa93;--luteal:#a4748b;--ov:#baacdf;
+--shade:rgb(10 2 8/.5);--key:rgb(255 224 232/.1);--glow:240 201 138;
+/*end*/

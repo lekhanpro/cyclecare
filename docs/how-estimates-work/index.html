@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How period estimates work, and how sure they are | CycleCare</title>
+<meta name="description" content="Why no app knows the day, what the range means, and when we show no date at all.">
+<link rel="canonical" href="https://cyclecare.lekhanhr.online/how-estimates-work/">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#dccab5">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#3a2230">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CycleCare">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="How period estimates work, and how sure they are | CycleCare">
+<meta property="og:description" content="Why no app knows the day, what the range means, and when we show no date at all.">
+<meta property="og:url" content="https://cyclecare.lekhanhr.online/how-estimates-work/">
+<meta property="og:image" content="https://cyclecare.lekhanhr.online/assets/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The period tracker that minds its own business. CycleCare’s Today screen on a phone, on the sill of a round window.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/assets/cyclecare-icon.svg">
+<link rel="apple-touch-icon" href="/assets/cyclecare-icon-512.png">
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lit-disp-var.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/gflex-wght.woff2" crossorigin>
+<script src="/assets/tier.js?v=69e65960"></script>
+<link rel="stylesheet" href="/assets/site.css?v=5e10e82b">
+<script src="/assets/site.js?v=9a329b62" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "CycleCare", "item": "https://cyclecare.lekhanhr.online/"}, {"@type": "ListItem", "position": 2, "name": "How estimates work", "item": "https://cyclecare.lekhanhr.online/how-estimates-work/"}]}]}</script>
+</head>
+<body class="page-how-estimates-work">
+<svg hidden xmlns="http://www.w3.org/2000/svg"><symbol id="i-app" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM9.5 20v-6h5v6"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4.5v14M6 13l6 6 6-6"/></symbol><symbol id="i-forward" viewBox="0 0 24 24"><path d="M4.5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.5 2.7c-.8.4-1.1.9-1.1 1.7M12 17h.01"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol><symbol id="i-two" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.9-6.5 6.5-6.5s6.5 2.5 6.5 6.5M16 5a3.5 3.5 0 0 1 0 6.5M18.5 14.2c2 1 3 3 3 5.8"/></symbol></svg>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar" id="bar">
+<div class="bar-in">
+<a class="logo" href="/" aria-label="CycleCare, home"><svg viewBox="0 0 512 512" fill="none" aria-hidden="true"><path class="m1" d="M400.168 346.086A170 170 0 1 1 400.168 165.914" stroke-width="54" stroke-linecap="round"/><circle class="m2" cx="426" cy="256" r="30"/><path class="m3" d="M256 324C214 292 176 262 176 226c0-26 20-42 42-42 18 0 32 12 38 26 6-14 20-26 38-26 22 0 42 16 42 42 0 36-38 66-80 98Z" transform="translate(256 254) scale(1.18) translate(-256 -254)"/></svg><span>CycleCare</span></a>
+<nav class="bar-links" aria-label="Main"><a href="/#today">The app</a><a href="/partner/">For two</a><a href="/privacy/">Privacy</a><a href="/support/">Help</a></nav>
+<a class="btn go sm" href="/#today">Look inside<span class="ball"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></span></a>
+<button class="menu-key js-only" type="button" id="menu-key" aria-haspopup="dialog">Menu</button>
+<a class="menu-key more nojs" href="#foot">Menu</a>
+</div>
+</header>
+<dialog class="menu" id="menu" aria-label="Menu">
+<div class="menu-in">
+<div class="menu-top"><span class="logo">CycleCare</span><button class="menu-key" type="button" id="menu-shut">Close</button></div>
+<nav class="big" aria-label="Menu"><a href="/#today">The app</a><a href="/partner/">For two</a><a href="/how-estimates-work/">How estimates work</a><a href="/support/">Help</a><a href="/install/">The Android app</a></nav>
+<div class="lesser"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/delete-data/">Delete your data</a></div>
+<div class="sets"><label class="sw"><input type="checkbox" role="switch" data-lamp><span>Dark theme</span></label><label class="sw"><input type="checkbox" role="switch" id="motion"><span>Motion</span></label></div>
+<p class="small">This website sets no cookies.</p>
+</div>
+</dialog>
+<main id="main" tabindex="-1">
+<section class="wall golden">
+<div class="week"><div class="wall-copy"><h1>Why we say “about”.</h1></div><picture class="porthole"><source type="image/avif" srcset="/assets/art/round_golden.da60fdc8.avif"><img src="/assets/art/round_golden.9d8ffd05.webp" width="840" height="840" alt="" fetchpriority="high"></picture></div>
+</section>
+<section class="panel auto even">
+<div class="week body">
+<article class="prose">
+<h2>Nobody knows the day.</h2><p>Cycles change with age, stress, illness, travel and for no reason at all. So the app works out a range of dates and marks the most likely day in it.</p>
+<h2>It learns from what you record.</h2><p>Each cycle you add makes some lengths more likely and others less. A month you mark as unusual can be left out. A cycle that looks twice as long may be a period you forgot to record, and the app asks.</p>
+<h2>It changes its mind in the open.</h2><p>When a day has passed, it is no longer in the range. If the period is late, it says so.</p>
+<h2>Sometimes there is no date.</h2><p>With very irregular cycles, in pregnancy, or after a birth or a loss, no date is more honest than a wrong one.</p>
+<h2>How sure is that?</h2><p>In tests on simulated people, about 8 in 10 periods started inside the range, and about 7 in 10 when cycles were irregular. That is not proof for real people, and nobody has run a clinical study.</p>
+<h2>What it is not.</h2><p>Not birth control. Not a diagnosis.</p>
+</article>
+<div class="half"><h2>Try it</h2></div>
+<fieldset class="vary js-only"><legend>How much do your cycles vary?</legend><div class="pick"><label><input type="radio" name="vary" value="hardly" checked><span>Hardly</span></label><label><input type="radio" name="vary" value="bit"><span>A bit</span></label><label><input type="radio" name="vary" value="lot"><span>A lot</span></label></div></fieldset><div class="range" aria-live="polite"><p class="t1">Next period</p><p class="when" data-v="hardly"><span class="nojs">Hardly: </span><span class="num">28 June to 1 July</span></p><p class="when" data-v="bit" hidden><span class="nojs">A bit: </span><span class="num">27 June to 2 July</span></p><p class="when" data-v="lot" hidden><span class="nojs">A lot: </span><span class="num">24 June to 6 July</span></p></div><div class="days-row" aria-hidden="true" style="--t:17" data-sets='{"hardly": [6, 7, 9], "bit": [5, 7, 10], "lot": [2, 8, 14]}'><i style="--n:0"><span>22</span></i><i style="--n:1"><span>23</span></i><i style="--n:2"><span>24</span></i><i style="--n:3"><span>25</span></i><i style="--n:4"><span>26</span></i><i style="--n:5"><span>27</span></i><i style="--n:6" class=on><span>28</span></i><i style="--n:7" class=on data-m><span>29</span></i><i style="--n:8" class=on><span>30</span></i><i style="--n:9" class=on><span>1</span></i><i style="--n:10"><span>2</span></i><i style="--n:11"><span>3</span></i><i style="--n:12"><span>4</span></i><i style="--n:13"><span>5</span></i><i style="--n:14"><span>6</span></i><i style="--n:15"><span>7</span></i><i style="--n:16"><span>8</span></i></div><div class="est-small"><p>The solid bead is the most likely day.</p><p>Worked out by the app’s own code from made-up cycles.</p><p>Not birth control. No day in the app is free of pregnancy risk.</p><p><a class="more" href="/how-estimates-work/">How the estimate works<svg class="i" aria-hidden="true"><use href="#i-forward"/></svg></a></p></div>
+<div class="half sides"><h2>Read more in the app</h2><ul class="titles">
+<li>PMS and PMDD</li>
+<li>Endometriosis: The Basics</li>
+<li>Ovulation Tests and the LH Surge</li>
+<li>Stress and a Late Period</li>
+<li>Iron, Blood Loss and Energy</li>
+<li>Periods and Fertility After Birth</li>
+<li>Perimenopause: The Years Before Menopause</li>
+</ul></div>
+</div>
+</section>
+</main>
+<footer class="foot" id="foot">
+<div class="week">
+<p class="med">CycleCare is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Its estimates are not birth control. Talk to a healthcare professional about anything that worries you.</p>
+<nav aria-label="Footer">
+<div><h2>The app</h2><ul><li><a href="/#today">What it does</a></li><li><a href="/how-estimates-work/">How estimates work</a></li><li><a href="/install/">The Android app</a></li></ul></div>
+<div><h2>For two</h2><ul><li><a href="/partner/">Sharing</a></li><li><a href="/#together">Together</a></li></ul></div>
+<div><h2>Your data</h2><ul><li><a href="/privacy/">Privacy</a></li><li><a href="/delete-data/">Delete your data</a></li><li><a href="/terms/">Terms</a></li></ul></div>
+</nav>
+<div class="post"><a href="/support/">Help</a><a href="mailto:codecrafters@lekhanhr.online">codecrafters@lekhanhr.online</a></div>
+<div class="end"><p class="small">CycleCare 3.2 for Android. Made by Lekhan H R. This website sets no cookies and loads nothing from anyone else.</p>
+<button class="lampbtn js-only" type="button" data-lamp aria-pressed="false"><svg viewBox="0 0 38 38" aria-hidden="true"><circle class="gl" cx="19" cy="15" r="19" fill="#ffd98a" fill-opacity=".28"/><path class="sh" d="M12.500 6h13l5 14h-23z"/><path d="M17.500 20h3v7h-3zM12 31.500c0-3 3-4.500 7-4.500s7 1.500 7 4.500z" fill="#c98a96"/></svg><span>Dark theme: light the lamp</span></button></div>
+</div>
+</footer>
+<div class="dock away js-only" id="dock"><nav aria-label="Sections"><a href="/#today"><svg class="i" aria-hidden="true"><use href="#i-app"/></svg><span>The app</span></a><a href="/#two"><svg class="i" aria-hidden="true"><use href="#i-two"/></svg><span>For two</span></a><a href="/#leaves"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Privacy</span></a><a href="/support/"><svg class="i" aria-hidden="true"><use href="#i-help"/></svg><span>Help</span></a></nav><a class="fab" href="/#today" aria-label="Look inside"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a></div>
+</body>
+</html>

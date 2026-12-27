@@ -1,54 +1,43 @@
 #!/usr/bin/env python3
-"""Encodes app screenshots for the website. Needs Pillow 11.3+ (AVIF).
+"""Encodes the app's screens for the website. Needs Pillow 11.3+ (AVIF).
 
-Put captures in docs/site/shots/ as NAME-light.webp and NAME-dark.webp (PNG
-also works), 780x1688, then run this and build.py. Until a slot is filled, the
-matching README screenshot is cropped to one phone screen instead.
+    python3 docs/site/encode_shots.py [folder with NEW captures named web-NAME-MODE.png]
+
+Reads docs/site/shots/NAME-{light,dark}.webp and writes docs/assets/shots/.
 """
 import pathlib
+import sys
+
 from PIL import Image
 
 SRC = pathlib.Path(__file__).resolve().parent
 SLOTS = SRC / "shots"
-OLD = SRC.parent / "screenshots"
 OUT = SRC.parent / "assets" / "shots"
 RATIO = 1688 / 780
-WIDTHS = (360, 540, 720)
+WIDTHS = (360, 540, 780)
+CROPS = {"trend-card": ("trend", (34, 1034, 747, 1500))}   # one card out of a screen
+AVIF, WEBP = dict(quality=60, speed=6), dict(quality=78, method=6)
 
-# Slot name: README screenshot to fall back to. None: leave the slot empty.
-NAMES = {
-    "home": "home", "calendar": "calendar", "log": "log", "insights": "insights",
-    "report": "cycle-review", "pregnancy": "pregnancy",
-    "partner-owner": None, "partner-today": None, "garden": None,
-}
-
-
-def source(name, theme):
-    for ext in ("webp", "png"):
-        p = SLOTS / f"{name}-{theme}.{ext}"
-        if p.exists():
-            return p
-    old = NAMES[name]
-    p = OLD / f"{old}{'-dark' if theme == 'dark' else ''}.png"
-    return p if old and p.exists() else None
-
+if len(sys.argv) > 1:
+    for p in pathlib.Path(sys.argv[1]).glob("web-*.png"):
+        Image.open(p).convert("RGB").save(SLOTS / f"{p.stem[4:]}.webp", quality=93, method=6)
 
 OUT.mkdir(parents=True, exist_ok=True)
 for f in OUT.glob("*.*"):
     f.unlink()
-for name in NAMES:
-    for theme in ("light", "dark"):
-        src = source(name, theme)
-        if not src:
-            print(f"{name}-{theme}: empty")
-            continue
-        im = Image.open(src).convert("RGB")
-        im = im.crop((0, 0, im.width, min(im.height, round(im.width * RATIO))))
-        size = 0
-        for w in WIDTHS:
-            small = im.resize((w, round(w * RATIO)), Image.LANCZOS)
-            for ext, opts in (("avif", dict(quality=58, speed=3)), ("webp", dict(quality=80, method=6))):
-                p = OUT / f"{name}-{theme}-{w}.{ext}"
-                small.save(p, **opts)
-                size += p.stat().st_size
-        print(f"{name}-{theme}: {src.relative_to(SRC.parent)}, {size // 1024} KB in all sizes")
+total = 0
+for p in sorted(SLOTS.glob("*.webp")):
+    im = Image.open(p).convert("RGB")
+    name, theme = p.stem.rsplit("-", 1)
+    assert im.size == (780, 1688), f"{p.name} is {im.size}, not 780 x 1688"
+    for w in WIDTHS:
+        small = im.resize((w, round(w * RATIO)), Image.LANCZOS)
+        small.save(OUT / f"{name}-{theme}-{w}.avif", **AVIF)
+        if w == 540:
+            small.save(OUT / f"{name}-{theme}-{w}.webp", **WEBP)
+    for crop, (whole, box) in CROPS.items():
+        if whole == name:
+            im.crop(box).save(OUT / f"{crop}-{theme}.avif", **AVIF)
+            im.crop(box).save(OUT / f"{crop}-{theme}.webp", **WEBP)
+size = sum(f.stat().st_size for f in OUT.glob("*.*"))
+print(f"{len(list(OUT.glob('*.*')))} files, {size // 1024} KB")

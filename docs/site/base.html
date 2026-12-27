@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,8 +7,8 @@
 <meta name="description" content="{{description}}">
 {{robots}}<link rel="canonical" href="{{url}}">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f5">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b161d">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#dccab5">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#3a2230">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
@@ -17,60 +17,56 @@
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{description}}">
 <meta property="og:url" content="{{url}}">
-<meta property="og:image" content="{{origin}}/assets/cyclecare-social-preview.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="CycleCare. Know your cycle. Keep it yours.">
+<meta property="og:image" content="{{origin}}/assets/{{social}}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{social_alt}}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/assets/cyclecare-icon.svg">
 <link rel="apple-touch-icon" href="/assets/cyclecare-icon-512.png">
-<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dmsans-semibold.woff2" crossorigin>
-<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/dmsans-regular.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/lit-disp-var.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/fonts/gflex-wght.woff2" crossorigin>
+<script src="/assets/tier.js?v={{tier_v}}"></script>
 <link rel="stylesheet" href="/assets/site.css?v={{css_v}}">
 <script src="/assets/site.js?v={{js_v}}" defer></script>
 {{jsonld}}</head>
 <body class="page-{{page_id}}">
 <!--sprite-->
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar">
+<header class="bar" id="bar">
 <div class="bar-in">
-<a class="logo" href="/" aria-label="CycleCare home"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="M400.168 346.086A170 170 0 1 1 400.168 165.914" fill="none" stroke="currentColor" stroke-width="54" stroke-linecap="round"/><circle cx="426" cy="256" r="27" fill="currentColor"/><path d="M256 324C214 292 176 262 176 226c0-26 20-42 42-42 18 0 32 12 38 26 6-14 20-26 38-26 22 0 42 16 42 42 0 36-38 66-80 98Z" fill="currentColor" transform="translate(256 254) scale(1.18) translate(-256 -254)"/></svg><span>CycleCare</span></a>
-<nav class="links" aria-label="Main">
-<a href="/#features">Features</a>
-<a href="/partner/"{{cur_partner}}>Partner</a>
-<a href="/privacy/"{{cur_privacy}}>Privacy</a>
-<a href="/support/"{{cur_support}}>Support</a>
-</nav>
-{{nav_button}}
-<details class="menu">
-<summary aria-label="Menu">{{icon menu}}</summary>
-<nav class="sheet" aria-label="Menu">
-<a href="/#features">Features</a>
-<a href="/partner/"{{cur_partner}}>Partner</a>
-<a href="/privacy/"{{cur_privacy}}>Privacy</a>
-<a href="/support/"{{cur_support}}>Support</a>
-</nav>
-</details>
+<a class="logo" href="/" aria-label="CycleCare, home"><svg viewBox="0 0 512 512" fill="none" aria-hidden="true"><path class="m1" d="M400.168 346.086A170 170 0 1 1 400.168 165.914" stroke-width="54" stroke-linecap="round"/><circle class="m2" cx="426" cy="256" r="30"/><path class="m3" d="M256 324C214 292 176 262 176 226c0-26 20-42 42-42 18 0 32 12 38 26 6-14 20-26 38-26 22 0 42 16 42 42 0 36-38 66-80 98Z" transform="translate(256 254) scale(1.18) translate(-256 -254)"/></svg><span>CycleCare</span></a>
+{{head_nav}}
+{{bar_button}}
+<button class="menu-key js-only" type="button" id="menu-key" aria-haspopup="dialog">Menu</button>
+<a class="menu-key more nojs" href="#foot">Menu</a>
 </div>
 </header>
+<dialog class="menu" id="menu" aria-label="Menu">
+<div class="menu-in">
+<div class="menu-top"><span class="logo">CycleCare</span><button class="menu-key" type="button" id="menu-shut">Close</button></div>
+<nav class="big" aria-label="Menu"><a href="/#today">The app</a><a href="/partner/">For two</a><a href="/how-estimates-work/">How estimates work</a><a href="/support/">Help</a><a href="/install/">{{if state:none}}The Android app{{else}}Install{{end}}</a></nav>
+<div class="lesser"><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/delete-data/">Delete your data</a></div>
+<div class="sets"><label class="sw"><input type="checkbox" role="switch" data-lamp><span>Dark theme</span></label><label class="sw"><input type="checkbox" role="switch" id="motion"><span>Motion</span></label></div>
+<p class="small">This website sets no cookies.</p>
+</div>
+</dialog>
 <main id="main" tabindex="-1">
 {{content}}
 </main>
-<footer class="foot">
-<div class="wrap">
-<div class="foot-top">
+<footer class="foot" id="foot">
+<div class="week">
+<p class="med">CycleCare is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Its estimates are not birth control. Talk to a healthcare professional about anything that worries you.</p>
 <nav aria-label="Footer">
-<a href="/partner/">Partner sharing</a>
-<a href="/privacy/">Privacy policy</a>
-<a href="/terms/">Terms</a>
-<a href="/delete-data/">Delete your data</a>
-<a href="/support/">Support</a>
+<div><h2>The app</h2><ul><li><a href="/#today">What it does</a></li><li><a href="/how-estimates-work/">How estimates work</a></li><li><a href="/install/">{{if state:none}}The Android app{{else}}Install{{end}}</a></li></ul></div>
+<div><h2>For two</h2><ul><li><a href="/partner/">Sharing</a></li>{{if together}}<li><a href="/#together">Together</a></li>{{end}}</ul></div>
+<div><h2>Your data</h2><ul><li><a href="/privacy/">Privacy</a></li><li><a href="/delete-data/">Delete your data</a></li><li><a href="/terms/">Terms</a></li></ul></div>
 </nav>
-<p><a href="mailto:{{email}}">{{email}}</a></p>
-</div>
-<p class="disclaimer">CycleCare is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Its estimates must not be used as contraception. Talk to a healthcare professional for medical advice.</p>
-<p class="small">CycleCare {{version}} for Android. Made by {{developer}}.</p>
+<div class="post"><a href="/support/">Help</a><a href="mailto:{{email}}">{{email}}</a></div>
+<div class="end"><p class="small">CycleCare {{version}} for Android. Made by {{developer}}. This website sets no cookies and loads nothing from anyone else.</p>
+<button class="lampbtn js-only" type="button" data-lamp aria-pressed="false"><svg viewBox="0 0 38 38" aria-hidden="true"><circle class="gl" cx="19" cy="15" r="19" fill="#ffd98a" fill-opacity=".28"/><path class="sh" d="M12.500 6h13l5 14h-23z"/><path d="M17.500 20h3v7h-3zM12 31.500c0-3 3-4.500 7-4.500s7 1.500 7 4.500z" fill="#c98a96"/></svg><span>Dark theme: light the lamp</span></button></div>
 </div>
 </footer>
-</body>
+<div class="dock away js-only" id="dock"><nav aria-label="Sections">{{dock_links}}</nav>{{dock_button}}</div>
+{{data}}</body>
 </html>

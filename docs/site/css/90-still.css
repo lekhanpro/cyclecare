@@ -1,0 +1,7 @@
+/* Motion off: a designed storyboard, not a broken film. */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+[data-tier=still] *,[data-tier=still] *::before,[data-tier=still] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+@media(prefers-reduced-transparency:reduce){.sheet,.dock nav{background:var(--sheet)}}
+@media(prefers-contrast:more){:root{--soft:var(--ink);--muted:var(--ink)}}
+@media(forced-colors:active){.btn,.sw input,.pick input:checked+span{border:1px solid ButtonText}.sw input:checked{background:Highlight}}
+@media print{.bar,.dock,.stage,.lampbtn{display:none!important}.panel{background:none}body{color:#000}}
