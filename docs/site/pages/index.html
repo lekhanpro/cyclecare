@@ -4,127 +4,137 @@
   "nav": "home"
 }
 ---
-<div class="scene scene-today" id="top" data-scene="today" data-tone="room">
-<div class="stage">
-{{still hero home}}
-<div class="actors">
-<div class="ph sill-ph" id="hero-phone"><div class="scr">
-{{screen today|The Today screen: cycle day 23, period in about 6 days, estimated 30 December to 3 January.|eager}}
-<div class="late js-only" data-screen="late">{{screen late|The Today screen on another day: 3 days later than expected. The first estimate, 23 December, is still shown.}}</div>
-<div class="late js-only" data-screen="calendar">{{screen calendar|The calendar for December: recorded period days are filled, estimated days are dashed outlines.}}</div>
-</div></div>
-</div>
-<button class="lampkey js-only" type="button" data-lamp aria-pressed="false"><span>Light the lamp</span></button>
-</div>
-<div class="flow">
+<div class="filmroll" id="top" data-tone="top">
 <section class="hero week" aria-label="CycleCare">
+{{poster hero p-hero||eager}}
 <div class="hero-copy">
-<h1>The period <br class="m">tracker <br class="d">that <br class="m">minds its <br>own business.</h1>
+<h1>The period <br>tracker that <br>minds its <br>own business.</h1>
 <p class="t2">Your cycle, symptoms and notes stay on your phone, encrypted. No account, no ads, nothing to buy.</p>
-<div class="acts">{{main_button}}<a class="btn text" href="#ring"><span>Turn the ring</span></a></div>
+<div class="acts">{{main_button}}<a class="btn text" href="#calendar"><span>Turn the ring</span></a></div>
 </div>
 <p class="small state">Free, for Android {{androidVersion}} or later. {{state_line}}</p>
 </section>
-<section class="caps" id="today" aria-label="The app">
-<div class="cap week" data-cap="today"><div class="cap-in stack"><h2>Open it. Know where you are.</h2><p class="t2">The day of your cycle, when your period is likely, and what you noted today.</p></div>{{phone today|The Today screen: cycle day 23, period in about 6 days.}}</div>
-<div class="cap week" data-cap="late"><div class="cap-in stack"><h3 class="d2">Late says late.</h3><p class="t2">When a period is late, the app says by how many days. The first estimate stays on the screen beside it.</p></div>{{phone late|The Today screen on another day: 3 days later than expected. First estimated 23 December.}}</div>
-<div class="cap week" data-cap="calendar"><div class="cap-in stack"><h3 class="d2">Filled is recorded. <br>Dashed is estimated.</h3><p class="t2">The calendar never mixes the two up.</p><p class="small">Sample data on every screen on this page.</p></div>{{phone calendar|The calendar for December: recorded days filled, estimated days dashed.}}</div>
+<div class="one week-side">
+<p class="d2 a">This is <br>one cycle.</p>
+{{poster bloom p-bloom|A ring of clear glass with 28 beads in it, rose, green, violet and pink, around an open pink flower.}}
+<p class="d3 b">Yours may take 24 days, or 40, or never the same twice.</p>
+</div>
+<section class="caps" id="today" aria-label="Today">
+<div class="cap week"><div class="stack"><h2>Open it. Know where you are.</h2><p class="t2">The day of your cycle, when your period is likely, and what you noted today.</p></div><figure class="ph">{{framed today|The Today screen: cycle day 23, period in about 6 days, estimated 30 December to 3 January.}}</figure></div>
+<div class="cap week"><div class="stack"><h3 class="d2">Late says late.</h3><p class="t2">When a period is late, the app says by how many days. The first estimate stays on the screen beside it.</p><p class="small">Sample data on every screen on this page.</p></div><figure class="ph">{{framed late|The Today screen on another day: some days later than expected. The first estimate is still shown.}}</figure></div>
 </section>
 </div>
-</div>
 
-<section class="scene scene-ring panel even under auto" id="ring" data-scene="ring" aria-labelledby="h-ring">
-<div class="stage">
-<div class="ring-a week">
-<div class="ring-copy stack"><h2 id="h-ring">Turn it.</h2>
-<p class="t2">Rose is your period. Pale green is the time before ovulation, deeper green the estimated fertile days. The violet dot is estimated ovulation.</p>
-<label class="days-range js-only"><span class="vh">Day of the sample cycle</span><input type="range" id="day" min="1" max="28" value="23" aria-describedby="ring-note"></label>
-<p class="small" id="ring-note">A sample of 28 days. Yours may be shorter, longer or never the same twice.</p></div>
-<div class="ring-pic">{{dial}}
-<output class="read" for="day" aria-live="off">{{ring_day 23}}</output></div>
-</div>
-<div class="ring-b"><h3 class="d2">Open the ring and it is a line.</h3>{{ring_line}}</div>
-<div class="ring-c"><h3 class="d2">Fold the line and it is a month.</h3><p class="t2">What is still to come is see-through. It is an estimate.</p>{{ring_month}}</div>
-</div>
-</section>
-
-<section class="panel even auto" id="estimates" aria-labelledby="h-est" data-tone="panel">
-<div class="week block">
+<section class="block" id="estimates" aria-labelledby="h-est">
+<div class="week">
 <div class="est-copy stack"><h2 id="h-est">We say “about”, because it is.</h2><p class="t2">No app knows the exact day. CycleCare gives you a range and the most likely day. When your cycles vary more, the range gets wider.</p></div>
 {{vary}}
-<div class="trend"><div class="stack"><h3 class="d3">Afterwards it shows you how close it came.</h3><p class="t2">For each period you record, the app looks back at what it had said before.</p></div>
-<figure>{{crop trend-card|A card from the app, How close estimates came: in this sample the last 3 estimates were off by 1 day on average, and 3 of 3 periods started inside the range.|712|466}}<figcaption class="sample">Sample data, not a measured result.</figcaption></figure></div>
+<div class="trend"><figure class="pane trendcard">{{crop trend-card|A card from the app, How close estimates came: in this sample the last 3 estimates were off by 1 day on average, and 3 of 3 periods started inside the range.|712|466}}</figure>
+<div class="stack"><h3 class="d3">Afterwards it shows you how close it came.</h3><p class="t2">For each period you record, the app looks back at what it had said before.</p><p class="small">Sample data, not a measured result.</p></div></div>
 </div>
 </section>
 
-<section class="scene scene-log panel even auto" id="log" data-scene="log" aria-labelledby="h-log" data-tone="panel">
+<section class="log" id="log" aria-labelledby="h-log">
 <div class="stage week">
 <div class="log-copy stack"><h2 id="h-log">Tell it like you would tell a friend.</h2>
-<p class="t2">And the log is filled in. Or tap the pictures. Leave out anything you like.</p>
-<p class="small">This happens on your phone. It is a word list, not AI.</p></div>
+<p class="t2">And the log is filled in, in seconds. Or tap the pictures. Leave out anything you like.</p></div>
 {{words}}
+<p class="small log-note">This happens on your phone. It is a word list, not AI.</p>
 </div>
 </section>
 
-<section class="panel auto" id="patterns" aria-labelledby="h-pat" data-tone="panel">
+<section class="symbols" id="pictures" aria-labelledby="h-sym">
+<div class="week"><div class="sym-copy stack"><h2 id="h-sym">Every answer has its own picture.</h2><p class="t2">Cramps look like cramps. A heavy day looks heavy. {{symbol_count}} of them pass below, and one more tap says how strong it was.</p></div></div>
+{{symbol_field}}
+</section>
+
+<section class="turn" id="calendar" aria-labelledby="h-ring">
+<div class="stage">
+<div class="part ra week">
+<div class="ra-copy stack"><h2 id="h-ring">Turn it.</h2>
+<p class="t2">Rose is your period. Pale green is the time before ovulation, deeper green the estimated fertile days. The violet bead is estimated ovulation.</p>
+<output class="read" for="day" aria-live="off">{{ring_day 23}}</output>
+<label class="dayslide js-only"><span class="vh">Day of the sample cycle</span><input type="range" id="day" min="1" max="28" value="23" aria-describedby="ring-note"></label>
+<p class="small pc" id="ring-note">A sample of 28 days. Yours may be shorter, longer or never the same twice.</p></div>
+<div class="ring-pic">{{dial}}</div>
+</div>
+<div class="part rb week"><div class="stack"><h3 class="d2">Open the ring and it is a line.</h3></div>{{ring_line}}</div>
+<div class="part rc week"><div class="stack"><h3 class="d2">Fold the line and it is a month.</h3><p class="t2">Filled is recorded. Dashed is estimated. The calendar never mixes the two up.</p><p class="t2">Look at a month or a whole year. If a date was wrong, tap the days and it is put right.</p></div>{{ring_month}}</div>
+{{beadset}}
+</div>
+</section>
+
+<section class="deep insights" id="insights" aria-labelledby="h-pat" data-tone="deep"><div class="inwall" aria-hidden="true"></div>
 <div class="week block">
-<div class="pat-copy stack"><h2 id="h-pat">Walk into the appointment with dates.</h2></div>
-<div class="pat-pic">{{patterns}}
-<p class="d3">Tender breasts came in the 5 days before your period in 6 of 6 cycles.</p></div>
-<div class="pat-more stack"><p class="t2">CycleCare counts what you logged and says it plainly. Make a report and choose what goes in it.</p><p>It cannot tell you what is wrong. A doctor can look into it.</p></div>
-<figure class="pat-shot"><div class="cut"><div class="ph">{{framed report|The report screen: choose 3, 6 or 12 months and which symptoms to include.}}</div></div><figcaption class="sample">Sample data.</figcaption></figure>
+<div class="pat-copy"><h2 id="h-pat">Walk into the appointment with dates.</h2></div>
+<div class="pat-pic">{{patterns}}</div>
+<div class="pat-more stack"><p class="d3">Tender breasts came in the 5 days before your period in 6 of 6 cycles.</p><p class="t2">CycleCare counts what you logged and says it plainly. It cannot tell you what is wrong. A doctor can look into it.</p></div>
 </div>
+{{insight_rail}}
 </section>
 
-<div class="scene scene-lake" data-scene="lake" data-tone="room">
-<div class="stage">{{still lake lake}}{{still dusk home}}{{sill_phone today}}</div>
-<div class="flow">
-<section class="stages" id="stages" aria-labelledby="h-stages">
+<section class="block stages" id="stages" aria-labelledby="h-stages">
 <div class="week">
-<h2 id="h-stages">Life changes. Your app should keep up.</h2>
+<div class="st-copy"><h2 id="h-stages">Life changes. Your app should keep up.</h2></div>
 {{stages}}
 </div>
 </section>
-<section class="two week" id="two" aria-labelledby="h-two">
+
+<section class="care block" id="care" aria-labelledby="h-care">
+<div class="week">
+<div class="care-copy stack"><h2 id="h-care">Some days need a softer hour.</h2><p class="t2">Seven sounds to mix, with a sleep timer, that play with the screen off. Three of them are here. Try two together.</p></div>
+{{sounds}}
+{{breathe}}
+<div class="courses"><h3 class="d3">Six short courses, a page or two a day.</h3>{{courses}}</div>
+<div class="friends"><div class="stack"><h3 class="d3">And company, if you like it.</h3><p class="t2">Luna, Miso, Maple and Pip look after a garden that grows a plant for each day you record. Miss a week and nothing wilts. Not your thing? Hide them.</p></div>{{friends}}</div>
+</div>
+</section>
+
+<section class="body-care block" id="body" aria-labelledby="h-body">
+<div class="week">
+<div class="bc-copy stack"><h2 id="h-body">Where it hurts, and what you did about it.</h2><p class="t2">Mark the place, how strong it is and what it feels like. Time a pad, tampon or cup. Tick off medicines. Reminders can be worded so that a lock screen gives nothing away.</p></div>
+{{body_care}}
+</div>
+</section>
+
+<section class="yours block" id="yours" aria-labelledby="h-yours">
+<div class="week">
+<div class="yo-copy stack"><h2 id="h-yours">Make it look like yours. Or like nobody’s.</h2><p class="t2">Six widgets for your home screen. Another name and icon, if somebody might be looking. Health Connect for sleep, steps and more, each kind off until you turn it on.</p></div>
+{{home_screen}}
+<div class="paint js-only"><h3 class="d3" id="h-paint">Eight colours. Try them on this page.</h3>{{swatches}}</div>
+</div>
+</section>
+
+<section class="import block" id="import" aria-labelledby="h-imp">
+<div class="week">
+<div class="im-copy stack"><h2 id="h-imp">Bring your history. It took years.</h2><p class="t2">From Clue, Flo, Apple Health, Samsung Health or a CSV file. The file is read on your phone, and you see what will be added before anything is saved.</p></div>
+{{history}}
+</div>
+</section>
+
+<section class="two block" id="two" aria-labelledby="h-two">
+<div class="week">
 <div class="two-copy stack"><h2 id="h-two">Let someone in, one switch at a time.</h2><p class="t2">Choose what your partner sees, and look at it the way they do. Change it whenever you want. You never have to say why.</p></div>
-</section>
-</div>
-</div>
-
-<section class="panel night even under" id="share" aria-label="What a partner can see" data-tone="night">
-<div class="week block">
 {{note}}
-<div class="postcard stack">{{if !partnerLive}}<p class="t2">In this version you send a one-off code. It shows today, does not update, and opens for 7 days. It is not encrypted, so think of it as a postcard and send it only to them.</p>{{end}}
+<div class="two-more stack">{{if !partnerLive}}<p>In this version you send a one-off code. It shows today, does not update, and opens for 7 days. It is not encrypted, so think of it as a postcard and send it only to them.</p>{{end}}
 <p><a class="more" href="/partner/">More about sharing{{icon forward}}</a></p></div>
-<figure class="their"><div class="ph free">{{framed partner-room|Their page in CycleCare: a room with a round window that says Quiet evening tonight? Below it, day 24, and the next period as an estimated range of dates.|dark}}</div><figcaption class="sample">Their side of the app. Sample data.</figcaption></figure>
-</div>
+{{if together}}<div class="tog">{{cards}}</div>
+{{end}}</div>
 </section>
 
-{{if together}}<section class="scene scene-sill night" id="together" data-scene="sill" aria-labelledby="h-tog" data-tone="room-night">
-<div class="stage">{{sill}}</div>
-<div class="flow">
-<div class="sill-a week"><div class="stack"><h2 id="h-tog">Then put the tracker away.</h2><p class="t2">Ten minutes or a whole evening for the two of you, on one phone.</p></div></div>
-<div class="sill-b week"><div class="stack"><h3 class="d2">Questions, guessing games and small plans.</h3><p class="t2">No scores, no streaks, and it never looks at your cycle.</p></div></div>
-</div>
-</section>
-<section class="panel night even under" id="cards" aria-label="Cards for two" data-tone="night">
-<div class="week block">{{cards}}</div>
-</section>
-{{end}}
-<section class="scene scene-offline night" id="offline" data-scene="offline" aria-labelledby="h-off" data-tone="room-night">
-<div class="stage">{{still offline lake}}{{still offline_off lake}}{{sill_phone today|dark}}</div>
-<div class="flow week"><div class="off-copy stack"><h2 id="h-off">Switch off the internet. Nothing happens.</h2>
-<p class="t2">Logging, estimates, reminders and all {{articles}} articles work with no connection. <span class="js-only">Go on, try it.</span></p>
-<label class="sw js-only"><input type="checkbox" role="switch" id="plane"><span>Airplane mode</span></label>
+<section class="deep privacy" id="privacy" aria-labelledby="h-off" data-tone="deep"><div class="inwall" aria-hidden="true"></div>
+<div class="week block" id="offline">
+<div class="off-copy stack"><h2 id="h-off">Switch off the internet. Nothing happens.</h2>
+<p class="t2">Logging, estimates, reminders and all {{articles}} articles work with no connection. <span class="js-only">Go on, try it.</span></p></div>
+<div class="sky">{{flight}}
+<label class="sw big js-only"><input type="checkbox" role="switch" id="plane"><span>Airplane mode</span></label>
 <ul class="works" id="works">
 <li><span>Logging</span><em>works</em></li><li><span>Estimates</span><em>works</em></li><li><span>Reminders</span><em>works</em></li><li><span>{{articles}} articles</span><em>works</em></li>
 <li data-net><span>Your own AI provider, if you connected one</span><em>needs the internet</em></li><li data-net><span>Opening the source of an article</span><em>needs the internet</em></li>
 </ul>
-<p class="only" role="status" id="only"><span class="nojs">Those are the only two things in the app that need it.</span></p></div></div>
-</section>
-
-<section class="panel night under" id="leaves" aria-labelledby="h-leaves" data-tone="night">
-<div class="week block">
+<p class="only" role="status" id="only"><span class="nojs">Those are the only two things in the app that need it.</span></p></div>
+</div>
+<div class="week block leaves" id="leaves">
 <div class="lv-copy stack"><h2 id="h-leaves">Everything that can leave your phone</h2><p class="t2">The whole list. If it is not here, it stays.</p></div>
 <div class="lv-list">
 <table>
@@ -142,12 +152,12 @@
 <p>The words on home screen widgets and reminders are kept without encryption so Android can show them. Discreet mode takes the cycle details out.</p>
 <p><a class="more" href="/privacy/">Read the privacy policy{{icon forward}}</a></p></div>
 </div>
-<aside class="slip js-only" aria-label="What this page loaded" hidden><h3>What this page loaded</h3><dl id="slip"></dl><p>Counted by your own browser. The company that hosts this page still sees your address, as every host does.</p></aside>
+<aside class="slip js-only pane" aria-label="What this page loaded" hidden><h3>What this page loaded</h3><dl id="slip"></dl><p>Counted by your own browser. The company that hosts this page still sees your address, as every host does.</p></aside>
 </div>
 </section>
 
-<section class="panel night even" id="unfinished" aria-labelledby="h-unf" data-tone="night">
-<div class="week block">
+<section class="block" id="unfinished" aria-labelledby="h-unf">
+<div class="week">
 <h2 id="h-unf">What we have not done yet</h2>
 <ul class="undone d3">
 {{if state:none}}<li>There is no public download.</li>
@@ -160,15 +170,14 @@
 </div>
 </section>
 
-<section class="panel night" id="questions" aria-labelledby="h-q" data-tone="night">
-<div class="week block">
+<section class="questions" id="questions" aria-labelledby="h-q">
+<div class="week">
 <h2 id="h-q">Questions</h2>
 <div class="faq">
 <details><summary>Is it really free?</summary><p>Yes. No subscription, no ads, nothing to buy.</p></details>
 <details><summary>Can I use it as birth control?</summary><p>No. The estimates can be wrong. No day in the app is free of pregnancy risk.</p></details>
 <details><summary>My cycles are irregular. Is it any use?</summary><p>Yes. The range gets wider, and if there is no honest estimate it says so.</p></details>
 <details><summary>Does it use AI?</summary><p>{{if aiProvider}}Not unless you connect your own provider. {{end}}The built-in helper only looks things up in the articles.</p></details>
-<details><summary>Can I bring my history?</summary><p>Yes, from Clue, Flo, Apple Health, Samsung Health or a CSV file. You see what will be added before anything is saved.</p></details>
 <details><summary>What if I lose my phone?</summary><p>Your records go with it, unless you made a backup file. There is no copy with us.</p></details>
 <details><summary>Can someone see I have it?</summary><p>You can change its icon and name to Calendar, Notes, Weather or Moon, and lock it with a PIN. It will not hide from somebody who searches the phone.</p></details>
 {{if !partnerLive}}<details><summary>Could you be made to hand over my records?</summary><p>We do not have them.</p></details>
@@ -176,13 +185,11 @@
 </div>
 </section>
 
-<div class="scene scene-garden" data-scene="garden" data-tone="garden">
-<div class="stage">{{garden}}</div>
-<div class="flow">
-<section class="friends week" id="garden" aria-labelledby="h-gar"><div class="stack"><h2 id="h-gar">Four friends. One garden.</h2>
-<p class="t2">Luna, Miso, Maple and Pip look after a garden that grows a plant for each day you record. Miss a week and nothing wilts. Not your thing? Hide them.</p></div></section>
-<section class="close" id="start" aria-labelledby="h-start"><h2 id="h-start">Know your cycle. <br>Keep it yours.</h2>
+<section class="close" id="start" aria-labelledby="h-start" data-tone="garden">
+<div class="stage">
+{{poster garden p-garden|The ring of glass lies flat. Inside it, under a glass dome, 28 small flowers grow.}}
+<div class="week"><div class="close-copy stack"><h2 id="h-start">Know your cycle. <br>Keep it yours.</h2>
 <p class="t2">No sign-up. Choose a goal, add your last period if you remember it, and you are in.</p>
-{{close_button}}</section>
+{{close_button}}</div></div>
 </div>
-</div>
+</section>

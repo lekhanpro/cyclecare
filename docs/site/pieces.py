@@ -13,13 +13,14 @@ SRC = pathlib.Path(__file__).resolve().parent
 SHOTS = SRC.parent / "assets" / "shots"
 SYMBOLS = SRC.parent.parent / "tool" / "symbols"
 DEMO = json.loads((SRC / "demo/demo.json").read_text())
-ART = {"manifest": {}, "files": {}}
+ART, SOUND = {}, {}
 CFG = {}
 
 
-def setup(cfg, art_json, _html):
+def setup(cfg, art_files, sound_files):
     CFG.update(cfg)
-    ART.update(art_json)
+    ART.update(art_files)
+    SOUND.update(sound_files)
 
 
 def day_month(iso, long=False, month=True):
@@ -34,55 +35,35 @@ def span(a, b, long=False):
 
 # ── Pictures ──────────────────────────────────────────────────────────────
 
+DARK = "(prefers-color-scheme: dark)"
+MISSING = []
+
+
 def icon(name):
     return f'<svg class="i" aria-hidden="true"><use href="#i-{name}"/></svg>'
 
 
 def art(key):
-    for ext in ("", ".avif", ".webp", ".png"):
-        if key + ext in ART["files"]:
-            return "/assets/art/" + ART["files"][key + ext]
-    sys.exit(f"No picture '{key}' in art.json. Run import_art.py.")
+    if key not in ART:
+        sys.exit(f"No picture '{key}' in docs/site/art")
+    return "/assets/art/" + ART[key]
 
 
-def has(key):
-    return any(key + e in ART["files"] for e in ("", ".avif", ".webp", ".png"))
+# Used while the picture of a page of the app is not in yet, so the site always builds with real screens.
+STAND_IN = {"log": "words", "symptoms": "words", "patterns": "trend", "compare": "trend", "year": "calendar", "calendar-year": "calendar", "temperature": "trend",
+            "report-preview": "report", "pain-map": "words", "products": "today", "medicines": "today", "reminders": "today", "import": "words",
+            "first-period": "stage-periods", "after-birth": "stage-after-loss", "widgets": "today", "conceive-chart": "stage-conceive"}
 
 
-DARK, TALL = "(prefers-color-scheme: dark)", "(max-aspect-ratio: 95/100)"
-# picture: (light, dark, alt). The words say what the picture tells you.
-STILLS = {
-    "hero": ("hero_day", "hero_night", "A handmade miniature room: a round window over a lake, a lamp on three books, two mugs and a knitted hot water bottle on the sill, and Luna, a small clay bunny."),
-    "lake": ("lake_gold", "lake_night", "The lake outside the window, with hills and a small cottage."),
-    "dusk": ("room_dusk", "room_dusk", "The room at dusk, with the lamp lit."),
-    "offline": ("offline_on", "offline_on", "The room at night. The lamp is on, and across the lake the cottage is lit."),
-    "offline_off": ("offline_off", "offline_off", "The same room. The cottage across the lake is dark, and the lamp is still on."),
-    "garden": ("garden_first", "garden_first", "A bed of earth by the lake with 24 plants in it and four empty places. Luna, Miso, Maple and Pip sit in front."),
-}
+def real(name):
+    if (SHOTS / f"{name}-light-540.webp").exists():
+        return name
+    MISSING.append(name)
+    return STAND_IN[name]
 
 
-def still(name, kind="", lazy=None):
-    light, dark, alt = STILLS[name]
-    out = [f'<picture class="still {kind} st-{name}">']
-    for theme, file in (("dark", dark), ("light", light)):
-        if theme == "dark" and dark == light:
-            continue
-        for shape in ("tall", "desk"):
-            for ext, kind_ in (("avif", "avif"), ("webp", "webp")):
-                key = f"{shape}/{file}.{ext}"
-                if key not in ART["files"]:
-                    continue
-                media = " and ".join(([DARK] if theme == "dark" else []) + ([TALL] if shape == "tall" else []))
-                attr = f' media="{media}"' if media else ""
-                big = f"{shape}/{file}_2x.{ext}"
-                srcset = f'{art(key)} 1440w, {art(big)} 2160w" sizes="max(100vw, 160vh)' if big in ART["files"] else art(key)
-                out.append(f'<source type="image/{kind_}"{attr} srcset="{srcset}"{" data-dark" if theme == "dark" else ""}>')
-    load = 'fetchpriority="high"' if name == "hero" else 'loading="lazy" decoding="async"'
-    out.append(f'<img src="{art(f"desk/{light}.webp")}" width="1680" height="1050" alt="{alt}" {load}></picture>')
-    return "".join(out)
-
-
-def screen(name, alt, eager="", sizes="(max-aspect-ratio: 95/100) 34vh, 42vh"):
+def screen(name, alt, eager="", sizes="(max-width: 700px) 70vw, 320px"):
+    name = real(name)
     out = ["<picture>"]
     for theme in ("dark", "light"):
         media = f' media="{DARK}" data-dark' if theme == "dark" else ""
@@ -95,13 +76,15 @@ def screen(name, alt, eager="", sizes="(max-aspect-ratio: 95/100) 34vh, 42vh"):
     return "".join(out)
 
 
-def framed(name, alt, theme="", sizes="(max-width: 700px) 70vw, 330px"):
+def always_dark(s):
+    """For a deep sheet: the app's dark screens, whatever the page wears."""
+    s = re.sub(r'<source type="image/avif" srcset="[^>]*>', "", s)
+    return s.replace(f' media="{DARK}" data-dark', "").replace("-light-540.webp", "-dark-540.webp")
+
+
+def framed(name, alt, theme="", sizes="(max-width: 700px) 70vw, 320px"):
     s = screen(name, alt, "", sizes)
-    return f'<div class="scr">{always_dark(s, name) if theme else s}</div>'
-
-
-def phone(name, alt):
-    return f'<figure class="ph free own">{framed(name, alt)}</figure>'
+    return f'<div class="scr">{always_dark(s) if theme else s}</div>'
 
 
 def crop(name, alt, w, h):
@@ -110,10 +93,42 @@ def crop(name, alt, w, h):
             f'<source type="image/avif" srcset="{s}-light.avif"><img class="crop" src="{s}-light.webp" width="{w}" height="{h}" alt="{alt}" loading="lazy" decoding="async"></picture>')
 
 
-def window(hour):
-    """The round window at a page's own hour, for the head of an inner page."""
-    return (f'<picture class="porthole"><source type="image/avif" srcset="{art(f"round_{hour}.avif")}">'
-            f'<img src="{art(f"round_{hour}.webp")}" width="840" height="840" alt="" fetchpriority="high"></picture>')
+def has_cut(name):
+    if (SHOTS / "cut" / f"{name}-light.webp").exists():
+        return True
+    MISSING.append(f"cut/{name}")
+    return False
+
+
+def cut(name, alt):
+    """A card or widget of the app on clear ground, at twice its size."""
+    d = (SHOTS / "cut" / f"{name}-light.webp").read_bytes()
+    w, h = webp_size(d)
+    return crop(f"cut/{name}", alt, w, h).replace('class="crop"', 'class="cutout"')
+
+
+def webp_size(d):
+    kind = d[12:16]
+    if kind == b"VP8X":
+        return int.from_bytes(d[24:27], "little") + 1, int.from_bytes(d[27:30], "little") + 1
+    if kind == b"VP8L":
+        n = int.from_bytes(d[21:25], "little")
+        return (n & 0x3FFF) + 1, (n >> 14 & 0x3FFF) + 1
+    return int.from_bytes(d[26:28], "little") & 0x3FFF, int.from_bytes(d[28:30], "little") & 0x3FFF
+
+
+def poster(rest_name, alt="", eager=""):
+    """A still from the stage: the first paint, and the page without WebGL, script or motion."""
+    name, cls = rest_name.split()
+    out = [f'<picture class="poster {cls}">']
+    for mode in ("dark", "light"):
+        media = f' media="{DARK}" data-dark' if mode == "dark" else ""
+        out.append(f'<source type="image/avif"{media} srcset="{art(f"poster-{name}-{mode}.avif")}">')
+        if mode == "dark":
+            out.append(f'<source type="image/webp"{media} srcset="{art(f"poster-{name}-{mode}.webp")}">')
+    load = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
+    out.append(f'<img src="{art(f"poster-{name}-light.webp")}" width="1080" height="1080" alt="{alt}" {load}></picture>')
+    return "".join(out)
 
 
 # ── The ring, the line, the month ─────────────────────────────────────────
@@ -167,12 +182,28 @@ def ring_line():
     return f'<svg class="beads own" viewBox="0 0 784 36" role="img" aria-label="The same 28 beads in one line, day 1 to day 28.">{beads}</svg>'
 
 
+FIRST = datetime.date.fromisoformat(RING[0]["date"])
+assert (FIRST.year, FIRST.month, FIRST.day) == (2026, 12, 4), "the beads fold into December 2026, where day 28 is the 31st"
+
+
+def kept(d):
+    """What the app's month shows for this day: recorded, estimated, or nothing but its number."""
+    return "rec" if d <= 5 else "est" if tone(d) in "fo" else "est due" if (FIRST + datetime.timedelta(days=d - 1)).isoformat() >= RING[22]["from"] else "bare"
+
+
 def ring_month():
-    out = ['<svg class="beads own" viewBox="0 0 308 178" role="img" aria-label="The same beads in four rows of seven. The days after day 23 are see-through.">']
-    for d in range(1, 29):
-        x, y = 22 + (d - 1) % 7 * 44, 22 + (d - 1) // 7 * 44
-        out.append(bead(x, y, 19, d, d > 23) + f'<text x="{x}" y="{y + 5}">{d}</text>')
+    out = ['<svg class="beads own" viewBox="0 0 308 222" role="img" aria-label="The same beads as December 2026: day 1 is the 4th. The recorded period is filled. Estimated fertile days and the next period are dashed.">']
+    for n in range(1, 32):
+        x, y = 22 + n % 7 * 44, 22 + n // 7 * 44
+        out.append((bead(x, y, 19, 1 if "due" in kept(n - 3) else n - 3, "est" in kept(n - 3)) if n > 3 and kept(n - 3) != "bare" else "") + f'<text x="{x}" y="{y + 5}">{n}</text>')
     return "".join(out) + "</svg>"
+
+
+def beadset():
+    """The same 28 beads as page elements. The stage lifts them out of the glass and lays them out."""
+    grid = "".join(f'<span style="--c:{n % 7};--w:0">{n}</span>' for n in (1, 2, 3))
+    beads = "".join(f'<i class="t-{tone(d)} {kept(d)}"><b>{d}</b><em>{d + 3}</em></i>' for d in range(1, 29))
+    return f'<div class="month-grid" aria-hidden="true"><p>December</p>{grid}</div><div class="beadset" aria-hidden="true">{beads}</div>'
 
 
 # ── A range that widens ───────────────────────────────────────────────────
@@ -193,7 +224,7 @@ def vary():
     return (f'<fieldset class="vary js-only"><legend>How much do your cycles vary?</legend><div class="pick">{radios}</div></fieldset>'
             f'<div class="range" aria-live="polite"><p class="t1">Next period</p>{lines}</div>'
             f'<div class="days-row" aria-hidden="true" style="--t:{total}" data-sets=\'{json.dumps(sets)}\'>{beads}</div>'
-            '<div class="est-small"><p>The solid bead is the most likely day.</p><p>Worked out by the app’s own code from made-up cycles.</p>'
+            '<div class="est-small"><p>The full bead is the most likely day.</p><p>Worked out by the app’s own code from made-up cycles.</p>'
             '<p>Not birth control. No day in the app is free of pregnancy risk.</p>'
             f'<p><a class="more" href="/how-estimates-work/">How the estimate works{icon("forward")}</a></p></div>')
 
@@ -224,13 +255,13 @@ def words():
         chips = "".join(f'<li data-w="{n}"><img src="/assets/symbols/{symbol_of(e)}.svg" width="48" height="48" alt=""><span>{"Light flow" if e["field"] == "flow" else e["label"]}</span></li>'
                         for n, e in enumerate(s["entries"]))
         left = f'<p class="small">“No {s["leftOut"][0].lower()}” is understood too: nothing is recorded for it.</p>' if s["leftOut"] else ""
-        out.append(f'<div class="say" data-say{"" if i == 0 else " hidden"}><blockquote class="paper hand">{line}</blockquote><div class="logrow"><p class="t1">Your log</p><ul>{chips}</ul>{left}</div></div>')
+        out.append(f'<div class="say" data-say{"" if i == 0 else " hidden"}><blockquote class="pane said">{line}</blockquote><div class="logrow"><p class="t1">Your log</p><ul>{chips}</ul>{left}</div></div>')
     return ('<div class="says" id="says">' + "".join(out)
             + f'<p class="again js-only"><button class="btn quiet sm" type="button" id="say-next">Try another{icon("again")}</button></p></div>')
 
 
 def used_symbols():
-    return sorted({symbol_of(e) for s in DEMO["words"] for e in s["entries"]})
+    return sorted({symbol_of(e) for s in DEMO["words"] for e in s["entries"]} | {p for _, _, p in SOUNDS})
 
 
 def symbol_file(name):
@@ -276,26 +307,171 @@ def patterns():
     return "".join(out) + '</svg><p class="key small"><span><i class="k-dot"></i>Tender breasts logged</span><span><i class="k-per"></i>Period</span></p>'
 
 
-# ── Seven stages of life ──────────────────────────────────────────────────
+# ── Findings, side by side ────────────────────────────────────────────────
+
+def insight_rail():
+    items = (("patterns", "What goes together", "Two things you logged that keep turning up on the same days.", "The page What goes together: links between two things that were logged."),
+             ("compare", "Two cycles, side by side", "Lay this month over any other and see what changed.", "Two cycles compared, day by day."),
+             ("trend", "How regular you are", "Cycle lengths over time, next to the usual range.", "Insights, trend: in this sample, cycles of 27 to 30 days."),
+             ("year", "Your year, as a story", "What the year looked like. It is made on your phone and stays there.", "Your year: a story made from the records of one year."),
+             ("report", "A report you can hand over", "Choose the months and what goes in. Leave the rest out.", "The report screen: choose 3, 6 or 12 months and which symptoms to include."))
+    cells = "".join(f'<li><div class="ph">{framed(n, alt, "dark")}</div><h3>{t}</h3><p>{d}</p></li>' for n, t, d, alt in items)
+    return f'<div class="rail"><div class="pin"><ul>{cells}</ul></div></div>'
+
+
+# ── Nine stages of life ───────────────────────────────────────────────────
 
 STAGES = (
-    ("periods", "Periods", "Dates, symptoms, reminders.", "Day 3 of a period. The next one is estimated 19 to 23 January."),
-    ("irregular", "Irregular cycles", "Wider ranges, or no date at all when there is no honest one.", "Period in about 10 days, estimated 30 December to 11 January: a wide range."),
-    ("conceive", "Trying for a baby", "Ovulation tests, temperature and an estimated fertile window.", "Most fertile days in about 2 days. You could be fertile already."),
-    ("pregnant", "Pregnancy", "Week by week. Period estimates stop.", "24 weeks and 3 days, 109 days to go."),
-    ("after-loss", "After a birth or a loss", "Estimates stay off until your periods return.", "No estimates for now. Estimates are paused until your periods return."),
-    ("perimenopause", "Perimenopause", "Hot flushes, sleep, and cycles that do what they like.", "Cycle day 52. It has been a while since the last recorded period."),
-    ("off", "None of that", "Turn predictions off and keep a private log.", "Cycle day 23. You turned period predictions off."),
+    ("first-period", "A first period", "What to expect, in plain words. No estimates until there is something to estimate from.", "First period: what to expect, before the first period.", "period"),
+    ("stage-periods", "Periods", "Dates, symptoms, reminders.", "The Today screen: day 3 of a period.", "period"),
+    ("stage-irregular", "Irregular cycles", "Wider ranges, or no date at all when there is no honest one.", "The Today screen: period in about 10 days, with a wide range.", "luteal"),
+    ("stage-conceive", "Trying for a baby", "Ovulation tests, temperature and an estimated fertile window.", "The Today screen: most fertile days, estimated.", "fertile"),
+    ("stage-pregnant", "Pregnancy", "Week by week. Period estimates stop.", "The Today screen: 24 weeks and 3 days.", "ov"),
+    ("after-birth", "After a birth", "Recovery, feeds and nappies. Estimates wait until your periods return.", "After birth: recovery, feeding and nappies.", "foll"),
+    ("stage-after-loss", "After a loss", "Quiet. Estimates stay off until your periods return.", "The Today screen: no estimates for now.", "luteal"),
+    ("stage-perimenopause", "Perimenopause", "Hot flushes, sleep, and cycles that do what they like.", "The Today screen: it has been a while since the last recorded period.", "ov"),
+    ("stage-off", "None of that", "Turn predictions off and keep a private log.", "The Today screen with period predictions turned off.", "foll"),
 )
+START_STAGE = 3
 
 
 def stages():
-    keys = "".join(f'<li><button type="button" data-stage="{k}" id="st-{k}"{" class=on" if i == 0 else ""}><b>{t}.</b> <span>{d}</span></button></li>' for i, (k, t, d, _) in enumerate(STAGES))
-    screens = "".join(f'<div data-screen="{k}"{"" if i == 0 else " class=late hidden"}>{screen("stage-" + k, "The Today screen: " + a, "", "(max-width: 700px) 62vw, 300px")}</div>' for i, (k, _, _, a) in enumerate(STAGES))
-    return f'<div class="sheet"><ul class="tabs" id="stage-tabs">{keys}</ul></div><figure class="stage-ph"><div class="ph free" id="stage-phone"><div class="scr">{screens}</div></div></figure>'
+    keys = "".join(f'<li style="--n:{i};--c:var(--{c})"><button type="button" data-stage="{k}" id="st-{k}"{" class=on" if i == START_STAGE else ""}><b>{t}</b><span>{d}</span></button></li>' for i, (k, t, d, _, c) in enumerate(STAGES))
+    screens = "".join(f'<div data-screen="{k}"{"" if i == START_STAGE else " hidden"}>{screen(k, a, "", "(max-width: 700px) 62vw, 320px")}</div>' for i, (k, _, _, a, _) in enumerate(STAGES))
+    return f'<div class="dial"><ul class="tabs" id="stage-tabs" style="--at:{START_STAGE}">{keys}</ul></div><p class="stage-say js-only" id="stage-say" aria-hidden="true">{STAGES[START_STAGE][2]}</p><figure class="stage-ph"><div class="ph" id="stage-phone"><div class="scr">{screens}</div></div></figure>'
 
 
-# ── The note ──────────────────────────────────────────────────────────────
+# ── Care ──────────────────────────────────────────────────────────────────
+
+SOUNDS = (("rain", "Rain", "rain"), ("fireplace", "Fireplace", "campfire"), ("waves", "Waves", "waves"))
+COURSES = ("Understand your cycle", "Easier periods", "Sleeping better before a period", "Eating well and iron", "Moods before a period", "Getting ready to see a doctor about pain")
+
+
+def sounds():
+    keys = "".join(f'<button class="sound" type="button" aria-pressed="false" data-sound="{SOUND[k + ".ogg"]}" data-alt="{SOUND[k + ".m4a"]}"><span class="disc pane"><i></i><i></i><i></i><img src="/assets/symbols/{p}.svg" width="48" height="48" alt=""></span>{t}<small class="js-only">Play</small></button>' for k, t, p in SOUNDS)
+    mix = f'<figure class="mix">{cut("card-relax", "Two sounds playing together in the app, each with its own volume.")}</figure>' if has_cut("card-relax") else ""
+    return f'<div class="sounds" role="group" aria-label="Three sounds from the app">{keys}</div>{mix}'
+
+
+def breathe():
+    tones = ("period", "luteal", "ov", "luteal")
+    def ring(n, r, w, off):
+        return "".join(f'<path style="--c:var(--{tones[i % 4]})" transform="rotate({360 / n * i + off:.1f} 200 200)" d="M200 200C{200 - w} {200 - r * .45:.0f} {200 - w * .7:.0f} {200 - r * .92:.0f} 200 {200 - r}C{200 + w * .7:.0f} {200 - r * .92:.0f} {200 + w} {200 - r * .45:.0f} 200 200Z"/>' for i in range(n))
+    return ('<div class="breathe"><div class="stack"><h3 class="d3">In for four. Out for six.</h3><p class="t2">The app has breathing exercises that you follow with your eyes. This is one of them, more or less.</p>'
+            '<p class="js-only"><button class="btn quiet" type="button" id="breath" aria-pressed="false"><span>Breathe with the flower</span></button></p><p class="breath-say" id="breath-say" role="status"></p></div>'
+            f'<svg class="bloom" viewBox="0 0 400 400" aria-hidden="true"><g class="two-l">{ring(8, 190, 74, 22.5)}</g><g>{ring(8, 140, 58, 0)}</g><circle cx="200" cy="200" r="17" fill="#e9b25e"/></svg></div>')
+
+
+def courses():
+    tones = ("period", "foll", "ov", "fertile", "luteal", "period")
+    return "<ol>" + "".join(f'<li style="--c:var(--{c})">{t}</li>' for t, c in zip(COURSES, tones)) + "</ol>"
+
+
+FRIENDS = (("luna", "Luna"), ("miso", "Miso"), ("maple", "Maple"), ("pip", "Pip"))
+KIND = {"luna": "a bunny", "miso": "a cat", "maple": "a bear", "pip": "a fox"}
+
+
+def friends():
+    return '<div class="pals">' + "".join(f'<figure><img src="{art(k + ".webp")}" width="512" height="512" alt="{n}, {KIND[k]}" loading="lazy" decoding="async"><figcaption>{n}</figcaption></figure>' for k, n in FRIENDS) + "</div>"
+
+
+# ── The body, the phone ───────────────────────────────────────────────────
+
+def body_care():
+    def phone(n, alt, t):
+        return f'<figure><div class="ph">{framed(n, alt)}</div><figcaption>{t}</figcaption></figure>'
+
+    def card(c, n, alt, t):
+        return f'<figure>{cut(c, alt)}<figcaption>{t}</figcaption></figure>' if has_cut(c) else phone(n, alt, t)
+    return ('<div class="table-top">' + phone("pain-map", "The pain map: where it hurts, how strongly and what it feels like.", "Pain map")
+            + card("card-product", "products", "A tampon in for two hours, with a reminder.", "Period products, with a timer")
+            + card("card-medicine", "medicines", "Medicines of the day, and what was taken.", "Medicines")
+            + card("card-reminder", "reminders", "Reminders, each with its own switch.", "Reminders") + "</div>")
+
+
+LOOKS = (("classic", "CycleCare"), ("calendar", "Calendar"), ("notes", "Notes"), ("weather", "Weather"), ("moon", "Moon"))
+
+
+def home_screen():
+    pics = [art(f"icon-{k}.webp") for k, _ in LOOKS]
+    out = (f'<div class="homescreen"><div class="mask"><button class="coin" type="button" id="coin" data-looks=\'{json.dumps([[p, n] for p, (_, n) in zip(pics, LOOKS)])}\' aria-describedby="coin-name"><span><img src="{pics[0]}" width="256" height="256" alt="The app’s icon. Press to change it."><img src="{pics[1]}" width="256" height="256" alt=""></span></button>'
+           '<output id="coin-name" aria-live="polite">CycleCare</output><p class="small js-only">Press the icon.</p><p class="nojs">It can be called Calendar, Notes, Weather or Moon, with an icon to match.</p></div>')
+    for cls, c, alt in (("w1", "widget-ring", "Widget: the cycle ring"), ("w2", "widget-week", "Widget: the week"), ("w3", "widget-quick-log", "Widget: log with one tap"), ("w4", "widget-companion", "Widget: the companion")):
+        if has_cut(c):
+            out += f'<figure class="wg {cls}">{cut(c, alt)}</figure>'
+    return out + "</div>"
+
+
+ACCENTS = (("plum", "Plum"), ("rose", "Rose"), ("lavender", "Lavender"), ("ocean", "Ocean"), ("mint", "Mint"), ("peach", "Peach"), ("berry", "Berry"), ("teal", "Teal"))
+SEEDS = {"plum": "#793F58", "rose": "#BC667D", "lavender": "#8975AC", "ocean": "#537CA1", "mint": "#547C68", "peach": "#B98263", "berry": "#9B4D6C", "teal": "#4C837C"}
+
+
+def swatches():
+    return ('<div class="swatches" role="radiogroup" aria-labelledby="h-paint">'
+            + "".join(f'<label class="swatch" style="--c:{SEEDS[k]}"><input type="radio" name="accent" value="{k}"{" checked" if k == "plum" else ""}><i></i><span>{t}</span></label>' for k, t in ACCENTS) + "</div>")
+
+
+def _hex(h):
+    return [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+
+
+def _lum(c):
+    f = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in c]
+    return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]
+
+
+def accents():
+    """The accent for buttons, light and dark, moved only until its words can be read (5:1)."""
+    out = [f':root{{--wall-light:url({art("wall-plum-light.avif")});--wall-dark:url({art("wall-plum-dark.avif")})}}']
+    for k, seed in SEEDS.items():
+        if k == "plum":
+            continue
+        c = _hex(seed)
+        while 1.05 / (_lum(c) + .05) < 5.4:
+            c = [v * .985 for v in c]
+        d = _hex(seed)
+        while (_lum(d) + .05) / (_lum(_hex("#32212a")) + .05) < 6.4:
+            d = [v + (1 - v) * .03 for v in d]
+        say = lambda c: "#" + "".join(f"{round(v * 255):02x}" for v in c)
+        out.append(f':root[data-accent={k}]{{--wall-light:url({art(f"wall-{k}-light.avif")});--wall-dark:url({art(f"wall-{k}-dark.avif")});--plum:{say(c)};--focus:{say(c)}}}'
+                   f':root[data-accent={k}][data-theme=dark],:root[data-accent={k}] .deep{{--plum:{say(d)};--focus:{say(d)}}}')
+    return "\n".join(out)
+
+
+# ── The wall of pictures ──────────────────────────────────────────────────
+
+SHEET = json.loads((SRC / "art/symbols.json").read_text())
+
+
+def symbol_count():
+    return str(SHEET["different"])
+
+
+def symbol_field():
+    names = json.dumps(SHEET["names"], ensure_ascii=False).replace("'", "&#39;")
+    sheet = f'image-set(url({art("symbols.avif")}) type("image/avif"),url({art("symbols.webp")}) type("image/webp"))'.replace('"', "&quot;")
+    return (f'<div class="field" id="field" style="--sym:{sheet}" data-sheet="{art("symbols.avif")}" data-cols="{SHEET["cols"]}" data-rows="{SHEET["rows"]}" data-names=\'{names}\' role="img" '
+            f'aria-label="A wall of {SHEET["different"]} small round pictures from the log, such as cramps, headache, tired, running, water and sleep."><output class="js-only" id="lens-name" aria-hidden="true" hidden></output></div>')
+
+
+# ── History ───────────────────────────────────────────────────────────────
+
+def history():
+    out, n = [], 0
+    lengths = [28, 29, 27, 30, 28, 26, 28, 31, 29, 28, 27, 28, 30, 29, 28, 26, 27, 29, 28, 30, 28, 27, 29, 28, 31, 28, 27, 29, 30, 28, 28, 27, 29, 28, 30, 28, 27, 29, 28, 28, 30, 27, 28, 29, 28, 31, 28, 27, 29, 28, 28, 30]
+    day, starts = 9, []
+    for x in lengths:
+        starts.append(day)
+        day += x
+    for i, year in enumerate((2023, 2024, 2025, 2026)):
+        a, b = i * 365, (i + 1) * 365
+        bars = "".join(f'<rect class="p" x="{(s - a) / 365 * 1000:.1f}" y="6" width="13" height="22" rx="6.5"/>' for s in starts if a <= s < b - 5)
+        out.append(f'<p style="--n:{i}"><span>{year}</span><svg viewBox="0 0 1000 34" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="4" width="998" height="26" rx="13"/>{bars}</svg></p>')
+    return (f'<div class="years" role="img" aria-label="Four years of periods, 2023 to 2026, filling in line by line. Made-up data.">{"".join(out)}</div>'
+            f'<figure class="ph im-phone">{framed("import", "What a file from another app holds, checked before it is added.")}</figure>')
+
+
+# ── For two ───────────────────────────────────────────────────────────────
 
 def note():
     n, late = DEMO["note"], DEMO["late"]
@@ -309,34 +485,13 @@ def note():
     sw = "".join(f'<label class="sw"><input type="checkbox" role="switch" data-ln="{k}"{" checked" if on else ""}><span>{t}</span></label>' for k, on, t, _ in lines)
     plain = "".join(f"<li>{t}: {'on' if on else 'off'}</li>" for _, on, t, _ in lines)
     ink = "".join(f'<p class="ln{" on" if on else ""}" data-ln="{k}"{"" if on else " hidden"}><span>{x}</span></p>' for k, on, _, x in lines)
-    return (f'<div class="can stack"><h3 class="d3">What Sam can see</h3><div class="js-only">{sw}</div><ul class="nojs plain">{plain}</ul>'
+    return (f'<div class="can pane"><h3 class="t1">What Sam can see</h3><div class="js-only">{sw}</div><ul class="nojs plain">{plain}</ul>'
             f'<p class="locked">{icon("lock")}<span>Daily notes, sex, tests, weight and medication. These have no switch. They cannot be shared.</span></p>'
             f'<button class="btn quiet js-only" type="button" id="late" aria-pressed="false">What if I am late?</button></div>'
-            f'<div class="note"><div class="paper big" id="note" aria-live="polite"><p class="to">Asha, today</p>'
+            f'<div class="their"><div class="sees-it pane" id="note" aria-live="polite"><p class="to">On Sam’s phone: Asha, today</p>'
             f'<p class="ln" data-ln="late" hidden><span>No estimate right now.</span></p>{ink}<p class="ln" data-ln="none" hidden><span>No update right now.</span></p></div>'
-            '<p class="under-note" id="late-note"><span class="nojs">If a period is late, the note only says “No estimate right now”. </span><span class="lt">They are not told that it is late.</span></p></div>')
+            '<p class="under-note" id="late-note"><span class="nojs">If a period is late, their page only says “No estimate right now”. </span><span class="lt">They are not told that it is late.</span></p></div>')
 
-
-# ── The walk along the sill ───────────────────────────────────────────────
-
-def film(shape):
-    return sorted(k for k in ART["files"] if re.fullmatch(rf"sill/{shape}/f\d+\.avif", k))
-
-
-def sill():
-    pics = []
-    for i, alt in enumerate(("A folded note with a red wax heart, a candle and a lamp on three linen books.", "The phone lies face down on the sill, below the window.", "Two mugs that nearly touch, next to a knitted hot water bottle.")):
-        srcs = []
-        for shape in ("tall", "desk"):
-            frames = film(shape)
-            f = frames[round((len(frames) - 1) * (0, .62, 1)[i])]
-            srcs.append((shape, f))
-        tall, desk = srcs[0][1], srcs[1][1]
-        pics.append(f'<picture class="fr"><source media="{TALL}" srcset="{art(tall)}"><img src="{art(desk)}" width="1440" height="900" alt="{alt}" loading="lazy" decoding="async"></picture>')
-    return "".join(pics)
-
-
-# ── A card ────────────────────────────────────────────────────────────────
 
 CARDS = ("Which photo of us was never taken, and should have been?", "Fetch one blanket. Share it badly.",
          "You may switch off one sound for ever. Which one goes?", "There is a door in the wall that was not there yesterday. Who opens it?",
@@ -345,120 +500,54 @@ CARDS = ("Which photo of us was never taken, and should have been?", "Fetch one 
 
 
 def cards():
-    return ('<div class="deck-copy stack"><p class="d3">Take one.</p><p class="t2">Works on one phone. No code, no connection.</p>'
-            f'<p class="js-only"><button class="btn quiet" type="button" id="card-next">Another one{icon("again")}</button></p></div>'
-            f'<div class="deck" id="deck" data-cards=\'{json.dumps(CARDS, ensure_ascii=False)}\'>'
-            '<div class="card c5" aria-hidden="true"></div><div class="card c4" aria-hidden="true"></div><div class="card c3" aria-hidden="true"></div>'
-            f'<div class="card c2" aria-hidden="true"><p class="hand"></p></div><div class="card c1" id="card"><p class="hand" aria-live="polite">{CARDS[0]}</p></div></div>'
-            f'<ul class="nojs plain cards-list">{"".join(f"<li>{c}</li>" for c in CARDS[1:4])}</ul>')
+    return (f'<div class="deck" id="deck" data-cards=\'{json.dumps(CARDS, ensure_ascii=False)}\'><div class="card c3" aria-hidden="true"></div>'
+            f'<div class="card c2" aria-hidden="true"><p></p></div><div class="card c1" id="card"><p aria-live="polite">{CARDS[0]}</p></div></div>'
+            '<div class="stack"><h3 class="t1" id="together">Together, on one phone</h3><p>Questions, guessing games and small plans. No scores, no streaks, and it never looks at your cycle.</p>'
+            f'<p class="js-only"><button class="btn quiet sm" type="button" id="card-next">Another card{icon("again")}</button></p></div>')
 
 
-# ── The garden ────────────────────────────────────────────────────────────
+# ── Airplane mode ─────────────────────────────────────────────────────────
 
-FRIENDS = (("luna", "Luna, a bunny"), ("miso", "Miso, a cat"), ("maple", "Maple, a bear"), ("pip", "Pip, a fox"))
-
-
-def garden():
-    out = [still("garden", "")]
-    for key in ("night", "first"):
-        if has(f"tall/bed_{key}"):
-            out.append(f'<picture class="bed bed-{key}"><source media="{TALL}" srcset="{art(f"tall/bed_{key}")}"><img src="{art(f"desk/bed_{key}")}" width="2400" height="1350" alt="" loading="lazy" decoding="async"></picture>')
-    out.append('<canvas class="grow" aria-hidden="true"></canvas><div class="pals">')
-    out += [f'<img class="pal {n}" src="{art(n)}" width="512" height="512" alt="{alt}" loading="lazy" decoding="async">' for n, alt in FRIENDS]
-    out.append("</div>")
-    if has("tall/bed_front"):
-        out.append(f'<picture class="lip"><source media="{TALL}" srcset="{art("tall/bed_front")}"><img src="{art("desk/bed_front")}" width="2400" height="260" alt="" loading="lazy" decoding="async"></picture>')
-    return "".join(out)
+def flight():
+    return ('<svg class="flight" viewBox="0 0 1200 170" aria-hidden="true"><path class="way" d="M20 150C260 30 520 10 760 60S1100 130 1180 40"/>'
+            '<g class="jet"><path d="M30 0c0-3.600-4-5.600-9-5.600H8L-9-25h-7l8 19.400h-13L-28-14h-5.500L-29 0l-4.500 14h5.500l7-8.400H-8L-16 25h7L8 5.600h13c5 0 9-2 9-5.600Z"/></g></svg>')
 
 
-def strip():
-    return f'<div class="rise"><img class="strip" src="{art("strip")}" width="1600" height="220" alt="" loading="lazy" decoding="async"></div>'
+# ── Header, menu, footer ──────────────────────────────────────────────────
+
+NAV = (("The app", "/#today", "app"), ("Insights", "/#insights", "chart"), ("For two", "/partner/", "two"), ("Privacy", "/#privacy", "lock"), ("Help", "/support/", "help"))
+CURRENT = {"partner": 2, "privacy": 3, "support": 4}
+DAYS = ((1, "Today", "today"), (4, "Honest estimates", "estimates"), (6, "Logging", "log"), (9, "The ring and the calendar", "calendar"), (12, "Insights and the report", "insights"),
+        (14, "Every stage of life", "stages"), (17, "Care and companions", "care"), (19, "Pain, products, medicines", "body"), (21, "Icons, widgets, colours", "yours"), (22, "Bring your history", "import"),
+        (23, "For two", "two"), (25, "Privacy", "privacy"), (27, "What is not done yet", "unfinished"), (28, "The garden", "start"))
 
 
-# ── Header ────────────────────────────────────────────────────────────────
-
-NAV = (("The app", "/#today", "app"), ("For two", "/#two", "two"), ("Privacy", "/#leaves", "lock"), ("Help", "/support/", "help"))
-
-
-def rail():
-    at = (0, .5, .74, 1)
-    items = "".join(f'<li style="--at:{a}"><a href="{h}">{t}</a></li>' for (t, h, _), a in zip(NAV, at))
-    return f'<nav class="rail" aria-label="Main"><ul>{items}</ul><div class="days" aria-hidden="true"><i></i><i class="done"></i><b>1</b></div></nav>'
+def head_nav(page):
+    items = "".join(f'<a href="{"/privacy/" if i == 3 and page != "index" else h}"{" aria-current=page" if CURRENT.get(page) == i else ""}>{t}</a>' for i, (t, h, _) in enumerate(NAV))
+    return f'<nav aria-label="Main">{items}</nav>'
 
 
-CURRENT = {"partner": 1, "privacy": 2, "terms": -1, "delete-data": 2, "support": 3}
-
-
-def links(page):
-    items = "".join(f'<a href="{"/partner/" if i == 1 else "/privacy/" if i == 2 else h}"{" aria-current=page" if CURRENT.get(page) == i and page != "delete-data" else ""}>{t}</a>' for i, (t, h, _) in enumerate(NAV))
-    return f'<nav class="bar-links" aria-label="Main">{items}</nav>'
+def day_list():
+    return "".join(f'<li><a href="/#{a}"><span>Day {d}</span>{t}</a></li>' for d, t, a in DAYS)
 
 
 def dock_links():
-    return "".join(f'<a href="{h}">{icon(i)}<span>{t}</span></a>' for t, h, i in NAV)
+    return "".join(f'<a href="{h}">{icon(i)}<span>{t}</span></a>' for t, h, i in (NAV[0], NAV[1], NAV[3], NAV[4]))
+
+
+def bead_rule():
+    return '<div class="rule" aria-hidden="true">' + "".join(f'<i class="t-{tone(d)}"></i>' for d in range(1, 29)) + "</div>"
 
 
 # ── What the scripts need to know ─────────────────────────────────────────
 
-def plants():
-    """name: three stages of growth, each [rectangle in the sheet, foot]."""
-    items = json.loads((SRC.parent.parent / "assets/pets/garden/garden.json").read_text())["items"]
-    own = ART["manifest"].get("plants")
-    if own:
-        return own
-    names = sorted({i["plant"] for i in items.values() if i.get("kind") == "plant"})
-    return {n: [[items[f"{n}_{k}"]["rect"], items[f"{n}_{k}"]["anchor"]] for k in (1, 2, 3)] for n in names}
-
-
-def always_dark(s, name):
-    s = s.replace(f' media="{DARK}" data-dark', "").replace(f"{name}-light", f"{name}-dark")
-    return re.sub(rf'<source type="image/avif" srcset="/assets/shots/{name}-dark-360[^>]*>', "", s, count=1)
-
-
-def sill_phone(name="today", dark=False):
-    s = screen(name, "", "")
-    if dark:
-        s = always_dark(s, name)
-    return f'<div class="ph sill-ph js-only" aria-hidden="true"><div class="scr">{s}</div></div>'
-
-
-def geometry(m):
-    """The artist's manifest, cut down to what the engine reads. Every box lies on the wall plane as seen from home."""
-    def flat(q, y):
-        f = 9 / (9 + y)
-        return [round(q["x"][0] * f, 4), round(q["x"][1] * f, 4), round((q["z"][0] - 1.3) * f + 1.3, 4), round((q["z"][1] - 1.3) * f + 1.3, 4)]
-
-    def box(o):
-        b = o.get("plate") or o.get("box")
-        return [*b["x"], *b["z"]] if b else flat(o["quad"], o["y"])
-
-    rooms = {}
-    for shape, r in m["rooms"].items():
-        w, h = r.get("atlas", (1, 1))
-        rooms[shape] = {"plate": box(r), "anchors": r["anchors"],
-                        "things": [{"y": t["y"], "box": box(t), "uv": [round(v / d, 5) for v, d in zip(t["rect"], (w, h, w, h))]} for t in r.get("things", ())]}
-        if r.get("curtain"):
-            rooms[shape]["curtain"] = {"y": r["curtain"]["y"], "box": box(r["curtain"])}
-    v = m["view"]
-    view = {"layers": [{"name": k["name"], "y": k["y"], "box": box(k)} for k in v["layers"]], "cloud": {"y": v["cloud"]["y"], "box": box(v["cloud"])},
-            "cottage": box(v["cottage"]), "shore": v["water"]["shore"]}
-    out = {"rooms": rooms, "view": view, "bead": bool(m.get("bead"))}
-    for k in ("garden", "steam"):
-        if m.get(k):
-            out[k] = m[k]
-    return out
-
-
 def data(stage_v):
-    keep = re.compile(r"(desk|tall)/(wall|things|curtain|glass|view|bead|cottage|water)|sill/|plants|view_|bead_|cottage|water|glass_|luna")
-    files = {re.sub(r"\.\w+$", "", k): v for k, v in ART["files"].items() if keep.match(k) and "poster" not in k}
-    m = geometry(ART["manifest"])
-    frames = {s: len(film(s)) for s in ("desk", "tall")}
-    blob = {"stage": f"/assets/stage.js?v={stage_v}", "art": "/assets/art/", "files": files, "manifest": m, "frames": frames,
-            "ring": [ring_words(d) for d in range(1, 29)], "tones": "".join(tone(d) for d in range(1, 29)), "plants": plants()}
+    walls = {k[5:-5]: art(k) for k in ART if k.startswith("wall-") and k.endswith(".avif")}
+    blob = {"stage": f"/assets/stage.js?v={stage_v}", "walls": walls, "film": [real("today"), real("late")], "day": 23, "tones": "".join(tone(d) for d in range(1, 29)), "ring": [ring_words(d) for d in range(1, 29)]}
     text = json.dumps(blob, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     return f'<script type="application/json" id="data">{text}</script>\n'
 
 
-PIECES = {f.__name__: f for f in (icon, art, still, screen, framed, phone, crop, window, dial, ring_line, ring_month, ring_day, vary, words,
-                                  patterns, stages, note, sill, cards, garden, strip, dock_links, sill_phone)}
+PIECES = {f.__name__: f for f in (icon, art, poster, screen, framed, crop, dial, ring_line, ring_month, ring_day, beadset, vary, words, patterns, insight_rail, stages,
+                                  sounds, breathe, courses, friends, body_care, home_screen, swatches, symbol_count, symbol_field, history, note, cards, flight,
+                                  day_list, dock_links, bead_rule)}

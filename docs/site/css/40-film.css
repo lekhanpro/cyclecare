@@ -1,0 +1,63 @@
+/* 1. The opening, and 2. the way into the app.
+   Default: pictures and words in a layout of their own (no script, no WebGL, motion off).
+   [data-film]: the words float over the stage and the scroll moves it. */
+.hero{position:relative;min-height:100svh;align-content:center;padding-block:112px 40px}
+.hero-copy{position:relative;z-index:1}
+.hero .t2{margin-top:clamp(22px,2.2vw,34px);max-width:29em}
+.hero .acts{margin-top:clamp(26px,2.6vw,40px)}
+.hero .state{align-self:end;margin-top:clamp(30px,5svh,64px)}
+.poster{position:absolute;z-index:-1;pointer-events:none}.poster img{width:100%;height:auto}
+/* The poster is a square of 1.2 view heights around the middle of the ring, drawn by the stage itself. */
+.p-hero{width:120svh;left:calc(50vw + min(40.1svh,25.2vw));top:52.3svh;translate:-50% -50%}
+@media(min-width:1024px){.hero-copy{grid-column:1/span 9}}
+@media(max-aspect-ratio:95/100){.hero{align-content:start;padding-top:max(104px,13svh)}.p-hero{left:53.7vw;top:73.8svh}.hero .state{display:none}}
+.filmroll{overflow-x:clip}
+[data-gl=on] .poster{visibility:hidden}
+.one{padding-block:var(--beat);display:grid;gap:clamp(28px,4vw,60px);align-items:center}
+.one .p-bloom{position:static;width:min(100%,640px);margin:auto}
+@media(min-width:1024px){.one{grid-template-columns:1fr 1.5fr 1fr}.one .b{align-self:end}}
+.caps{display:grid;gap:var(--beat);padding-bottom:var(--beat)}
+.cap{align-items:center;row-gap:40px}.cap .ph{width:min(74vw,320px);margin-inline:auto}
+@media(min-width:1024px){.cap .stack{grid-column:1/span 7}.cap figure{grid-column:9/-1}}
+[data-film] .filmroll{height:560svh;position:relative}
+[data-film] .hero{height:100svh}
+[data-film] .one{position:absolute;inset:112svh var(--side) auto;padding:0;height:60svh;display:block}[data-film] .one .p-bloom{display:none}
+[data-film] .one p{position:absolute}[data-film] .one .b{max-width:6.3em}[data-film] .one .a{left:0;top:0}[data-film] .one .b{right:0;bottom:0}
+[data-film] .caps{display:block;padding:0}[data-film] .cap{position:absolute;left:0;right:0;height:100svh;align-content:center}[data-film] .cap figure{display:none}
+[data-film] .cap:nth-child(1){top:252svh}[data-film] .cap:nth-child(2){top:384svh}
+@media(max-aspect-ratio:95/100){[data-film] .one .a{top:4svh}[data-film] .one .b{bottom:auto;top:71svh;left:0;max-width:none}
+[data-film] .cap{display:block;padding-bottom:0}[data-film] .cap:nth-child(1){top:336svh;height:96svh}[data-film] .cap:nth-child(2){top:480svh;height:80svh}
+[data-film] .cap .stack{position:sticky;top:auto;bottom:max(96px,11svh);padding:22px 24px 24px;border-radius:var(--r);background:color-mix(in srgb,var(--sheet),transparent 10%);box-shadow:inset 0 0 0 1.5px var(--line),0 30px 50px -36px var(--shade)}[data-film] .cap :is(.d2,h2){font-size:clamp(2rem,9vw,3rem)}[data-film] .cap .stack>*+*{margin-top:.7em}}
+/* 7. The ring to turn, the line, the month */
+.turn .stage{position:relative}
+.ring-pic{position:relative;touch-action:pan-y;width:min(100%,440px);margin-inline:auto}
+.beads{width:100%;height:auto;overflow:visible}.beads .chan{fill:none;stroke:var(--key);stroke-width:44}
+.bd circle:first-child{fill:var(--c)}.bd .gl{fill:#fff;fill-opacity:.6}.bd.ahead circle:first-child{fill-opacity:.34;stroke:var(--c);stroke-width:1.6;stroke-dasharray:3 3}.beads text{font:600 13px var(--text);text-anchor:middle;fill:var(--ink)}
+.t-p{--c:var(--period)}.t-e{--c:var(--foll)}.t-f{--c:var(--fertile)}.t-o{--c:var(--ov)}.t-l{--c:var(--luteal)}
+.mark circle{fill:none;stroke:var(--ink);stroke-width:3}.mark{transform-origin:160px 160px}
+.read{display:block}.read b{display:block;font:400 var(--num)/.92 var(--display);letter-spacing:-.045em}.read .r1{display:block;padding-top:.35em;font-size:var(--t1);font-weight:600;letter-spacing:-.018em;margin-top:.7em}.read .r2,.read .r3{display:block;color:var(--soft);font-size:var(--t2)}.read .r3{min-height:1.45em}
+.dayslide{display:block;margin-top:24px}
+.dayslide input{appearance:none;width:100%;max-width:440px;height:48px;margin:0;background:none;cursor:pointer;display:block}
+.dayslide input::-webkit-slider-runnable-track{height:14px;border-radius:9px;background:linear-gradient(90deg,var(--period) 0 17.8%,var(--foll) 17.8% 32%,var(--fertile) 32% 46%,var(--ov) 46% 50%,var(--fertile) 50% 54%,var(--luteal) 54%);box-shadow:inset 0 1px 3px rgb(60 10 40/.2)}
+.dayslide input::-moz-range-track{height:14px;border-radius:9px;background:linear-gradient(90deg,var(--period) 0 17.8%,var(--foll) 17.8% 32%,var(--fertile) 32% 46%,var(--ov) 46% 50%,var(--fertile) 50% 54%,var(--luteal) 54%)}
+.dayslide input::-webkit-slider-thumb{appearance:none;width:38px;height:38px;margin-top:-12px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fff,#fdf3f7 56%,#ead6e0);box-shadow:0 0 0 3px var(--plum),0 8px 16px -6px var(--shade)}
+.dayslide input::-moz-range-thumb{width:36px;height:36px;border:3px solid var(--plum);border-radius:50%;background:#fff}
+.turn .part{padding-block:clamp(56px,7vw,110px)}.turn .part .beads{margin-top:36px}.rc .beads{max-width:560px}
+.beadset,.month-grid{display:none}
+@media(min-width:1024px){.ra{align-items:center}.ra-copy{grid-column:1/span 6}.ring-pic{grid-column:8/-1}.rc .stack{grid-column:1/span 6}.rc .beads{grid-column:8/-1}.rb .stack{grid-column:1/span 9}}
+[data-film] .turn{height:390svh}[data-film] .turn .stage{position:sticky;top:0;height:100svh;overflow:clip}
+[data-film] .turn .part{position:absolute;inset:0;padding-block:96px 24px;align-content:center}
+[data-film] .turn .ring-pic{width:min(46vw,82svh);aspect-ratio:1;max-width:none;margin:0;grid-area:auto;position:absolute;left:calc(50vw + min(33.1svh,21.4vw));top:50%;translate:-50% -50%;border-radius:50%}
+[data-film] .turn .beads{display:none}
+[data-film] .turn .ra{opacity:calc(1 - var(--out,0));translate:0 calc(var(--out,0)*-50px)}[data-film] .turn.done .ra{pointer-events:none;visibility:hidden}
+[data-film] .turn .rb{opacity:var(--l,0);align-content:start;padding-top:22svh;pointer-events:none}[data-film] .turn .rc{opacity:var(--m,0);pointer-events:none}
+[data-beads] .beadset{display:block;position:absolute;inset:0;opacity:0;pointer-events:none}
+.beadset i{position:absolute;left:0;top:0;border-radius:50%;will-change:transform;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;color:#33202b}
+.beadset i::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 27%,rgb(255 255 255/.92),transparent 30%),radial-gradient(circle at 50% 72%,rgb(255 255 255/.34),transparent 46%),var(--c);box-shadow:inset 0 -.35em .6em -.3em rgb(70 14 44/.4),0 .4em .7em -.4em var(--shade)}
+.beadset i:not(.rec)::before{opacity:calc(1 - var(--q))}.beadset .est::after{content:"";position:absolute;inset:1px;border-radius:50%;opacity:var(--q);background:color-mix(in srgb,var(--c),transparent 86%);border:2.5px dashed var(--c)}.beadset .due::after{border-color:var(--period);background:color-mix(in srgb,var(--period),transparent 88%)}
+.beadset :is(b,em){position:absolute;inset:0;display:grid;place-items:center;font-style:normal;z-index:1}.beadset b{opacity:calc(var(--p)*(1 - var(--q)*2))}.beadset em{opacity:calc(var(--q)*2 - 1);color:var(--ink)}
+.beadset .t-o b{color:#fff}.beadset .rec em{color:#2b0d1b}
+[data-film] .month-grid{display:block;position:absolute;opacity:var(--m,0);pointer-events:none;width:calc(var(--cell)*7);font-weight:600}
+.month-grid p{font:400 var(--d3)/1 var(--display);letter-spacing:-.03em;margin:0 0 -1em;translate:.15em -1.9em}.month-grid span{position:absolute;width:var(--cell);height:var(--cell);display:grid;place-items:center;color:var(--muted);left:calc(var(--c)*var(--cell));top:calc(var(--w)*var(--cell))}
+@media(max-aspect-ratio:95/100){[data-film] .turn .ring-pic{left:50%;top:37.8svh;width:min(88vw,52svh)}[data-film] .turn .ra{align-content:end;padding-bottom:max(92px,11svh)}[data-film] .turn .ra h2{font-size:clamp(2.2rem,9vw,3rem)}[data-film] .turn .ra .t2{display:none}[data-film] .turn .read b{font-size:3rem}[data-film] .turn .read .r1{margin-top:.2em}
+[data-film] .turn .rb{padding-top:20svh}[data-film] .turn .rc{align-content:start;padding-top:13svh}[data-film] .turn .rc .d2{font-size:clamp(2.1rem,9vw,3rem)}[data-film] .turn .rc .t2{font-size:1.0625rem}[data-film] .turn .small.pc,[data-film] .turn .rc .t2+.t2{display:none}}

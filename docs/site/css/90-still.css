@@ -1,11 +1,9 @@
-/* Motion off: a designed storyboard, not a broken film. */
+/* Motion off: a designed page of pictures, not a broken film. */
 html:not([data-js]) .bar{position:absolute}
-html:not([data-move]) :is(#hero-phone .late,.scene-lake .sill-ph){display:none}
-html:not([data-move]) .two{min-height:92svh;align-content:start;background:#5d3a45 art(desk/room_dusk.webp) 72% 62%/cover}
-@media(max-aspect-ratio:95/100){html:not([data-move]) .two{min-height:100svh;padding-top:64px;background-image:art(tall/room_dusk.webp);background-position:50% 100%}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-[data-tier=still] *,[data-tier=still] *::before,[data-tier=still] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
-@media(prefers-reduced-transparency:reduce){.sheet,.dock nav{background:var(--sheet)}}
-@media(prefers-contrast:more){:root{--soft:var(--ink);--muted:var(--ink)}}
-@media(forced-colors:active){.btn,.sw input,.pick input:checked+span{border:1px solid ButtonText}.sw input:checked{background:Highlight}}
-@media print{.bar,.dock,.stage,.lampbtn{display:none!important}.panel{background:none}body{color:#000}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+[data-tier=still] *,[data-tier=still] *::before,[data-tier=still] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+[data-tier=still]::view-transition-new(root){animation:none}
+@media(prefers-reduced-transparency:reduce){.glass{background:var(--sheet);backdrop-filter:none}.pane{background:var(--sheet)}}
+@media(prefers-contrast:more){:root{--soft:var(--ink);--muted:var(--ink)}.pane{background:var(--sheet)}}
+@media(forced-colors:active){.btn,.sw input,.pick input:checked+span,.swatch input:checked+i{border:2px solid ButtonText}.sw input:checked{background:Highlight}.foot .name{display:none}}
+@media print{.bar,.dock,.wall,#gl,.inwall,.foot .name{display:none!important}body,.deep{color:#000;background:none}}

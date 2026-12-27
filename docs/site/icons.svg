@@ -8,4 +8,5 @@
 <symbol id="i-tray" viewBox="0 0 24 24"><path d="M12 3.5v11M7 10l5 5 5-5M4 16v2.5A2 2 0 0 0 6 20.5h12a2 2 0 0 0 2-2V16"/></symbol>
 <symbol id="i-again" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 1 0-2.3 6M20 5.5v6h-6"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4.5 20V4M4.5 20H20M9 16.500v-4M13 16.500V8M17 16.500v-6.500"/></symbol>
 </svg>

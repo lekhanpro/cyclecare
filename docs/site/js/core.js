@@ -7,35 +7,37 @@
   const calm = () => root.dataset.tier === "still";
   const tell = (name, detail) => dispatchEvent(new CustomEvent("cc:" + name, { detail }));
 
-  // ── The lamp is the theme switch ──
+  // ── Light, dark and colour ──
   const system = () => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   function dress() {
     const dark = root.dataset.theme === "dark", same = root.dataset.theme === system();
-    // Pictures follow the system by themselves. When the lamp disagrees, their sources are told.
+    // Pictures follow the system by themselves. When the switch disagrees, their sources are told.
     if (!same || root.dataset.own) {
       root.dataset.own = "1";
-      for (const s of $$("source[data-dark]")) {
-        s.dataset.was ??= s.media;
-        s.media = dark ? s.dataset.was.replace(/\(prefers-color-scheme: dark\)( and )?/, "") || "all" : "not all";
-      }
+      for (const s of $$("source[data-dark]")) { s.dataset.was ??= s.media; s.media = dark ? "all" : "not all"; }
     }
-    for (const b of $$("[data-lamp]")) {
-      if (b.type === "checkbox") b.checked = dark; else b.setAttribute("aria-pressed", dark);
-      const t = $("span", b);
-      if (b.classList.contains("lampkey")) t.textContent = dark ? "Turn off the lamp" : "Light the lamp";
-    }
+    for (const b of $$("[data-lamp]")) b.checked = dark;
   }
-  function lamp(v) {
-    root.dataset.theme = v; store("theme", v); dress(); tell("theme", v);
+  // The new look opens as a circle from the control that asked for it.
+  async function change(from, set) {
+    const r = from && from.getBoundingClientRect(), run = async () => { set(); dress(); if (window.__cc && window.__cc.ready) await window.__cc.dress().catch(() => {}); };
+    if (r && r.width) { root.style.setProperty("--vx", `${r.left + r.width / 2}px`); root.style.setProperty("--vy", `${r.top + r.height / 2}px`); }
+    if (!r || calm() || !document.startViewTransition || document.hidden) return run();
+    // Load the wallpaper first, so the transition never waits.
+    await new Promise((ok) => { const i = new Image(), k = `${from.name === "accent" ? from.value : root.dataset.accent || "plum"}-${from.name === "accent" ? root.dataset.theme : root.dataset.theme === "dark" ? "light" : "dark"}`; i.onload = i.onerror = ok; i.src = data ? data.walls[k] : ""; if (!data) ok(); setTimeout(ok, 500); });
+    const t = document.startViewTransition(run); t.finished.finally(() => { root.style.removeProperty("--vx"); root.style.removeProperty("--vy"); });
   }
+  const data = $("#data") && JSON.parse($("#data").textContent);
   dress();
-  for (const b of $$("[data-lamp]")) b.addEventListener(b.type === "checkbox" ? "change" : "click", () => lamp(root.dataset.theme === "dark" ? "light" : "dark"));
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { root.dataset.theme = system(); dress(); tell("theme", root.dataset.theme); });
+  for (const b of $$("[data-lamp]")) b.onchange = () => change(b, () => { const v = b.checked ? "dark" : "light"; root.dataset.theme = v; store("theme", v); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => change(null, () => { root.dataset.theme = system(); }));
+  for (const b of $$("[name=accent]")) b.onchange = () => change(b, () => { root.dataset.accent = b.value; });
+  for (const m of $$("[data-motion]")) { m.checked = !calm(); m.onchange = () => { store("motion", m.checked ? "full" : "still"); location.reload(); }; }
 
   // ── Menu ──
   const menu = $("#menu"), key = $("#menu-key");
   if (menu && key) {
-    key.onclick = () => menu.showModal();
+    key.onclick = () => { const r = $(".dayring", key).getBoundingClientRect(); menu.style.setProperty("--mx", `${r.left + r.width / 2}px`); menu.showModal(); };
     $("#menu-shut").onclick = () => menu.close();
     menu.addEventListener("click", (e) => { if (e.target.closest("a")) menu.close(); });
     const links = $$("a", menu);
@@ -43,74 +45,62 @@
       const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
       e.preventDefault(); links[(links.indexOf(document.activeElement) + d + links.length) % links.length].focus();
     });
-    const m = $("#motion"); m.checked = !calm();
-    m.onchange = () => { store("motion", m.checked ? "full" : "still"); location.reload(); };
   }
 
-  // ── Header: hides on the way down, comes back on the way up ──
-  const bar = $("#bar"), dock = $("#dock"), rail = $(".rail"), tones = $$("[data-tone]");
-  let marks = [], last = scrollY, down = 0, tick = false, H = innerHeight, full = 1;
+  // ── Header: hides on the way down, comes back on the way up. Its ring counts the days of the page ──
+  const bar = $("#bar"), dock = $("#dock"), ring = $("#dayring"), num = $("b", ring);
+  let last = scrollY, down = 0, tick = false, H = innerHeight, full = 1;
   const topOf = (el) => el.getBoundingClientRect().top + scrollY;
-  function measure() {
-    H = innerHeight; full = Math.max(1, root.scrollHeight - H);
-    marks = tones.map((el) => ({ top: topOf(el), end: topOf(el) + el.offsetHeight, tone: el.dataset.tone })).sort((a, b) => a.top - b.top);
-    if (!rail) return;
-    const items = $$("li", rail), w = rail.offsetWidth; let min = 0;
-    items.forEach((li, i) => {
-      const hash = $("a", li).hash, t = hash && $(hash);
-      let x = t ? clamp(topOf(t) / full) * w : w;
-      const lw = li.offsetWidth; x = Math.max(x, min); min = x + lw;
-      const room = items.slice(i + 1).reduce((n, l) => n + l.offsetWidth, 0);
-      if (i < items.length - 1) li.style.setProperty("--at", Math.min(x, w - room - lw * .5) / w);
-    });
-  }
-  const num = rail && $("b", rail);
+  function measure() { H = innerHeight; full = Math.max(1, root.scrollHeight - H); }
   function onScroll() {
-    tick = false; const y = scrollY;
-    down = y > last ? down + y - last : 0; last = y;
-    const at = y + 40; let tone = "panel";
-    for (const m of marks) if (at >= m.top && at < m.end) tone = m.tone;
-    const night = tone.includes("night"), room = tone.startsWith("room") || tone === "garden";
-    // It has no ground only over the very first view. Later, words pass below it, so it is painted.
-    bar.dataset.on = room && y < 40 ? "room" : "panel"; bar.classList.toggle("night", night);
-    bar.classList.toggle("away", down > (room ? 60 : 600));
-    if (down === 0) bar.classList.remove("away");
-    if (rail) { const p = clamp(y / full); rail.style.setProperty("--p", p); const d = String(Math.min(28, 1 + Math.floor(p * 28))); if (num.textContent !== d) num.textContent = d; }
-    if (y < 40) bar.classList.remove("away");
+    tick = false; const y = scrollY, p = clamp(y / full); down = y > last ? down + y - last : 0; last = y;
+    bar.classList.toggle("away", down > 480 && y > 200);
+    ring.style.setProperty("--p", (Math.floor(p * 28 + .001) / 28 + (p > 0 ? 1 / 56 : 0)).toFixed(3));
+    if (num) { const d = String(Math.min(28, 1 + Math.floor(p * 28))); if (num.textContent !== d) num.textContent = d; }
   }
-  if (tones.length) {
-    addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
-    new ResizeObserver(() => { measure(); onScroll(); }).observe(document.body);
-    measure(); onScroll();
-  } else bar.dataset.on = root.dataset.head = "panel";
+  addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  new ResizeObserver(() => { measure(); onScroll(); }).observe(document.body); measure(); onScroll();
   if (dock) {
-    const big = $$("main .btn.go"), seen = new Set(big);
+    const big = [...$$("main .btn.go"), $("#foot")], seen = new Set(big.slice(0, 1));
     const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); dock.classList.toggle("away", seen.size > 0 || document.body.classList.contains("page-404")); });
     if (big.length) big.forEach((b) => io.observe(b)); else dock.classList.remove("away");
-    const secs = [["#two", 1], ["#leaves", 2], ["#today", 0]].map(([s, i]) => [$(s), i]).filter(([e]) => e);
-    const as = $$("nav a", dock);
-    if (secs.length) addEventListener("scrollend", () => { let on = -1, best = -1; for (const [e, i] of secs) { const t = topOf(e); if (t < scrollY + H * .6 && t > best) { best = t; on = i; } } as.forEach((a, i) => (i === on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"))); });
+    const secs = [["#today", 0], ["#insights", 1], ["#stages", 0], ["#privacy", 2], ["#start", -1]].map(([s, i]) => [$(s), i]).filter(([e]) => e), as = $$("nav a", dock);
+    if (secs.length) addEventListener("scrollend", () => { let on = -1; for (const [e, i] of secs) if (topOf(e) < scrollY + H * .6) on = i; as.forEach((a, i) => (i === on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"))); });
   }
 
+  // ── Real glass for the bar: its rim bends what passes below. Only Chromium can do this; others keep the frosted bar ──
+  const brands = navigator.userAgentData && navigator.userAgentData.brands || [];
+  function bend() {
+    const el = $(".bar-in"), w = el.offsetWidth, h = el.offsetHeight, k = 2, c = document.createElement("canvas"); c.width = w / k; c.height = h / k;
+    const x = c.getContext("2d"), im = x.createImageData(c.width, c.height), r = h / 2, band = 17;
+    for (let j = 0, i = 0; j < c.height; j++) for (let q = 0; q < c.width; q++, i += 4) {
+      const X = q * k + 1, Y = j * k + 1, cx = clamp(X, r, w - r), dx = X - cx, dy = Y - r, d = Math.hypot(dx, dy) || 1, e = clamp(1 - (r - d) / band), f = e * e * (3 - 2 * e);
+      im.data[i] = 128 - dx / d * f * 127; im.data[i + 1] = 128 - dy / d * f * 127; im.data[i + 2] = 128; im.data[i + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    $(".lensdef").innerHTML = `<filter id="bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feDisplacementMap in="b" in2="m" scale="44" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+    el.classList.add("bent");
+  }
+  if (brands.some((b) => b.brand === "Chromium") && root.dataset.tier === "full" && innerWidth > 1023) { bend(); let t = 0; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(bend, 200); }); }
+
   // ── The ring: one input, whatever moves it ──
-  const data = $("#data") && JSON.parse($("#data").textContent), day = $("#day");
+  const day = $("#day");
   if (day) {
-    const read = $(".read"), mark = $(".mark"), bd = $$(".ring-pic .bd"); let quiet = 0;
+    const read = $(".read"), mark = $(".mark"), bd = $$(".ring-pic .bd");
     const set = (d) => {
       const [a, b, c] = data.ring[d - 1];
       $("b span", read).textContent = d; $(".r1", read).textContent = a; $(".r2", read).textContent = b; $(".r3", read).textContent = c;
-      mark.style.rotate = `${(d - .5) / 28 * 360}deg`; bd.forEach((el, i) => el.classList.toggle("on", i === d - 1));
+      if (mark) mark.style.rotate = `${(d - .5) / 28 * 360}deg`; bd.forEach((el, i) => el.classList.toggle("on", i === d - 1));
       day.setAttribute("aria-valuetext", `Day ${d}. ${a}. ${b}.${c ? ` ${c}.` : ""}`); tell("day", d);
-      clearTimeout(quiet);
     };
     day.oninput = () => set(+day.value); set(+day.value);
     // Dragging near the ring turns it. A finger that moves more down than sideways keeps scrolling the page.
     const pic = $(".ring-pic"); let held = null;
     const at = (e) => { const r = pic.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; return { d: Math.floor(((Math.atan2(x, -y) / Math.PI / 2 + 1) % 1) * 28) + 1, r: Math.hypot(x, y) / r.width * 2 }; };
-    const move = (d) => { if (+day.value !== d) { day.value = d; set(d); } };
-    pic.addEventListener("pointerdown", (e) => { const p = at(e); if (p.r > .6 && p.r < 1.14 && e.isPrimary) { held = e.pointerId; if (e.pointerType === "mouse") { pic.setPointerCapture(held); move(p.d); } } });
-    pic.addEventListener("pointermove", (e) => { const p = at(e); pic.style.cursor = p.r > .6 && p.r < 1.14 ? "grab" : ""; if (e.pointerId === held) move(p.d); });
-    pic.addEventListener("pointerup", (e) => { if (e.pointerId === held) { const p = at(e); if (p.r > .5) move(p.d); } held = null; });
+    const move = (d) => { if (+day.value !== d) { day.value = d; set(d); } }, on = (p) => p.r > .45 && p.r < 1.2;
+    pic.addEventListener("pointerdown", (e) => { const p = at(e); if (on(p) && e.isPrimary) { held = e.pointerId; if (e.pointerType === "mouse") { e.preventDefault(); pic.setPointerCapture(held); move(p.d); pic.style.cursor = "grabbing"; } } });
+    pic.addEventListener("pointermove", (e) => { const p = at(e); if (held === null) pic.style.cursor = on(p) ? "grab" : ""; if (e.pointerId === held) move(p.d); });
+    pic.addEventListener("pointerup", (e) => { if (e.pointerId === held) { const p = at(e); if (p.r > .3) move(p.d); } held = null; pic.style.cursor = ""; });
     pic.addEventListener("pointercancel", () => { held = null; });
   }
 
@@ -129,27 +119,64 @@
   const says = $$("[data-say]"), next = $("#say-next");
   if (next) next.onclick = () => { const i = says.findIndex((s) => !s.hidden); says[i].hidden = true; const s = says[(i + 1) % says.length]; s.hidden = false; tell("say", s); };
 
-  // ── Stages: a real tab list ──
+  // ── Stages: a real tab list on a dial ──
   const tabs = $$("#stage-tabs button"), ph = $("#stage-phone");
   if (tabs.length) {
-    const list = $("#stage-tabs"); list.setAttribute("role", "tablist"); list.setAttribute("aria-orientation", "vertical"); list.setAttribute("aria-labelledby", "h-stages");
-    ph.id = "stage-panel"; ph.setAttribute("role", "tabpanel");
+    const list = $("#stage-tabs"), say = $("#stage-say"); list.setAttribute("role", "tablist"); list.setAttribute("aria-orientation", "vertical"); list.setAttribute("aria-labelledby", "h-stages");
+    ph.id = "stage-panel"; ph.setAttribute("role", "tabpanel"); ph.tabIndex = 0;
     const pick = (i, focus) => {
       tabs.forEach((t, n) => { t.setAttribute("aria-selected", n === i); t.tabIndex = n === i ? 0 : -1; t.classList.toggle("on", n === i); });
-      ph.setAttribute("aria-labelledby", tabs[i].id);
-      const now = $(`[data-screen="${tabs[i].dataset.stage}"]`, ph), before = $(".top", ph) || $("[data-screen]", ph);
+      list.style.setProperty("--at", i); say.textContent = $("span", tabs[i]).textContent; ph.setAttribute("aria-labelledby", tabs[i].id);
+      const now = $(`[data-screen="${tabs[i].dataset.stage}"]`, ph), before = $(".top", ph) || $("[data-screen]:not([hidden])", ph);
       if (focus) tabs[i].focus({ preventScroll: true });
+      if (list.scrollWidth > list.clientWidth + 4 && focus !== undefined) list.scrollTo({ left: tabs[i].parentNode.offsetLeft - 60, behavior: calm() ? "auto" : "smooth" });
       if (now === before) return;
       for (const s of $$("[data-screen]", ph)) { s.classList.remove("top", "under"); s.hidden = s !== now && s !== before; }
       before.classList.add("under"); now.classList.add("top");
-      if (!calm() && now.animate) now.animate([{ clipPath: "circle(0 at 50% 34%)" }, { clipPath: "circle(120% at 50% 34%)" }], { duration: 700, easing: "cubic-bezier(.5,0,.3,1)" });
+      if (!calm() && now.animate) now.animate([{ clipPath: "circle(0 at 0 50%)" }, { clipPath: "circle(150% at 0 50%)" }], { duration: 720, easing: "cubic-bezier(.5,0,.3,1)" });
     };
+    const start = tabs.findIndex((t) => t.classList.contains("on"));
     tabs.forEach((t, i) => {
       t.parentNode.setAttribute("role", "presentation"); t.setAttribute("role", "tab"); t.setAttribute("aria-controls", "stage-panel");
-      t.onclick = () => pick(i);
+      t.onclick = () => pick(i, false);
       t.onkeydown = (e) => { const n = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (n !== undefined) { e.preventDefault(); pick((n + tabs.length) % tabs.length, true); } };
     });
-    pick(0);
+    pick(start); list.scrollLeft = tabs[start].parentNode.offsetLeft - 60;
+    // The dial can be pulled, too.
+    const dial = $(".dial"); let y0 = null, at0 = 0, moved = false;
+    dial.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && innerWidth > 1023) { y0 = e.clientY; at0 = tabs.findIndex((t) => t.classList.contains("on")); moved = false; } });
+    dial.addEventListener("pointermove", (e) => { if (y0 === null) return; const n = clamp(at0 + Math.round((y0 - e.clientY) / 90), 0, tabs.length - 1); if (Math.abs(e.clientY - y0) > 8 && !moved) { moved = true; dial.setPointerCapture(e.pointerId); } if (!tabs[n].classList.contains("on")) pick(n); });
+    for (const k of ["pointerup", "pointercancel"]) dial.addEventListener(k, () => { y0 = null; });
+    dial.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  }
+
+  // ── Sounds: the app's own files, played by the browser, several at once ──
+  for (const b of $$(".sound")) {
+    let a; const t = $("small", b);
+    b.onclick = () => {
+      if (!a) { a = new Audio(); a.loop = true; a.preload = "auto"; a.src = a.canPlayType('audio/ogg; codecs="vorbis"') || a.canPlayType('audio/ogg; codecs="opus"') ? b.dataset.sound : b.dataset.alt; a.volume = .7; }
+      const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); t.textContent = on ? "Playing. Press to stop" : "Play";
+      if (on) a.play().catch(() => { b.setAttribute("aria-pressed", false); t.textContent = "Your browser would not play it"; }); else a.pause();
+    };
+  }
+
+  // ── Breathe: four in, six out, until told to stop or out of sight ──
+  const breath = $("#breath");
+  if (breath) {
+    const box = $(".breathe"), say = $("#breath-say"); let t = 0;
+    const turn = (on) => {
+      clearTimeout(t); box.classList.toggle("breathing", on); breath.setAttribute("aria-pressed", on); $("span", breath).textContent = on ? "Stop" : "Breathe with the flower"; say.textContent = "";
+      const step = (i) => { say.textContent = i ? "Breathe out" : "Breathe in"; t = setTimeout(step, i ? 6000 : 4000, 1 - i); }; if (on) step(0);
+    };
+    breath.onclick = () => turn(!box.classList.contains("breathing"));
+    new IntersectionObserver((es) => { if (!es[0].isIntersecting && box.classList.contains("breathing")) turn(false); }).observe(box);
+  }
+
+  // ── Another icon, another name ──
+  const coin = $("#coin");
+  if (coin) {
+    const looks = JSON.parse(coin.dataset.looks), im = $$("img", coin), name = $("#coin-name"); let k = 0;
+    coin.onclick = () => { k++; const l = looks[k % looks.length]; im[k % 2].src = l[0]; $("span", coin).style.setProperty("--k", k); name.textContent = l[1]; };
   }
 
   // ── The note ──
@@ -159,7 +186,7 @@
     const show = (el, on) => {
       if (on === el.classList.contains("on")) return;
       el.classList.toggle("on", on); const s = $("span", el);
-      if (on) { el.hidden = false; if (!calm()) { const lines = Math.max(1, Math.round(s.offsetHeight / parseFloat(getComputedStyle(s).lineHeight))); s.style.setProperty("--n", lines); s.classList.remove("write"); void s.offsetWidth; s.classList.add("write"); } }
+      if (on) { el.hidden = false; if (!calm()) { s.classList.remove("write"); void s.offsetWidth; s.classList.add("write"); } }
       else if (calm()) el.hidden = true;
       else s.animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(2px)" }], { duration: 260 }).onfinish = () => { if (!el.classList.contains("on")) el.hidden = true; };
     };
@@ -196,7 +223,7 @@
   // ── Airplane mode ──
   const plane = $("#plane");
   if (plane) {
-    const nets = $$("[data-net] em"), only = $("#only"), off = $("#offline"); let t = 0;
+    const nets = $$("[data-net] em"), only = $("#only"), off = $("#privacy"); let t = 0;
     const set = () => { off.classList.toggle("flying", plane.checked); nets.forEach((e) => (e.textContent = plane.checked ? "needs the internet" : "works")); clearTimeout(t); only.textContent = ""; if (plane.checked) t = setTimeout(() => (only.textContent = "Those are the only two things in the app that need it."), calm() ? 0 : 700); tell("plane", plane.checked); };
     plane.onchange = set; plane.checked = false; set();
   }
@@ -208,7 +235,7 @@
     const write = () => {
       const all = performance.getEntriesByType("resource"), here = all.filter((e) => e.name.startsWith(location.origin)), doc = performance.getEntriesByType("navigation")[0];
       const kb = (l) => l.reduce((n, e) => n + (e.encodedBodySize || 0), 0), of = (re) => here.filter((e) => re.test(e.name.split("?")[0]));
-      const rows = [["This page", 1, doc ? doc.encodedBodySize : 0], ["Pictures", of(/\.(avif|webp|svg|png)$/)], ["Type", of(/\.woff2$/)], ["Style and script", of(/\.(css|js)$/)]].map(([t, l, s]) => (Array.isArray(l) ? [t, l.length, kb(l)] : [t, l, s]));
+      const rows = [["This page", 1, doc ? doc.encodedBodySize : 0], ["Pictures", of(/\.(avif|webp|svg|png)$/)], ["Type", of(/\.woff2$/)], ["Style and script", of(/\.(css|js)$/)], ["Sound", of(/\.(ogg|m4a)$/)]].map(([t, l, s]) => (Array.isArray(l) ? [t, l.length, kb(l)] : [t, l, s]));
       const total = rows.reduce((n, r) => n + r[2], 0), size = (b) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1000)} KB`);
       const dl = $("#slip"); dl.textContent = "";
       const line = (a, b, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = "<dt></dt><dd></dd>"; d.firstChild.textContent = a; d.lastChild.textContent = b; dl.append(d); };
@@ -223,9 +250,10 @@
   addEventListener("pointerover", near, { passive: true }); addEventListener("touchstart", near, { passive: true });
 
   // ── The pictures that move ──
+  if (data && calm()) $("#gl").remove();
   if (data && !calm()) {
-    const go = () => { const s = document.createElement("script"); s.src = data.stage; document.head.append(s); };
-    const soon = () => (window.requestIdleCallback || setTimeout)(go, { timeout: 1200 });
+    const go = () => { if (root.dataset.film !== undefined) { const s = document.createElement("script"); s.type = "module"; s.src = data.stage; s.onerror = () => root.removeAttribute("data-film"); document.head.append(s); } else $("#gl").remove(); };
+    const soon = () => (window.requestIdleCallback || setTimeout)(go, { timeout: 600 });
     document.readyState === "complete" ? soon() : addEventListener("load", soon);
   }
 })();

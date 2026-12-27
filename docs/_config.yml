@@ -17,6 +17,7 @@ exclude:
   - research
   - screenshots
   - site
+  - assets/shots/symbols
   - assets/cyclecare-mark-phases.svg
   - assets/cyclecare-mark-white.svg
   - assets/cyclecare-mark.svg

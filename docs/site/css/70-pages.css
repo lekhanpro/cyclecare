@@ -1,0 +1,25 @@
+/* Inner pages: the same wallpaper, the words large, then one wide sheet of glass to read on. */
+.top .week{align-items:end;padding-block:clamp(150px,15vw,236px) clamp(44px,5vw,84px)}
+.top h1{font-size:clamp(2.75rem,1.6rem + 5vw,6.5rem);margin-left:-.03em}.top .lead{font-size:var(--t2);line-height:1.45;margin-top:26px;max-width:32em;color:var(--soft)}.top .acts{margin-top:30px}
+@media(min-width:1024px){.top-copy{grid-column:1/span 12}}
+.paper{background:linear-gradient(color-mix(in srgb,var(--sheet),transparent 22%),color-mix(in srgb,var(--sheet),transparent 40%));border-radius:var(--R);box-shadow:inset 0 1.5px 0 rgb(255 255 255/.5),inset 0 0 0 1px var(--line);margin-inline:clamp(0px,1.2vw,20px)}
+[data-theme=dark] .paper{box-shadow:inset 0 0 0 1px var(--line)}
+.body{padding-block:clamp(56px,6.4vw,112px) clamp(70px,8vw,140px)}
+.body h2{font-size:var(--d3);line-height:1.08;letter-spacing:-.026em}.body h3{font:600 var(--t1)/1.25 var(--text);letter-spacing:-.018em}
+.prose{max-width:68ch}.prose>*+*{margin-top:1.1em}.prose h2{margin-top:1.9em}.prose h3{margin-top:1.8em}.prose>h2:first-child{margin-top:0}.prose h2+*{margin-top:.8em}
+.prose ul,.prose ol{padding-left:1.3em}.prose ul{list-style:disc}.prose ol{list-style:decimal}.prose li+li{margin-top:.5em}.prose li::marker{color:var(--rose-text)}
+.prose .short{background:var(--pane);border-radius:var(--r);padding:clamp(24px,3vw,40px);box-shadow:inset 0 0 0 1.5px var(--line),0 24px 44px -34px var(--shade)}.prose .short h2{margin:0}.prose .short h2+p{margin-top:.7em}
+.toc{font-size:1rem}.toc a{display:block;padding:7px 0;text-decoration:none;color:var(--soft);line-height:1.35}.toc a:hover{text-decoration:underline;text-underline-offset:.25em;color:var(--ink)}
+@media(min-width:1024px){.toc{grid-column:1/span 4;position:sticky;top:110px;align-self:start;max-height:calc(100svh - 130px);overflow:auto;padding-right:24px}.with-toc .prose{grid-column:6/-1}}
+@media(max-width:1023px){.toc{margin-bottom:44px}.toc a{min-height:44px;display:flex;align-items:center;padding:4px 0}}
+.table{overflow-x:auto}.table table{min-width:min(100%,460px)}
+.steps{display:grid;gap:clamp(28px,3vw,48px);counter-reset:s;margin-top:36px}.steps li{display:grid;grid-template-columns:72px 1fr;gap:20px;counter-increment:s}.steps li::before{content:counter(s);width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font:400 1.9rem/1 var(--display);color:#4a2333;background:radial-gradient(circle at 34% 26%,rgb(255 255 255/.95),transparent 34%),radial-gradient(circle at 50% 78%,rgb(255 255 255/.4),transparent 46%),var(--period);box-shadow:inset 0 -9px 14px -8px rgb(60 14 40/.4),0 12px 18px -12px var(--shade)}
+.steps p{margin-top:6px;color:var(--soft);max-width:38em}
+.half{margin-top:var(--beat)}.half:first-child{margin-top:0}
+.sides{display:grid;gap:48px var(--gap);align-items:start}@media(min-width:1024px){.sides{grid-template-columns:8fr 5fr;column-gap:6vw}.sides>h2+div{grid-column:2}.page-support .sides{grid-template-columns:4fr 8fr}}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,44px);max-width:560px}.duo figcaption{margin-top:14px;font-size:var(--small);color:var(--muted);text-align:center}
+.sees td:last-child{white-space:nowrap}.sees .no td{color:var(--rose-text);font-weight:600}
+.files li{padding:14px 0;border-bottom:1px solid var(--line)}code{font:500 .875rem/1.5 ui-monospace,monospace;overflow-wrap:anywhere;display:block;color:var(--muted)}
+.titles li{padding:12px 0;border-bottom:1px solid var(--line);font-weight:500}
+.page-how-estimates-work .vary{margin-top:30px}.page-how-estimates-work .est-small .more{display:none}
+.page-404 .top .week{min-height:78svh;align-content:center}

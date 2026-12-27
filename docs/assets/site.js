@@ -10,26 +10,26 @@ function dress() {
 const dark = root.dataset.theme === "dark", same = root.dataset.theme === system();
 if (!same || root.dataset.own) {
 root.dataset.own = "1";
-for (const s of $$("source[data-dark]")) {
-s.dataset.was ??= s.media;
-s.media = dark ? s.dataset.was.replace(/\(prefers-color-scheme: dark\)( and )?/, "") || "all" : "not all";
+for (const s of $$("source[data-dark]")) { s.dataset.was ??= s.media; s.media = dark ? "all" : "not all"; }
 }
+for (const b of $$("[data-lamp]")) b.checked = dark;
 }
-for (const b of $$("[data-lamp]")) {
-if (b.type === "checkbox") b.checked = dark; else b.setAttribute("aria-pressed", dark);
-const t = $("span", b);
-if (b.classList.contains("lampkey")) t.textContent = dark ? "Turn off the lamp" : "Light the lamp";
+async function change(from, set) {
+const r = from && from.getBoundingClientRect(), run = async () => { set(); dress(); if (window.__cc && window.__cc.ready) await window.__cc.dress().catch(() => {}); };
+if (r && r.width) { root.style.setProperty("--vx", `${r.left + r.width / 2}px`); root.style.setProperty("--vy", `${r.top + r.height / 2}px`); }
+if (!r || calm() || !document.startViewTransition || document.hidden) return run();
+await new Promise((ok) => { const i = new Image(), k = `${from.name === "accent" ? from.value : root.dataset.accent || "plum"}-${from.name === "accent" ? root.dataset.theme : root.dataset.theme === "dark" ? "light" : "dark"}`; i.onload = i.onerror = ok; i.src = data ? data.walls[k] : ""; if (!data) ok(); setTimeout(ok, 500); });
+const t = document.startViewTransition(run); t.finished.finally(() => { root.style.removeProperty("--vx"); root.style.removeProperty("--vy"); });
 }
-}
-function lamp(v) {
-root.dataset.theme = v; store("theme", v); dress(); tell("theme", v);
-}
+const data = $("#data") && JSON.parse($("#data").textContent);
 dress();
-for (const b of $$("[data-lamp]")) b.addEventListener(b.type === "checkbox" ? "change" : "click", () => lamp(root.dataset.theme === "dark" ? "light" : "dark"));
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { root.dataset.theme = system(); dress(); tell("theme", root.dataset.theme); });
+for (const b of $$("[data-lamp]")) b.onchange = () => change(b, () => { const v = b.checked ? "dark" : "light"; root.dataset.theme = v; store("theme", v); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => change(null, () => { root.dataset.theme = system(); }));
+for (const b of $$("[name=accent]")) b.onchange = () => change(b, () => { root.dataset.accent = b.value; });
+for (const m of $$("[data-motion]")) { m.checked = !calm(); m.onchange = () => { store("motion", m.checked ? "full" : "still"); location.reload(); }; }
 const menu = $("#menu"), key = $("#menu-key");
 if (menu && key) {
-key.onclick = () => menu.showModal();
+key.onclick = () => { const r = $(".dayring", key).getBoundingClientRect(); menu.style.setProperty("--mx", `${r.left + r.width / 2}px`); menu.showModal(); };
 $("#menu-shut").onclick = () => menu.close();
 menu.addEventListener("click", (e) => { if (e.target.closest("a")) menu.close(); });
 const links = $$("a", menu);
@@ -37,68 +37,55 @@ menu.addEventListener("keydown", (e) => {
 const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return;
 e.preventDefault(); links[(links.indexOf(document.activeElement) + d + links.length) % links.length].focus();
 });
-const m = $("#motion"); m.checked = !calm();
-m.onchange = () => { store("motion", m.checked ? "full" : "still"); location.reload(); };
 }
-const bar = $("#bar"), dock = $("#dock"), rail = $(".rail"), tones = $$("[data-tone]");
-let marks = [], last = scrollY, down = 0, tick = false, H = innerHeight, full = 1;
+const bar = $("#bar"), dock = $("#dock"), ring = $("#dayring"), num = $("b", ring);
+let last = scrollY, down = 0, tick = false, H = innerHeight, full = 1;
 const topOf = (el) => el.getBoundingClientRect().top + scrollY;
-function measure() {
-H = innerHeight; full = Math.max(1, root.scrollHeight - H);
-marks = tones.map((el) => ({ top: topOf(el), end: topOf(el) + el.offsetHeight, tone: el.dataset.tone })).sort((a, b) => a.top - b.top);
-if (!rail) return;
-const items = $$("li", rail), w = rail.offsetWidth; let min = 0;
-items.forEach((li, i) => {
-const hash = $("a", li).hash, t = hash && $(hash);
-let x = t ? clamp(topOf(t) / full) * w : w;
-const lw = li.offsetWidth; x = Math.max(x, min); min = x + lw;
-const room = items.slice(i + 1).reduce((n, l) => n + l.offsetWidth, 0);
-if (i < items.length - 1) li.style.setProperty("--at", Math.min(x, w - room - lw * .5) / w);
-});
-}
-const num = rail && $("b", rail);
+function measure() { H = innerHeight; full = Math.max(1, root.scrollHeight - H); }
 function onScroll() {
-tick = false; const y = scrollY;
-down = y > last ? down + y - last : 0; last = y;
-const at = y + 40; let tone = "panel";
-for (const m of marks) if (at >= m.top && at < m.end) tone = m.tone;
-const night = tone.includes("night"), room = tone.startsWith("room") || tone === "garden";
-bar.dataset.on = room && y < 40 ? "room" : "panel"; bar.classList.toggle("night", night);
-bar.classList.toggle("away", down > (room ? 60 : 600));
-if (down === 0) bar.classList.remove("away");
-if (rail) { const p = clamp(y / full); rail.style.setProperty("--p", p); const d = String(Math.min(28, 1 + Math.floor(p * 28))); if (num.textContent !== d) num.textContent = d; }
-if (y < 40) bar.classList.remove("away");
+tick = false; const y = scrollY, p = clamp(y / full); down = y > last ? down + y - last : 0; last = y;
+bar.classList.toggle("away", down > 480 && y > 200);
+ring.style.setProperty("--p", (Math.floor(p * 28 + .001) / 28 + (p > 0 ? 1 / 56 : 0)).toFixed(3));
+if (num) { const d = String(Math.min(28, 1 + Math.floor(p * 28))); if (num.textContent !== d) num.textContent = d; }
 }
-if (tones.length) {
 addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
-new ResizeObserver(() => { measure(); onScroll(); }).observe(document.body);
-measure(); onScroll();
-} else bar.dataset.on = root.dataset.head = "panel";
+new ResizeObserver(() => { measure(); onScroll(); }).observe(document.body); measure(); onScroll();
 if (dock) {
-const big = $$("main .btn.go"), seen = new Set(big);
+const big = [...$$("main .btn.go"), $("#foot")], seen = new Set(big.slice(0, 1));
 const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); dock.classList.toggle("away", seen.size > 0 || document.body.classList.contains("page-404")); });
 if (big.length) big.forEach((b) => io.observe(b)); else dock.classList.remove("away");
-const secs = [["#two", 1], ["#leaves", 2], ["#today", 0]].map(([s, i]) => [$(s), i]).filter(([e]) => e);
-const as = $$("nav a", dock);
-if (secs.length) addEventListener("scrollend", () => { let on = -1, best = -1; for (const [e, i] of secs) { const t = topOf(e); if (t < scrollY + H * .6 && t > best) { best = t; on = i; } } as.forEach((a, i) => (i === on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"))); });
+const secs = [["#today", 0], ["#insights", 1], ["#stages", 0], ["#privacy", 2], ["#start", -1]].map(([s, i]) => [$(s), i]).filter(([e]) => e), as = $$("nav a", dock);
+if (secs.length) addEventListener("scrollend", () => { let on = -1; for (const [e, i] of secs) if (topOf(e) < scrollY + H * .6) on = i; as.forEach((a, i) => (i === on ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"))); });
 }
-const data = $("#data") && JSON.parse($("#data").textContent), day = $("#day");
+const brands = navigator.userAgentData && navigator.userAgentData.brands || [];
+function bend() {
+const el = $(".bar-in"), w = el.offsetWidth, h = el.offsetHeight, k = 2, c = document.createElement("canvas"); c.width = w / k; c.height = h / k;
+const x = c.getContext("2d"), im = x.createImageData(c.width, c.height), r = h / 2, band = 17;
+for (let j = 0, i = 0; j < c.height; j++) for (let q = 0; q < c.width; q++, i += 4) {
+const X = q * k + 1, Y = j * k + 1, cx = clamp(X, r, w - r), dx = X - cx, dy = Y - r, d = Math.hypot(dx, dy) || 1, e = clamp(1 - (r - d) / band), f = e * e * (3 - 2 * e);
+im.data[i] = 128 - dx / d * f * 127; im.data[i + 1] = 128 - dy / d * f * 127; im.data[i + 2] = 128; im.data[i + 3] = 255;
+}
+x.putImageData(im, 0, 0);
+$(".lensdef").innerHTML = `<filter id="bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feDisplacementMap in="b" in2="m" scale="44" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+el.classList.add("bent");
+}
+if (brands.some((b) => b.brand === "Chromium") && root.dataset.tier === "full" && innerWidth > 1023) { bend(); let t = 0; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(bend, 200); }); }
+const day = $("#day");
 if (day) {
-const read = $(".read"), mark = $(".mark"), bd = $$(".ring-pic .bd"); let quiet = 0;
+const read = $(".read"), mark = $(".mark"), bd = $$(".ring-pic .bd");
 const set = (d) => {
 const [a, b, c] = data.ring[d - 1];
 $("b span", read).textContent = d; $(".r1", read).textContent = a; $(".r2", read).textContent = b; $(".r3", read).textContent = c;
-mark.style.rotate = `${(d - .5) / 28 * 360}deg`; bd.forEach((el, i) => el.classList.toggle("on", i === d - 1));
+if (mark) mark.style.rotate = `${(d - .5) / 28 * 360}deg`; bd.forEach((el, i) => el.classList.toggle("on", i === d - 1));
 day.setAttribute("aria-valuetext", `Day ${d}. ${a}. ${b}.${c ? ` ${c}.` : ""}`); tell("day", d);
-clearTimeout(quiet);
 };
 day.oninput = () => set(+day.value); set(+day.value);
 const pic = $(".ring-pic"); let held = null;
 const at = (e) => { const r = pic.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; return { d: Math.floor(((Math.atan2(x, -y) / Math.PI / 2 + 1) % 1) * 28) + 1, r: Math.hypot(x, y) / r.width * 2 }; };
-const move = (d) => { if (+day.value !== d) { day.value = d; set(d); } };
-pic.addEventListener("pointerdown", (e) => { const p = at(e); if (p.r > .6 && p.r < 1.14 && e.isPrimary) { held = e.pointerId; if (e.pointerType === "mouse") { pic.setPointerCapture(held); move(p.d); } } });
-pic.addEventListener("pointermove", (e) => { const p = at(e); pic.style.cursor = p.r > .6 && p.r < 1.14 ? "grab" : ""; if (e.pointerId === held) move(p.d); });
-pic.addEventListener("pointerup", (e) => { if (e.pointerId === held) { const p = at(e); if (p.r > .5) move(p.d); } held = null; });
+const move = (d) => { if (+day.value !== d) { day.value = d; set(d); } }, on = (p) => p.r > .45 && p.r < 1.2;
+pic.addEventListener("pointerdown", (e) => { const p = at(e); if (on(p) && e.isPrimary) { held = e.pointerId; if (e.pointerType === "mouse") { e.preventDefault(); pic.setPointerCapture(held); move(p.d); pic.style.cursor = "grabbing"; } } });
+pic.addEventListener("pointermove", (e) => { const p = at(e); if (held === null) pic.style.cursor = on(p) ? "grab" : ""; if (e.pointerId === held) move(p.d); });
+pic.addEventListener("pointerup", (e) => { if (e.pointerId === held) { const p = at(e); if (p.r > .3) move(p.d); } held = null; pic.style.cursor = ""; });
 pic.addEventListener("pointercancel", () => { held = null; });
 }
 const row = $(".days-row");
@@ -114,24 +101,54 @@ const says = $$("[data-say]"), next = $("#say-next");
 if (next) next.onclick = () => { const i = says.findIndex((s) => !s.hidden); says[i].hidden = true; const s = says[(i + 1) % says.length]; s.hidden = false; tell("say", s); };
 const tabs = $$("#stage-tabs button"), ph = $("#stage-phone");
 if (tabs.length) {
-const list = $("#stage-tabs"); list.setAttribute("role", "tablist"); list.setAttribute("aria-orientation", "vertical"); list.setAttribute("aria-labelledby", "h-stages");
-ph.id = "stage-panel"; ph.setAttribute("role", "tabpanel");
+const list = $("#stage-tabs"), say = $("#stage-say"); list.setAttribute("role", "tablist"); list.setAttribute("aria-orientation", "vertical"); list.setAttribute("aria-labelledby", "h-stages");
+ph.id = "stage-panel"; ph.setAttribute("role", "tabpanel"); ph.tabIndex = 0;
 const pick = (i, focus) => {
 tabs.forEach((t, n) => { t.setAttribute("aria-selected", n === i); t.tabIndex = n === i ? 0 : -1; t.classList.toggle("on", n === i); });
-ph.setAttribute("aria-labelledby", tabs[i].id);
-const now = $(`[data-screen="${tabs[i].dataset.stage}"]`, ph), before = $(".top", ph) || $("[data-screen]", ph);
+list.style.setProperty("--at", i); say.textContent = $("span", tabs[i]).textContent; ph.setAttribute("aria-labelledby", tabs[i].id);
+const now = $(`[data-screen="${tabs[i].dataset.stage}"]`, ph), before = $(".top", ph) || $("[data-screen]:not([hidden])", ph);
 if (focus) tabs[i].focus({ preventScroll: true });
+if (list.scrollWidth > list.clientWidth + 4 && focus !== undefined) list.scrollTo({ left: tabs[i].parentNode.offsetLeft - 60, behavior: calm() ? "auto" : "smooth" });
 if (now === before) return;
 for (const s of $$("[data-screen]", ph)) { s.classList.remove("top", "under"); s.hidden = s !== now && s !== before; }
 before.classList.add("under"); now.classList.add("top");
-if (!calm() && now.animate) now.animate([{ clipPath: "circle(0 at 50% 34%)" }, { clipPath: "circle(120% at 50% 34%)" }], { duration: 700, easing: "cubic-bezier(.5,0,.3,1)" });
+if (!calm() && now.animate) now.animate([{ clipPath: "circle(0 at 0 50%)" }, { clipPath: "circle(150% at 0 50%)" }], { duration: 720, easing: "cubic-bezier(.5,0,.3,1)" });
 };
+const start = tabs.findIndex((t) => t.classList.contains("on"));
 tabs.forEach((t, i) => {
 t.parentNode.setAttribute("role", "presentation"); t.setAttribute("role", "tab"); t.setAttribute("aria-controls", "stage-panel");
-t.onclick = () => pick(i);
+t.onclick = () => pick(i, false);
 t.onkeydown = (e) => { const n = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (n !== undefined) { e.preventDefault(); pick((n + tabs.length) % tabs.length, true); } };
 });
-pick(0);
+pick(start); list.scrollLeft = tabs[start].parentNode.offsetLeft - 60;
+const dial = $(".dial"); let y0 = null, at0 = 0, moved = false;
+dial.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && innerWidth > 1023) { y0 = e.clientY; at0 = tabs.findIndex((t) => t.classList.contains("on")); moved = false; } });
+dial.addEventListener("pointermove", (e) => { if (y0 === null) return; const n = clamp(at0 + Math.round((y0 - e.clientY) / 90), 0, tabs.length - 1); if (Math.abs(e.clientY - y0) > 8 && !moved) { moved = true; dial.setPointerCapture(e.pointerId); } if (!tabs[n].classList.contains("on")) pick(n); });
+for (const k of ["pointerup", "pointercancel"]) dial.addEventListener(k, () => { y0 = null; });
+dial.addEventListener("click", (e) => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+}
+for (const b of $$(".sound")) {
+let a; const t = $("small", b);
+b.onclick = () => {
+if (!a) { a = new Audio(); a.loop = true; a.preload = "auto"; a.src = a.canPlayType('audio/ogg; codecs="vorbis"') || a.canPlayType('audio/ogg; codecs="opus"') ? b.dataset.sound : b.dataset.alt; a.volume = .7; }
+const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); t.textContent = on ? "Playing. Press to stop" : "Play";
+if (on) a.play().catch(() => { b.setAttribute("aria-pressed", false); t.textContent = "Your browser would not play it"; }); else a.pause();
+};
+}
+const breath = $("#breath");
+if (breath) {
+const box = $(".breathe"), say = $("#breath-say"); let t = 0;
+const turn = (on) => {
+clearTimeout(t); box.classList.toggle("breathing", on); breath.setAttribute("aria-pressed", on); $("span", breath).textContent = on ? "Stop" : "Breathe with the flower"; say.textContent = "";
+const step = (i) => { say.textContent = i ? "Breathe out" : "Breathe in"; t = setTimeout(step, i ? 6000 : 4000, 1 - i); }; if (on) step(0);
+};
+breath.onclick = () => turn(!box.classList.contains("breathing"));
+new IntersectionObserver((es) => { if (!es[0].isIntersecting && box.classList.contains("breathing")) turn(false); }).observe(box);
+}
+const coin = $("#coin");
+if (coin) {
+const looks = JSON.parse(coin.dataset.looks), im = $$("img", coin), name = $("#coin-name"); let k = 0;
+coin.onclick = () => { k++; const l = looks[k % looks.length]; im[k % 2].src = l[0]; $("span", coin).style.setProperty("--k", k); name.textContent = l[1]; };
 }
 const noteEl = $("#note"), late = $("#late");
 if (noteEl) {
@@ -139,7 +156,7 @@ const line = (k) => $(`.ln[data-ln="${k}"]`, noteEl), sw = $$(".can input[data-l
 const show = (el, on) => {
 if (on === el.classList.contains("on")) return;
 el.classList.toggle("on", on); const s = $("span", el);
-if (on) { el.hidden = false; if (!calm()) { const lines = Math.max(1, Math.round(s.offsetHeight / parseFloat(getComputedStyle(s).lineHeight))); s.style.setProperty("--n", lines); s.classList.remove("write"); void s.offsetWidth; s.classList.add("write"); } }
+if (on) { el.hidden = false; if (!calm()) { s.classList.remove("write"); void s.offsetWidth; s.classList.add("write"); } }
 else if (calm()) el.hidden = true;
 else s.animate([{ opacity: 1, filter: "none" }, { opacity: 0, filter: "blur(2px)" }], { duration: 260 }).onfinish = () => { if (!el.classList.contains("on")) el.hidden = true; };
 };
@@ -172,7 +189,7 @@ top.addEventListener("pointerup", (e) => { if (x0 !== null) draw(e.clientX < x0 
 }
 const plane = $("#plane");
 if (plane) {
-const nets = $$("[data-net] em"), only = $("#only"), off = $("#offline"); let t = 0;
+const nets = $$("[data-net] em"), only = $("#only"), off = $("#privacy"); let t = 0;
 const set = () => { off.classList.toggle("flying", plane.checked); nets.forEach((e) => (e.textContent = plane.checked ? "needs the internet" : "works")); clearTimeout(t); only.textContent = ""; if (plane.checked) t = setTimeout(() => (only.textContent = "Those are the only two things in the app that need it."), calm() ? 0 : 700); tell("plane", plane.checked); };
 plane.onchange = set; plane.checked = false; set();
 }
@@ -182,7 +199,7 @@ slip.hidden = false;
 const write = () => {
 const all = performance.getEntriesByType("resource"), here = all.filter((e) => e.name.startsWith(location.origin)), doc = performance.getEntriesByType("navigation")[0];
 const kb = (l) => l.reduce((n, e) => n + (e.encodedBodySize || 0), 0), of = (re) => here.filter((e) => re.test(e.name.split("?")[0]));
-const rows = [["This page", 1, doc ? doc.encodedBodySize : 0], ["Pictures", of(/\.(avif|webp|svg|png)$/)], ["Type", of(/\.woff2$/)], ["Style and script", of(/\.(css|js)$/)]].map(([t, l, s]) => (Array.isArray(l) ? [t, l.length, kb(l)] : [t, l, s]));
+const rows = [["This page", 1, doc ? doc.encodedBodySize : 0], ["Pictures", of(/\.(avif|webp|svg|png)$/)], ["Type", of(/\.woff2$/)], ["Style and script", of(/\.(css|js)$/)], ["Sound", of(/\.(ogg|m4a)$/)]].map(([t, l, s]) => (Array.isArray(l) ? [t, l.length, kb(l)] : [t, l, s]));
 const total = rows.reduce((n, r) => n + r[2], 0), size = (b) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1000)} KB`);
 const dl = $("#slip"); dl.textContent = "";
 const line = (a, b, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = "<dt></dt><dd></dd>"; d.firstChild.textContent = a; d.lastChild.textContent = b; dl.append(d); };
@@ -193,9 +210,92 @@ new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { write(); slip.
 const done = new Set([location.pathname]);
 const near = (e) => { const a = e.target.closest && e.target.closest("a[href^='/']"); if (!a || done.has(a.pathname)) return; done.add(a.pathname); const l = document.createElement("link"); l.rel = "prefetch"; l.href = a.pathname; document.head.append(l); };
 addEventListener("pointerover", near, { passive: true }); addEventListener("touchstart", near, { passive: true });
+if (data && calm()) $("#gl").remove();
 if (data && !calm()) {
-const go = () => { const s = document.createElement("script"); s.src = data.stage; document.head.append(s); };
-const soon = () => (window.requestIdleCallback || setTimeout)(go, { timeout: 1200 });
+const go = () => { if (root.dataset.film !== undefined) { const s = document.createElement("script"); s.type = "module"; s.src = data.stage; s.onerror = () => root.removeAttribute("data-film"); document.head.append(s); } else $("#gl").remove(); };
+const soon = () => (window.requestIdleCallback || setTimeout)(go, { timeout: 600 });
 document.readyState === "complete" ? soon() : addEventListener("load", soon);
+}
+})();
+(() => {
+const root = document.documentElement, $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), part = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, t) => a + (b - a) * t;
+const io = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };
+const near = (v, to, dt, tau) => { const n = to + (v - to) * Math.exp(-dt / tau); return Math.abs(n - to) < 4e-4 * Math.max(1, Math.abs(to)) ? to : n; };
+if (root.dataset.tier === "still") return;
+const el = $("#field");
+if (el) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); lens(el); } }, { rootMargin: "120% 0px" }).observe(el);
+function lens(el) {
+const c = document.createElement("canvas"), gl = c.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true }); if (!gl) return;
+const cols = +el.dataset.cols, rows = +el.dataset.rows, names = JSON.parse(el.dataset.names), tag = $("#lens-name");
+const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, pr = gl.createProgram();
+gl.attachShader(pr, sh(gl.VERTEX_SHADER, "#version 300 es\nin vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }"));
+gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float; uniform sampler2D s; uniform vec2 v,g,l; uniform float cell,shift,R,dark; out vec4 o;
+vec4 at(vec2 p,float bias){ float r=floor(p.y/cell); float dir=mod(r,2.)*2.-1.; float x=p.x+shift*dir*(.6+.22*mod(r*2.,3.))+r*cell*.37; vec2 q=vec2(x,p.y)/cell; q.y=mod(q.y+g.y*4.,g.y); q.x=mod(q.x+r*5.,g.x);
+vec2 dx=vec2(1./cell,0.)*exp2(bias); return textureGrad(s,q/g,dx/g.x,vec2(0.,dx.x/g.y)); }
+void main(){ vec2 p=vec2(gl_FragCoord.x,v.y-gl_FragCoord.y); vec2 d=p-l; float r=length(d)/R; vec4 c=at(p,0.); float px=1.5/R;
+float sh=exp(-pow(max(length(d-vec2(0.,R*.16))/R-.86,0.)*4.2,2.)); vec4 back=vec4(c.rgb,c.a);
+back=mix(back,vec4(vec3(.20,.05,.14)*.0,1.)*vec4(1.,1.,1.,.0)+vec4(vec3(.24,.09,.17),1.)*.30,sh*.55*(1.-dark*.2));
+if(r<1.+px){ float z=sqrt(max(0.,1.-r*r)); float k=mix(1.55,.50,pow(z,.62)); vec2 q=l+d*k; float e=pow(r,7.)*.05;
+vec4 a=at(l+d*(k-e),-.8), b=at(q,-.8), f=at(l+d*(k+e),-.8); vec4 G=vec4(a.r,b.g,f.b,(a.a+b.a+f.a)/3.);
+vec3 body=mix(vec3(1.,.975,.985),vec3(.27,.17,.23),dark); float veil=mix(.60,.72,dark); G=G+vec4(body*veil,veil)*(1.-G.a);
+vec3 n=vec3(d/R,z); float rim=smoothstep(.86,1.,r); vec3 ir=.5+.5*cos(6.283*(vec3(0.,.33,.67)+r*1.1+n.x*.3)); G.rgb+=ir*rim*.10; G.rgb*=1.-.26*smoothstep(.80,.97,r)*(1.-smoothstep(.97,1.,r));
+float hi=smoothstep(.16,.02,abs(length(n.xy-vec2(-.18,-.22))-.62))*smoothstep(-.2,.75,dot(normalize(n.xy+1e-4),normalize(vec2(-.62,-.78)))); G+=vec4(hi*.62); G+=vec4(smoothstep(.955,.985,r)*.42*(.5-.5*dot(n.xy,vec2(.5,.8)))+smoothstep(.95,1.,r)*.12);
+G=min(G,vec4(1.)); c=mix(G,back,smoothstep(1.-px,1.+px,r)); } else c=back;
+float edge=1.; o=c*edge; }`)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return; gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const pl = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
+const U = Object.fromEntries(["v", "g", "l", "cell", "shift", "R", "dark"].map((k) => [k, gl.getUniformLocation(pr, k)]));
+const im = new Image(); im.src = el.dataset.sheet;
+im.decode().then(() => {
+gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameteri(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+el.append(c, tag); start();
+}).catch(() => {});
+let W = 1, HH = 1, D = 1, x = .3, y = .5, hx = null, hy = null, seen = false, awake = false, last = 0, sh0 = null, said = "";
+const size = () => { D = Math.min(devicePixelRatio, 1.5); W = el.clientWidth; HH = el.clientHeight; c.width = W * D; c.height = HH * D; };
+const wake = () => { if (!awake && seen) { awake = true; last = performance.now(); requestAnimationFrame(tick); } };
+function tick(now) {
+awake = false; if (!c.isConnected) return; const dt = clamp(now - last, 1, 50); last = now; const r = el.getBoundingClientRect(), p = clamp((innerHeight - r.top) / (innerHeight + r.height)), cell = HH / (HH > 520 ? 5 : 4.4), R = Math.min(HH * .30, W * .30);
+const to = p * cell * 9, tx = hx ?? lerp(.16, .84, io(part(p, .22, .80))), ty = hy ?? .5 + .16 * Math.sin(p * 9); sh0 ??= to;
+const b = [x, y, sh0].join(); x = near(x, tx, dt, hx === null ? 130 : 60); y = near(y, ty, dt, hy === null ? 130 : 60); sh0 = near(sh0, to, dt, 90);
+gl.viewport(0, 0, c.width, c.height); gl.uniform2f(U.v, c.width, c.height); gl.uniform2f(U.g, cols, rows); gl.uniform2f(U.l, x * c.width, y * c.height); gl.uniform1f(U.cell, cell * D); gl.uniform1f(U.shift, (sh0 + W) * D); gl.uniform1f(U.R, R * D); gl.uniform1f(U.dark, root.dataset.theme === "dark" ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+const row = Math.floor(y * HH / cell), dir = (row % 2) * 2 - 1, X = x * W + (sh0 + W) * dir * (.6 + .22 * ((row * 2) % 3)) + row * cell * .37, m = (a, n) => ((a % n) + n) % n, name = names[m(row, rows) * cols + Math.floor(m(X / cell + row * 5, cols))];
+if (name !== said) { said = name; tag.textContent = name; tag.hidden = false; }
+tag.style.transform = `translate(${clamp(x * W, 80, W - 80).toFixed(1)}px,${Math.min(HH - 46, y * HH + R + 16).toFixed(1)}px)`;
+if (b !== [x, y, sh0].join()) wake();
+}
+function start() {
+el.classList.add("live"); size(); new IntersectionObserver((es) => { seen = es[0].isIntersecting; wake(); }).observe(el); addEventListener("scroll", wake, { passive: true }); new ResizeObserver(() => { size(); wake(); }).observe(el);
+new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+const hand = (e) => { const r = el.getBoundingClientRect(); hx = clamp((e.clientX - r.left) / r.width); hy = clamp((e.clientY - r.top) / r.height, .1, .9); wake(); };
+el.addEventListener("pointermove", hand); el.addEventListener("pointerdown", hand); for (const k of ["pointerleave", "pointercancel"]) el.addEventListener(k, () => { hx = hy = null; wake(); });
+}
+}
+const log = $(".log");
+if (log) {
+const stage = $(".stage", log); let G = {}, v = -1, bits = [], awake = false, last = 0, seen = false; const topOf = (e) => e.getBoundingClientRect().top + scrollY;
+const measure = () => {
+const say = $(".say:not([hidden])", log), pinned = getComputedStyle(stage).position === "sticky", VH = innerHeight; v = -1;
+bits = $$("li[data-w]", say).map((li) => ({ li, im: $("img", li), mk: $(`mark[data-w="${li.dataset.w}"]`, say) }));
+for (const b of bits) { b.li.style.cssText = ""; b.im.style.cssText = ""; b.mk.style.cssText = ""; }
+for (const b of bits) { const a = b.mk.getBoundingClientRect(), c = b.im.getBoundingClientRect(); b.dx = a.left + a.width / 2 - c.left - c.width / 2; b.dy = a.top + a.height / 2 - c.top - c.height / 2; }
+const top = topOf(log), at = topOf(say); G = { ...G, from: pinned ? top + VH * .04 : at - VH * .62, to: pinned ? top + log.offsetHeight - VH * 1.12 : at - VH * .06 };
+};
+const wake = () => { if (!awake && seen) { awake = true; last = performance.now(); requestAnimationFrame(tick); } };
+function tick(now) {
+awake = false; const dt = clamp(now - last, 1, 50); last = now; const y = scrollY; let to = part(y, G.from, G.to), auto = false;
+if (G.now) { const t = part(now - G.now, 0, 2400); auto = t < 1; to = t; if (!auto && y >= G.to) G.now = 0; }
+if (v === to && !auto) return; v = v < 0 ? to : near(v, to, dt, 70); const n = bits.length, step = .84 / n;
+bits.forEach((b, i) => {
+const ink = part(v, i * step, i * step + .10), t = io(part(v, i * step + .07, i * step + .35)), k = 1 - t, lift = Math.sin(t * Math.PI);
+b.mk.style.backgroundSize = `${ink * 100}% 3px`; b.mk.style.opacity = lerp(1, .55, t);
+b.im.style.transform = t >= 1 ? "" : `translate(${b.dx * k}px,${b.dy * k - lift * 90}px) scale(${lerp(.55, 1, t) + lift * .5}) rotate(${lift * -9}deg)`; b.im.style.opacity = part(t, 0, .10);
+b.li.style.setProperty("--in", part(t, .82, 1).toFixed(3)); b.li.style.zIndex = t > 0 && t < 1 ? 3 : "";
+});
+if (v !== to || auto) wake();
+}
+new IntersectionObserver((es) => { seen = es[0].isIntersecting; if (seen) { measure(); wake(); } }, { rootMargin: "20% 0px" }).observe(log);
+addEventListener("scroll", wake, { passive: true }); addEventListener("resize", () => { measure(); wake(); }); addEventListener("cc:say", () => { measure(); G.now = performance.now(); wake(); });
 }
 })();

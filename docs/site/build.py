@@ -11,7 +11,6 @@ thing. Edit docs/site/, never the generated pages. PLAN and names: README.md.
 """
 import datetime
 import hashlib
-import html
 import json
 import pathlib
 import re
@@ -25,7 +24,15 @@ import qr  # noqa: E402
 
 OUT = SRC.parent
 CFG = json.loads((SRC / "site.json").read_text())
-ART = json.loads((SRC / "art.json").read_text())
+
+
+def printed(folder, exts):
+    """name: published name, with a fingerprint of the bytes in it."""
+    return {p.name: f"{p.stem}.{hashlib.sha256(p.read_bytes()).hexdigest()[:8]}{p.suffix}" for p in sorted((SRC / folder).iterdir()) if p.suffix in exts}
+
+
+ART = printed("art", {".avif", ".webp", ".png"})
+SOUND = printed("sounds", {".ogg", ".m4a"})
 SHOTS = OUT / "assets" / "shots"
 CFG["state"] = "play" if CFG["playUrl"] else "apk" if CFG["apkUrl"] else "none"
 
@@ -112,7 +119,7 @@ def render(text, page):
         if name in OWN:
             return OWN[name]()
         if name in pieces.PIECES:
-            args = rest.split() if name == "still" else [p.strip() for p in rest.split("|")] if rest else []
+            args = [p.strip() for p in rest.split("|")] if rest else []
             return pieces.PIECES[name](*args)
         if key == "effective":
             return fmt_date(CFG["effectiveDate"])
@@ -128,7 +135,7 @@ def css():
     themes = {k: " ".join(re.search(rf"/\*{k}\*/(.*?)/\*", text, re.S)[1].split()) for k in ("day", "night")}
     text = re.sub(r"/\*day\*/.*?/\*end\*/", "", text, flags=re.S)
     text = text.replace("@day", themes["day"]).replace("@night", themes["night"])
-    text = re.sub(r"art\(([\w/.-]+)\)", lambda m: f"url({pieces.art(m[1])})", text)
+    text += pieces.accents() + "\n"
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     return (re.sub(r"\n\s*", "\n", text).strip() + "\n").encode()
 
@@ -164,8 +171,12 @@ def build():
     files = {}
     files["assets/site.css"] = css()
     files["assets/tier.js"] = js(SRC / "js/tier.js")
-    files["assets/site.js"] = js(SRC / "js/core.js")
-    files["assets/stage.js"] = b"(()=>{\n" + js(*sorted((SRC / "js/stage").glob("*.js"))) + b"})();\n"
+    files["assets/site.js"] = js(SRC / "js/core.js", SRC / "js/field.js")
+    files["assets/stage.js"] = (SRC / "js/stage.js").read_bytes()
+    for name, out in ART.items():
+        files[f"assets/art/{out}"] = (SRC / "art" / name).read_bytes()
+    for name, out in SOUND.items():
+        files[f"assets/sounds/{out}"] = (SRC / "sounds" / name).read_bytes()
     for f in sorted((SRC / "fonts").iterdir()):
         files[f"assets/fonts/{f.name}"] = f.read_bytes()
     for name in pieces.used_symbols():
@@ -182,11 +193,13 @@ def build():
         for key in ("robots", "nav"):
             page.setdefault(key, "")
         page.setdefault("social", "social")
-        page.setdefault("social_alt", "The period tracker that minds its own business. CycleCare’s Today screen on a phone, on the sill of a round window.")
+        page.setdefault("social_alt", "The period tracker that minds its own business. A pink flower opens inside a ring of glass with 28 beads.")
         path = {"index": "/", "404": "/404.html"}.get(name, f"/{name}/")
         page.update(url=CFG["origin"] + path, page_id=name, css_v=ver["site.css"], js_v=ver["site.js"], tier_v=ver["tier.js"])
         page["jsonld"] = structured(page, name)
-        page["head_nav"] = pieces.rail() if name == "index" else pieces.links(name)
+        page["head_nav"] = pieces.head_nav(name)
+        page["gl"] = '<canvas id="gl" aria-hidden="true"></canvas>\n' if name == "index" else ""
+        page["ring_text"] = "<b>1</b>" if name == "index" else ""
         page["data"] = pieces.data(ver["stage.js"]) if name == "index" else ""
         page["content"] = render(body, page)
         out = render(base, page)
@@ -210,11 +223,11 @@ STATIC = ["CNAME", "assets/cyclecare-icon.svg", "assets/cyclecare-icon-512.png",
 
 
 def published(files):
-    pictures = [p for d in ("shots", "art") for p in (OUT / "assets" / d).glob("*.*")]
+    pictures = [p for p in (OUT / "assets/shots").rglob("*.*") if "/symbols/" not in str(p)]
     return sorted(set(files) | set(STATIC) | {str(p.relative_to(OUT)) for p in pictures})
 
 
-pieces.setup(CFG, ART, html)
+pieces.setup(CFG, ART, {k: f"/assets/sounds/{v}" for k, v in SOUND.items()})
 
 if __name__ == "__main__":
     built = build()
@@ -226,7 +239,13 @@ if __name__ == "__main__":
             sys.exit("Stale website files, run python3 docs/site/build.py:\n  " + "\n  ".join(stale))
         print(f"{len(built)} website files are up to date")
     else:
+        for folder in ("art", "sounds", "symbols"):
+            for old in (OUT / "assets" / folder).glob("*"):
+                if str(old.relative_to(OUT)) not in built:
+                    old.unlink()
         for p, b in built.items():
             (OUT / p).parent.mkdir(parents=True, exist_ok=True)
             (OUT / p).write_bytes(b)
         print(f"Wrote {len(built)} files to {OUT}")
+        if pieces.MISSING:
+            print("Stand-ins for pictures that are not in yet:", ", ".join(sorted(set(pieces.MISSING))))
