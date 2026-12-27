@@ -21,6 +21,7 @@ import 'package:cyclecare/features/settings/application/app_lock_controller.dart
 import 'package:cyclecare/features/stages/application/first_period_controller.dart';
 import 'package:cyclecare/features/tracking/domain/life_stage.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,7 +132,10 @@ void main() {
           securityServiceProvider.overrideWithValue(security),
           ...overrides,
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: RepaintBoundary(
+          key: const ValueKey('whole-app'),
+          child: MaterialApp.router(routerConfig: router),
+        ),
       ),
     );
     await settle(tester);
@@ -168,10 +172,35 @@ void main() {
     return words;
   }
 
+  /// Every tab and the page about the connection, as they are drawn.
+  Future<List<int>> draw(WidgetTester tester) async {
+    final prints = <int>[];
+    Future<void> print() async {
+      final box = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('whole-app')),
+      );
+      final bytes = await tester.runAsync(() async {
+        final image = await box.toImage();
+        final data = await image.toByteData();
+        image.dispose();
+        return data!.buffer.asUint8List();
+      });
+      prints.add(Object.hashAll(bytes!));
+    }
+
+    for (final tab in ['calendar', 'learn', 'us', 'today']) {
+      await tap(tester, key('partner-tab-$tab'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await print();
+    }
+    return prints;
+  }
+
   testWidgets('4. paused, held, stopped, expired and offline are one page', (
     tester,
   ) async {
     final pages = <String, List<String>>{};
+    final pictures = <String, List<int>>{};
     for (final state in ['paused', 'held', 'stopped', 'expired', 'offline']) {
       server = FakePartnerServer();
       final (asha, _, storage) = await link(
@@ -191,13 +220,17 @@ void main() {
       );
       if (state == 'offline') server.offline = true;
       await show(tester, const PartnerShell(), storage: storage);
+      pictures[state] = await draw(tester);
       pages[state] = await read(tester);
       await tester.pumpWidget(const SizedBox());
     }
     expect(pages['paused'], contains('No update right now'));
     for (final MapEntry(key: state, value: page) in pages.entries) {
       expect(page, pages['paused'], reason: state);
+      // Not only the words: every pixel.
+      expect(pictures[state], pictures['paused'], reason: state);
     }
+    expect(pictures['paused']!.toSet(), hasLength(4), reason: 'it did draw');
     expect(
       pages['paused']!.join(' ').toLowerCase(),
       isNot(matches(r'paused|stopped|ended|waiting|not connected|\d\d:\d\d')),

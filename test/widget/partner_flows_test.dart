@@ -367,7 +367,8 @@ void main() {
       (await SharedPreferences.getInstance()).getBool(
         PartnerKeys.startAsPartner,
       ),
-      isTrue,
+      isNull,
+      reason: 'this phone tracks a cycle, and still opens on it',
     );
 
     // The answer appears without touching anything.

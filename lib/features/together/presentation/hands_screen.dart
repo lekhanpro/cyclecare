@@ -99,6 +99,9 @@ class _HandsScreenState extends State<HandsScreen>
     // Beside the lantern in landscape, where there is no room under it.
     final padsAt = wide ? size.height * .58 : size.height * .775;
     final still = Motion.of(context).reduced;
+    final small =
+        size.height < 700 || MediaQuery.textScalerOf(context).scale(10) > 13;
+    final wordsAt = pad.top + (small ? 10 : 34);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -112,7 +115,17 @@ class _HandsScreenState extends State<HandsScreen>
               duration: time,
               builder: (context, r, _) => RepaintBoundary(
                 child: CustomPaint(
-                  painter: LanternStars(left: l, right: r, horizon: line),
+                  painter: LanternStars(
+                    left: l,
+                    right: r,
+                    horizon: line,
+                    words: Rect.fromLTRB(
+                      size.width * .06,
+                      wordsAt,
+                      size.width * .94,
+                      wordsAt + (small ? 104 : 92),
+                    ),
+                  ),
                   foregroundPainter: _done
                       ? null
                       : _Threads(
@@ -168,12 +181,8 @@ class _HandsScreenState extends State<HandsScreen>
         Positioned(
           left: 20,
           right: 20,
-          top: pad.top + (size.height < 620 ? 10 : 34),
-          child: _Said(
-            session: _session,
-            done: _done,
-            small: size.height < 620,
-          ),
+          top: wordsAt,
+          child: _Said(session: _session, done: _done, small: small),
         ),
         Positioned(
           left: 0,

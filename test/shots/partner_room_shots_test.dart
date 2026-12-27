@@ -2,6 +2,7 @@
 // Run with --dart-define=SHOTS=true; writes build/shots/room-*.png.
 import 'package:cyclecare/core/providers/today_provider.dart';
 import 'package:cyclecare/features/partner/data/partner_repository.dart';
+import 'package:cyclecare/features/partner/data/partner_storage.dart';
 import 'package:cyclecare/features/partner/domain/partner_about.dart';
 import 'package:cyclecare/features/partner/domain/partner_help.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
@@ -166,6 +167,74 @@ void main() {
       );
       await _settle(tester);
       await captureShot(tester, 'room-join-$name');
+    });
+
+    testShot('room states $name', (tester) async {
+      final now = DateTime.now();
+      final run = now.add(const Duration(days: 20));
+      // An update without dates, and one with nothing in it.
+      for (final (state, snapshot) in [
+        (
+          'no-estimate',
+          PartnerSnapshot(
+            createdAt: now,
+            expiresAt: run,
+            ownerName: 'Asha',
+            noEstimate: true,
+            helps: const [HelpIdea.heat, HelpIdea.walk],
+            mood: 'Calm',
+          ),
+        ),
+        (
+          'nothing-chosen',
+          PartnerSnapshot(createdAt: now, expiresAt: run, ownerName: 'Asha'),
+        ),
+      ]) {
+        await open(tester, hour: hour, snapshot: snapshot, height: 1700);
+        await captureShot(tester, 'room-$state-$name');
+        await tester.pumpWidget(const SizedBox());
+      }
+      // Without a code, and with a one-off from a chat. No server in either.
+      for (final once in [false, true]) {
+        await pumpShotScreen(
+          tester,
+          const PartnerShell(),
+          dark: hour > 20,
+          prefs: {...ShotSeed.typical(), PartnerKeys.lookAround: true},
+          overrides: [...partnerOverrides(), _at(hour)],
+          width: 412,
+          height: 1700,
+        );
+        await _settle(tester);
+        if (once) {
+          final enter = find.byKey(const ValueKey('partner-enter-code'));
+          await tester.ensureVisible(enter);
+          await tester.tap(enter);
+          await _settle(tester);
+          await tester.enterText(
+            find.byKey(const ValueKey('partner-long-code')),
+            encodeShareCode(
+              PartnerSnapshot(
+                createdAt: now,
+                expiresAt: now.add(const Duration(days: 7)),
+                ownerName: 'Asha',
+                cycleDay: 24,
+                nextPeriod: DateTime(now.year, now.month, now.day + 5),
+                helps: const [HelpIdea.heat, HelpIdea.walk],
+              ),
+            ),
+          );
+          final openIt = find.byKey(const ValueKey('partner-open-long'));
+          await tester.ensureVisible(openIt);
+          await tester.tap(openIt);
+          await _settle(tester);
+        }
+        await captureShot(
+          tester,
+          'room-${once ? 'snapshot' : 'no-code'}-$name',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testShot('room quiet $name', (tester) async {

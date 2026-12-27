@@ -391,6 +391,58 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a code does not change where somebody who tracks starts', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final code = encodeShareCode(
+      PartnerSnapshot(
+        createdAt: now,
+        expiresAt: now.add(const Duration(days: 7)),
+        ownerName: 'Asha',
+        cycleDay: 12,
+      ),
+    );
+    for (final (onboarded, start) in [
+      (true, HomeScreen),
+      (false, PartnerShell),
+    ]) {
+      SharedPreferences.setMockInitialValues({});
+      await open(
+        tester,
+        AppRoutes.partnerDashboard,
+        withServer: false,
+        onboarded: onboarded,
+        size: const Size(400, 3000),
+      );
+      await tester.enterText(key('partner-long-code'), code);
+      await tap(tester, key('partner-open-long'));
+      expect(key('partner-tab-today'), findsOneWidget);
+      await close(tester);
+
+      // The next start, from the very first page.
+      await open(
+        tester,
+        AppRoutes.splash,
+        withServer: false,
+        onboarded: onboarded,
+        size: const Size(400, 3000),
+      );
+      expect(find.byType(start), findsOneWidget, reason: '$onboarded');
+      // The dashboard still has it.
+      await close(tester);
+    }
+
+    // Whoever asks to look around gets that, tracking or not.
+    SharedPreferences.setMockInitialValues({});
+    await open(tester, AppRoutes.partnerDashboard, withServer: false);
+    await tap(tester, key('partner-look-around'));
+    await close(tester);
+    await open(tester, AppRoutes.splash, withServer: false);
+    expect(find.byType(PartnerShell), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('"Just look around" is a whole dashboard, and is remembered', (
     tester,
   ) async {

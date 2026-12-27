@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,7 +15,6 @@ import '../application/together_controller.dart';
 import '../domain/evening.dart';
 import '../domain/together_card.dart';
 import 'evening_screen.dart';
-import 'together_kit.dart' show EveningFeelLook;
 import 'together_section.dart' show TogetherTable;
 
 /// One picks a candle for how long, the other what sort of evening. Then the cards,
@@ -157,7 +158,14 @@ class _TimeForTwoScreenState extends ConsumerState<TimeForTwoScreen>
                     for (final feel in EveningFeel.values)
                       _Row(
                         key: ValueKey('together-feel-${feel.name}'),
-                        picture: AppSymbol(feel.symbol, size: 52),
+                        picture: SizedBox(
+                          width: 64,
+                          height: 60,
+                          child: _FeelThing(
+                            feel: feel,
+                            room: const Size(60, 56),
+                          ),
+                        ),
                         title: feel.label,
                         line: feel.line,
                         label: '${feel.label}. ${feel.line}',
@@ -372,15 +380,16 @@ class _Invitation extends StatelessWidget {
       return Align(
         alignment: Alignment.topCenter,
         child: Padding(
-          padding: EdgeInsets.only(top: glass * .13),
+          // Clear of the moon.
+          padding: EdgeInsets.only(top: glass * .095),
           child: SizedBox(
-            width: glass * .80,
+            width: glass * .85,
             height: glass * .40,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.topCenter,
               child: SizedBox(
-                width: glass * .80,
+                width: glass * .85,
                 child: Column(
                   children: [
                     Semantics(
@@ -389,13 +398,13 @@ class _Invitation extends StatelessWidget {
                         'Time for two',
                         textAlign: TextAlign.center,
                         style: AppTextStyles.heading(
-                          fontSize: 32,
+                          fontSize: 29,
                           height: 1.1,
                           letterSpacing: -.9,
                         ).copyWith(color: ink),
                       ),
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 5),
                     Text(
                       'One of you picks a candle. The other picks the evening.',
                       textAlign: TextAlign.center,
@@ -414,6 +423,34 @@ class _Invitation extends StatelessWidget {
       );
     },
   );
+}
+
+/// Something of the house for a sort of evening.
+class _FeelThing extends StatelessWidget {
+  const _FeelThing({required this.feel, required this.room});
+  final EveningFeel feel;
+  final Size room;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = switch (feel) {
+      EveningFeel.easy => RoomItem.named('company'),
+      EveningFeel.talk => RoomItem.named('listen'),
+      EveningFeel.laugh => RoomItem.guess,
+      EveningFeel.quiet => RoomItem.named('rest'),
+      EveningFeel.fresh => RoomItem.named('walk'),
+      EveningFeel.cosy => RoomItem.named('sleep'),
+    };
+    final size = roomThingSize(item);
+    return Center(
+      child: RoomThingView(
+        item: item,
+        light: RoomScope.of(context),
+        scale: math.min(room.width / size.width, room.height / size.height),
+        alive: false,
+      ),
+    );
+  }
 }
 
 class _FeelTile extends StatelessWidget {
@@ -449,27 +486,22 @@ class _FeelTile extends StatelessWidget {
                   height: 84,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
-                    color: const Color(0xFFFFF4E8).withValues(alpha: .92),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: selected ? .26 : .15),
+                        Colors.white.withValues(alpha: selected ? .16 : .06),
+                      ],
+                    ),
                     border: Border.all(
-                      width: 3,
+                      width: selected ? 3 : 1,
                       color: selected
                           ? const Color(0xFFF0A3BC)
-                          : const Color(0x00F0A3BC),
+                          : Colors.white.withValues(alpha: .22),
                     ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x40200C12),
-                        blurRadius: 10,
-                        offset: Offset(0, 5),
-                      ),
-                    ],
                   ),
-                  alignment: Alignment.center,
-                  // Its own ground is pale in every light.
-                  child: Theme(
-                    data: ThemeData(brightness: Brightness.light),
-                    child: AppSymbol(feel.symbol, size: 62),
-                  ),
+                  child: _FeelThing(feel: feel, room: const Size(94, 68)),
                 ),
                 if (selected)
                   const Positioned(
