@@ -295,7 +295,7 @@ const List<EveningCard> eveningCards = [
   EveningCard(
     'hands/circles',
     EveningKind.hands,
-    'Put the phone down between you. One thumb each on the two circles, for one minute.',
+    'Put the phone between you, and light the lantern together for one minute.',
     {
       EveningFeel.easy,
       EveningFeel.talk,

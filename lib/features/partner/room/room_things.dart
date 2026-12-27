@@ -32,6 +32,9 @@ class RoomItem {
   final String? symbol;
 
   static RoomItem offer(PartnerOffer offer) => _offers[offer.id]!;
+
+  /// One of the twelve by its name, where it stands for itself.
+  static RoomItem named(String offer) => _offers[offer]!;
   static RoomItem pick(HelpIdea idea) => offer(partnerOfferFor(idea));
 
   static const _offers = {

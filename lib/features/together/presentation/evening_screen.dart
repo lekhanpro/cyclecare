@@ -90,7 +90,7 @@ class _EveningScreenState extends ConsumerState<EveningScreen> {
               label: 'Card ${_at + 1} of ${widget.hand.length}',
               child: EveningLake(
                 light: light,
-                sun: sun,
+                sun: facing ? sun : sun * .5,
                 level: facing ? .5 : (_turned ? .74 : .26),
                 lantern: facing ? 74 : 60,
               ),
@@ -256,7 +256,10 @@ class _EveningScreenState extends ConsumerState<EveningScreen> {
           child: LakeCard(
             dark: light.dark,
             child: _Words(
-              role: !talk
+              // With something to press on it, the card keeps to the words.
+              role: card.opensCircles && !far
+                  ? null
+                  : !talk
                   ? 'Both of you'
                   : scrolls
                   ? 'One begins, then swap'
@@ -352,7 +355,7 @@ class _Words extends StatelessWidget {
     required this.scrolls,
     this.below,
   });
-  final String role;
+  final String? role;
   final String text;
   final Color ink;
   final bool scrolls;
@@ -367,10 +370,13 @@ class _Words extends StatelessWidget {
       final room =
           box.maxHeight -
           36 -
-          scaler.scale(15.5) * 1.3 -
-          8 -
+          (role == null ? 0 : scaler.scale(15.5) * 1.3 + 8) -
           (below == null ? 0 : 62);
-      var size = scrolls ? 24.0 : _sizes.last;
+      var size = !scrolls
+          ? _sizes.last
+          : scaler.scale(10) > 15
+          ? 20.0
+          : 24.0;
       if (!scrolls) {
         for (final s in _sizes) {
           final painter = TextPainter(
@@ -389,16 +395,18 @@ class _Words extends StatelessWidget {
       final words = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            role,
-            textAlign: TextAlign.center,
-            style: AppTextStyles.body(
-              fontSize: 15.5,
-              height: 1.3,
-              fontWeight: FontWeight.w500,
-            ).copyWith(color: ink.withValues(alpha: .84)),
-          ),
-          const SizedBox(height: 8),
+          if (role case final role?) ...[
+            Text(
+              role,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.body(
+                fontSize: 15.5,
+                height: 1.3,
+                fontWeight: FontWeight.w500,
+              ).copyWith(color: ink.withValues(alpha: .84)),
+            ),
+            const SizedBox(height: 8),
+          ],
           Semantics(
             liveRegion: true,
             child: WholeWords(
@@ -491,10 +499,12 @@ class _EveningEndState extends ConsumerState<EveningEnd> {
                     _room(context, light)
                   else ...[
                     SizedBox(height: MediaQuery.paddingOf(context).top + 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: RoomVignette(light: light),
-                    ),
+                    // A small screen is for the words.
+                    if (MediaQuery.sizeOf(context).height >= 760)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: RoomVignette(light: light),
+                      ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
                       child: Text(

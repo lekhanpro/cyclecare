@@ -313,8 +313,8 @@ class _Lit extends StatelessWidget {
     final (near, far) = switch (light) {
       RoomLight.day => (null, null),
       RoomLight.golden => (const Color(0xFFFFEFDC), const Color(0xFFFFE6D2)),
-      RoomLight.dusk => (const Color(0xFFFFD9BC), const Color(0xFFDDBBC0)),
-      RoomLight.night => (const Color(0xFFF6C6A4), const Color(0xFFAE8E9C)),
+      RoomLight.dusk => (const Color(0xFFFFDDC4), const Color(0xFFE6C8C4)),
+      RoomLight.night => (const Color(0xFFF6CDB0), const Color(0xFFC9A9A6)),
     };
     if (near == null || far == null) return child;
     return ShaderMask(

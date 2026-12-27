@@ -94,14 +94,15 @@ void main() {
       expect(find.text('Time for two'), findsOneWidget);
       expect(find.text('You two'), findsOneWidget);
       expect(find.text('Cards for two'), findsOneWidget);
-      expect(find.text('Our plans'), findsOneWidget);
-      expect(find.text('Coming up'), findsNothing);
+      expect(find.text('Coming up'), findsOneWidget);
+      expect(find.text('Pick a day'), findsOneWidget);
+      expect(find.text('Kept'), findsOneWidget);
       await tester.tap(_key('go-time'));
       await tester.pumpAndSettle();
-      expect(find.text('How long have you got?'), findsOneWidget);
+      expect(_key('deal'), findsOneWidget);
     });
 
-    testWidgets('names the other person and the next two days', (tester) async {
+    testWidgets('names the other person and the next day', (tester) async {
       await open(
         tester,
         TogetherPaths.home,
@@ -121,8 +122,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('You and Sam'), findsOneWidget);
       expect(find.text('Coming up'), findsOneWidget);
-      expect(find.text('Thu 7 January, in 12 days'), findsOneWidget);
-      expect(find.text('Day 2'), findsNothing);
+      expect(find.textContaining('Day 0. '), findsOneWidget);
+      expect(find.textContaining('Day 1'), findsNothing);
     });
 
     testWidgets('is not there in first period mode', (tester) async {
@@ -158,6 +159,9 @@ void main() {
         SharedPreferences.setMockInitialValues({
           'cc.partner.start_as_partner': true,
         });
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 844);
+        addTearDown(tester.view.reset);
         final container = ProviderContainer();
         addTearDown(container.dispose);
         await container.read(cycleTrackerControllerProvider.future);
@@ -202,7 +206,7 @@ void main() {
       }
       expect(find.text('Keep a line about tonight'), findsOneWidget);
       await tap(tester, 'done');
-      expect(find.text('Our plans'), findsOneWidget);
+      expect(_key('go-time'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(TogetherStore.storageKey), isNull);
     });

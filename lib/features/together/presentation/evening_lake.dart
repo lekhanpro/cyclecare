@@ -286,7 +286,11 @@ class LanternStars extends CustomPainter {
     required this.left,
     required this.right,
     required this.horizon,
+    this.words = Rect.zero,
   });
+
+  /// Where somebody reads. No star stands behind it.
+  final Rect words;
 
   /// 0 to 1 each.
   final double left, right;
@@ -312,6 +316,7 @@ class LanternStars extends CustomPainter {
       final on = x < .5 ? left : right;
       if (on <= 0) continue;
       final at = Offset(x * size.width, y * (horizon - 90) + 8);
+      if (words.contains(at)) continue;
       // Nearer ones first.
       final near = 1 - y;
       final share = (on * 1.6 - near * .6).clamp(0.0, 1.0);
@@ -334,5 +339,8 @@ class LanternStars extends CustomPainter {
 
   @override
   bool shouldRepaint(LanternStars old) =>
-      old.left != left || old.right != right || old.horizon != horizon;
+      old.left != left ||
+      old.right != right ||
+      old.horizon != horizon ||
+      old.words != words;
 }

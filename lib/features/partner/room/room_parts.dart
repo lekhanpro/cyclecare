@@ -88,7 +88,10 @@ class WindowWords extends StatelessWidget {
       return Align(
         alignment: Alignment.topCenter,
         child: Padding(
-          padding: EdgeInsets.only(top: glass * _from),
+          // Without a line over them they stand where the glass is wide.
+          padding: EdgeInsets.only(
+            top: glass * (over == null ? _from + .07 : _from),
+          ),
           child: SizedBox(
             width: glass * _wide,
             height: glass * (_to - _from + .03),
@@ -388,10 +391,10 @@ class RoomLake extends StatelessWidget {
             return CustomPaint(size: size, painter: _LakePainter(light, level));
           }
           final at = size.height * level;
-          // The picture covers the sky there is, on any screen.
+          // The picture covers the sky there is and the water, on any screen.
           final k = math.max(
             size.width / plan.frame.size.width,
-            at / plan.frame.size.height,
+            math.max(at, size.height - at) / plan.frame.size.height,
           );
           final high = plan.frame.size.height * k;
           final side = (size.width - plan.frame.size.width * k) / 2;
@@ -424,6 +427,10 @@ class RoomLake extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
+                // Until the pictures are there.
+                Positioned.fill(
+                  child: CustomPaint(painter: _LakeAir(light, level)),
+                ),
                 Positioned(left: 0, top: at - high, child: half()),
                 Positioned(
                   left: 0,
@@ -457,6 +464,31 @@ class RoomLake extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Only the colours of the sky, up and down from the water line.
+class _LakeAir extends CustomPainter {
+  const _LakeAir(this.light, this.level);
+  final RoomLight light;
+  final double level;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sky = RoomPalette.of(light).sky;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [sky[0], sky[2], sky[0]],
+          stops: [0, level.clamp(0.0, 1.0), 1],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LakeAir old) => old.light != light || old.level != level;
 }
 
 /// The sun going down behind the hills, or the moon.
