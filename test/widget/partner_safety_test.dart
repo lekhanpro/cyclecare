@@ -2,6 +2,8 @@
 // before sharing, no partner page for first period mode or under 18, and
 // "Sharing safely".
 
+import 'dart:convert';
+
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/services/security_service.dart';
 import 'package:cyclecare/features/health/application/help_region_controller.dart';
@@ -203,7 +205,9 @@ void main() {
     // The companion looks where it likes, the same on every page. Without it only
     // the page itself can differ.
     SharedPreferences.setMockInitialValues({
-      'cc.companion.v2': '{"visibility":"${CompanionVisibility.quiet.name}"}',
+      'cc.companion.v2': jsonEncode(
+        const CompanionState(visibility: CompanionVisibility.hide).toJson(),
+      ),
     });
     final pages = <String, List<String>>{};
     final pictures = <String, List<int>>{};
