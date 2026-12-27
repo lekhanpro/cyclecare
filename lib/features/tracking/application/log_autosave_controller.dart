@@ -184,6 +184,14 @@ class LogAutosaveController extends Notifier<LogAutosaveState> {
     state = state.copyWith(offers: {...state.offers}..remove(day));
   }
 
+  /// Bleeding for [date] was written elsewhere. [offer] is the question it
+  /// leaves, or null when it answers the one there was.
+  void bleedingWritten(DateTime date, PeriodOffer? offer) {
+    final day = calendarDay(date);
+    if (offer == null) return settleOffer(day);
+    state = state.copyWith(offers: {...state.offers, day: offer});
+  }
+
   void _queue(DateTime day, List<LogEdit> edits, List<List<LogEdit>> steps) {
     final keys = {for (final edit in edits) edit.key};
     // A new flow makes any question about the old one moot.

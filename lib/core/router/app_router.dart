@@ -388,7 +388,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, __) => pushPage(child: const CsvExportScreen()),
       ),
       GoRoute(path: AppRoutes.breastCheck, pageBuilder: (_, __) => pushPage(child: const BreastCheckScreen())),
-      GoRoute(path: QuickWordsScreen.route, pageBuilder: (_, __) => pushPage(child: const QuickWordsScreen())),
+      GoRoute(path: QuickWordsScreen.route, pageBuilder: (_, state) => pushPage(
+        child: QuickWordsScreen(day: DateTime.tryParse(state.uri.queryParameters['day'] ?? '')))),
       ...relaxAndCourseRoutes,
       ...patternRoutes,
       ...stageRoutes,
