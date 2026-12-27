@@ -18,7 +18,7 @@ jobs:
   simulator:
     name: Run on a simulator
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -47,6 +47,13 @@ jobs:
           run() { tool/ios/screens.sh "$1" build/ios/iphonesimulator/Runner.app build/shots/device-seed.json "$2" "$3"; }
           run "$(id 'iPhone 17 Pro')" shots/iphone-17-pro-light light
           run "$(id 'iPhone 17e')" shots/iphone-17e-dark dark
+
+      # Only a trial, to know what a web version could keep in Safari.
+      - name: The web build in Safari
+        continue-on-error: true
+        run: |
+          flutter build web --release --no-pub --no-web-resources-cdn
+          tool/ios/web.sh "$(xcrun simctl list devices available | grep -E '^ +iPhone 17 Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')" build/web shots/safari
 
       - name: Keep the pictures
         if: always()

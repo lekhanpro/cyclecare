@@ -3,7 +3,9 @@
 //
 // It starts lib/main.dart itself, so the encrypted store, the Keychain, the
 // shaders and the native side are the ones a person would have. The script and
-// this file talk through small files in CC_SHOTS:
+// this file talk through small files in the app's own cache folder, because Dart
+// sees no environment variables on iOS:
+//   step                    what to do in this start
 //   <name>.ready  the page is on screen     <name>.done  the picture is taken
 import 'dart:async';
 import 'dart:convert';
@@ -23,15 +25,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final String _dir = Platform.environment['CC_SHOTS']!;
-final String _step = Platform.environment['CC_STEP'] ?? 'walk';
+late final String _dir;
+late final String _step;
 final List<String> _errors = [];
 final Map<String, Object?> _facts = {};
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _dir = '${(await getTemporaryDirectory()).path}/shots';
+  _step = File('$_dir/step').readAsStringSync().trim();
   if (_step == 'seed') return _seed();
   final before = FlutterError.onError;
   FlutterError.onError = (details) {
