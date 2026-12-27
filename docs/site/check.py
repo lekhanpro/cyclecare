@@ -294,8 +294,13 @@ for f in DOCS.rglob("*"):
     rel = str(f.relative_to(DOCS))
     if f.is_dir() or rel in published or any(part.startswith(("_", ".")) for part in f.relative_to(DOCS).parts):
         continue
-    if not any(rel == e or rel.startswith(e + "/") or fnmatch.fnmatch(rel, e) for e in excluded):
+    if not any(rel == e or rel.startswith(e.rstrip("/") + "/") or fnmatch.fnmatch(rel, e) for e in excluded):
         problems.append(f"docs/{rel} would be published. Add it to docs/_config.yml or to build.py")
+# Jekyll hides everything whose path starts with an entry: "site" also hides sitemap.xml, "site/" does not.
+for path in published:
+    for e in excluded:
+        if str(path).startswith(e):
+            problems.append(f"{path} would be hidden by the entry {e} in docs/_config.yml")
 
 if problems:
     sys.exit("Website check failed:\n  " + "\n  ".join(problems))
