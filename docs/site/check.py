@@ -205,7 +205,7 @@ for name in ("today", "late"):
     if f"/assets/shots/{name}-light-540.webp" not in home:
         problems.append(f"index.html: the {name} screen is only on the stage")
 css = files["assets/site.css"].decode()
-if "url(#bend)" in css and css.count("url(#bend)") != 2:
+if "url(#bend)" in css and css.count("url(#bend)") != 1:
     problems.append("site.css: a filter that reads the page may only be on the one floating bar")
 for need in ("prefers-reduced-motion:reduce", "prefers-contrast:more", "prefers-reduced-transparency:reduce", "forced-colors:active"):
     if need not in css:

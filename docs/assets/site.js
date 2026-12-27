@@ -68,7 +68,7 @@ const X = q * k + 1, Y = j * k + 1, cx = clamp(X, r, w - r), dx = X - cx, dy = Y
 im.data[i] = 128 - dx / d * f * 127; im.data[i + 1] = 128 - dy / d * f * 127; im.data[i + 2] = 128; im.data[i + 3] = 255;
 }
 x.putImageData(im, 0, 0);
-$(".lensdef").innerHTML = `<filter id="bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feDisplacementMap in="b" in2="m" scale="44" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+$(".lensdef").innerHTML = `<filter id="bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="44" xChannelSelector="R" yChannelSelector="G"/></filter>`;
 el.classList.add("bent");
 }
 if (brands.some((b) => b.brand === "Chromium") && root.dataset.tier === "full" && innerWidth > 1023) { bend(); let t = 0; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(bend, 200); }); }

@@ -80,8 +80,8 @@ br.m{display:none}@media(max-width:700px){br.m{display:inline}br.d{display:none}
 .ph picture{position:absolute;inset:0}.ph img{width:100%;height:100%;object-fit:cover;object-position:top}
 .sample{margin-top:14px;font-size:var(--small);color:var(--muted)}
 .cutout{width:100%;height:auto;filter:drop-shadow(0 26px 30px var(--shade))}
-.bent{-webkit-backdrop-filter:url(#bend) saturate(1.45);backdrop-filter:url(#bend) saturate(1.45);background:color-mix(in srgb,var(--sheet),transparent 56%)}
-.bar{position:fixed;inset:14px 0 auto;z-index:40;padding-inline:max(14px,calc(var(--side) - 26px));transition:translate .5s var(--iris);view-transition-name:bar;pointer-events:none}
+.bent{backdrop-filter:blur(7px) url(#bend) saturate(1.5);background:color-mix(in srgb,var(--sheet),transparent 46%)}
+.bar{position:fixed;inset:14px 0 auto;z-index:40;padding-inline:max(14px,calc(var(--side) - 26px));transition:translate .5s var(--iris);pointer-events:none}
 .bar,.dock{color:var(--ink)}
 .bar.away:not(:focus-within){translate:0 -130%}
 .bar-in{pointer-events:auto;position:relative;display:flex;align-items:center;gap:clamp(16px,2.4vw,40px);height:68px;padding:0 10px 0 24px;border-radius:99px}
@@ -133,7 +133,6 @@ br.m{display:none}@media(max-width:700px){br.m{display:inline}br.d{display:none}
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-new(root){animation:circle .62s var(--iris)}
-::view-transition-group(bar){animation:none}
 }
 @keyframes circle{from{clip-path:circle(0 at var(--vx,50%) var(--vy,48px))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,48px))}}
 .hero{position:relative;min-height:100svh;align-content:center;padding-block:112px 40px}
