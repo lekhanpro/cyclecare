@@ -97,43 +97,45 @@ class CareShelfView extends ConsumerWidget {
 
   Widget _comfort(BuildContext context, WidgetRef ref) {
     final ideas = ref.watch(comfortIdeasProvider);
+    final cards = [
+      PictureCard(
+        key: const ValueKey('care-relax'),
+        title: 'Rain, waves and other sounds',
+        tone: AppTone.blue,
+        symbol: 'relax_sounds',
+        width: PictureShelf.width,
+        height: PictureShelf.height,
+        onTap: () => context.push(relaxPath),
+      ),
+      PictureCard(
+        key: const ValueKey('care-breathe'),
+        title: companion == null ? 'Breathe' : 'Breathe with $companion',
+        tone: AppTone.teal,
+        symbol: 'breathing',
+        width: PictureShelf.width,
+        height: PictureShelf.height,
+        onTap: () => companion == null
+            ? context.push(AppRoutes.selfCare)
+            : BreatheScreen.open(context),
+      ),
+      // Every course is about periods, so there is none to offer after a loss.
+      if (!loss)
+        PictureCard(
+          key: const ValueKey('care-courses'),
+          title: 'Short courses',
+          tone: AppTone.violet,
+          symbol: 'course',
+          width: PictureShelf.width,
+          height: PictureShelf.height,
+          onTap: () => context.push(coursesPath),
+        ),
+      for (final idea in ideas) ComfortCard(idea: idea),
+    ];
     return PictureShelf(
       title: shelf.title,
       onSeeAll: () => context.push(AppRoutes.selfCare),
-      itemCount: ideas.length + 3,
-      itemBuilder: (context, i) => i == 0
-          ? PictureCard(
-              key: const ValueKey('care-relax'),
-              title: 'Rain, waves and other sounds',
-              tone: AppTone.blue,
-              symbol: 'relax_sounds',
-              width: PictureShelf.width,
-              height: PictureShelf.height,
-              onTap: () => context.push(relaxPath),
-            )
-          : i == 2
-          ? PictureCard(
-              key: const ValueKey('care-courses'),
-              title: 'Short courses',
-              tone: AppTone.violet,
-              symbol: 'course',
-              width: PictureShelf.width,
-              height: PictureShelf.height,
-              onTap: () => context.push(coursesPath),
-            )
-          : i == 1
-          ? PictureCard(
-              key: const ValueKey('care-breathe'),
-              title: companion == null ? 'Breathe' : 'Breathe with $companion',
-              tone: AppTone.teal,
-              symbol: 'breathing',
-              width: PictureShelf.width,
-              height: PictureShelf.height,
-              onTap: () => companion == null
-                  ? context.push(AppRoutes.selfCare)
-                  : BreatheScreen.open(context),
-            )
-          : ComfortCard(idea: ideas[i - 3]),
+      itemCount: cards.length,
+      itemBuilder: (_, i) => cards[i],
     );
   }
 

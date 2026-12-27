@@ -73,12 +73,24 @@ class HomeStatus {
       for (final period in data.periods)
         if (!calendarDay(period.startDate).isAfter(today)) period.startDate,
     ];
+    // Counting days since a pregnancy ended as a "cycle" would be wrong, and
+    // after a loss it would hurt. So would asking for a date.
+    final paused = policy.stage == LifeStage.postpartum
+        ? HomeStatus(
+            moment: HomeMoment.countOnly,
+            big: 'No estimates for now',
+            detail: policy.explanation,
+          )
+        : null;
     if (starts.isEmpty) {
-      return const HomeStatus(
-        moment: HomeMoment.empty,
-        big: 'When did your last period start?',
-        detail: 'That one date is enough for a first estimate.',
-      );
+      return paused ??
+          HomeStatus(
+            moment: HomeMoment.empty,
+            big: 'When did your last period start?',
+            detail: policy.period
+                ? 'That one date is enough for a first estimate.'
+                : policy.explanation,
+          );
     }
     final last = starts.reduce((a, b) => a.isAfter(b) ? a : b);
     final cycleDay = calendarDaysBetween(last, today) + 1;
@@ -113,15 +125,7 @@ class HomeStatus {
       canExplain: explain,
     );
 
-    if (policy.stage == LifeStage.postpartum) {
-      // Counting days since a pregnancy ended as a "cycle" would be wrong,
-      // and after a loss it would hurt.
-      return HomeStatus(
-        moment: HomeMoment.countOnly,
-        big: 'No estimates for now',
-        detail: policy.explanation,
-      );
-    }
+    if (paused != null) return paused;
     if (forecast == null) return count(policy.explanation);
     if (!known) return count(forecast.timingUnknownReason, explain: true);
 

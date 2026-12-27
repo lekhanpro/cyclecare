@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/today_provider.dart';
 import '../../../core/utils/calendar_day.dart';
+import '../../stages/application/antenatal_controller.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
 import '../../tracking/domain/cycle_models.dart';
@@ -109,6 +110,7 @@ class PregnancyNotifier extends AsyncNotifier<PregnancyState> {
       if (prefs.getBool(_endedKey) ?? false) {
         await prefs.remove(_endedKey);
         await ref.read(pregnancyListsProvider.notifier).startNewPregnancy();
+        await ref.read(antenatalChoicesProvider.notifier).clearTicks();
       }
       final goal = await _goal();
       if (goal != null && goal != TrackingGoal.pregnancy) {

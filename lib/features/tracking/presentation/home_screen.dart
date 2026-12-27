@@ -8,6 +8,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
 import '../../../widgets/widgets.dart';
+import '../../education/application/library_rules.dart' show afterLossProvider;
 import '../../health_connect/application/health_connect_controller.dart';
 import '../../health_connect/presentation/phone_cards.dart';
 import '../../modes/application/conceive_controller.dart';
@@ -419,6 +420,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
       _onDay((day) => HomeActions(data: data, day: day, status: status)),
       const SizedBox(height: AppSpacing.lg),
       _insight(),
+      if (ref.watch(afterLossProvider)) const _SupportRow(),
       StoryRail(bleed: gutter, title: cycles ? 'For you today' : 'For you'),
       _gap,
       _log(),
@@ -477,6 +479,29 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
         title: 'Why this estimate',
         child: EstimateReasons(data: data, policy: policy),
       );
+}
+
+/// After a loss, the way to help lines and to what the body may need. It asks
+/// nothing, and goes once a period is recorded.
+class _SupportRow extends StatelessWidget {
+  const _SupportRow();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+    child: AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: ListRow(
+        key: const ValueKey('home-support'),
+        title: 'Support, if you want it',
+        subtitle: 'People to talk to, and what your body may need',
+        leading: const AppSymbol('someone_to_listen', size: 44),
+        showDivider: false,
+        showChevron: true,
+        onTap: () => context.push(AppRoutes.pregnancy),
+      ),
+    ),
+  );
 }
 
 /// The way back on pages without the ring, only while another day is chosen.

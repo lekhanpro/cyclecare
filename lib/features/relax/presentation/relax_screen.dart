@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../self_care/presentation/comfort_cards.dart'
+    show positionsSuitProvider;
 import '../../self_care/presentation/movement_screen.dart';
 import '../application/relax_audio.dart';
 import '../application/relax_controller.dart';
@@ -26,6 +28,7 @@ class RelaxScreen extends ConsumerWidget {
     final controller = ref.read(relaxControllerProvider.notifier);
     final mix = state.mix;
     final unavailable = state.available == false;
+    final positions = ref.watch(positionsSuitProvider);
 
     void toggle(RelaxSound sound) {
       if (!controller.toggle(sound)) {
@@ -53,7 +56,11 @@ class RelaxScreen extends ConsumerWidget {
         onPressed: unavailable || mix.isEmpty ? null : controller.playOrPause,
       ),
       children: [
-        _NowPlaying(state: state, onStop: controller.stop),
+        _NowPlaying(
+          state: state,
+          positions: positions,
+          onStop: controller.stop,
+        ),
         const SectionGap(),
         const SectionHeader(
           title: 'Sounds',
@@ -121,16 +128,18 @@ class RelaxScreen extends ConsumerWidget {
               subtitle: 'Slow, paced breaths for 1 to 5 minutes',
               leading: const AppSymbol('breathing', size: 44),
               showChevron: true,
+              showDivider: positions,
               onTap: () => context.push(AppRoutes.selfCare),
             ),
-            ListRow(
-              title: 'Gentle movement',
-              subtitle: 'Four easy positions, a minute each',
-              leading: const AppSymbol('gentle_movement', size: 44),
-              showChevron: true,
-              showDivider: false,
-              onTap: () => MovementScreen.open(context),
-            ),
+            if (positions)
+              ListRow(
+                title: 'Gentle movement',
+                subtitle: 'Four easy positions, a minute each',
+                leading: const AppSymbol('gentle_movement', size: 44),
+                showChevron: true,
+                showDivider: false,
+                onTap: () => MovementScreen.open(context),
+              ),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -159,9 +168,16 @@ String _minutes(Duration d) =>
     d.inMinutes == 1 ? 'minute' : '${d.inMinutes} minutes';
 
 class _NowPlaying extends StatelessWidget {
-  const _NowPlaying({required this.state, required this.onStop});
+  const _NowPlaying({
+    required this.state,
+    required this.positions,
+    required this.onStop,
+  });
 
   final RelaxState state;
+
+  /// Whether gentle movement is offered on this page.
+  final bool positions;
   final VoidCallback onStop;
 
   @override
@@ -178,8 +194,8 @@ class _NowPlaying extends StatelessWidget {
     if (state.available == false) {
       title = 'Sounds play on Android';
       line =
-          'This version can play them on an Android phone. Breathing and '
-          'gentle movement work here.';
+          'This version can play them on an Android phone. '
+          '${positions ? 'Breathing and gentle movement work' : 'Breathing works'} here.';
     } else if (mix.isEmpty) {
       title = 'Pick a sound';
       line = 'Rain, waves or a low hum, on their own or together.';
