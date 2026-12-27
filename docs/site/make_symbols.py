@@ -21,14 +21,18 @@ SRC = pathlib.Path(__file__).resolve().parent
 COLS, ROWS, CELL = 21, 7, 128
 PRIVATE = ("intimacy", "protection", "libido", "pregnancyTest", "ovulationTest", "cervical")
 WORDS = ("Sexy", "Horny", "Vaginal", "None", "Not ", "Other", "Tormented", "Depressed", "Prefer", "Yes", "No ")
+# Faces are the smallest part of what can be logged, so only these few of them pass by.
+FACES = ("Happy", "Calm", "Sad", "Anxious", "Irritable", "Exhausted", "Hopeful", "Stressed")
 seen, rows = set(), []
-for group in ("body", "moods", "skinrest", "cycle"):
+for group in ("body", "moods", "skinrest", "cycle", "app"):
     for key, symbol in json.loads((pieces.SYMBOLS / "map" / f"{group}.json").read_text()).items():
         field, label = key.split("|", 1)
-        if field.startswith(PRIVATE) or symbol in seen or any(w in label for w in WORDS):
+        if group == "app" and field not in ("product", "painKind"):
+            continue
+        if field.startswith(PRIVATE) or symbol in seen or any(w in label for w in WORDS) or (group == "moods" and label not in FACES):
             continue
         seen.add(symbol)
-        label = {"flow": f"{label} flow" if label != "Spotting" else label, "painLevel": f"Pain {label} of 10", "energy": f"Energy: {label.lower()}", "discharge": f"Discharge: {label.lower()}", "appetite": f"Appetite: {label.lower()}"}.get(field, label)
+        label = {"flow": f"{label} flow" if label != "Spotting" else label, "painLevel": f"Pain {label} of 10", "energy": f"Energy: {label.lower()}", "discharge": f"Discharge: {label.lower()}", "appetite": f"Appetite: {label.lower()}", "painKind": f"{label} pain" if label != "Cramping" else label}.get(field, label)
         rows.append((symbol, label))
 # Shuffle by a fixed step, so neighbours come from different parts of a day.
 n = COLS * ROWS

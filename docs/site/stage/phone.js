@@ -45,7 +45,7 @@ export function glassPetals(ph) {
         vec3 F=P+D*((-2.6-P.z)/min(D.z,-.08)); vec4 c=projectionMatrix*viewMatrix*vec4(F,1.); vec2 p=c.xy/c.w*.5; p.x*=uAspect; return pageColour(p); }
       void main(){ vec3 V=normalize(vW-cameraPosition), N=normalize(vN); if(dot(N,V)>0.) N=-N; float cs=-dot(N,V), F=.045+.955*pow(1.-cs,5.);
         float edge=max(smoothstep(.72,1.,abs(vU)),smoothstep(.86,1.,vT)); float thick=mix(.35,1.25,1.-abs(vU))*(1.-.55*vT)+edge*.5;
-        vec3 a=refract(V,N,1./1.10), b=refract(V,N,1./1.125), c=refract(V,N,1./1.15); vec3 s=vec3(seen(vW,a).r,seen(vW,b).g,seen(vW,c).b);
+        vec3 a=refract(V,N,1./1.118), b=refract(V,N,1./1.125), c=refract(V,N,1./1.132); vec3 s=vec3(seen(vW,a).r,seen(vW,b).g,seen(vW,c).b);
         vec3 ab=(1.-vTint)*vec3(1.55); vec3 col=s*exp(-ab*(.55+thick*(.65+.9*(1.-cs))));
         col+=vTint*vTint*mix(.10,.17,uNight)*pow(1.-cs*.8,1.5); vec3 rf=studio(reflect(V,N)); col=mix(col,rf*mix(vec3(1.),vTint,.35),F*.85); col+=rf*.028;
         float vein=.5+.5*sin(vU*34.+sin(vT*7.+vSeed*20.)*1.2); col*=mix(1.,.965,vein*smoothstep(.1,.5,vT)); col+=vec3(1.,.97,.98)*edge*.13*smoothstep(.2,.9,cs);

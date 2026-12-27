@@ -354,12 +354,9 @@ def sounds():
 
 
 def breathe():
-    tones = ("period", "luteal", "ov", "luteal")
-    def ring(n, r, w, off):
-        return "".join(f'<path style="--c:var(--{tones[i % 4]})" transform="rotate({360 / n * i + off:.1f} 200 200)" d="M200 200C{200 - w} {200 - r * .45:.0f} {200 - w * .7:.0f} {200 - r * .92:.0f} 200 {200 - r}C{200 + w * .7:.0f} {200 - r * .92:.0f} {200 + w} {200 - r * .45:.0f} 200 200Z"/>' for i in range(n))
     return ('<div class="breathe"><div class="stack"><h3 class="d3">In for four. Out for six.</h3><p class="t2">The app has breathing exercises that you follow with your eyes. This is one of them, more or less.</p>'
-            '<p class="js-only"><button class="btn quiet" type="button" id="breath" aria-pressed="false"><span>Breathe with the flower</span></button></p><p class="breath-say" id="breath-say" role="status"></p></div>'
-            f'<svg class="bloom" viewBox="0 0 400 400" aria-hidden="true"><g class="two-l">{ring(8, 190, 74, 22.5)}</g><g>{ring(8, 140, 58, 0)}</g><circle cx="200" cy="200" r="17" fill="#e9b25e"/></svg></div>')
+            '<p class="js-only"><button class="btn quiet" type="button" id="breath" aria-pressed="false"><span>Breathe with the flower</span></button></p><p class="breath-say t1" id="breath-say" role="status"></p></div>'
+            + poster("flower p-flower") + '</div>')
 
 
 def courses():

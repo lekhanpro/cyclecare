@@ -8,9 +8,9 @@ await new Promise((r) => srv.on("listening", r)); const b = await chromium.launc
 try {
   for (const mode of ["light", "dark"]) {
     const p = await b.newPage({ viewport: { width: 2200, height: 1000 }, colorScheme: mode }); await p.goto(`http://127.0.0.1:${srv.address().port}/?shot=1`); await p.waitForFunction(() => window.__cc?.ready, null, { timeout: 60000 });
-    for (const [name, a] of [["hero", [0, -3, -3]], ["bloom", [1.04, -3, -3]], ["garden", [9, 9, 1.05]]]) {
-      const url = await p.evaluate(async ([a, g]) => { const c = window.__cc; scrollTo(0, g ? document.querySelector("#start").offsetTop : 0); c.renderer.setPixelRatio(1); await c.at(a[0], a[1], a[2]); return c.renderer.domElement.toDataURL("image/png"); }, [a, name === "garden"]);
-      fs.writeFileSync(path.join(out, `${name}-${mode}.png`), Buffer.from(url.split(",")[1], "base64"));
+    for (const [name, a] of [["hero", [0, -3, -3]], ["bloom", [1.04, -3, -3]], ["garden", [9, 9, 1.05]], ["flower", [9, 9, -9]]]) {
+      const [url, cx, side] = await p.evaluate(async ([a, n]) => { const c = window.__cc; const fl = document.querySelector(".breathe .p-flower"), r = fl.getBoundingClientRect(); scrollTo({ top: n === "flower" ? r.top + scrollY + r.height / 2 - innerHeight / 2 : n === "garden" ? document.querySelector("#start").offsetTop : 0, behavior: "instant" }); c.renderer.setPixelRatio(1); await c.at(a[0], a[1], a[2]); const q = fl.getBoundingClientRect(); return [c.renderer.domElement.toDataURL("image/png"), q.left + q.width / 2, q.height]; }, [a, name]);
+      fs.writeFileSync(path.join(out, `${name}-${mode}.png`), Buffer.from(url.split(",")[1], "base64")); if (name === "flower") fs.writeFileSync(path.join(out, "flower.txt"), `${cx} ${side}`);
     }
     await p.close();
   }

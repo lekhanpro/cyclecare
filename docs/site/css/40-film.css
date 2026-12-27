@@ -27,7 +27,7 @@
 [data-film] .one p{position:absolute}[data-film] .one .b{max-width:6.3em}[data-film] .one .a{left:0;top:0}[data-film] .one .b{right:0;bottom:0}
 [data-film] .caps{display:block;padding:0;scroll-margin-top:calc(104px - 178svh)}@media(max-aspect-ratio:95/100){[data-film] .caps{scroll-margin-top:calc(84px - 206svh)}}[data-film] .cap{position:absolute;left:0;right:0;height:100svh;align-content:center}[data-film] .cap figure{display:none}
 [data-film] .cap:nth-child(1){top:252svh}[data-film] .cap:nth-child(2){top:384svh}
-@media(max-aspect-ratio:95/100){[data-film] .one .a{top:4svh}[data-film] .one .b{bottom:auto;top:71svh;left:0;max-width:none}
+@media(max-aspect-ratio:95/100){[data-film] .one .a{top:-9svh}[data-film] .one{height:138svh}[data-film] .one .b{position:sticky;inset:auto;top:77svh;margin-top:77svh;max-width:none}
 [data-film] .cap{display:block;padding-bottom:0}[data-film] .cap:nth-child(1){top:336svh;height:96svh}[data-film] .cap:nth-child(2){top:480svh;height:80svh}
 [data-film] .cap .stack{position:sticky;top:auto;bottom:max(96px,11svh);padding:22px 24px 24px;border-radius:var(--r);background:color-mix(in srgb,var(--sheet),transparent 10%);box-shadow:inset 0 0 0 1.5px var(--line),0 30px 50px -36px var(--shade)}[data-film] .cap :is(.d2,h2){font-size:clamp(2rem,9vw,3rem)}[data-film] .cap .stack>*+*{margin-top:.7em}}
 /* 7. The ring to turn, the line, the month */

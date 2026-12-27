@@ -141,7 +141,7 @@ const breath = $("#breath");
 if (breath) {
 const box = $(".breathe"), say = $("#breath-say"); let t = 0;
 const turn = (on) => {
-clearTimeout(t); box.classList.toggle("breathing", on); breath.setAttribute("aria-pressed", on); $("span", breath).textContent = on ? "Stop" : "Breathe with the flower"; say.textContent = "";
+clearTimeout(t); box.classList.toggle("breathing", on); breath.setAttribute("aria-pressed", on); $("span", breath).textContent = on ? "Stop" : "Breathe with the flower"; say.textContent = ""; tell("breath", on);
 const step = (i) => { say.textContent = i ? "Breathe out" : "Breathe in"; t = setTimeout(step, i ? 6000 : 4000, 1 - i); }; if (on) step(0);
 };
 breath.onclick = () => turn(!box.classList.contains("breathing"));

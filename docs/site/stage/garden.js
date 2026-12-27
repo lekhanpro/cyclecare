@@ -9,8 +9,14 @@ const grow = (x) => { x = Math.min(1, Math.max(0, x)); return 1 - (1 - x) ** 3 *
 export function garden() {
   const g = new THREE.Group(), rand = rnd(21), uP = petalUniforms();
   const clay = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: col(c), roughness: .74, sheen: .5, sheenRoughness: .5, sheenColor: col("#ffe9ee"), ...o });
-  const n = new THREE.RingGeometry(0, 1.2, 64, 20); n.rotateX(-Math.PI / 2); { const P = n.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, hill(P.getX(i), P.getZ(i))); n.computeVertexNormals(); }
-  const ground = new THREE.Mesh(n, clay("#93b088")); ground.receiveShadow = true;
+  const n = new THREE.RingGeometry(0, 1.2, 64, 20); n.rotateX(-Math.PI / 2); { const P = n.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, hill(P.getX(i), P.getZ(i))); n.computeVertexNormals();
+    const C = new Float32Array(P.count * 3), a = col("#5f8263"), b = col("#86a476"), e = col("#4c6a58"), c = new THREE.Color(); for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), r = Math.hypot(x, z) / 1.2; c.copy(a).lerp(b, .5 + .5 * Math.sin(x * 5.1 + 2 * Math.sin(z * 4.3)) * Math.cos(z * 5.7 + x)).lerp(e, r ** 5 * .8); C.set([c.r, c.g, c.b], i * 3); } n.setAttribute("color", new THREE.BufferAttribute(C, 3)); }
+  const ground = new THREE.Mesh(n, clay("#ffffff", { vertexColors: true, sheen: .2 })); ground.receiveShadow = true;
+  // Grass: short bent blades, thicker towards the rim, standing still so they cost nothing to move
+  { const N2 = 1500, bg = new THREE.PlaneGeometry(1, 1, 1, 3); bg.translate(0, .5, 0); const P = bg.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setXYZ(i, P.getX(i) * (1 - y * .92), y, y * y * .55); } bg.computeVertexNormals();
+    const grass = new THREE.InstancedMesh(bg, clay("#ffffff", { side: THREE.DoubleSide, sheen: 0, roughness: .8 }), N2), m = new THREE.Matrix4(), q = new THREE.Quaternion(), o = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), c = new THREE.Color(), c1 = col("#6d9468"), c2 = col("#a9c48f"), c3 = col("#54786a");
+    for (let i = 0; i < N2; i++) { const r = 1.17 * Math.sqrt((i + .5) / N2), a = i * 2.399963 + (rand() - .5) * .5, x = Math.cos(a) * r, z = Math.sin(a) * r, tuft = .5 + .5 * Math.sin(x * 9 + 3 * Math.sin(z * 7)); v.set(x, hill(x, z) - .006, z); o.set((rand() - .5) * .5, rand() * 6.28, (rand() - .5) * .5); const h = .035 + .085 * tuft * (.5 + rand()); s.set(.011 + .010 * rand(), h, h); m.compose(v, q.setFromEuler(o), s); grass.setMatrixAt(i, m); grass.setColorAt(i, c.copy(c1).lerp(rand() > .5 ? c2 : c3, rand() * .8)); }
+    grass.receiveShadow = true; grass.frustumCulled = false; g.add(grass); }
   const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.14, .15, 72, 1, true), clay("#9a7f86")); rim.position.y = -.11; const under = new THREE.Mesh(new THREE.CircleGeometry(1.14, 64), clay("#8a6d77")); under.rotation.x = Math.PI / 2; under.position.y = -.185; g.add(ground, rim, under);
   const plants = []; let total = 0;
   for (let i = 0; i < N; i++) {

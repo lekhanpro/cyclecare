@@ -8,6 +8,8 @@ from PIL import Image
 SRC, OUT = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).resolve().parent / "art"
 H, U = 1000, 4.288
 BOX = {"hero": (1.72, -.10, 1.2), "bloom": (0, 0, 1.0), "garden": (1.5, .10, 1.0)}   # centre in stage units, side in view heights
+_cx, _side = map(float, (SRC / "flower.txt").read_text().split())
+BOX["flower"] = ((_cx - 1100) / H * U, 0, _side * 1.12 / H)   # stands where the page put it
 for (name, (x, y, side)) in BOX.items():
     for mode in ("light", "dark"):
         im = Image.open(SRC / f"{name}-{mode}.png").convert("RGBA")

@@ -11,13 +11,11 @@
 .sound[aria-pressed=true] .disc i{animation:wave 3.6s linear infinite}.sound[aria-pressed=true] .disc i:nth-of-type(2){animation-delay:-1.2s}.sound[aria-pressed=true] .disc i:nth-of-type(3){animation-delay:-2.4s}
 @keyframes wave{0%{transform:scale(.98);opacity:0}12%{opacity:.7}100%{transform:scale(1.42);opacity:0}}
 .breathe{margin-top:var(--beat);display:grid;gap:32px;align-items:center}
-.breathe .bloom{width:min(84vw,560px);margin-inline:auto;overflow:visible;filter:drop-shadow(0 26px 30px var(--shade))}
-.bloom g{transform-origin:200px 200px;scale:.62;rotate:-14deg}.bloom path{fill:var(--c);fill-opacity:.6;stroke:#fff;stroke-opacity:.75;stroke-width:1.5}
-.breathing .bloom g{animation:breath 10s cubic-bezier(.45,0,.45,1) infinite}@keyframes breath{0%{scale:.62;rotate:-14deg}40%{scale:1.04;rotate:16deg}100%{scale:.62;rotate:-14deg}}
-.bloom .two-l{animation-delay:-.2s!important}
-[data-tier=still] .breathing .bloom g{scale:.95;rotate:10deg}
+.breathe .p-flower{position:static;display:block;width:min(84vw,68svh,600px);aspect-ratio:1;margin-inline:auto}.p-flower img{scale:.88}
+.breathing .p-flower img{animation:breath 10s cubic-bezier(.45,0,.45,1) infinite}@keyframes breath{0%{scale:.72;rotate:-8deg}40%{scale:1.02;rotate:8deg}100%{scale:.72;rotate:-8deg}}
+[data-tier=still] .breathing .p-flower img{scale:1}
 .breath-say{min-height:1.5em;font-weight:600}
-@media(min-width:1024px){.breathe{grid-template-columns:6fr 7fr}.breathe .bloom{order:-1}}
+@media(min-width:1024px){.breathe{grid-template-columns:6fr 7fr}.breathe .p-flower{order:-1}}
 .courses{margin-top:var(--beat)}.courses ol{margin-top:clamp(24px,2.6vw,40px);border-top:1px solid var(--line)}
 .courses li{display:flex;gap:22px;align-items:center;border-bottom:1px solid var(--line);min-height:76px;font-size:var(--t1);font-weight:600;letter-spacing:-.018em}.courses li::before{content:"";flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 34% 27%,rgb(255 255 255/.95),transparent 32%),radial-gradient(circle at 50% 76%,rgb(255 255 255/.4),transparent 46%),var(--c);box-shadow:inset 0 -5px 8px -4px rgb(60 14 40/.4)}
 @media(min-width:1024px){.courses{display:grid;grid-template-columns:5fr 8fr;gap:var(--gap)}.courses ol{margin:0}}

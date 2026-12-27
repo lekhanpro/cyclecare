@@ -38,16 +38,17 @@ export function studioEnv(renderer) {
 
 // The wall, with the soft shadows of what stands in front of it.
 export function wall() {
-  const u = { ...page, uRing: { value: new THREE.Vector4(0, 0, 1, 1) }, uRot: { value: 0 }, uRingK: { value: 0 }, uPhone: { value: new THREE.Vector4(0, 0, 1, 1) }, uPhoneK: { value: 0 }, uDome: { value: new THREE.Vector3(0, 0, 1) }, uDomeK: { value: 0 } };
+  const u = { ...page, uRing: { value: new THREE.Vector4(0, 0, 1, 1) }, uRot: { value: 0 }, uRingK: { value: 0 }, uPhone: { value: new THREE.Vector4(0, 0, 1, 1) }, uPhoneK: { value: 0 }, uDome: { value: new THREE.Vector3(0, 0, 1) }, uDomeK: { value: 0 }, uPuff: { value: new THREE.Vector3(0, 0, 1) }, uPuffK: { value: 0 } };
   const m = new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, toneMapped: false, uniforms: u,
     vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,1.,1.); }",
-    fragmentShader: `varying vec2 v; uniform vec4 uRing,uPhone; uniform vec3 uDome; uniform float uRot,uRingK,uPhoneK,uDomeK; ${WALL}
+    fragmentShader: `varying vec2 v; uniform vec4 uRing,uPhone; uniform vec3 uDome,uPuff; uniform float uRot,uRingK,uPhoneK,uDomeK,uPuffK; ${WALL}
       float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       float rb(vec2 q, vec2 b, float r){ q=abs(q)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
       void main(){ vec2 p=vec2((v.x-.5)*uAspect,v.y-.5); vec3 c=pageColour(p);
         if(uRingK>.001){ vec2 d=p-uRing.xy-vec2(.014,-.055); float cs=cos(uRot),sn=sin(uRot); d=vec2(d.x*cs+d.y*sn,-d.x*sn+d.y*cs)/uRing.zw; float k=length(d);
           float sh=exp(-pow((k-1.02)/.17,2.)); c*=mix(vec3(1.),vec3(.74,.58,.68),.62*sh*uRingK); float ca=exp(-pow((k-.80)/.045,2.))*(.55+.45*sin(atan(d.y,d.x)*3.+1.)); c+=vec3(1.,.72,.62)*ca*.11*uRingK*mix(1.,.35,uNight);
           c*=mix(vec3(1.),vec3(.82,.66,.76),.6*exp(-k*k*4.5)*uRingK); }
+        if(uPuffK>.001){ vec2 d=(p-uPuff.xy)/uPuff.z; c*=mix(vec3(1.),vec3(.78,.60,.72),.62*uPuffK*exp(-pow(dot(d,d),1.2)*.95)); }
         if(uPhoneK>.001){ float s=uPhone.w; float d=rb(p-uPhone.xy-vec2(.03,-.05)*s,uPhone.z*vec2(1.,0.)+vec2(0.,s*.38),.05*s)/s; c*=mix(vec3(1.),vec3(.66,.48,.62),.66*uPhoneK*exp(-max(d,0.)*max(d,0.)*90.)); d=rb(p-uPhone.xy-vec2(.09,-.11)*s,uPhone.z*vec2(1.,0.)+vec2(0.,s*.38),.05*s)/s; c*=mix(vec3(1.),vec3(.82,.70,.84),.6*uPhoneK*exp(-max(d,0.)*max(d,0.)*16.)); }
         if(uDomeK>.001){ vec2 d=(p-uDome.xy)/vec2(.46,.075)/uDome.z; c*=mix(vec3(1.),vec3(.62,.44,.56),.72*uDomeK*exp(-dot(d,d)*1.3)); }
         gl_FragColor=vec4(c,1.);
