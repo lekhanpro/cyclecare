@@ -9,7 +9,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/badges-dark.svg">
-  <img src=".github/readme/badges-light.svg" alt="Version 3.3.0, Android 7.0 or later, Flutter 3.41.6, 2,850 tests passed, MIT license">
+  <img src=".github/readme/badges-light.svg" alt="Version 3.3.1, Android 7.0 or later, Flutter 3.41.6, 2,875 tests passed, MIT license">
 </picture>
 
 [**Website**](https://cyclecare.lekhanhr.online) &nbsp;·&nbsp;
@@ -132,7 +132,7 @@ people whose cycle length keeps drifting. These are simulations, not a claim abo
 | **PIN** | Kept only as a salted Argon2id hash. |
 | **One-off partner code** | Holds only what you chose. It is not encrypted, so send it like a postcard: to one person. |
 | **Live partner updates** | Encrypted on your phone before they are sent. The server cannot read them. |
-| **AI assistant** | Off until you add your own key. Your questions go to that provider. If you also switch on sharing records, so do recent estimates, flow, moods, symptoms, pain and sleep. |
+| **AI assistant** | Off until you add your own key. Your questions go to that provider. If you also switch on sharing records, so do recent estimates, flow, most moods and symptoms, pain and sleep. Anything about sex, contraception, tests or notes stays on the phone. |
 | **Widgets and planned reminders** | The words they show are stored readable on the phone. Discreet mode removes cycle details. |
 
 There are no accounts, no ads and no analytics. Versions before 3.0 contained Google Analytics, although this README
@@ -140,17 +140,18 @@ said they did not. Found a hole? [SECURITY.md](SECURITY.md) says how to report i
 
 ## Get the app
 
-1. Download the APK from the [latest release](https://github.com/lekhanpro/cyclecare/releases/latest). The `arm64`
-   file fits nearly every phone from the last eight years.
+1. Download `cyclecare-v3.3.1.apk` from the [latest release](https://github.com/lekhanpro/cyclecare/releases/latest).
 2. If you like, check it with `sha256sum -c SHA256SUMS.txt`.
 3. Open the file and allow the install when Android asks. It needs Android 7.0 or later.
 
-**Where 3.3 stands**
+It is signed with the CycleCare key and updates 2.4.0 and earlier in place. If you used "CycleCare Preview", it installs
+beside it: move your records with a backup.
+
+**Where 3.3.1 stands**
 
 | | |
 | --- | --- |
-| Ready | Everything above on one phone, tested by 2,850 automated tests and on an Android 16 emulator |
-| A test build | 3.3.0 is signed with a test key. It installs as "CycleCare Preview", beside any older CycleCare |
+| Ready | Everything above on one phone, tested by 2,875 automated tests and on an Android 16 emulator |
 | Needs a server | Live updates between two phones. Built and tested, and hidden until a [partner server](docs/partner/connection-setup.md) is set up |
 | Not done yet | A run on a real phone, a clinician reading the health texts, and an outside review of the partner encryption |
 
