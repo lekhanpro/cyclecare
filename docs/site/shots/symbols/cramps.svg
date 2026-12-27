@@ -1,3 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="violet">
-<path class="skin" d="M11-1C13 7 14 12 12 18 9 26 4 31 3 49H45C44 31 39 26 36 18 34 12 35 7 37-1Z"/><ellipse class="skin2" cx="24" cy="17" rx="1.100" ry="1.700"/><path class="cloth" d="M3 32.500C12 36.500 36 36.500 45 32.500V40C36 40.500 30 44 27.500 50H20.500C18 44 12 40.500 3 40Z"/><path class="cloth2" d="M3 32.500C12 36.500 36 36.500 45 32.500V35C36 39 12 39 3 35Z"/><circle class="hurt1" cx="24" cy="27" r="8"/><circle class="hurt2" cx="24" cy="27" r="5.2"/><circle class="hurt3" cx="24" cy="27" r="2.6"/>
-</svg>

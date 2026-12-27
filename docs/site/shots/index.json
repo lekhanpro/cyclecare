@@ -1,5 +1,5 @@
 {
- "about": "Real screens of the app, one made-up person (Asha), partner Sam, Saturday 26 December 2026. Encoded by encode_shots.py: screens to /assets/shots/NAME-MODE-{360,540,780}.avif and NAME-MODE-540.webp; cut-outs, on transparent ground at 2x, to /assets/shots/cut/NAME-MODE.{avif,webp}; symbols to /assets/shots/symbols/NAME.svg. ready is false until the picture is in.",
+ "about": "Real screens of the app, one made-up person (Asha), partner Sam, Saturday 26 December 2026. Encoded by encode_shots.py: screens to /assets/shots/NAME-MODE-{360,540,780}.avif and NAME-MODE-540.webp; cut-outs, on transparent ground at 3x (each page width is width / 3), to /assets/shots/cut/NAME-MODE.{avif,webp}; symbols to /assets/shots/symbols/NAME-MODE.svg. ready is false until the picture is in.",
  "screens": [
   {
    "name": "today",
@@ -23,7 +23,7 @@
     "light": "log-light.webp",
     "dark": "log-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "symptoms",
@@ -35,7 +35,7 @@
     "light": "symptoms-light.webp",
     "dark": "symptoms-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "words",
@@ -71,7 +71,7 @@
     "light": "calendar-year-light.webp",
     "dark": "calendar-year-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "period-edit",
@@ -83,7 +83,7 @@
     "light": "period-edit-light.webp",
     "dark": "period-edit-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "insights",
@@ -95,7 +95,7 @@
     "light": "insights-light.webp",
     "dark": "insights-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "trend",
@@ -119,7 +119,7 @@
     "light": "temperature-light.webp",
     "dark": "temperature-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "patterns",
@@ -131,7 +131,7 @@
     "light": "patterns-light.webp",
     "dark": "patterns-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "compare",
@@ -143,19 +143,19 @@
     "light": "compare-light.webp",
     "dark": "compare-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "year",
    "title": "Your year",
-   "shows": "A story of the year, made on the phone",
+   "shows": "The year as a garden, a flower for every day logged",
    "width": 780,
    "height": 1688,
    "files": {
     "light": "year-light.webp",
     "dark": "year-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "report",
@@ -179,7 +179,7 @@
     "light": "report-preview-light.webp",
     "dark": "report-preview-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "pain-map",
@@ -191,7 +191,7 @@
     "light": "pain-map-light.webp",
     "dark": "pain-map-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "products",
@@ -203,7 +203,7 @@
     "light": "products-light.webp",
     "dark": "products-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "medicines",
@@ -215,7 +215,7 @@
     "light": "medicines-light.webp",
     "dark": "medicines-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "reminders",
@@ -227,7 +227,7 @@
     "light": "reminders-light.webp",
     "dark": "reminders-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "breast-check",
@@ -239,7 +239,7 @@
     "light": "breast-check-light.webp",
     "dark": "breast-check-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "relax",
@@ -251,7 +251,7 @@
     "light": "relax-light.webp",
     "dark": "relax-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "breathe",
@@ -263,7 +263,7 @@
     "light": "breathe-light.webp",
     "dark": "breathe-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "courses",
@@ -275,7 +275,7 @@
     "light": "courses-light.webp",
     "dark": "courses-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "course-day",
@@ -287,7 +287,7 @@
     "light": "course-day-light.webp",
     "dark": "course-day-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "articles",
@@ -299,7 +299,7 @@
     "light": "articles-light.webp",
     "dark": "articles-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "article",
@@ -311,7 +311,7 @@
     "light": "article-light.webp",
     "dark": "article-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "fact",
@@ -323,7 +323,7 @@
     "light": "fact-light.webp",
     "dark": "fact-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "care",
@@ -335,7 +335,7 @@
     "light": "care-light.webp",
     "dark": "care-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "garden",
@@ -359,7 +359,7 @@
     "light": "pregnancy-light.webp",
     "dark": "pregnancy-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "movements",
@@ -371,7 +371,7 @@
     "light": "movements-light.webp",
     "dark": "movements-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "conceive-chart",
@@ -383,7 +383,7 @@
     "light": "conceive-chart-light.webp",
     "dark": "conceive-chart-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "first-period",
@@ -395,7 +395,7 @@
     "light": "first-period-light.webp",
     "dark": "first-period-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "after-birth",
@@ -407,7 +407,7 @@
     "light": "after-birth-light.webp",
     "dark": "after-birth-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "perimenopause",
@@ -419,7 +419,7 @@
     "light": "perimenopause-light.webp",
     "dark": "perimenopause-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "import",
@@ -431,7 +431,7 @@
     "light": "import-light.webp",
     "dark": "import-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "health-connect",
@@ -443,7 +443,7 @@
     "light": "health-connect-light.webp",
     "dark": "health-connect-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "widgets",
@@ -455,7 +455,7 @@
     "light": "widgets-light.webp",
     "dark": "widgets-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "icon",
@@ -467,7 +467,7 @@
     "light": "icon-light.webp",
     "dark": "icon-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "lock",
@@ -479,7 +479,7 @@
     "light": "lock-light.webp",
     "dark": "lock-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "backup",
@@ -491,12 +491,12 @@
     "light": "backup-light.webp",
     "dark": "backup-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "late",
    "title": "Today, late",
-   "shows": "A period four days later than the estimate",
+   "shows": "A period three days later than the estimate",
    "width": 780,
    "height": 1688,
    "files": {
@@ -599,7 +599,7 @@
     "light": "theme-plum-light.webp",
     "dark": "theme-plum-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "theme-rose",
@@ -611,7 +611,7 @@
     "light": "theme-rose-light.webp",
     "dark": "theme-rose-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "theme-lavender",
@@ -623,7 +623,7 @@
     "light": "theme-lavender-light.webp",
     "dark": "theme-lavender-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "theme-ocean",
@@ -635,7 +635,7 @@
     "light": "theme-ocean-light.webp",
     "dark": "theme-ocean-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "theme-mint",
@@ -647,7 +647,7 @@
     "light": "theme-mint-light.webp",
     "dark": "theme-mint-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "theme-peach",
@@ -659,7 +659,7 @@
     "light": "theme-peach-light.webp",
     "dark": "theme-peach-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "theme-berry",
@@ -671,7 +671,7 @@
     "light": "theme-berry-light.webp",
     "dark": "theme-berry-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "theme-teal",
@@ -683,7 +683,7 @@
     "light": "theme-teal-light.webp",
     "dark": "theme-teal-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "partner-room",
@@ -744,362 +744,445 @@
     "dark": "together-dark.webp"
    },
    "ready": true
+  },
+  {
+   "name": "together-card",
+   "title": "Together, a card",
+   "shows": "One question to ask each other",
+   "width": 780,
+   "height": 1688,
+   "files": {
+    "light": "together-card-light.webp",
+    "dark": "together-card-dark.webp"
+   },
+   "ready": true
   }
  ],
  "cutouts": [
   {
    "name": "tabbar-today",
    "shows": "The glass tab bar, lens on Today",
-   "width": null,
-   "height": null,
+   "width": 1170,
+   "height": 282,
    "files": {
     "light": "cut/tabbar-today-light.webp",
     "dark": "cut/tabbar-today-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "tabbar-calendar",
    "shows": "The glass tab bar, lens on Calendar",
-   "width": null,
-   "height": null,
+   "width": 1170,
+   "height": 282,
    "files": {
     "light": "cut/tabbar-calendar-light.webp",
     "dark": "cut/tabbar-calendar-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "tabbar-care",
    "shows": "The glass tab bar, lens on Care",
-   "width": null,
-   "height": null,
+   "width": 1170,
+   "height": 282,
    "files": {
     "light": "cut/tabbar-care-light.webp",
     "dark": "cut/tabbar-care-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "ring",
    "shows": "The cycle ring alone, day 23",
-   "width": null,
-   "height": null,
+   "width": 894,
+   "height": 894,
    "files": {
     "light": "cut/ring-light.webp",
     "dark": "cut/ring-dark.webp"
    },
-   "ready": false
-  },
-  {
-   "name": "card-today",
-   "shows": "Today's ring and estimate",
-   "width": null,
-   "height": null,
-   "files": {
-    "light": "cut/card-today-light.webp",
-    "dark": "cut/card-today-dark.webp"
-   },
-   "ready": false
-  },
-  {
-   "name": "card-week",
-   "shows": "The week strip",
-   "width": null,
-   "height": null,
-   "files": {
-    "light": "cut/card-week-light.webp",
-    "dark": "cut/card-week-dark.webp"
-   },
-   "ready": false
+   "ready": true
   },
   {
    "name": "card-trend",
    "shows": "Cycle lengths over time",
-   "width": null,
-   "height": null,
+   "width": 1140,
+   "height": 1098,
    "files": {
     "light": "cut/card-trend-light.webp",
     "dark": "cut/card-trend-dark.webp"
    },
-   "ready": false
-  },
-  {
-   "name": "card-pattern",
-   "shows": "One link: what goes together",
-   "width": null,
-   "height": null,
-   "files": {
-    "light": "cut/card-pattern-light.webp",
-    "dark": "cut/card-pattern-dark.webp"
-   },
-   "ready": false
-  },
-  {
-   "name": "card-compare",
-   "shows": "Two cycles, side by side",
-   "width": null,
-   "height": null,
-   "files": {
-    "light": "cut/card-compare-light.webp",
-    "dark": "cut/card-compare-dark.webp"
-   },
-   "ready": false
+   "ready": true
   },
   {
    "name": "card-temperature",
-   "shows": "The temperature curve",
-   "width": null,
-   "height": null,
+   "shows": "The temperature curve, higher from day 15",
+   "width": 1140,
+   "height": 1723,
    "files": {
     "light": "cut/card-temperature-light.webp",
     "dark": "cut/card-temperature-dark.webp"
    },
-   "ready": false
+   "ready": true
+  },
+  {
+   "name": "card-pattern",
+   "shows": "One link: a short night, then a headache",
+   "width": 1092,
+   "height": 906,
+   "files": {
+    "light": "cut/card-pattern-light.webp",
+    "dark": "cut/card-pattern-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "card-compare",
+   "shows": "Two cycles, side by side",
+   "width": 1092,
+   "height": 1230,
+   "files": {
+    "light": "cut/card-compare-light.webp",
+    "dark": "cut/card-compare-dark.webp"
+   },
+   "ready": true
   },
   {
    "name": "card-words",
    "shows": "What was understood from a sentence",
-   "width": null,
-   "height": null,
+   "width": 1092,
+   "height": 1164,
    "files": {
     "light": "cut/card-words-light.webp",
     "dark": "cut/card-words-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "card-medicine",
-   "shows": "Medicines of the day",
-   "width": null,
-   "height": null,
+   "shows": "One medicine and its week",
+   "width": 1092,
+   "height": 552,
    "files": {
     "light": "cut/card-medicine-light.webp",
     "dark": "cut/card-medicine-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "card-reminder",
-   "shows": "Reminders with their switches",
-   "width": null,
-   "height": null,
+   "shows": "Reminders of the cycle",
+   "width": 1092,
+   "height": 1491,
    "files": {
     "light": "cut/card-reminder-light.webp",
     "dark": "cut/card-reminder-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "card-relax",
-   "shows": "Two sounds with their volumes",
-   "width": null,
-   "height": null,
+   "shows": "Rain and a fireplace, playing",
+   "width": 1092,
+   "height": 882,
    "files": {
     "light": "cut/card-relax-light.webp",
     "dark": "cut/card-relax-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "card-fact",
    "shows": "Fact or myth, answered",
-   "width": null,
-   "height": null,
+   "width": 1092,
+   "height": 1002,
    "files": {
     "light": "cut/card-fact-light.webp",
     "dark": "cut/card-fact-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "card-product",
    "shows": "A tampon in, with its time",
-   "width": null,
-   "height": null,
+   "width": 1092,
+   "height": 936,
    "files": {
     "light": "cut/card-product-light.webp",
     "dark": "cut/card-product-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
-   "name": "card-body",
-   "shows": "The pain map's figure",
-   "width": null,
-   "height": null,
+   "name": "card-flush",
+   "shows": "Hot flushes of two weeks",
+   "width": 1116,
+   "height": 1119,
    "files": {
-    "light": "cut/card-body-light.webp",
-    "dark": "cut/card-body-dark.webp"
+    "light": "cut/card-flush-light.webp",
+    "dark": "cut/card-flush-dark.webp"
    },
-   "ready": false
+   "ready": true
+  },
+  {
+   "name": "card-pregnancy",
+   "shows": "The week of a pregnancy",
+   "width": 1092,
+   "height": 648,
+   "files": {
+    "light": "cut/card-pregnancy-light.webp",
+    "dark": "cut/card-pregnancy-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "body-front",
+   "shows": "The pain map's figure from the front, lower belly marked",
+   "width": 738,
+   "height": 1572,
+   "files": {
+    "light": "cut/body-front-light.webp",
+    "dark": "cut/body-front-dark.webp"
+   },
+   "ready": true
+  },
+  {
+   "name": "body-back",
+   "shows": "The pain map's figure from the back, lower back marked",
+   "width": 738,
+   "height": 1572,
+   "files": {
+    "light": "cut/body-back-light.webp",
+    "dark": "cut/body-back-dark.webp"
+   },
+   "ready": true
   },
   {
    "name": "widget-ring",
    "shows": "Widget: the cycle ring",
-   "width": null,
-   "height": null,
+   "width": 480,
+   "height": 480,
    "files": {
     "light": "cut/widget-ring-light.webp",
     "dark": "cut/widget-ring-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "widget-week",
    "shows": "Widget: the week",
-   "width": null,
-   "height": null,
+   "width": 918,
+   "height": 324,
    "files": {
     "light": "cut/widget-week-light.webp",
     "dark": "cut/widget-week-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "widget-quick-log",
    "shows": "Widget: quick log",
-   "width": null,
-   "height": null,
+   "width": 918,
+   "height": 528,
    "files": {
     "light": "cut/widget-quick-log-light.webp",
     "dark": "cut/widget-quick-log-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "widget-countdown",
    "shows": "Widget: days to the next estimate",
-   "width": null,
-   "height": null,
+   "width": 480,
+   "height": 480,
    "files": {
     "light": "cut/widget-countdown-light.webp",
     "dark": "cut/widget-countdown-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "widget-overview",
    "shows": "Widget: overview",
-   "width": null,
-   "height": null,
+   "width": 918,
+   "height": 420,
    "files": {
     "light": "cut/widget-overview-light.webp",
     "dark": "cut/widget-overview-dark.webp"
    },
-   "ready": false
+   "ready": true
   },
   {
    "name": "widget-companion",
    "shows": "Widget: the companion",
-   "width": null,
-   "height": null,
+   "width": 768,
+   "height": 420,
    "files": {
     "light": "cut/widget-companion-light.webp",
     "dark": "cut/widget-companion-dark.webp"
    },
-   "ready": false
+   "ready": true
   }
  ],
  "symbols": [
   {
    "name": "period",
-   "file": "symbols/period.svg",
+   "files": {
+    "light": "symbols/period-light.svg",
+    "dark": "symbols/period-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "flow_medium",
-   "file": "symbols/flow_medium.svg",
+   "files": {
+    "light": "symbols/flow_medium-light.svg",
+    "dark": "symbols/flow_medium-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "cramps",
-   "file": "symbols/cramps.svg",
+   "files": {
+    "light": "symbols/cramps-light.svg",
+    "dark": "symbols/cramps-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "mood",
-   "file": "symbols/mood.svg",
+   "files": {
+    "light": "symbols/mood-light.svg",
+    "dark": "symbols/mood-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "happy",
-   "file": "symbols/happy.svg",
+   "files": {
+    "light": "symbols/happy-light.svg",
+    "dark": "symbols/happy-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "sleep",
-   "file": "symbols/sleep.svg",
+   "files": {
+    "light": "symbols/sleep-light.svg",
+    "dark": "symbols/sleep-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "water",
-   "file": "symbols/water.svg",
+   "files": {
+    "light": "symbols/water-light.svg",
+    "dark": "symbols/water-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "temperature",
-   "file": "symbols/temperature.svg",
+   "files": {
+    "light": "symbols/temperature-light.svg",
+    "dark": "symbols/temperature-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "heat_pad",
-   "file": "symbols/heat_pad.svg",
+   "files": {
+    "light": "symbols/heat_pad-light.svg",
+    "dark": "symbols/heat_pad-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "medicine",
-   "file": "symbols/medicine.svg",
+   "files": {
+    "light": "symbols/medicine-light.svg",
+    "dark": "symbols/medicine-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "headache",
-   "file": "symbols/headache.svg",
+   "files": {
+    "light": "symbols/headache-light.svg",
+    "dark": "symbols/headache-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "bloating",
-   "file": "symbols/bloating.svg",
+   "files": {
+    "light": "symbols/bloating-light.svg",
+    "dark": "symbols/bloating-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "pain_map",
-   "file": "symbols/pain_map.svg",
+   "files": {
+    "light": "symbols/pain_map-light.svg",
+    "dark": "symbols/pain_map-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "calm",
-   "file": "symbols/calm.svg",
+   "files": {
+    "light": "symbols/calm-light.svg",
+    "dark": "symbols/calm-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "energy_high",
-   "file": "symbols/energy_high.svg",
+   "files": {
+    "light": "symbols/energy_high-light.svg",
+    "dark": "symbols/energy_high-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "reminders",
-   "file": "symbols/reminders.svg",
+   "files": {
+    "light": "symbols/reminders-light.svg",
+    "dark": "symbols/reminders-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "patterns",
-   "file": "symbols/patterns.svg",
+   "files": {
+    "light": "symbols/patterns-light.svg",
+    "dark": "symbols/patterns-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "pregnancy_week",
-   "file": "symbols/pregnancy_week.svg",
+   "files": {
+    "light": "symbols/pregnancy_week-light.svg",
+    "dark": "symbols/pregnancy_week-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "garden",
-   "file": "symbols/garden.svg",
+   "files": {
+    "light": "symbols/garden-light.svg",
+    "dark": "symbols/garden-dark.svg"
+   },
    "ready": true
   },
   {
    "name": "privacy_lock",
-   "file": "symbols/privacy_lock.svg",
+   "files": {
+    "light": "symbols/privacy_lock-light.svg",
+    "dark": "symbols/privacy_lock-dark.svg"
+   },
    "ready": true
   }
  ]

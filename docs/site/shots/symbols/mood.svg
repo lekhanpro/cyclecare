@@ -1,3 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="peach">
-<circle class="sky" cx="31.5" cy="17.5" r="12.5"/><circle class="navy" cx="29.5" cy="14.5" r="1.7"/><circle class="navy" cx="38" cy="14.5" r="1.7"/><path class="l-navy" stroke-width="2" d="M31.500 23C32.500 20.800 36.500 20.800 37.700 23"/><circle class="face" cx="18.5" cy="28.5" r="14.5"/><path class="l-dark" stroke-width="2.1" d="M11 26.500C12.200 24 14.500 24 15.700 26.500M21.300 26.500C22.500 24 24.800 24 26 26.500"/><path class="dark" d="M11.200 31H25.800C25.800 36 22.500 38.700 18.500 38.700S11.200 36 11.200 31Z"/><path class="red" d="M14.500 37C16 34.900 21 34.900 22.500 37 21.300 38.200 20 38.700 18.500 38.700S15.700 38.200 14.500 37Z"/>
-</svg>
