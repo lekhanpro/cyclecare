@@ -36,10 +36,19 @@ import 'space/space_section.dart';
 class PartnerSource {
   const PartnerSource.live(PartnerLink this.link) : local = null;
   const PartnerSource.local(LocalPartnerUpdate this.local) : link = null;
+
+  /// Nobody yet: the dashboard of somebody without a code.
+  const PartnerSource.none() : link = null, local = null;
   final PartnerLink? link;
   final LocalPartnerUpdate? local;
 
-  String get id => link != null ? 'live:${link!.id}' : 'local:${local!.id}';
+  bool get isNone => link == null && local == null;
+
+  String get id => link != null
+      ? 'live:${link!.id}'
+      : local != null
+      ? 'local:${local!.id}'
+      : noCodeDashboard;
 
   /// The newest update as it is, also when it has run out. For its name and age.
   PartnerSnapshot? get snapshot => link?.snapshot ?? local?.latest;
@@ -272,10 +281,16 @@ class PartnerConnectionScreen extends ConsumerWidget {
                     RoomHeading(
                       link?.isPairing ?? false
                           ? 'Waiting for approval'
+                          : at.isNone
+                          ? 'Have a partner code?'
                           : current == null
                           ? 'No update right now'
                           : '$who shares these',
                     ),
+                    if (at.isNone)
+                      const RoomText.muted(
+                        'It opens what they share with you.',
+                      ),
                     if (current != null) ...[
                       const SizedBox(height: 2),
                       RoomText.muted(
@@ -308,8 +323,8 @@ class PartnerConnectionScreen extends ConsumerWidget {
                 ),
                 gap: AppSpacing.lg,
               ),
-            if (active && current.nextPeriod != null)
-              wall(const _ReminderGroup(), gap: AppSpacing.xxl),
+            // Whatever dates there are, so that a row that goes says nothing.
+            if (active) wall(const _ReminderGroup(), gap: AppSpacing.xxl),
             if (sources.length > 1)
               wall(
                 PartnerGroup(
@@ -352,7 +367,7 @@ class PartnerConnectionScreen extends ConsumerWidget {
                   ListRow(
                     key: const ValueKey('partner-another-code'),
                     symbol: 'connect_code',
-                    title: 'Enter another code',
+                    title: at.isNone ? 'Enter a code' : 'Enter another code',
                     showDivider: false,
                     showChevron: true,
                     onTap: () {
@@ -390,30 +405,34 @@ class PartnerConnectionScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            wall(
-              PartnerGroup(
-                children: [
-                  ListRow(
-                    key: const ValueKey('partner-disconnect'),
-                    icon: link == null ? AppIcons.trash : AppIcons.linkOff,
-                    title: link == null ? 'Delete this snapshot' : 'Disconnect',
-                    danger: true,
-                    showDivider: false,
-                    onTap: () => _remove(context, ref, at),
-                  ),
-                ],
+            if (!at.isNone)
+              wall(
+                PartnerGroup(
+                  children: [
+                    ListRow(
+                      key: const ValueKey('partner-disconnect'),
+                      icon: link == null ? AppIcons.trash : AppIcons.linkOff,
+                      title: link == null
+                          ? 'Delete this snapshot'
+                          : 'Disconnect',
+                      danger: true,
+                      showDivider: false,
+                      onTap: () => _remove(context, ref, at),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            wall(
-              RoomText.muted(
-                link == null
-                    ? 'This snapshot is kept on this phone only.'
-                    : 'Your partner decides what is here and can change it at '
-                          'any time. A copy of the last update stays on this '
-                          'phone until the next one replaces it.',
-                size: 14,
+            if (!at.isNone)
+              wall(
+                RoomText.muted(
+                  link == null
+                      ? 'This snapshot is kept on this phone only.'
+                      : 'Your partner decides what is here and can change it at '
+                            'any time. A copy of the last update stays on this '
+                            'phone until the next one replaces it.',
+                  size: 14,
+                ),
               ),
-            ),
           ],
         ),
       ),

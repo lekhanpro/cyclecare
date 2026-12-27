@@ -579,7 +579,19 @@ class _PartnerTodayRoomState extends ConsumerState<PartnerTodayRoom> {
     final from = widget.live
         ? null
         : 'From a snapshot, ${partnerWhen(s.createdAt, DateTime.now())}';
-    if (day.noEstimate || (outlook == null && day.cycleDay != null)) {
+    if (outlook == null && !day.noEstimate && day.cycleDay != null) {
+      // The day alone was shared, and no dates.
+      return pane([
+        if (from != null) PartnerText.muted(from, size: 14),
+        title('Day ${day.cycleDay}'),
+        const PartnerText.muted('Of the cycle, an estimate'),
+        if (open != null) ...[
+          const SizedBox(height: 4),
+          const _Onward('Open the calendar'),
+        ],
+      ], onTap: open);
+    }
+    if (day.noEstimate) {
       return pane([
         if (from != null) PartnerText.muted(from, size: 14),
         title(PartnerDay.noEstimateText),

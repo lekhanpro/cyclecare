@@ -18,6 +18,9 @@ abstract final class PartnerKeys {
   /// What a partner wrote down about the other by asking.
   static const aboutNotes = 'cc.partner.about_notes.v1';
 
+  /// Whoever chose "Just look around": the dashboard opens without a code.
+  static const lookAround = 'cc.partner.look_around.v1';
+
   /// Connections for which it is settled what Together may show.
   static const togetherSettled = 'cc.partner.together_settled.v1';
 
@@ -52,6 +55,7 @@ abstract final class PartnerKeys {
     reminder,
     inbox,
     aboutNotes,
+    lookAround,
     togetherSettled,
     space,
     ...legacyPreferences,

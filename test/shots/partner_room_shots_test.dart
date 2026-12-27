@@ -27,7 +27,10 @@ PartnerSnapshot _snapshot({String? note = 'Quiet evening tonight?'}) {
     nextPeriod: day(5),
     nextPeriodEarliest: day(3),
     nextPeriodLatest: day(7),
-    periods: [SharedPeriod(day(-23), day(-19)), SharedPeriod(day(-51), day(-47))],
+    periods: [
+      SharedPeriod(day(-23), day(-19)),
+      SharedPeriod(day(-51), day(-47)),
+    ],
     mood: 'Calm, Tired',
     painLevel: 3,
     symptoms: const ['Bloating', 'Headache'],

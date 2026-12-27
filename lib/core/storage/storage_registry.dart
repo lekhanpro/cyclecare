@@ -273,6 +273,7 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.partner.about_notes.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.together_settled.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.links.v1', StorageKind.deviceOnly),
+  StorageKey('cc.partner.look_around.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.pending.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.reminder.v1', StorageKind.deviceOnly),
   StorageKey('cc.partner.remote_cache.v1', StorageKind.deviceOnly),

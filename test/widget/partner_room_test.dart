@@ -58,9 +58,9 @@ void main() {
     expect(clock(tester).ticking, isTrue);
 
     // Another page on top stops it at once, and the background does too.
-    tester.state<NavigatorState>(find.byType(Navigator)).push(
-      MaterialPageRoute<void>(builder: (_) => const Text('over')),
-    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute<void>(builder: (_) => const Text('over')));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(

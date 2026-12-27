@@ -22,13 +22,21 @@ import 'room/room_page.dart';
 /// Asks nothing about a cycle. A long one-off code can be pasted into the same
 /// boxes, alone or with the whole message around it.
 class PartnerJoinScreen extends ConsumerStatefulWidget {
-  const PartnerJoinScreen({super.key, this.onJoined, this.onBack});
+  const PartnerJoinScreen({
+    super.key,
+    this.onJoined,
+    this.onBack,
+    this.onLookAround,
+  });
 
   /// For the first page of the partner app, which has nothing beneath it.
   final VoidCallback? onBack;
 
   /// Called with the source to open: `live:<id>` or `local:<id>`.
   final ValueChanged<String>? onJoined;
+
+  /// Opens the dashboard without a code. Null where it is open already.
+  final VoidCallback? onLookAround;
 
   @override
   ConsumerState<PartnerJoinScreen> createState() => _PartnerJoinScreenState();
@@ -219,6 +227,16 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
                   _pasted(_long.text);
                 }
               },
+            ),
+          ],
+          if (widget.onLookAround != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            GlassButton(
+              key: const ValueKey('partner-look-around'),
+              label: 'Just look around',
+              kind: GlassButtonKind.quiet,
+              expand: true,
+              onPressed: widget.onLookAround,
             ),
           ],
           if (ref.watch(togetherOpenProvider)) ...[

@@ -15,6 +15,7 @@ import '../app/main_shell.dart'
 import '../together/together.dart' show TogetherTable, togetherOpenProvider;
 import 'application/partner_about_notes.dart';
 import 'application/partner_live_controller.dart';
+import 'application/partner_start.dart';
 import 'data/partner_inbox_repository.dart';
 import 'domain/partner_link.dart';
 import 'partner_calendar.dart';
@@ -49,6 +50,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
   final _inbox = PartnerInboxRepository();
   List<LocalPartnerUpdate>? _saved;
   String? _selected;
+  bool _looking = false;
   _Tab _tab = _Tab.today;
 
   /// The day last tapped on Today's strip, for the calendar to open on.
@@ -69,7 +71,12 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
     } catch (_) {
       items = const [];
     }
-    if (mounted) setState(() => _saved = items);
+    final looking = await partnerLooksAround();
+    if (!mounted) return;
+    setState(() {
+      _saved = items;
+      _looking = looking;
+    });
   }
 
   Future<void> _joined(String source) async {
@@ -113,9 +120,13 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
       for (final l in live.received) PartnerSource.live(l),
       for (final u in saved) PartnerSource.local(u),
     ];
-    if (sources.isEmpty) {
+    if (sources.isEmpty && !_looking) {
       return PartnerJoinScreen(
         onJoined: _joined,
+        onLookAround: () {
+          unawaited(lookAroundAsPartner());
+          setState(() => _looking = true);
+        },
         // Someone who chose this by mistake must be able to leave. The router
         // sends a person who already tracks on to their own Home.
         onBack: Navigator.of(context).canPop()
@@ -132,7 +143,8 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
         sources
             .where((s) => s.current(DateTime.now(), today) != null)
             .firstOrNull ??
-        sources.first;
+        sources.firstOrNull ??
+        const PartnerSource.none();
 
     return PopScope(
       // Back leaves the other tabs before it leaves the dashboard.
@@ -187,6 +199,8 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
           ? PartnerNews.pairing
           : current != null
           ? PartnerNews.update
+          : source.isNone
+          ? PartnerNews.noCode
           : link == null
           ? PartnerNews.runOut
           : PartnerNews.quiet,
@@ -272,6 +286,9 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
                         : source.current(DateTime.now(), today),
                     today: today,
                     day: _day,
+                    without: source.isNone
+                        ? 'What they share stands here'
+                        : 'No update right now',
                     weekStart: weekStart,
                   ),
                 ),

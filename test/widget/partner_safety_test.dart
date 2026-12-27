@@ -155,6 +155,7 @@ void main() {
       }
     }
     // And the page behind "Connection".
+    await tap(tester, key('partner-tab-today'));
     await tap(tester, key('partner-connection'));
     for (final text in tester.widgetList<Text>(find.byType(Text))) {
       words.add(
@@ -369,7 +370,7 @@ void main() {
         await show(tester, page, storage: storage);
         if (page is PartnerShell) {
           await tap(tester, key('partner-tab-us'));
-          await tap(tester, key('partner-connection'));
+          await tap(tester, key('partner-us-connection'));
         }
         await tap(tester, key('partner-safety'));
         expect(find.byType(SharingSafelyScreen), findsOneWidget);

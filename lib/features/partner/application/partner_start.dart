@@ -7,3 +7,17 @@ Future<void> setPartnerStart({required bool partner}) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.setBool(PartnerKeys.startAsPartner, partner);
 }
+
+/// Whether somebody without a code asked to see the dashboard all the same.
+Future<bool> partnerLooksAround() async =>
+    (await SharedPreferences.getInstance()).getBool(PartnerKeys.lookAround) ??
+    false;
+
+/// "Just look around": the dashboard without a code, now and at the next start.
+Future<void> lookAroundAsPartner() async {
+  await (await SharedPreferences.getInstance()).setBool(
+    PartnerKeys.lookAround,
+    true,
+  );
+  await setPartnerStart(partner: true);
+}
