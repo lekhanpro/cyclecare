@@ -10,7 +10,7 @@
   const el = $("#field");
   if (el) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); lens(el); } }, { rootMargin: "120% 0px" }).observe(el);
   function lens(el) {
-    const c = document.createElement("canvas"), gl = c.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true }); if (!gl) return;
+    const c = document.createElement("canvas"), gl = c.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true }); if (!gl) return el.classList.add("flat");
     const cols = +el.dataset.cols, rows = +el.dataset.rows, names = JSON.parse(el.dataset.names), tag = $("#lens-name");
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, pr = gl.createProgram();
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, "#version 300 es\nin vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }"));
@@ -28,7 +28,7 @@
           vec3 n=vec3(d/R,z); float rim=smoothstep(.86,1.,r); vec3 ir=.5+.5*cos(6.283*(vec3(0.,.33,.67)+r*1.1+n.x*.3)); G.rgb+=ir*rim*.10; G.rgb*=1.-.26*smoothstep(.80,.97,r)*(1.-smoothstep(.97,1.,r));
           float hi=smoothstep(.16,.02,abs(length(n.xy-vec2(-.18,-.22))-.62))*smoothstep(-.2,.75,dot(normalize(n.xy+1e-4),normalize(vec2(-.62,-.78)))); G+=vec4(hi*.62); G+=vec4(smoothstep(.955,.985,r)*.42*(.5-.5*dot(n.xy,vec2(.5,.8)))+smoothstep(.95,1.,r)*.12);
           G=min(G,vec4(1.)); c=mix(G,back,smoothstep(1.-px,1.+px,r)); } else c=back;
-        float edge=1.; o=c*edge; }`)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return; gl.useProgram(pr);
+        float edge=1.; o=c*edge; }`)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return el.classList.add("flat"); gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const pl = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
     const U = Object.fromEntries(["v", "g", "l", "cell", "shift", "R", "dark"].map((k) => [k, gl.getUniformLocation(pr, k)]));
     const im = new Image(); im.src = el.dataset.sheet;
@@ -36,7 +36,7 @@
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension("EXT_texture_filter_anisotropic"); if (an) gl.texParameteri(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
       el.append(c, tag); start();
-    }).catch(() => {});
+    }).catch(() => el.classList.add("flat"));
     let W = 1, HH = 1, D = 1, x = .3, y = .5, hx = null, hy = null, seen = false, awake = false, last = 0, sh0 = null, said = "";
     const size = () => { D = Math.min(devicePixelRatio, 1.5); W = el.clientWidth; HH = el.clientHeight; c.width = W * D; c.height = HH * D; };
     const wake = () => { if (!awake && seen) { awake = true; last = performance.now(); requestAnimationFrame(tick); } };

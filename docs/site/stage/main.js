@@ -116,7 +116,7 @@ function boot() {
       wall.u.uDome.value.set(x / UNIT, (yy + below + gone) / UNIT - .062 * k, k); wall.u.uDomeK.value = 1;
     }
     world.visible = ringOn; ph.group.visible = petals.mesh.visible = phoneOn; bed.visible = bedOn;
-    key.castShadow = ringOn || bedOn; key.target.position.set(bedOn ? bed.position.x : world.position.x, bedOn ? bed.position.y + .6 : world.position.y, 0); key.position.copy(key.target.position).add(V3.set(-3.2, 4.6, 4.4));
+    renderer.shadowMap.autoUpdate = ringOn || bedOn; key.target.position.set(bedOn ? bed.position.x : world.position.x, bedOn ? bed.position.y + .6 : world.position.y, 0); key.position.copy(key.target.position).add(V3.set(-3.2, 4.6, 4.4));
     if (ringOn) { const e = world.rotation, s = world.scale.x * CAMZ / (CAMZ - world.position.z); wall.u.uRing.value.set(world.position.x / UNIT, world.position.y / UNIT, R * s / UNIT * Math.cos(e.y), R * s / UNIT * Math.cos(e.x)); wall.u.uRot.value = e.z; }
     const pxl = 2.2 * CAMZ * Math.tan(FOV * Math.PI / 360) / renderer.domElement.height; ring.u.uPx.value = pxl / world.scale.x; base.u.uPx.value = pxl / bed.scale.x;
     return ringOn || phoneOn || bedOn;
