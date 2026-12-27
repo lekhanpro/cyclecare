@@ -18,16 +18,15 @@ import 'application/partner_live_controller.dart';
 import 'data/partner_inbox_repository.dart';
 import 'domain/partner_help.dart';
 import 'domain/partner_link.dart';
-import 'domain/partner_offers.dart';
 import 'partner_calendar.dart';
-import 'partner_end_dialog.dart' show TogetherLine;
 import 'partner_flows.dart';
 import 'partner_join_screen.dart';
 import 'partner_kit.dart';
-import 'partner_offers_screen.dart';
+import 'partner_today.dart';
 import 'partner_topics_screen.dart';
 import 'partner_us.dart';
 import 'partner_view.dart';
+import 'room/room_page.dart';
 
 enum _Tab {
   today('Today', AppIcons.home),
@@ -126,6 +125,7 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
             : () => context.go(AppRoutes.landing),
       );
     }
+    _sources = sources;
     final today = ref.watch(todayProvider);
     // Something to look at comes first. Not "what has not ended": that would
     // tell a stop from a pause.
@@ -142,12 +142,12 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) setState(() => _tab = _Tab.today);
       },
-      child: Scaffold(
+      child: RoomSurface(builder: (context, _) => Scaffold(
         backgroundColor: Colors.transparent,
         body: IndexedStack(
           index: _tab.index,
           children: [
-            _page(_Tab.today, [_today(source, today)]),
+            _today(source, today),
             _page(_Tab.calendar, [_calendar(source, today)]),
             const _LearnTab(),
             PartnerUsTab(
@@ -176,21 +176,12 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
             },
           ),
         ),
-      ),
+      )),
     );
   }
 
   Widget _page(_Tab tab, List<Widget> children) => RefreshIndicator(
-    onRefresh: () async {
-      final reached = await ref.read(partnerLiveProvider.notifier).refresh();
-      if (!reached && mounted) {
-        showAppToast(
-          context,
-          message: 'You are offline. This is the last update.',
-          kind: ToastKind.info,
-        );
-      }
-    },
+    onRefresh: _refresh,
     child: GlassPageScaffold(title: tab.label, children: children),
   );
 
@@ -214,46 +205,59 @@ class _PartnerShellState extends ConsumerState<PartnerShell> {
   void _openUs() => setState(() => _tab = _Tab.us);
 
   Widget _today(PartnerSource source, DateTime today) {
-    final blocked = _unavailable(source, today);
-    final own =
-        ref.watch(partnerAboutNotesProvider).valueOrNull?[source.id] ??
-        const {};
-    final together = ref.watch(togetherOpenProvider) ? _openUs : null;
-    if (blocked != null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          blocked,
-          // The rest of the page needs no update, and says nothing about one.
-          if (!(source.link?.isPairing ?? false)) ...[
-            const SectionGap(),
-            PartnerNowCard(
-              offer: partnerOfferOfTheDay(const [], today).offer,
-              about: own,
-            ),
-          ],
-          if (together != null) ...[
-            const SectionGap(),
-            TogetherLine(
-              key: const ValueKey('partner-open-together'),
-              onTap: together,
-            ),
-          ],
-        ],
-      );
-    }
-    return PartnerTodayView(
-      snapshot: source.current(DateTime.now(), today)!,
-      today: today,
-      live: source.link != null,
-      updatedAt: source.link?.updatedAt,
-      about: own,
-      onTogether: together,
-      onDay: (day) => setState(() {
+    final current = source.current(DateTime.now(), today);
+    final link = source.link;
+    return PartnerTodayRoom(
+      news: link?.isPairing ?? false
+          ? PartnerNews.pairing
+          : current != null
+          ? PartnerNews.update
+          : link == null
+          ? PartnerNews.runOut
+          : PartnerNews.quiet,
+      snapshot: link?.isPairing ?? false ? null : current,
+      live: link != null,
+      updatedAt: link?.updatedAt,
+      about:
+          ref.watch(partnerAboutNotesProvider).valueOrNull?[source.id] ??
+          const {},
+      onCalendar: (day) => setState(() {
         _day = day;
         _tab = _Tab.calendar;
       }),
+      onTogether: ref.watch(togetherOpenProvider) ? _openUs : null,
+      onConnection: () => _openConnection(source, today),
+      onCode: _enterCode,
+      onRefresh: _refresh,
+      pairing: link == null ? null : _Waiting(link: link),
     );
+  }
+
+  List<PartnerSource> _sources = const [];
+
+  void _openConnection(PartnerSource source, DateTime today) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PartnerConnectionScreen(
+            source: source,
+            sources: _sources,
+            today: today,
+            onSelect: (id) => setState(() => _selected = id),
+            onEnterCode: _enterCode,
+            onSavedChanged: _loadSaved,
+          ),
+        ),
+      );
+
+  Future<void> _refresh() async {
+    final reached = await ref.read(partnerLiveProvider.notifier).refresh();
+    if (!reached && mounted) {
+      showAppToast(
+        context,
+        message: 'You are offline. This is the last update.',
+        kind: ToastKind.info,
+      );
+    }
   }
 
   Widget _calendar(PartnerSource source, DateTime today) {

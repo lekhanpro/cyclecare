@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_motion.dart';
@@ -43,6 +44,7 @@ class LiquidBackdrop extends StatelessWidget {
     super.key,
     required this.child,
     this.accent,
+    this.wall,
     this.establishScope = true,
     this.force = false,
   });
@@ -51,6 +53,10 @@ class LiquidBackdrop extends StatelessWidget {
 
   /// The hue of the accent-tinted field. Defaults to the theme's primary.
   final Color? accent;
+
+  /// A painted wall in place of the usual page, top to foot, for a page that is a
+  /// room. The glass on it looks through to this.
+  final List<Color>? wall;
 
   /// False for a root-level fallback that sits behind the navigator: it paints
   /// the wallpaper but lets each route paint (and scope) its own.
@@ -77,6 +83,7 @@ class LiquidBackdrop extends StatelessWidget {
     return _Backdrop(
       brightness: Theme.of(context).brightness,
       accent: accent ?? Theme.of(context).colorScheme.primary,
+      wall: wall,
       plain: GlassPreferences.reduceTransparencyOf(context),
       establishScope: establishScope,
       child: child,
@@ -99,6 +106,7 @@ class _Backdrop extends StatefulWidget {
   const _Backdrop({
     required this.brightness,
     required this.accent,
+    required this.wall,
     required this.plain,
     required this.establishScope,
     required this.child,
@@ -106,6 +114,7 @@ class _Backdrop extends StatefulWidget {
 
   final Brightness brightness;
   final Color accent;
+  final List<Color>? wall;
   final bool plain;
   final bool establishScope;
   final Widget child;
@@ -124,7 +133,12 @@ class _BackdropState extends State<_Backdrop> {
     builder: (context, constraints) {
       final size = constraints.biggest;
       if (!widget.plain && size.isFinite && !size.isEmpty) {
-        final images = _Wallpaper.of(size, widget.brightness, widget.accent);
+        final images = _Wallpaper.of(
+          size,
+          widget.brightness,
+          widget.accent,
+          widget.wall,
+        );
         if (images != _images) {
           _images = images;
           _wallpaper = PageWallpaper._(images.$1, images.$2, _box);
@@ -145,6 +159,7 @@ class _BackdropState extends State<_Backdrop> {
                   painter: _BackdropPainter(
                     brightness: widget.brightness,
                     accent: widget.accent,
+                    wall: widget.wall,
                     plain: widget.plain,
                   ),
                   child: const SizedBox.expand(),
@@ -175,11 +190,13 @@ class _BackdropPainter extends CustomPainter {
   const _BackdropPainter({
     required this.brightness,
     required this.accent,
+    required this.wall,
     required this.plain,
   });
 
   final Brightness brightness;
   final Color accent;
+  final List<Color>? wall;
 
   /// Reduce Transparency / high contrast: the flat base colour, nothing else.
   final bool plain;
@@ -189,10 +206,13 @@ class _BackdropPainter extends CustomPainter {
     if (size.isEmpty) return;
     final rect = Offset.zero & size;
     if (plain) {
-      canvas.drawRect(rect, Paint()..color = GlassTokens.base(brightness));
+      canvas.drawRect(
+        rect,
+        Paint()..color = wall?.last ?? GlassTokens.base(brightness),
+      );
       return;
     }
-    final (image, _) = _Wallpaper.of(size, brightness, accent);
+    final (image, _) = _Wallpaper.of(size, brightness, accent, wall);
     canvas.drawImageRect(
       image,
       Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
@@ -205,6 +225,7 @@ class _BackdropPainter extends CustomPainter {
   bool shouldRepaint(_BackdropPainter oldDelegate) =>
       oldDelegate.brightness != brightness ||
       oldDelegate.accent != accent ||
+      !listEquals(oldDelegate.wall, wall) ||
       oldDelegate.plain != plain;
 }
 
@@ -219,15 +240,21 @@ abstract final class _Wallpaper {
   /// Both appearances, one page rotated, and one more on its way out. Anything
   /// older is let go; a page still showing it keeps its own handle.
   static const int _keep = 4;
-  static final Map<(Size, Brightness, Color), (ui.Image, ui.Image)> _images =
-      {};
+  static final Map<(Size, Brightness, Color, int), (ui.Image, ui.Image)>
+  _images = {};
 
   static (ui.Image, ui.Image) of(
     Size size,
     Brightness brightness,
     Color accent,
+    List<Color>? wall,
   ) {
-    final key = (size, brightness, accent);
+    final key = (
+      size,
+      brightness,
+      accent,
+      wall == null ? 0 : Object.hashAll(wall),
+    );
     final found = _images.remove(key);
     if (found != null) return _images[key] = found;
     while (_images.length >= _keep) {
@@ -235,8 +262,8 @@ abstract final class _Wallpaper {
       _images.remove(_images.keys.first);
     }
     return _images[key] = (
-      _paint(size, brightness, accent, _scale, blur: 0),
-      _paint(size, brightness, accent, _softScale, blur: 26),
+      _paint(size, brightness, accent, wall, _scale, blur: 0),
+      _paint(size, brightness, accent, wall, _softScale, blur: 26),
     );
   }
 
@@ -244,6 +271,7 @@ abstract final class _Wallpaper {
     Size size,
     Brightness brightness,
     Color accent,
+    List<Color>? wall,
     double scale, {
     required double blur,
   }) {
@@ -257,6 +285,13 @@ abstract final class _Wallpaper {
       Offset.zero & size,
       Paint()..color = GlassTokens.base(brightness),
     );
+    if (wall != null) {
+      _paintWall(canvas, size, wall, brightness);
+      final picture = recorder.endRecording();
+      final image = picture.toImageSync(width, height);
+      picture.dispose();
+      return image;
+    }
     for (final blob in GlassTokens.blobs(brightness, accent: accent)) {
       final centre = blob.center.alongSize(size);
       final radius = blob.radius * size.longestSide;
@@ -320,6 +355,47 @@ abstract final class _Wallpaper {
     final image = picture.toImageSync(width, height);
     picture.dispose();
     return image;
+  }
+
+  /// Plaster with a little light and shade in it, or glass would have nothing to
+  /// bend.
+  static void _paintWall(
+    Canvas canvas,
+    Size size,
+    List<Color> wall,
+    Brightness brightness,
+  ) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: wall,
+        ).createShader(rect),
+    );
+    final dark = brightness == Brightness.dark;
+    for (final (x, y, r, light) in const [
+      (.18, .42, .46, true),
+      (.92, .66, .40, false),
+      (.30, .94, .44, true),
+    ]) {
+      final at = Offset(x * size.width, y * size.height);
+      final reach = r * size.longestSide;
+      final color = light
+          ? const Color(0xFFFFF3E4)
+          : const Color(0xFF6B3A2C);
+      canvas.drawCircle(
+        at,
+        reach,
+        Paint()
+          ..shader = ui.Gradient.radial(at, reach, [
+            color.withValues(alpha: dark ? (light ? .05 : .12) : .16),
+            color.withValues(alpha: 0),
+          ]),
+      );
+    }
   }
 }
 

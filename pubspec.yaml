@@ -74,6 +74,8 @@ flutter:
     - shaders/glass_lens.frag
     - shaders/liquid_lens.frag
     - shaders/liquid_pane.frag
+    - shaders/room_flame.frag
+    - shaders/room_steam.frag
 
   assets:
     - assets/
@@ -82,6 +84,7 @@ flutter:
     - assets/pets/still/
     - assets/pets/rig/
     - assets/pets/garden/
+    - assets/room/
     - assets/sounds/
 
   # Bundled rather than fetched at runtime. The approved design is built on
