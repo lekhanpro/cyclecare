@@ -115,7 +115,13 @@ enum _Tool {
         reminders,
         relax,
       ],
-      LifeStage.tryingToConceive => const [chart, partner, together, relax, courses],
+      LifeStage.tryingToConceive => const [
+        chart,
+        partner,
+        together,
+        relax,
+        courses,
+      ],
       LifeStage.perimenopause => const [health, relax, patterns, report],
       LifeStage.postpartum => const [
         relax,
