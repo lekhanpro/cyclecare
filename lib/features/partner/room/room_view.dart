@@ -203,6 +203,14 @@ class RoomView extends StatelessWidget {
                 ),
               ),
             ),
+            if (light == RoomLight.dusk)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: RoomVeil(words == null ? null : frame, k),
+                  ),
+                ),
+              ),
             if (words != null)
               Positioned.fromRect(
                 rect: Rect.fromCircle(
@@ -400,6 +408,65 @@ class _CurtainState extends State<_Curtain>
             child: child,
           ),
   );
+}
+
+/// Dusk is as bright as white words. A little less light on the wall, more behind
+/// the title, and a deeper sky behind words in the window.
+class RoomVeil extends CustomPainter {
+  const RoomVeil(this.frame, this.scale);
+
+  /// Null without words in the window.
+  final RoomFrame? frame;
+  final double scale;
+
+  static const Color colour = Color(0xFF2B1730);
+  static const double wall = .11;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Offset.zero & size;
+    final window = frame;
+    final glass = window == null
+        ? null
+        : Rect.fromCircle(
+            center: window.centre * scale,
+            radius: window.glass * scale,
+          );
+    canvas.drawRect(
+      box,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            colour.withValues(alpha: .34),
+            colour.withValues(alpha: .28),
+            colour.withValues(alpha: wall),
+            colour.withValues(alpha: wall),
+          ],
+          stops: const [0, .13, .28, 1],
+        ).createShader(box),
+    );
+    if (glass == null) return;
+    canvas.drawOval(
+      glass,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF231A48).withValues(alpha: .10),
+            const Color(0xFF231A48).withValues(alpha: .40),
+            const Color(0xFF231A48).withValues(alpha: .40),
+            const Color(0xFF231A48).withValues(alpha: 0),
+          ],
+          stops: const [0, .26, .46, .66],
+        ).createShader(glass),
+    );
+  }
+
+  @override
+  bool shouldRepaint(RoomVeil old) => old.frame != frame || old.scale != scale;
 }
 
 class _Foot extends StatelessWidget {

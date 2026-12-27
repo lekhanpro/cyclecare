@@ -9,6 +9,7 @@ import '../../../widgets/liquid_backdrop.dart';
 import '../../../widgets/widgets.dart';
 import 'room_art.dart';
 import 'room_life.dart';
+import 'room_view.dart' show RoomVeil;
 import 'room_light.dart';
 
 /// The light of the room on this page, for whatever stands in it.
@@ -84,10 +85,13 @@ class _RoomSurfaceState extends ConsumerState<RoomSurface> {
     final page = ValueListenableBuilder(
       valueListenable: RoomArt.now,
       builder: (context, art, _) {
-        final foot =
+        final painted =
             art.rooms[widget.room]?.footOf(light) ??
             art.rooms['today']?.footOf(light) ??
             palette.wall[2];
+        final foot = light == RoomLight.dusk
+            ? Color.lerp(painted, RoomVeil.colour, RoomVeil.wall)!
+            : painted;
         return RoomScope(
           light: light,
           foot: foot,
