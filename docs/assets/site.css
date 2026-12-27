@@ -96,6 +96,22 @@ br.m{display:none}@media(max-width:700px){br.m{display:inline}br.d{display:none}
 .dayring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--plum) calc(var(--p)*360deg),color-mix(in srgb,var(--ink),transparent 76%) 0);-webkit-mask:repeating-conic-gradient(#000 0 8.4deg,transparent 8.4deg 12.857deg) intersect,radial-gradient(closest-side,transparent 76%,#000 78% 97%,transparent);mask:repeating-conic-gradient(#000 0 8.4deg,transparent 8.4deg 12.857deg) intersect,radial-gradient(closest-side,transparent 76%,#000 78% 97%,transparent)}
 .bar .btn{flex:none}
 @media(max-width:1023px){.bar nav,.bar .btn{display:none}.menu-key{margin-left:auto;flex-direction:row-reverse}.bar-in{height:60px;padding-left:18px}.bar{inset-block-start:10px}html{scroll-padding-top:84px}}
+.lamp{position:relative;flex:none;display:grid;place-items:center;width:78px;height:48px;border-radius:99px;cursor:pointer}
+.lamp input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.lamp-in{position:relative;display:flex;align-items:center;justify-content:space-between;width:78px;height:42px;padding:0 11px;border-radius:99px;background:var(--key);box-shadow:inset 0 0 0 1.5px var(--line)}
+.lamp i{position:absolute;left:4px;top:4px;width:34px;height:34px;border-radius:50%;background:linear-gradient(170deg,color-mix(in srgb,var(--plum),#fff 14%),var(--plum) 50%);box-shadow:inset 0 1.5px 0 rgb(255 255 255/.34),0 6px 12px -6px var(--shade);transition:translate .45s var(--spring)}
+.lamp svg{position:relative;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:color .25s,rotate .5s var(--spring)}
+.lamp .sun{color:var(--on-plum)}
+.lamp :checked+.lamp-in i{translate:36px 0}
+.lamp :checked+.lamp-in .sun{color:inherit;rotate:-60deg}.lamp :checked+.lamp-in .moon{color:var(--on-plum);rotate:-12deg}
+.bar nav a{white-space:nowrap}
+@media(min-width:1024px) and (max-width:1200px){.bar-in{gap:12px}.bar nav{gap:0}.bar nav a{padding:0 11px}}
+.lamp :focus-visible+.lamp-in{outline:3px solid var(--focus);outline-offset:3px}
+@media(hover:hover){.lamp:hover .lamp-in{box-shadow:inset 0 0 0 1.5px var(--ink)}}
+@media(max-width:1023px){.lamp{margin-left:auto}.bar .menu-key{margin-left:0}}
+@media(max-width:520px){.bar-in{gap:8px}.lamp,.lamp-in{width:46px}.lamp-in{height:46px;padding:0;display:grid;place-content:center;place-items:center}.lamp i{display:none}.lamp svg{grid-area:1/1;width:23px;height:23px}.lamp .sun{color:inherit}.lamp .moon,.lamp :checked+.lamp-in .sun{opacity:0}.lamp :checked+.lamp-in .moon{color:inherit;opacity:1}}
+@media(max-width:374px){.menu-key>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(forced-colors:active){.lamp i{background:Highlight}}
 .dock{position:fixed;z-index:39;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px;transition:translate .5s var(--spring),visibility .5s}
 .dock.away:not(:focus-within){translate:0 130%;visibility:hidden}
 .dock nav{flex:1;display:flex;border-radius:36px;padding:5px;background:color-mix(in srgb,var(--sheet),transparent 24%)}
