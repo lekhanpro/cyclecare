@@ -322,7 +322,8 @@ void main() {
       alignment: 0.5,
     );
     await tester.pump();
-    await tap(tester, key('partner-review-right'));
+    await tester.tap(key('partner-review-right'));
+    await settle(tester);
     expect(key('partner-review'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
