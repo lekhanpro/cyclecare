@@ -7,8 +7,9 @@ the code" was read, not run. **Nothing here was tried on a real iPhone.**
 ## In short
 
 - **It builds and it runs on an iPhone simulator** (iOS 26.5, iPhone 17 Pro and iPhone 17e). All main pages open, nothing
-  overflowed and nothing was reported as an error. An unsigned `.ipa` of 18 MB is made as well.
-- Before this branch the build would have stopped at the packages: one of them needs iOS 14, the project said 13.
+  overflowed and no error was reported. The simulator runs a debug build; the release build was only compiled. An unsigned `.ipa` of 18 MB is made as well.
+- Before this branch the build should have stopped at the packages: one of them needs iOS 14, the project said 13 (from
+  their own files, the old state was not built).
 - People in India can only get it in a lasting way through Apple: **US$99 a year**. Free sideloading exists but ends after
   7 days unless renewed.
 - The web version also runs, but keeps records **unencrypted** today. Good for a demo, not for real records.
@@ -17,7 +18,7 @@ the code" was read, not run. **Nothing here was tried on a real iPhone.**
 
 | Feature | On iPhone | How it is known |
 |---|---|---|
-| Start, first screen, onboarding entry | Works | Seen |
+| Start and first screen | Works. The rest of the first setup was not walked through | Seen |
 | Today, Log, Calendar, Insights, Care, You | Works, with made-up records | Seen, light and dark |
 | Encrypted records (AES-256, key in the Keychain) | Works | Seen, files checked |
 | Older unencrypted records are moved into the encrypted store | Works | Seen |
@@ -25,7 +26,7 @@ the code" was read, not run. **Nothing here was tried on a real iPhone.**
 | Glass shaders (Impeller on Metal) | Works, clear glass with the bend at the edge | Seen. Speed is unknown: a simulator says nothing about it |
 | Swipe back from the edge | Works, both pages move with the finger | Seen with simulated touches. Not there with reduced motion, where pages crossfade; the back button is |
 | 120 Hz | Allowed in `Info.plist` | From the code |
-| Reminders | Asks for permission only when a person taps "Allow". The page is right, the scheduler answers without an error | Delivery was not seen: nobody can press "Allow" on the runner |
+| Reminders | Asks for permission only when a person taps "Allow". The page is right. Without that permission iOS kept none of a test notice, so scheduling itself is unproven | Delivery was not seen: nobody can press "Allow" on the runner |
 | "Taken" and "Snooze" on a reminder | Added here, iOS had no buttons at all | From the code and unit tests |
 | Face ID, PIN | Text for Face ID is there | From the code |
 | Hide in the app switcher | Added here: the app is covered while it is not in front | From the code |

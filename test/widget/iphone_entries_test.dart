@@ -2,7 +2,6 @@ import 'package:cyclecare/features/relax/presentation/relax_screen.dart';
 import 'package:cyclecare/features/settings/security_settings_screen.dart';
 import 'package:cyclecare/features/settings/settings_screen.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shots/shot_harness.dart';
