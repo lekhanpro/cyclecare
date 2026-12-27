@@ -42,11 +42,11 @@ void main() {
           'release-$route-${dark ? 'dark' : 'light'}-320-large',
         );
         if (route == 'home') {
-          await tester.ensureVisible(find.text('How hormones usually change'));
-          await tester.tap(find.text('How hormones usually change'));
-          await settleShot(tester);
-          await tester.ensureVisible(
+          // Further down a page that builds its cards as they come into view.
+          await tester.scrollUntilVisible(
             find.byKey(const ValueKey('hormone-range')),
+            400,
+            scrollable: find.byType(Scrollable).first,
           );
           await settleShot(tester);
           await captureShot(
