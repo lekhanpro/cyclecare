@@ -116,7 +116,7 @@ Element _find(bool Function(Widget) test) {
 }
 
 Future<void> _first() async {
-  await _shoot('00-first-screen', wait: 6000);
+  await _shoot('00-first-screen', wait: 12000);
   _note();
 }
 
@@ -177,14 +177,19 @@ Future<void> _walk() async {
     _find((w) => w is CycleCareApp),
   );
   final router = container.read(appRouterProvider);
-  String where() => router.routerDelegate.currentConfiguration.uri.path;
+  String where() =>
+      router.routerDelegate.currentConfiguration.last.matchedLocation;
   _note();
   _facts['glass'] = container.read(glassQualityProvider).tier.name;
   _facts['openedAt'] = where();
 
   await _shoot('01-today');
+  // The log opens over the page it was called from.
+  unawaited(router.push('/log'));
+  await _shoot('02-log');
+  router.pop();
+  await Future<void>.delayed(const Duration(seconds: 1));
   for (final (name, route) in const [
-    ('02-log', '/log'),
     ('03-calendar', '/calendar'),
     ('04-insights', '/insights'),
     ('05-care', '/pet'),

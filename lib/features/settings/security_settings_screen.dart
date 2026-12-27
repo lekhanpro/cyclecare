@@ -221,7 +221,8 @@ class _SecuritySettingsScreenState
               title: 'Hide in recent apps',
               subtitle: isIphone
                   ? '${on ? 'Always on with the app lock. ' : ''}'
-                        'An iPhone does not let apps block screenshots.'
+                        'Covers CycleCare in the app switcher. Screenshots '
+                        'still work.'
                   : on
                   ? 'Always on with the app lock. Also blocks screenshots.'
                   : 'Also blocks screenshots',
