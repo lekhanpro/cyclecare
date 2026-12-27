@@ -23,7 +23,7 @@
  --iris:cubic-bezier(.5,0,.3,1);
 }
 @media(max-width:1023px){:root{--cols:7}}
-@media(max-width:700px){:root{--d1:min(12.1vw,6.6svh)}}
+@media(max-width:700px){:root{--d1:min(11.3vw,5.9svh)}}
 /* Morning and evening. @day and @night are filled in by build.py, so each value is written once. */
 :root,.day{@day}
 @media(prefers-color-scheme:dark){:root:not([data-theme]){@night}}

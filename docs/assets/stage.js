@@ -471,10 +471,11 @@ const pos = { x: 0, y: 0 };
 scenes.push({ frame(y, dt) {
 if (y > G.top - G.H * 2.5 && y < G.top + G.len + G.H) load();
 if (y < G.top - G.H || y > G.top + G.len + G.H) return false;
-const to = part(clamp((y - G.top) / G.len), .06, .94); v = v < 0 ? to : follow(v, to, dt, 110);
+const last = Math.max(1, n() - 1), to = Math.round(part(clamp((y - G.top) / G.len), .06, .94) * last) / last; v = // it always comes to rest on a whole frame
+v < 0 ? to : follow(v, to, dt, 110);
 const film = full && !slow.off && came > 3; stage.classList.toggle("live", film); canvas.style.opacity = film ? 1 : 0;
 if (film) {
-const f = v * (n() - 1), i = Math.floor(f), t = f - i, id = Math.round(f * 20) / 20;
+const f = v * (n() - 1), i = Math.floor(f), q = f - i, t = clamp((q - .25) / .5), id = Math.round(f * 20) / 20;
 if (id !== drawn) { drawn = id; const a = near(i), b = frames[i + 1]; if (a) { cover(a, 1); if (b && t > .04 && a === frames[i]) cover(b, t); } }
 } else pics.forEach((p, k) => { p.style.opacity = k === 0 ? 1 : part(v, k * .5 - .32, k * .5 - .1).toFixed(3); });
 return v !== to;
@@ -531,7 +532,7 @@ stage.classList.add("live"); return true;
 }
 const shot = (home, h) => ({ ...home, ...light(h) });
 function todayScene() {
-const el = $(".scene-today"), stage = $(".stage", el), ph = $("#hero-phone"), still = $(".still", stage), caps = $$(".cap", el), screens = $$(".late", ph), copy = $(".hero-copy"), lamp = $(".lampkey");
+const el = $(".scene-today"), stage = $(".stage", el), ph = $("#hero-phone"), still = $(".still", stage), caps = $$(".cap", el), screens = $$(".late", ph), state = $(".hero .state"), lamp = $(".lampkey");
 let G = {}, S = { v: -1 }, ambient = 0, born = 0, beadFrom = scrollY < 10 ? 20 : 23;
 const measure = () => { G = { top: topOf(el), len: el.offsetHeight - VH, home: HOME(), caps: caps.map((c) => ({ top: topOf(c), h: c.offsetHeight, in: $(".cap-in", c) })) }; S.v = -1; };
 listeners.push(measure); screens.forEach((s) => { s.hidden = false; s.style.clipPath = "circle(0 at 50% 50%)"; });
@@ -552,6 +553,7 @@ putPhone(ph, s); const lit = lerp(1, .93, T); ph.style.filter = lit < .999 ? `br
 const need = room.set([theme.t > .5 ? 3 : 0]); room.ask(need);
 let live = false; if (room.got(need) || born) { if (!born) born = now; live = shoot(stage, s, dt, now); }
 if (!live) { const k0 = H.F / (A.y - H.cam[1]), k1 = s.F / (A.y - s.cam[1]), z = k1 / k0, hx = H.X0 + A.x * k0, hy = H.Y0 - (zc - H.cam[2]) * k0, nx = s.X0 + (A.x - s.cam[0]) * k1, ny = s.Y0 - (zc - s.cam[2]) * k1, L = still.offsetLeft, U = still.offsetTop; still.style.transformOrigin = "0 0"; still.style.transform = `translate(${nx - L - z * (hx - L)}px,${ny - U - z * (hy - U)}px) scale(${z})`; }
+if (tall) state.style.opacity = (1 - part(y - G.top, 0, 70)).toFixed(2);
 lamp.style.visibility = p > .05 ? "hidden" : "";
 G.caps.forEach((c, i) => {
 if (i) { const mid = (c.top + c.h / 2 - y) / VH, q = tall ? 1 - part((c.top - y) / VH, .10, .42) : 1 - part(mid, .56, .84); const e = q * q * (3 - 2 * q); screens[i - 1].style.clipPath = e >= 1 ? "none" : `circle(${(e * 118).toFixed(2)}% at ${from[i - 1].join(" ")})`; screens[i - 1].style.visibility = e <= 0 ? "hidden" : ""; }

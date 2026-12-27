@@ -1,4 +1,8 @@
 /* Motion off: a designed storyboard, not a broken film. */
+html:not([data-js]) .bar{position:absolute}
+html:not([data-move]) :is(#hero-phone .late,.scene-lake .sill-ph){display:none}
+html:not([data-move]) .two{min-height:92svh;align-content:start;background:#5d3a45 art(desk/room_dusk.webp) 72% 62%/cover}
+@media(max-aspect-ratio:95/100){html:not([data-move]) .two{min-height:100svh;padding-top:64px;background-image:art(tall/room_dusk.webp);background-position:50% 100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 [data-tier=still] *,[data-tier=still] *::before,[data-tier=still] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 @media(prefers-reduced-transparency:reduce){.sheet,.dock nav{background:var(--sheet)}}

@@ -49,6 +49,7 @@
 @keyframes line-up{from{translate:var(--off) 0}to{translate:0 0}}@keyframes show{from{opacity:0}}
 [data-tier=still] .pat *{animation:none}
 
+.page-how-estimates-work .est-small .more{display:none}
 /* G. The note */
 .can .js-only,.plain{border-top:1px solid var(--line);margin-top:22px}.can .sw{border-bottom:1px solid var(--line);min-height:66px;flex-direction:row-reverse;justify-content:space-between;font-size:var(--t2)}
 .plain li{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -61,7 +62,8 @@
 @keyframes write{to{-webkit-mask-position:0 0;mask-position:0 0}}
 .under-note{margin-top:28px;min-height:1.6em;font-weight:500}[data-js] .under-note .lt{opacity:0;transition:opacity .3s}[data-js] .under-note.on .lt{opacity:1}
 .postcard{margin-top:clamp(40px,5vw,72px)}
-@media(min-width:1024px){.can{grid-column:1/span 5}.note{grid-column:7/span 8;margin:0}.postcard{grid-column:1/span 10}}
+@media(min-width:1024px){.can{grid-column:1/span 5}.note{grid-column:7/span 8;margin:0}.postcard{grid-column:1/span 7;align-self:center}.their{grid-column:9/span 5;justify-self:center;margin:clamp(48px,6vw,96px) 0 0}}
+.their{width:min(72vw,310px);justify-self:center;margin-top:44px}.their .sample{text-align:center}
 #late[aria-pressed=true]{background:var(--plum);color:var(--on-plum)}
 
 /* H. Cards */

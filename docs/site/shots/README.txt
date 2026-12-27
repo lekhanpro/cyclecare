@@ -6,4 +6,5 @@ clock set to that day, and stored here as NAME-light.webp and NAME-dark.webp. Th
 
   python3 docs/site/encode_shots.py && python3 docs/site/build.py
 
+partner-room-*: the partner page, from the app team (room-today-day and room-today-night), 27 December, day 24.
 Never use a picture that shows a partner "Luteal phase", private rows of the log, or a clock time.

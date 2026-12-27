@@ -95,8 +95,9 @@ def screen(name, alt, eager="", sizes="(max-aspect-ratio: 95/100) 34vh, 42vh"):
     return "".join(out)
 
 
-def framed(name, alt, sizes="(max-width: 700px) 70vw, 330px"):
-    return f'<div class="scr">{screen(name, alt, "", sizes)}</div>'
+def framed(name, alt, theme="", sizes="(max-width: 700px) 70vw, 330px"):
+    s = screen(name, alt, "", sizes)
+    return f'<div class="scr">{always_dark(s, name) if theme else s}</div>'
 
 
 def phone(name, alt):
@@ -409,11 +410,15 @@ def plants():
     return {n: [[items[f"{n}_{k}"]["rect"], items[f"{n}_{k}"]["anchor"]] for k in (1, 2, 3)] for n in names}
 
 
+def always_dark(s, name):
+    s = s.replace(f' media="{DARK}" data-dark', "").replace(f"{name}-light", f"{name}-dark")
+    return re.sub(rf'<source type="image/avif" srcset="/assets/shots/{name}-dark-360[^>]*>', "", s, count=1)
+
+
 def sill_phone(name="today", dark=False):
     s = screen(name, "", "")
     if dark:
-        s = s.replace(f' media="{DARK}" data-dark', "").replace(f"{name}-light", f"{name}-dark")
-        s = re.sub(rf'<source type="image/avif" srcset="/assets/shots/{name}-dark-360[^>]*>', "", s, count=1)
+        s = always_dark(s, name)
     return f'<div class="ph sill-ph js-only" aria-hidden="true"><div class="scr">{s}</div></div>'
 
 

@@ -23,10 +23,11 @@ function sillScene() {
   scenes.push({ frame(y, dt) {
     if (y > G.top - G.H * 2.5 && y < G.top + G.len + G.H) load();
     if (y < G.top - G.H || y > G.top + G.len + G.H) return false;
-    const to = part(clamp((y - G.top) / G.len), .06, .94); v = v < 0 ? to : follow(v, to, dt, 110);
+    const last = Math.max(1, n() - 1), to = Math.round(part(clamp((y - G.top) / G.len), .06, .94) * last) / last; v = // it always comes to rest on a whole frame
+      v < 0 ? to : follow(v, to, dt, 110);
     const film = full && !slow.off && came > 3; stage.classList.toggle("live", film); canvas.style.opacity = film ? 1 : 0;
     if (film) {
-      const f = v * (n() - 1), i = Math.floor(f), t = f - i, id = Math.round(f * 20) / 20;
+      const f = v * (n() - 1), i = Math.floor(f), q = f - i, t = clamp((q - .25) / .5), id = Math.round(f * 20) / 20;
       if (id !== drawn) { drawn = id; const a = near(i), b = frames[i + 1]; if (a) { cover(a, 1); if (b && t > .04 && a === frames[i]) cover(b, t); } }
     } else pics.forEach((p, k) => { p.style.opacity = k === 0 ? 1 : part(v, k * .5 - .32, k * .5 - .1).toFixed(3); });
     return v !== to;
