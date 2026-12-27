@@ -227,6 +227,11 @@ void main() {
           // Only the question whether Together exists here asks the settings.
           if (path.endsWith('together_access.dart')) continue;
           for (final other in used) {
+            // Whether what is kept may be shown beside a new connection. It
+            // knows ids of connections and nothing from the tracker.
+            if (other.endsWith('partner/application/partner_together.dart')) {
+              continue;
+            }
             expect(
               RegExp(
                 '(tracking|health|partner|patterns|journal|modes|stages|ai|pet|'
