@@ -46,7 +46,7 @@ def encode(p):
     if p.parent.name == "cut":
         im = Image.open(p).convert("RGBA")
         im.save(outputs(p)[0], **AVIF)
-        im.resize((round(im.width * 2 / 3), round(im.height * 2 / 3)), Image.LANCZOS).save(outputs(p)[1], quality=70, method=6)
+        im.resize((round(im.width * 2 / 3), round(im.height * 2 / 3)), Image.LANCZOS).save(outputs(p)[1], quality=70, alpha_quality=80, method=6)
         return
     im = Image.open(p).convert("RGB")
     name, theme = p.stem.rsplit("-", 1)
