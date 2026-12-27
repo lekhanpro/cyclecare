@@ -40,7 +40,10 @@ void main() {
       RoomLight.dusk,
     );
     for (var h = 0; h < 24; h++) {
-      expect(RoomLight.of(DateTime(2026, 1, 1, h), Brightness.dark).dark, isTrue);
+      expect(
+        RoomLight.of(DateTime(2026, 1, 1, h), Brightness.dark).dark,
+        isTrue,
+      );
     }
   });
 
@@ -115,7 +118,13 @@ void main() {
   });
 
   test('a manifest is read entry by entry, and anything may be missing', () {
-    for (final odd in [null, 4, [], {}, {'rooms': 3, 'objects': []}]) {
+    for (final odd in [
+      null,
+      4,
+      [],
+      {},
+      {'rooms': 3, 'objects': []},
+    ]) {
       expect(RoomArt.read(odd).rooms, isEmpty);
       expect(RoomArt.read(odd).things, isEmpty);
     }
@@ -134,7 +143,11 @@ void main() {
           'layers': [
             {'name': 'wall', 'file': 'w_{light}.webp', 'z': 6},
             {'name': 'late', 'file': 'x.webp', 'ready': false},
-            {'name': 'sky', 'files': {'day': 'd.webp', 'night': 'n.webp'}, 'z': 0},
+            {
+              'name': 'sky',
+              'files': {'day': 'd.webp', 'night': 'n.webp'},
+              'z': 0,
+            },
             'nonsense',
           ],
         },
@@ -152,7 +165,15 @@ void main() {
           'scale': 5,
           'anchor': [230, 560],
           'files': {'day': 'h.webp', 'night_lit': 'l.webp', 'night': 'n.webp'},
-          'shadow': {'file': 's.webp'},
+          'shadow': {
+            'file': 's.webp',
+            'rect': [-10, 60, 120, 40],
+            'opacity': {'night': .8},
+          },
+          'steams': [
+            [20, 10, 8],
+            [60, 12, 8],
+          ],
         },
         'food': {'size': 'big', 'files': {}},
         'walk': {
@@ -218,7 +239,10 @@ void main() {
 
   test('the day’s question changes with the date and fits a window', () {
     final first = RoomEdition.of(DateTime(2026, 12, 27));
-    expect(first.question(), RoomEdition.of(DateTime(2026, 12, 27, 23)).question());
+    expect(
+      first.question(),
+      RoomEdition.of(DateTime(2026, 12, 27, 23)).question(),
+    );
     expect(
       first.question(1),
       RoomEdition.of(DateTime(2026, 12, 28)).question(),

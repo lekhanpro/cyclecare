@@ -17,8 +17,12 @@ void main() {
     for (final file in files) {
       final code = file.readAsStringSync();
       for (final inside in [
-        'SpaceState', 'SpaceHalf', 'partnerSpacesProvider', 'PartnerSpaceStore',
-        'partnerRepositoryProvider', 'theirsAsReceived',
+        'SpaceState',
+        'SpaceHalf',
+        'partnerSpacesProvider',
+        'PartnerSpaceStore',
+        'partnerRepositoryProvider',
+        'theirsAsReceived',
       ]) {
         expect(code, isNot(contains(inside)), reason: file.path);
       }

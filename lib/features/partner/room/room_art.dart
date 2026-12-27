@@ -124,18 +124,26 @@ class RoomThing {
     required this.anchor,
     required this.files,
     this.shadow,
+    this.shadowRect,
+    this.shadowDepth = const {},
     this.flame,
-    this.steam,
+    this.steams = const [],
     this.glow,
   });
   final Size size;
   final Offset anchor;
   final RoomFiles files;
   final RoomFiles? shadow;
+
+  /// Where the shadow lies, from the top left of the thing. Null: under all of it.
+  final Rect? shadowRect;
+
+  /// How strong it is, by the name of the light.
+  final Map<String, double> shadowDepth;
   final Offset? flame;
 
-  /// Middle and half width of what steams.
-  final (Offset, double)? steam;
+  /// Middle and half width of each thing on it that steams.
+  final List<(Offset, double)> steams;
 
   /// Middle and reach of a lamp.
   final (Offset, double)? glow;
@@ -279,7 +287,9 @@ class RoomArt {
         }
         final foot = numbers(value['anchor'], 2);
         final flame = numbers(value['flame'], 2);
-        final steam = numbers(value['steam'], 3);
+        final shade = value['shadow'];
+        final under = shade is Map ? numbers(shade['rect'], 4) : null;
+        final many = value['steams'];
         final glow = numbers(value['glow'], 3);
         things[key] = RoomThing(
           size: Size(size[0], size[1]) / k,
@@ -289,9 +299,26 @@ class RoomArt {
           files: files,
           shadow: RoomFiles.read(value['shadow']),
           flame: flame == null ? null : Offset(flame[0], flame[1]) / k,
-          steam: steam == null
+          shadowRect: under == null
               ? null
-              : (Offset(steam[0], steam[1]) / k, steam[2] / k),
+              : Rect.fromLTWH(
+                  under[0] / k,
+                  under[1] / k,
+                  under[2] / k,
+                  under[3] / k,
+                ),
+          shadowDepth: {
+            if (shade is Map)
+              if (shade['opacity'] case final Map<Object?, Object?> depth)
+                for (final MapEntry(:key, :value) in depth.entries)
+                  if (number(value) case final n? when key is String)
+                    key: n.clamp(0.0, 1.0),
+          },
+          steams: [
+            for (final one in many is List ? many : [value['steam']])
+              if (numbers(one, 3) case final at?)
+                (Offset(at[0], at[1]) / k, at[2] / k),
+          ],
           glow: glow == null
               ? null
               : (Offset(glow[0], glow[1]) / k, glow[2] / k),

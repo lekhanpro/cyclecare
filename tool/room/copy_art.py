@@ -19,7 +19,9 @@ def files(entry, light):
     """Every file a layer's or an object's entry names."""
     if isinstance(entry, str):
         return [entry.replace('{light}', l) for l in light] if '{light}' in entry else [entry]
-    return [f for v in (entry or {}).values() for f in files(v, light)]
+    if not isinstance(entry, dict):
+        return []  # Places and numbers.
+    return [f for v in entry.values() for f in files(v, light)]
 
 
 def named(group, entry):

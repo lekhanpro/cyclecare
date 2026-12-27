@@ -485,7 +485,8 @@ class TapedNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.isDark;
-    final ink = dark ? const Color(0xFFFFF3D6) : const Color(0xFF3B2E22);
+    // Paper stays paper after dark, only in less light.
+    const ink = Color(0xFF33261C);
     return MergeSemantics(
       child: Transform.rotate(
         angle: roomIsRoomy(context) ? (tilt ? -.018 : .014) : 0,
@@ -501,7 +502,7 @@ class TapedNote extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: dark
-                      ? const [Color(0xFF6B5630), Color(0xFF5B4828)]
+                      ? const [Color(0xFFDCC593), Color(0xFFCDB37F)]
                       : const [Color(0xFFFFF0B4), Color(0xFFFFE9A0)],
                 ),
                 boxShadow: [
@@ -532,7 +533,7 @@ class TapedNote extends StatelessWidget {
               child: Container(
                 width: 74,
                 height: 20,
-                color: Colors.white.withValues(alpha: dark ? .16 : .50),
+                color: Colors.white.withValues(alpha: dark ? .30 : .50),
               ),
             ),
           ],

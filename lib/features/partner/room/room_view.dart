@@ -215,9 +215,11 @@ class RoomView extends StatelessWidget {
             Positioned(
               left: 0,
               right: 0,
-              bottom: 0,
-              height: 46 * k,
-              child: IgnorePointer(child: _Foot(light: light)),
+              bottom: -150 * k,
+              height: 196 * k,
+              child: IgnorePointer(
+                child: _Foot(light: light, full: 46 / 196),
+              ),
             ),
             RoomScale(
               scale: k,
@@ -401,8 +403,12 @@ class _CurtainState extends State<_Curtain>
 }
 
 class _Foot extends StatelessWidget {
-  const _Foot({required this.light});
+  const _Foot({required this.light, required this.full});
   final RoomLight light;
+
+  /// How far down the picture ends. From there it thins out over the page, whose
+  /// own soft light moves under it.
+  final double full;
 
   @override
   Widget build(BuildContext context) {
@@ -414,7 +420,8 @@ class _Foot extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [foot.withValues(alpha: 0), foot],
+          colors: [foot.withValues(alpha: 0), foot, foot.withValues(alpha: 0)],
+          stops: [0, full, 1],
         ),
       ),
     );

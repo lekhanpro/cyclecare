@@ -167,7 +167,19 @@ class RoomThingView extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             if (thing.shadow case final shadow?)
-              RoomPicture(file: shadow.of(light), size: size, sharpness: 2),
+              Positioned(
+                left: (thing.shadowRect?.left ?? 0) * scale,
+                top: (thing.shadowRect?.top ?? 0) * scale,
+                child: Opacity(
+                  opacity: thing.shadowDepth[light.name] ?? 1,
+                  child: RoomPicture(
+                    file: shadow.of(light),
+                    size: (thing.shadowRect?.size ?? thing.size) * scale,
+                    // Soft all over, so half as fine is enough.
+                    sharpness: 1.2,
+                  ),
+                ),
+              ),
             RoomPicture(
               file: thing.files.of(light, lit: light.lit),
               size: size,
@@ -187,18 +199,19 @@ class RoomThingView extends StatelessWidget {
                 top: wick.dy * scale - 104 * scale * .62,
                 child: RoomFlameView(scale: scale * .62, alive: alive),
               ),
-            if (thing.steam case (final at, final half) when alive)
-              Positioned(
-                left: (at.dx - 58) * scale,
-                top: (at.dy - 104) * scale,
-                child: RoomSteamView(
-                  size: Size(116, 104) * scale,
-                  mouth: half * scale,
-                  tint: light.lit
-                      ? const Color(0xFFFFE9D6)
-                      : const Color(0xFFFFFFFF),
+            if (alive)
+              for (final (at, half) in thing.steams)
+                Positioned(
+                  left: (at.dx - 58) * scale,
+                  top: (at.dy - 104) * scale,
+                  child: RoomSteamView(
+                    size: Size(116, 104) * scale,
+                    mouth: half * scale,
+                    tint: light.lit
+                        ? const Color(0xFFFFE9D6)
+                        : const Color(0xFFFFFFFF),
+                  ),
                 ),
-              ),
           ],
         ),
       );

@@ -53,8 +53,11 @@ void main() {
     for (final MapEntry(key: subject, value: words) in _banned.entries) {
       final pattern = RegExp('\\b($words)\\b', caseSensitive: false);
       texts.forEach((id, text) {
-        expect(pattern.firstMatch(text)?.group(0), isNull,
-            reason: '$subject in $id: "$text"');
+        expect(
+          pattern.firstMatch(text)?.group(0),
+          isNull,
+          reason: '$subject in $id: "$text"',
+        );
       });
     }
   });
@@ -77,14 +80,12 @@ void main() {
 
   test('at least 40 questions, each once, with four different pictures', () {
     expect(spaceQuestions.length, greaterThanOrEqualTo(40));
-    expect(
-      {for (final q in spaceQuestions) q.id},
-      hasLength(spaceQuestions.length),
-    );
-    expect(
-      {for (final q in spaceQuestions) q.text},
-      hasLength(spaceQuestions.length),
-    );
+    expect({
+      for (final q in spaceQuestions) q.id,
+    }, hasLength(spaceQuestions.length));
+    expect({
+      for (final q in spaceQuestions) q.text,
+    }, hasLength(spaceQuestions.length));
     for (final q in spaceQuestions) {
       expect(q.picks, hasLength(4), reason: q.id);
       final symbols = {for (final p in q.picks) spacePicks[p]!.symbol};
@@ -100,10 +101,9 @@ void main() {
       expect(appSymbols, contains(p.symbol), reason: p.label);
     }
     expect(appSymbols, contains(ownPlanSymbol));
-    expect(
-      {for (final p in planIdeas.values) p.symbol},
-      hasLength(planIdeas.length),
-    );
+    expect({
+      for (final p in planIdeas.values) p.symbol,
+    }, hasLength(planIdeas.length));
   });
 
   test('ids fit the wire and stay what they are', () {
@@ -122,8 +122,10 @@ void main() {
       [for (var i = 1; i <= 47; i++) 'q${'$i'.padLeft(3, '0')}'],
     );
     expect(questionById('q001')!.text, 'What makes a slow morning good?');
-    expect(questionById('q047')!.text,
-        'What would you like to find in the post?');
+    expect(
+      questionById('q047')!.text,
+      'What would you like to find in the post?',
+    );
     expect(planIdeas.keys, isNot(contains(ownPlanIdea)));
   });
 
