@@ -45,6 +45,9 @@ app.*.map.json
 
 # Generated files
 *.g.dart
+# The symbols: the app does not build without them.
+!lib/core/theme/app_symbols.g.dart
+!lib/features/tracking/domain/log_symbols.g.dart
 *.freezed.dart
 *.mocks.dart
 
@@ -104,3 +107,4 @@ android/.kotlin/
 CYCLECARE_RESEARCH_REPORT.pdf
 CYCLECARE_RESEARCH_REPORT.tex
 Dots_Complete_Guide.pdf
+supabase/.temp/

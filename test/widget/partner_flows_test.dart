@@ -1,252 +1,579 @@
-import 'package:cyclecare/core/theme/app_colors.dart';
-import 'package:cyclecare/core/theme/app_theme.dart';
-import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
-import 'package:cyclecare/features/partner/partner_flows.dart';
+import 'dart:async';
+
+import 'package:cyclecare/features/partner/application/partner_live_controller.dart';
 import 'package:cyclecare/features/partner/application/partner_share_settings_controller.dart';
+import 'package:cyclecare/features/partner/data/partner_repository.dart';
+import 'package:cyclecare/features/partner/data/partner_storage.dart';
+import 'package:cyclecare/features/partner/domain/partner_day.dart';
+import 'package:cyclecare/features/partner/domain/partner_help.dart';
+import 'package:cyclecare/features/partner/domain/partner_link.dart';
+import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_settings.dart';
 import 'package:cyclecare/features/partner/partner_hub_screen.dart';
+import 'package:cyclecare/features/partner/partner_join_screen.dart';
+import 'package:cyclecare/features/partner/partner_shell.dart';
+import 'package:cyclecare/features/partner/partner_today.dart';
 import 'package:cyclecare/features/partner/partner_view.dart';
+import 'package:cyclecare/features/tracking/domain/life_stage.dart';
 import 'package:cyclecare/widgets/widgets.dart';
-import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
-import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
-import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class _SeededController extends CycleTrackerController {
-  @override
-  Future<CycleTrackerState> build() async {
-    final today = DateTime.now();
-    final lastStart = DateTime(today.year, today.month, today.day)
-        .subtract(const Duration(days: 2));
-    final periods = [
-      for (var i = 0; i < 4; i++)
-        CycleEvent(
-          id: 'p$i',
-          startDate: lastStart.subtract(Duration(days: 28 * i)),
-          endDate: lastStart.subtract(Duration(days: 28 * i - 4)),
-        ),
-    ];
-    const prefs = CyclePreferences(
-      profileName: 'Ava',
-      onboardingCompleted: true,
+import '../support/fake_partner_server.dart';
+import '../support/memory_partner_storage.dart';
+import '../support/partner_app.dart';
+
+Finder key(String value) => find.byKey(ValueKey(value));
+
+/// Pumps real time as well: pairing does real cryptography.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 40)),
     );
-    return CycleTrackerState(
-      periods: periods,
-      logs: [DailyLog(date: today, mood: 'Calm', painLevel: 2)],
-      preferences: prefs,
-      prediction: const CyclePredictionService()
-          .buildPrediction(periods: periods, preferences: prefs),
-      selectedDate: today,
-    );
+    await tester.pump(const Duration(milliseconds: 100));
   }
 }
 
-Widget _app(Widget home) => ProviderScope(
-      overrides: [
-        cycleTrackerControllerProvider.overrideWith(_SeededController.new),
-      ],
-      child: MaterialApp(
-        theme: AppTheme.light(AppPalette.pinkRose.seed),
-        home: home,
-      ),
-    );
-
-Future<void> _settle(WidgetTester tester) async {
+Future<void> tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 600));
+  await tester.tap(finder);
+  await settle(tester);
+}
+
+ProviderContainer containerOf(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+
+/// Not awaited: the sync lives in the test's clock, which only moves on a pump.
+Future<void> syncNow(WidgetTester tester) async {
+  unawaited(containerOf(tester).read(partnerLiveProvider.notifier).sync());
+  await settle(tester);
 }
 
 void main() {
-  GoogleFonts.config.allowRuntimeFetching = false;
+  late FakePartnerServer server;
 
-  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    server = FakePartnerServer();
+  });
 
-  void tall(WidgetTester tester) {
-    tester.view.physicalSize = const Size(900, 4000);
+  void size(WidgetTester tester, [Size size = const Size(400, 4800)]) {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
   }
 
-  Map<String, Object> setUpWith(Set<PartnerCategory> categories,
-          {bool paused = false}) =>
-      {
-        PartnerShareSettingsController.storageKey: PartnerShareSettings(
-          categories: categories,
-          paused: paused,
-          consentedAt: DateTime(2026, 1, 1),
-        ).encode(),
-      };
+  PartnerRepository phone(MemoryPartnerStorage storage) => PartnerRepository(
+    config: fakePartnerConfig,
+    storage: storage,
+    client: server.client(),
+  );
 
-  Future<void> openPreview(WidgetTester tester) async {
-    await tester.ensureVisible(find.byKey(const ValueKey('partner-preview')));
-    await tester.tap(find.byKey(const ValueKey('partner-preview')));
-    await _settle(tester);
-  }
-
-  Future<void> back(WidgetTester tester) async {
-    Navigator.of(tester.element(find.byType(PartnerTodayView))).pop();
-    await _settle(tester);
-  }
-
-  testWidgets('switching mood on adds it to the live preview', (tester) async {
-    tall(tester);
-    SharedPreferences.setMockInitialValues(
-      setUpWith({PartnerCategory.phase}),
+  testWidgets('owner: choose, code, approve, connected, pause, stop', (
+    tester,
+  ) async {
+    size(tester);
+    await tester.pumpWidget(
+      PartnerTestApp(home: const PartnerHubScreen(), server: server),
     );
-    await tester.pumpWidget(_app(const PartnerHubScreen()));
-    await _settle(tester);
+    await settle(tester);
+    await tap(tester, key('partner-start'));
 
-    await openPreview(tester);
-    expect(find.text('This is what your partner sees'), findsOneWidget);
-    expect(find.text('Calm'), findsNothing);
+    // Suggestions only. Fertility and feelings wait to be chosen.
+    bool on(String wire) =>
+        tester.widget<SwitchRow>(key('partner-choose-$wire')).value;
+    expect([
+      on('phase'),
+      on('next_period'),
+      on('support_tip'),
+    ], everyElement(isTrue));
+    expect([
+      on('mood'),
+      on('fertile'),
+      on('ovulation'),
+      on('pain'),
+      on('history'),
+    ], everyElement(isFalse));
+    expect(find.text('Mood: Calm'), findsNothing);
+    await tap(tester, key('partner-choose-mood'));
+    expect(find.text('Mood: Calm'), findsOneWidget, reason: 'live preview');
+    expect(server.calls, isEmpty, reason: 'nothing leaves before agreeing');
 
-    await back(tester);
-    final mood = find.descendant(
-      of: find.byKey(const ValueKey('partner-category-mood')),
-      matching: find.byType(AppToggle),
-    );
-    await tester.ensureVisible(mood);
-    await tester.tap(mood);
-    await _settle(tester);
-    await openPreview(tester);
-    expect(find.text('Calm'), findsOneWidget);
-  });
-
-  testWidgets('setup starts small and saves nothing until consent is ticked',
-      (tester) async {
-    tall(tester);
-    await tester.pumpWidget(_app(const PartnerHubScreen()));
-    await _settle(tester);
-    expect(find.text('Never shared'), findsNothing);
-
-    await tester.tap(find.byKey(const ValueKey('partner-start-setup')));
-    await _settle(tester);
-    await tester.enterText(
-      find.byKey(const ValueKey('partner-setup-name')),
-      'Sam',
-    );
-    await tester.tap(find.byKey(const ValueKey('partner-setup-next')));
-    await _settle(tester);
-    // Step 2: the suggestions are on, fertility and mood are off.
-    bool toggled(String wire) => tester
-        .widget<AppToggle>(find.descendant(
-          of: find.byKey(ValueKey('partner-setup-$wire')),
-          matching: find.byType(AppToggle),
-        ))
-        .value;
-    expect(toggled('phase'), isTrue);
-    expect(toggled('next_period'), isTrue);
-    expect(toggled('fertile'), isFalse);
-    expect(toggled('mood'), isFalse);
-    expect(toggled('symptoms'), isFalse);
-    await tester.tap(find.byKey(const ValueKey('partner-setup-next')));
-    await _settle(tester);
-
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(PartnerSetupScreen)),
-    );
-    // Step 3: Start sharing is disabled until the consent box is ticked.
-    await tester.tap(find.byKey(const ValueKey('partner-setup-next')));
-    await _settle(tester);
+    // One tap to the code, one more to send it.
+    await tap(tester, key('partner-choose-done'));
+    final code = server.links.values.single['code'] as String;
     expect(
-      container.read(partnerShareSettingsProvider).value!.isSetUp,
-      isFalse,
-    );
-    await tester.tap(find.byKey(const ValueKey('partner-setup-consent')));
-    await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('partner-setup-next')));
-    await _settle(tester);
-
-    final saved = container.read(partnerShareSettingsProvider).value!;
-    expect(saved.isSetUp, isTrue);
-    expect(saved.partnerName, 'Sam');
-    expect(saved.categories, PartnerShareSettings.suggestedCategories);
-    expect(find.text('Sharing with Sam'), findsOneWidget);
-  });
-
-  testWidgets('pausing empties the preview; stopping withdraws consent',
-      (tester) async {
-    tall(tester);
-    SharedPreferences.setMockInitialValues(
-      setUpWith({PartnerCategory.phase, PartnerCategory.mood}),
-    );
-    await tester.pumpWidget(_app(const PartnerHubScreen()));
-    await _settle(tester);
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(PartnerHubScreen)),
-    );
-
-    final pause = find.descendant(
-      of: find.byKey(const ValueKey('partner-pause')),
-      matching: find.byType(AppToggle),
-    );
-    await tester.ensureVisible(pause);
-    await tester.tap(pause);
-    await _settle(tester);
-    expect(find.text('Sharing is paused'), findsOneWidget);
-    await openPreview(tester);
-    expect(find.text('Nothing shared yet'), findsOneWidget);
-    expect(find.text('Calm'), findsNothing);
-    await back(tester);
-
-    await tester.ensureVisible(find.byKey(const ValueKey('partner-stop')));
-    await tester.tap(find.byKey(const ValueKey('partner-stop')));
-    await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('partner-confirm-stop')));
-    await _settle(tester);
-    final after = container.read(partnerShareSettingsProvider).value!;
-    expect(after.isSetUp, isFalse);
-    expect(after.categories, isEmpty);
-    expect(find.byKey(const ValueKey('partner-start-setup')), findsOneWidget);
-  });
-
-  testWidgets('a code from encode() opens the dashboard', (tester) async {
-    tall(tester);
-    final now = DateTime.now();
-    final code = encodeShareCode(PartnerSnapshot(
-      createdAt: now,
-      expiresAt: now.add(const Duration(days: 7)),
-      ownerName: 'Ava',
-      phase: 'Luteal',
-      cycleDay: 20,
-      note: 'Pizza tonight?',
-    ));
-
-    await tester.pumpWidget(_app(const PartnerOpenCodeScreen()));
-    await _settle(tester);
-    await tester.enterText(find.byKey(const Key('partner-code-field')), code);
-    await tester.tap(find.text('Open'));
-    await _settle(tester);
-
-    expect(find.text('Luteal phase'), findsOneWidget);
-    expect(find.text('Cycle day 20'), findsOneWidget);
-    expect(find.text('Pizza tonight?'), findsOneWidget);
-  });
-
-  testWidgets('a mistyped code shows the checksum error', (tester) async {
-    tall(tester);
-    final now = DateTime.now();
-    final code = encodeShareCode(PartnerSnapshot(
-      createdAt: now,
-      expiresAt: now.add(const Duration(days: 7)),
-      phase: 'Luteal',
-    ));
-    final broken = code.replaceRange(6, 7, code[6] == 'A' ? 'B' : 'A');
-
-    await tester.pumpWidget(_app(const PartnerOpenCodeScreen()));
-    await _settle(tester);
-    await tester.enterText(find.byKey(const Key('partner-code-field')), broken);
-    await tester.tap(find.text('Open'));
-    await _settle(tester);
-
-    expect(
-      find.text(const ShareCodeException(ShareCodeError.checksum).message),
+      find.text('${code.substring(0, 4)}-${code.substring(4)}'),
       findsOneWidget,
     );
-    expect(find.byType(PartnerDashboard), findsNothing);
+    expect(
+      find.textContaining('Works once. 23 h 59 min left.'),
+      findsOneWidget,
+    );
+    expect(key('partner-code-send'), findsOneWidget);
+
+    final sam = phone(MemoryPartnerStorage());
+    await tester.runAsync(() => sam.redeem(code, 'Sam'));
+    await syncNow(tester);
+    expect(find.text('Sam wants to connect'), findsOneWidget);
+    expect(server.count('publish'), 0);
+
+    await tap(tester, key('partner-approve'));
+    expect(find.textContaining('Last update sent'), findsOneWidget);
+    await tester.runAsync(sam.refresh);
+    expect(sam.links.single.snapshot!.mood, 'Calm');
+
+    // What they see is changed in place, and acts at once.
+    await tap(tester, key('partner-choose-mood'));
+    await syncNow(tester);
+    await tester.runAsync(sam.refresh);
+    expect(sam.links.single.snapshot!.mood, isNull);
+    expect(sam.links.single.snapshot!.phase, isNotNull);
+
+    await tap(tester, key('partner-pause'));
+    await syncNow(tester);
+    expect(find.textContaining('Paused.'), findsOneWidget);
+    await tester.runAsync(sam.refresh);
+    expect(sam.links.single.snapshot, isNull);
+
+    // Switching something on does not end a pause.
+    await tap(tester, key('partner-choose-mood'));
+    await syncNow(tester);
+    expect(find.textContaining('Paused.'), findsOneWidget);
+    await tester.runAsync(sam.refresh);
+    expect(sam.links.single.snapshot, isNull);
+
+    // Nor does asking for a one-off code.
+    await tap(tester, key('partner-send-snapshot'));
+    expect(find.textContaining('Sharing is paused'), findsOneWidget);
+    expect(find.textContaining('Paused.'), findsOneWidget);
+
+    await tap(tester, key('partner-stop'));
+    await tester.tap(find.text('Stop sharing').last);
+    await settle(tester);
+    expect(key('partner-start'), findsOneWidget);
+    expect(server.links.values.single['state'], 'ended');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('owner: a pregnancy asks before anything else is shared', (
+    tester,
+  ) async {
+    size(tester);
+    await tester.pumpWidget(
+      PartnerTestApp(home: const PartnerHubScreen(), server: server),
+    );
+    await settle(tester);
+    final container = containerOf(tester);
+    await container
+        .read(partnerShareSettingsProvider.notifier)
+        .agree(
+          const PartnerShareSettings(categories: {PartnerCategory.mood}),
+          stage: const EstimatePolicy(stage: LifeStage.cycling),
+        );
+    await settle(tester);
+    expect(key('partner-held-continue'), findsNothing);
+    container.read(testPolicyProvider.notifier).state = const EstimatePolicy(
+      stage: LifeStage.pregnant,
+      pause: EstimatePause.pregnancy,
+      period: false,
+      fertility: false,
+      late: false,
+    );
+    await settle(tester);
+    expect(
+      find.textContaining('no cycle or period dates are shared'),
+      findsOneWidget,
+    );
+    await tap(tester, key('partner-held-continue'));
+    expect(key('partner-held-continue'), findsNothing);
+  });
+
+  testWidgets('owner: a message is switched on by writing one', (tester) async {
+    size(tester, const Size(400, 4200));
+    final storage = MemoryPartnerStorage();
+    final asha = phone(storage);
+    await tester.runAsync(() async {
+      final sam = phone(MemoryPartnerStorage());
+      final invite = await asha.createCode();
+      await sam.redeem(invite.code!, 'Sam');
+      await asha.refresh();
+      await asha.respond(invite.id, approve: true);
+    });
+    SharedPreferences.setMockInitialValues({
+      PartnerShareSettingsController.storageKey: PartnerShareSettings(
+        categories: const {PartnerCategory.phase},
+        consentedAt: DateTime(2026, 11),
+      ).encode(),
+    });
+    await tester.pumpWidget(
+      PartnerTestApp(
+        home: const PartnerHubScreen(),
+        server: server,
+        storage: storage,
+      ),
+    );
+    await settle(tester);
+    PartnerShareSettings saved() =>
+        containerOf(tester).read(partnerShareSettingsProvider).requireValue;
+
+    await tap(tester, key('partner-choose-note'));
+    await tester.enterText(key('partner-note-text'), '  ');
+    await tap(tester, key('partner-note-save'));
+    expect(saved().categories, {PartnerCategory.phase});
+
+    await tap(tester, key('partner-choose-note'));
+    await tester.enterText(key('partner-note-text'), 'Pizza tonight?');
+    await tap(tester, key('partner-note-save'));
+    expect(saved().note, 'Pizza tonight?');
+    expect(saved().categories, {PartnerCategory.phase, PartnerCategory.note});
+    expect(saved().noteAt, isNotNull);
+    expect(find.text('Pizza tonight?'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('partner: Today draws only what is shared', (tester) async {
+    size(tester);
+    final now = DateTime.now();
+    DateTime day(int n) => DateTime(now.year, now.month, now.day + n);
+    Future<void> show(PartnerSnapshot snapshot) async {
+      await tester.pumpWidget(
+        PartnerTestApp(
+          key: UniqueKey(),
+          home: Scaffold(
+            body: PartnerTodayRoom(
+              news: PartnerNews.update,
+              snapshot: snapshot,
+              onCalendar: (_) {},
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+    }
+
+    await show(
+      PartnerSnapshot(
+        createdAt: now,
+        expiresAt: day(7),
+        phase: 'Luteal',
+        cycleDay: 20,
+        nextPeriod: day(9),
+        helps: const [HelpIdea.heat, HelpIdea.rest],
+        supportTip: 'x',
+      ),
+    );
+    // Their own picks first, on the sill.
+    expect(key('room-heat'), findsOneWidget);
+    expect(key('room-rest'), findsOneWidget);
+    expect(find.text('Next period'), findsOneWidget);
+
+    // The day alone, and no dates.
+    await show(
+      PartnerSnapshot(
+        createdAt: now,
+        expiresAt: day(7),
+        phase: 'Luteal',
+        cycleDay: 20,
+      ),
+    );
+    expect(find.text('Day 20'), findsOneWidget);
+    for (final absent in ['Next period', 'No estimate right now']) {
+      expect(find.text(absent), findsNothing, reason: absent);
+    }
+    expect(find.textContaining('uteal'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('the ring places days only from shared dates', () {
+    final now = DateTime(2026, 12, 26, 9);
+    PartnerSnapshot snapshot({DateTime? next}) => PartnerSnapshot(
+      createdAt: now,
+      expiresAt: DateTime(2027, 1, 26),
+      phase: 'Luteal',
+      cycleDay: 20,
+      nextPeriod: next,
+      periods: [SharedPeriod(DateTime(2026, 12, 7), DateTime(2026, 12, 11))],
+    );
+    PartnerDay day(PartnerSnapshot s) => PartnerDay.of(s, now);
+    final without = snapshot();
+    expect(PartnerRing.layout(without, day(without), now), isNull);
+    final with_ = snapshot(next: DateTime(2027, 1, 3));
+    final ring = PartnerRing.layout(with_, day(with_), now)!;
+    // Day 20 of the 28 up to and including the estimate.
+    expect(ring.at, closeTo(19.5 / 28, 1e-9));
+    expect(ring.spans.first.$1, 0);
+    expect(ring.spans.first.$2, closeTo(5 / 28, 1e-9));
+    expect(ring.spans.last.$2, 1);
+  });
+
+  testWidgets('a build without a server offers a snapshot and says so', (
+    tester,
+  ) async {
+    size(tester);
+    await tester.pumpWidget(const PartnerTestApp(home: PartnerHubScreen()));
+    await settle(tester);
+    expect(find.textContaining('does not update'), findsOneWidget);
+    await tap(tester, key('partner-start'));
+    expect(find.text('Make a snapshot code'), findsOneWidget);
+    expect(find.textContaining('encrypted'), findsNothing);
+    await tap(tester, key('partner-choose-done'));
+    expect(find.textContaining('It is not encrypted.'), findsOneWidget);
+    final code = tester.widget<Text>(key('partner-share-code')).data!;
+    final snapshot = decodeShareCode(code);
+    expect(snapshot.cycleDay, 3);
+    expect(snapshot.mood, isNull);
+  });
+
+  testWidgets('partner: eight boxes, then waiting, then their own dashboard', (
+    tester,
+  ) async {
+    size(tester);
+    final asha = phone(MemoryPartnerStorage());
+    final invite = await tester.runAsync(asha.createCode);
+    await tester.pumpWidget(
+      PartnerTestApp(home: const PartnerShell(), server: server),
+    );
+    await settle(tester);
+    expect(find.byType(PartnerJoinScreen), findsOneWidget);
+    PrimaryButton connect() =>
+        tester.widget<PrimaryButton>(key('partner-connect'));
+    expect(connect().onPressed, isNull);
+
+    await tester.enterText(key('partner-code-field'), 'k7qmo');
+    await tester.pump();
+    expect(find.text('0'), findsOneWidget, reason: 'an O is read as zero');
+    // A wrong code says so and keeps the page.
+    await tester.enterText(key('partner-code-field'), 'zzzzzzzz');
+    await tap(tester, key('partner-connect'));
+    expect(key('partner-join-error'), findsOneWidget);
+
+    // The whole message pasted into the boxes.
+    await tester.enterText(
+      key('partner-code-field'),
+      'Hi! Use ${invite!.code!.substring(0, 4)}-${invite.code!.substring(4)} ok?',
+    );
+    await settle(tester);
+    expect(key('partner-join-error'), findsNothing);
+    await tester.enterText(key('partner-join-name'), 'Sam');
+    await tap(tester, key('partner-connect'));
+    expect(find.text('Waiting for approval'), findsOneWidget);
+    expect(
+      (await SharedPreferences.getInstance()).getBool(
+        PartnerKeys.startAsPartner,
+      ),
+      isNull,
+      reason: 'this phone tracks a cycle, and still opens on it',
+    );
+
+    // The answer appears without touching anything.
+    await tester.runAsync(asha.refresh);
+    await tester.runAsync(() => asha.respond(invite.id, approve: true));
+    final now = DateTime.now();
+    await tester.runAsync(
+      () => asha.publish(
+        invite.id,
+        PartnerSnapshot(
+          createdAt: now,
+          expiresAt: now.add(const Duration(days: 30)),
+          ownerName: 'Asha',
+          phase: 'Luteal',
+          cycleDay: 20,
+          mood: 'Tired',
+          supportTip: 'x',
+          note: 'Pizza tonight?',
+        ),
+      ),
+    );
+    await syncNow(tester);
+    expect(find.text('Day 20'), findsWidgets);
+    expect(find.text('Tired'), findsOneWidget);
+    expect(find.text('Pizza tonight?'), findsOneWidget);
+    expect(key('room-words'), findsOneWidget);
+
+    await tap(tester, key('partner-tab-calendar'));
+    expect(key('partner-calendar-day'), findsOneWidget);
+    await tap(tester, key('partner-tab-learn'));
+    expect(key('partner-article-cramps'), findsOneWidget);
+    await tap(tester, key('partner-tab-us'));
+    await tap(tester, key('partner-react-thinking'));
+    await tester.runAsync(asha.refresh);
+    expect(asha.links.single.reaction?.label, 'Thinking of you');
+
+    // What is not shared is not mentioned.
+    await tap(tester, key('partner-us-connection'));
+    expect(find.text('Mood'), findsOneWidget);
+    expect(find.text('Pain level'), findsNothing);
+    expect(find.text('Period estimate'), findsNothing);
+
+    await tap(tester, key('partner-disconnect'));
+    await tester.tap(find.text('Disconnect').last);
+    await settle(tester);
+    expect(find.byType(PartnerJoinScreen), findsOneWidget);
+    await tester.runAsync(asha.refresh);
+    expect(asha.links.single.state, PartnerLinkState.ended);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('partner: a pause, a stop and a quiet day are neutral', (
+    tester,
+  ) async {
+    size(tester);
+    final asha = phone(MemoryPartnerStorage());
+    final storage = MemoryPartnerStorage();
+    final sam = phone(storage);
+    await tester.runAsync(() async {
+      final invite = await asha.createCode();
+      await sam.load();
+      await sam.redeem(invite.code!, '');
+      await asha.refresh();
+      await asha.respond(invite.id, approve: true);
+      await sam.refresh();
+    });
+    await tester.pumpWidget(
+      PartnerTestApp(
+        home: const PartnerShell(),
+        server: server,
+        storage: storage,
+      ),
+    );
+    await settle(tester);
+    expect(find.text('No update right now'), findsOneWidget);
+    await tester.runAsync(() => asha.pause(asha.links.single.id));
+    await syncNow(tester);
+    expect(find.text('No update right now'), findsOneWidget);
+    await tester.runAsync(() => asha.unlink(asha.links.single.id));
+    await syncNow(tester);
+    expect(find.text('No update right now'), findsOneWidget);
+    expect(find.textContaining('onnected'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('partner: a one-off code pasted from a chat opens offline', (
+    tester,
+  ) async {
+    size(tester);
+    final now = DateTime.now();
+    final code = encodeShareCode(
+      PartnerSnapshot(
+        createdAt: now,
+        expiresAt: now.add(const Duration(days: 7)),
+        ownerName: 'Asha',
+        phase: 'Luteal',
+        cycleDay: 20,
+      ),
+    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData'
+          ? {'text': 'Look:\n\n$code'}
+          : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      PartnerTestApp(home: const PartnerShell(), server: server),
+    );
+    await settle(tester);
+    await tap(tester, key('partner-paste'));
+    expect(find.text('Day 20'), findsWidgets);
+    expect(find.textContaining('From a snapshot'), findsWidgets);
+    expect(server.calls, isEmpty);
+  });
+
+  testWidgets('every partner screen fits 320 px at 200% text', (tester) async {
+    for (final dark in [false, true]) {
+      final asha = phone(MemoryPartnerStorage());
+      final storage = MemoryPartnerStorage();
+      final sam = phone(storage);
+      await tester.runAsync(() async {
+        final invite = await asha.createCode();
+        await sam.redeem(invite.code!, 'Sam');
+        await asha.refresh();
+        await asha.respond(invite.id, approve: true);
+        final now = DateTime.now();
+        DateTime day(int n) => DateTime(now.year, now.month, now.day + n);
+        await asha.publish(
+          invite.id,
+          PartnerSnapshot(
+            createdAt: now,
+            expiresAt: day(30),
+            ownerName: 'Asha',
+            phase: 'Ovulation',
+            cycleDay: 14,
+            nextPeriod: day(14),
+            nextPeriodEarliest: day(10),
+            nextPeriodLatest: day(18),
+            fertileStart: day(-4),
+            fertileEnd: day(1),
+            ovulation: day(0),
+            pmsStart: day(8),
+            pmsEnd: day(13),
+            periods: [SharedPeriod(day(-13), day(-9))],
+            mood: 'Tired, Irritable, Overwhelmed',
+            symptoms: const ['Cramps', 'Headache', 'Bloating'],
+            painLevel: 6,
+            supportTip: 'x',
+            note: 'Quiet evening tonight?',
+          ),
+        );
+        await sam.refresh();
+        // A second dashboard, so the chooser is drawn too.
+        final other = phone(MemoryPartnerStorage());
+        final second = await other.createCode();
+        await sam.redeem(second.code!, '');
+      });
+      size(tester, const Size(320, 9000));
+      await tester.pumpWidget(
+        PartnerTestApp(
+          key: UniqueKey(),
+          home: const PartnerShell(),
+          server: server,
+          storage: storage,
+          dark: dark,
+          textScale: 2,
+        ),
+      );
+      await settle(tester);
+      for (final tab in ['calendar', 'learn', 'us', 'today']) {
+        await tap(tester, key('partner-tab-$tab'));
+      }
+      expect(tester.takeException(), isNull);
+
+      for (final home in <Widget>[
+        const PartnerHubScreen(),
+        const PartnerJoinScreen(),
+      ]) {
+        await tester.pumpWidget(
+          PartnerTestApp(
+            key: UniqueKey(),
+            home: home,
+            server: server,
+            dark: dark,
+            textScale: 2,
+          ),
+        );
+        await settle(tester);
+        if (home is PartnerHubScreen) {
+          await tap(tester, key('partner-start'));
+          for (final wire in ['history', 'help', 'note', 'mood']) {
+            await tap(tester, key('partner-choose-$wire'));
+          }
+          await tap(tester, key('partner-choose-done'));
+          expect(key('partner-code-send'), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+      }
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 }

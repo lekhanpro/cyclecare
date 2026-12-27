@@ -57,7 +57,7 @@ enum BreathingPattern {
   calm(
     'Calm breathing',
     '4-6',
-    'Breathe in for 4 and out for 6, with no holds.',
+    'Breathe in for 4 and out for 6.',
     [BreathStep(BreathPhase.inhale, 4), BreathStep(BreathPhase.exhale, 6)],
   );
 

@@ -3,62 +3,54 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-import '../core/theme/app_motion.dart';
+import '../core/theme/app_colors.dart';
 import '../core/theme/app_tokens.dart';
+import '../core/theme/app_tones.dart';
+import '../core/theme/glass_quality.dart';
 import '../core/theme/glass_tokens.dart';
-import 'liquid_lens.dart';
+import 'glass_outline.dart';
+import 'liquid_pane.dart';
 import 'motion.dart';
+import 'refractive_pane.dart';
+import 'soft_shadow.dart';
 
+export '../core/theme/glass_quality.dart' show GlassTier;
 export '../core/theme/glass_tokens.dart'
     show GlassElevation, GlassMaterial, GlassSpec, GlassTokens;
-export 'liquid_lens.dart' show LensSpec, LiquidGlassProgram, LiquidLens;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Liquid Glass
 //
-// DIRECTION (v2.5, supersedes the earlier "glass only over colour" rule).
-// The whole app is Liquid Glass, in the manner of Apple's iOS 26 language:
-// every route paints an ambient, luminous `LiquidBackdrop`, and everything on
-// top of it is glass. The old rule existed because glass over a flat near-white
-// page has nothing to sample and renders as a grey box. That is still true —
-// the answer now is that no page is flat any more.
+// Two kinds of glass, split by what they cost:
 //
-// Two kinds of glass, and the split is a performance rule, not a style choice:
+//   GlassPanel / GlassDecoration   Painted. A translucent fill, a rim lit from
+//       the top left, a sheen and a shadow that falls outside the shape only.
+//       Cards, lists, chips and buttons use it, because a screen shows twenty
+//       of them. It never reads what is behind it, and it needs no offscreen
+//       layer.
 //
-//   GlassPanel / GlassDecoration   NO backdrop blur. A frosted panel painted in
-//       one pass: translucent fill, top-lit specular rim, sheen, and a soft
-//       shadow drawn outside the shape only. This is what content uses — cards,
-//       list groups, chips, buttons — because a screen can show twenty of them
-//       and a BackdropFilter each would cost twenty offscreen passes a frame.
-//       Over the soft backdrop a panel is visually indistinguishable from a
-//       blurred one, since the backdrop has no detail to blur.
+//   GlassSurface                   Reads what is behind it. Only for the few
+//       things that float: the tab bar, a save shelf, sheets, menus, toasts,
+//       buttons over scrolling content. How it is drawn depends on the
+//       `GlassTier`:
 //
-//   GlassSurface                   REAL backdrop blur, with the saturation of
-//       what it samples pushed up, and — on Impeller — a refractive rim
-//       (`LiquidLens`, shaders/liquid_glass.frag) that bends, splits and
-//       lights the frost at the edge. Reserved for floating chrome that content
-//       actually scrolls under or that sits over a scrim: the tab bar, the
-//       collapsed top bar, sheets, menus, toasts. The blur joins the nearest
-//       `BackdropGroup` when there is one, so a page's chrome shares one
-//       backdrop capture; the lens reads the live (already frosted) backdrop.
+//         refractive   `RefractivePane`: our own shader frosts the page and
+//                      bends it at the edge, in one pass
+//         frosted      the same frost behind a painted rim, no bend
+//         painted      a heavier fill, nothing read
+//         solid        opaque, a hairline instead of a rim
 //
-// What makes either read as glass rather than as translucency:
+// At rest a screen has at most two refractive surfaces and three that read the
+// backdrop. Glass is never put inside glass that refracts.
 //
-//   1. A translucent fill, heavier in light mode than dark.
-//   2. A specular rim lit from the top-left — brightest where the edge faces
-//      the light, a soft return at the bottom-right, dim along the shaded
-//      sides. A uniform border reads as a stroke around a shape; a lit rim
-//      reads as the edge of a solid pane.
-//   3. A brighter top (light gathers there), a sheen falling from the top
-//      edge and a soft glow just inside it — light caught in the thickness.
-//   4. A shadow that never shows through the pane. A BoxShadow paints under the
-//      whole box, so under a translucent fill it turns the glass grey. Every
-//      shadow here is clipped to the outside of the shape.
+// Two rules that are easy to break:
+//   * A shadow is painted outside the shape. Under a translucent fill it would
+//     show through and turn the glass grey.
+//   * A blur that fades must not share a capture with another one: equal
+//     grouped backdrop filters ignore their parent's opacity (flutter#196726).
+//     Sharing is therefore opt-in, through [GlassCluster].
 //
-// Accessibility: `GlassPreferences.reduceTransparencyOf` (the app's Reduce
-// Transparency setting, or the platform's high-contrast flag) swaps every fill
-// for an opaque surface and removes every blur. Contrast on the translucent
-// composites is held by `test/unit/glass_tokens_test.dart`.
+// Contrast on every composite is held by `test/unit/glass_tokens_test.dart`.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// The user's transparency preference, published once near the app root.
@@ -70,31 +62,45 @@ class GlassPreferences extends InheritedWidget {
   const GlassPreferences({
     super.key,
     required this.reduceTransparency,
+    this.tier = GlassTier.frosted,
     required super.child,
   });
 
   /// True replaces translucent glass with opaque surfaces and removes blur.
   final bool reduceTransparency;
 
+  /// What this phone draws floating glass with, before accessibility.
+  final GlassTier tier;
+
   static GlassPreferences? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<GlassPreferences>();
 
   /// Whether glass must render as an opaque surface here.
   static bool reduceTransparencyOf(BuildContext context) {
-    final scoped = maybeOf(context)?.reduceTransparency ?? false;
-    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
-    return scoped || highContrast;
+    final scoped = maybeOf(context);
+    if (scoped != null &&
+        (scoped.reduceTransparency || scoped.tier == GlassTier.solid)) {
+      return true;
+    }
+    return MediaQuery.maybeHighContrastOf(context) ?? false;
   }
+
+  /// How a floating surface is drawn here. The accessibility choice wins over
+  /// everything, including the testing override.
+  static GlassTier tierOf(BuildContext context) => reduceTransparencyOf(context)
+      ? GlassTier.solid
+      : maybeOf(context)?.tier ?? GlassTier.frosted;
 
   @override
   bool updateShouldNotify(GlassPreferences oldWidget) =>
-      reduceTransparency != oldWidget.reduceTransparency;
+      reduceTransparency != oldWidget.reduceTransparency ||
+      tier != oldWidget.tier;
 }
 
 /// How much colour a blurred glass surface is sitting on.
 enum GlassTone {
   /// Over a saturated surface: a hero, a phase block, a photo. Light fill,
-  /// bright rim, white ink.
+  /// bright rim, white ink. This is content, so it never reads the backdrop.
   onColor,
 
   /// Floating chrome over scrolling page content — a tab bar or top bar.
@@ -102,116 +108,6 @@ enum GlassTone {
 
   /// A sheet, dialog or menu above a scrim.
   sheet,
-}
-
-// ── Outline ──────────────────────────────────────────────────────────────────
-
-/// The one shape a glass surface's fill, rim, sheen and shadow clip all share.
-///
-/// Corners are Apple's continuous "squircle" (a rounded superellipse) wherever
-/// that is distinguishable; a capsule or a circle is already continuous, and a
-/// very small radius gains nothing from it, so those stay plain rounded rects.
-class _Outline {
-  _Outline(this.rect, this.radius, this.shape) {
-    if (shape == BoxShape.circle) return;
-    final limit = rect.shortestSide / 2;
-    final radii = <Radius>[
-      radius.topLeft,
-      radius.topRight,
-      radius.bottomLeft,
-      radius.bottomRight,
-    ];
-    final largest = radii.fold<double>(0, (m, r) => r.x > m ? r.x : m);
-    final capsule = largest >= limit - 0.5;
-    if (largest >= 10 && !capsule) {
-      squircle = radius.toRSuperellipse(rect);
-    }
-    rrect = radius.toRRect(rect);
-  }
-
-  final Rect rect;
-  final BorderRadius radius;
-  final BoxShape shape;
-  RRect? rrect;
-  RSuperellipse? squircle;
-
-  void draw(Canvas canvas, Paint paint) {
-    if (shape == BoxShape.circle) {
-      canvas.drawOval(_circleRect, paint);
-    } else if (squircle != null) {
-      canvas.drawRSuperellipse(squircle!, paint);
-    } else {
-      canvas.drawRRect(rrect!, paint);
-    }
-  }
-
-  Rect get _circleRect =>
-      Rect.fromCircle(center: rect.center, radius: rect.shortestSide / 2);
-
-  void addTo(Path path) {
-    if (shape == BoxShape.circle) {
-      path.addOval(_circleRect);
-    } else if (squircle != null) {
-      path.addRSuperellipse(squircle!);
-    } else {
-      path.addRRect(rrect!);
-    }
-  }
-
-  _Outline deflate(double delta) => _Outline(
-    rect.deflate(delta),
-    BorderRadius.only(
-      topLeft: _shrink(radius.topLeft, delta),
-      topRight: _shrink(radius.topRight, delta),
-      bottomLeft: _shrink(radius.bottomLeft, delta),
-      bottomRight: _shrink(radius.bottomRight, delta),
-    ),
-    shape,
-  );
-
-  static Radius _shrink(Radius r, double delta) => Radius.elliptical(
-    (r.x - delta).clamp(0.0, double.infinity),
-    (r.y - delta).clamp(0.0, double.infinity),
-  );
-}
-
-/// Paints [shadows] around [outline], outside it only.
-void _paintOuterShadows(
-  Canvas canvas,
-  _Outline outline,
-  List<BoxShadow> shadows,
-) {
-  if (shadows.isEmpty) return;
-  var reach = 0.0;
-  for (final shadow in shadows) {
-    final extent =
-        shadow.blurRadius * 1.5 + shadow.spreadRadius + shadow.offset.distance;
-    if (extent > reach) reach = extent;
-  }
-  // Even-odd: the big rect minus the shape, so nothing lands under the pane.
-  final outside = Path()
-    ..fillType = PathFillType.evenOdd
-    ..addRect(outline.rect.inflate(reach + 2));
-  outline.addTo(outside);
-
-  canvas.save();
-  canvas.clipPath(outside);
-  for (final shadow in shadows) {
-    final bounds = outline.rect
-        .shift(shadow.offset)
-        .inflate(shadow.spreadRadius);
-    final paint = Paint()
-      ..color = shadow.color
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadow.blurSigma);
-    // Always a rounded rect: a blurred rounded rect has an analytic fast path,
-    // and under the blur the corner profile is not visible anyway.
-    if (outline.shape == BoxShape.circle) {
-      canvas.drawCircle(bounds.center, bounds.shortestSide / 2, paint);
-    } else {
-      canvas.drawRRect(outline.radius.toRRect(bounds), paint);
-    }
-  }
-  canvas.restore();
 }
 
 // ── Decoration ───────────────────────────────────────────────────────────────
@@ -277,13 +173,7 @@ class GlassDecoration extends Decoration {
       rimBottom: spec.rimBottom,
       // An opaque surface on an opaque page needs a visible edge instead of a
       // highlight, so Reduce Transparency draws the hairline.
-      stroke:
-          borderColor ??
-          (plain
-              ? (brightness == Brightness.dark
-                    ? const Color(0xFF5A4D59)
-                    : const Color(0xFFD9CFCC))
-              : null),
+      stroke: borderColor ?? (plain ? _solidEdge(brightness) : null),
       sheen: plain ? 0 : spec.sheen,
       shadows: GlassTokens.shadow(elevation, brightness),
       // Light gathers at the top of an untinted pane; a tint keeps its flat
@@ -357,7 +247,7 @@ class GlassDecoration extends Decoration {
   @override
   Path getClipPath(Rect rect, TextDirection textDirection) {
     final path = Path();
-    _Outline(rect, borderRadius, shape).addTo(path);
+    GlassOutline(rect, borderRadius, shape).addTo(path);
     return path;
   }
 
@@ -461,48 +351,55 @@ class _GlassBoxPainter extends BoxPainter {
   // Everything below depends only on the rect, so a panel that repaints
   // without resizing (a scroll, a press) rebuilds none of it.
   Rect? _rect;
-  late _Outline _outline;
-  late _Outline _rimOutline;
-  ui.Shader? _sheen;
+  late GlassOutline _outline;
+  late GlassOutline _rimOutline;
   ui.Shader? _rim;
-  ui.Shader? _gradient;
   ui.Shader? _body;
-  ui.Shader? _glow;
+
+  /// The pane's whole face in one gradient: the lit top, the sheen falling from
+  /// it and a thread of light at the very edge. As separate fills and strokes
+  /// they came to five draws for every card on the page.
+  ui.Shader? _bodyShader(Rect rect) {
+    final d = decoration;
+    if (d.gradient != null || (d.litTop == null && d.sheen <= 0)) return null;
+    final lit = d.litTop ?? d.fill;
+    final litEnd = math.min(rect.height, 220) * 0.6;
+    final sheenEnd = rect.height * 0.58;
+    Color at(double y) => Color.alphaBlend(
+      Colors.white.withValues(
+        alpha: d.sheen * (1 - y / sheenEnd).clamp(0.0, 1.0),
+      ),
+      Color.lerp(lit, d.fill, (y / litEnd).clamp(0.0, 1.0))!,
+    );
+    const thread = 3.5;
+    final first = math.min(litEnd, sheenEnd);
+    final last = math.max(litEnd, sheenEnd);
+    final stops = <(double, Color)>[
+      (
+        0,
+        Color.alphaBlend(Colors.white.withValues(alpha: d.glow * 0.6), at(0)),
+      ),
+      if (first > thread) (thread, at(thread)),
+      (first, at(first)),
+      if (last > first) (last, at(last)),
+    ];
+    return ui.Gradient.linear(
+      rect.topCenter,
+      Offset(rect.center.dx, rect.top + last),
+      [for (final (_, color) in stops) color],
+      [for (final (y, _) in stops) y / last],
+    );
+  }
 
   void _prepare(Rect rect, TextDirection? direction) {
     if (_rect == rect) return;
     _rect = rect;
     final d = decoration;
-    _outline = _Outline(rect, d.borderRadius, d.shape);
+    _outline = GlassOutline(rect, d.borderRadius, d.shape);
     _rimOutline = _outline.deflate(d.rimWidth / 2);
-    _gradient = d.gradient?.createShader(rect, textDirection: direction);
-    _body = d.litTop == null || d.gradient != null
-        ? null
-        : ui.Gradient.linear(
-            rect.topCenter,
-            Offset(rect.center.dx, rect.top + math.min(rect.height, 220) * 0.6),
-            <Color>[d.litTop!, d.fill],
-          );
-    _glow = d.glow <= 0
-        ? null
-        : ui.Gradient.linear(
-            rect.topCenter,
-            Offset(rect.center.dx, rect.top + math.min(rect.height * 0.5, 64)),
-            <Color>[
-              Colors.white.withValues(alpha: d.glow),
-              Colors.white.withValues(alpha: 0),
-            ],
-          );
-    _sheen = d.sheen <= 0
-        ? null
-        : ui.Gradient.linear(
-            rect.topCenter,
-            Offset(rect.center.dx, rect.top + rect.height * 0.58),
-            <Color>[
-              Colors.white.withValues(alpha: d.sheen),
-              Colors.white.withValues(alpha: 0),
-            ],
-          );
+    _body =
+        d.gradient?.createShader(rect, textDirection: direction) ??
+        _bodyShader(rect);
     // The rim is lit from the top-left, the way iOS glass catches light:
     // brightest where the edge faces the light, a soft return at the
     // bottom-right, dimmest along the shaded sides. A sweep around the centre
@@ -537,61 +434,15 @@ class _GlassBoxPainter extends BoxPainter {
     _prepare(offset & size, configuration.textDirection);
     final d = decoration;
 
-    // A nearly opaque fill hides whatever is under it, so the clip that keeps
-    // shadows outside the shape is only worth paying for on translucent glass.
-    if (d.shadows.isNotEmpty) {
-      if (d.gradient == null && d.fill.a < 0.9) {
-        _paintOuterShadows(canvas, _outline, d.shadows);
-      } else {
-        for (final shadow in d.shadows) {
-          final bounds = _outline.rect
-              .shift(shadow.offset)
-              .inflate(shadow.spreadRadius);
-          final paint = Paint()
-            ..color = shadow.color
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadow.blurSigma);
-          if (d.shape == BoxShape.circle) {
-            canvas.drawCircle(bounds.center, bounds.shortestSide / 2, paint);
-          } else {
-            canvas.drawRRect(d.borderRadius.toRRect(bounds), paint);
-          }
-        }
-      }
-    }
+    paintSoftShadows(canvas, _outline, d.shadows);
 
     final fill = Paint();
-    if (_gradient != null) {
-      fill.shader = _gradient;
-    } else if (_body != null) {
+    if (_body != null) {
       fill.shader = _body;
     } else {
       fill.color = d.fill;
     }
     _outline.draw(canvas, fill);
-
-    if (_sheen != null) {
-      _outline.draw(canvas, Paint()..shader = _sheen);
-    }
-
-    // Light caught inside the pane's thickness: a blurred band just within
-    // the top edge, clipped to the shape so it never spills outside.
-    if (_glow != null) {
-      canvas.save();
-      final clip = Path();
-      _outline.addTo(clip);
-      canvas.clipPath(clip);
-      _rimOutline
-          .deflate(1.5)
-          .draw(
-            canvas,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 3
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5)
-              ..shader = _glow,
-          );
-      canvas.restore();
-    }
 
     if (d.rimWidth > 0) {
       final rim = Paint()
@@ -658,7 +509,6 @@ class GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final motion = Motion.of(context);
     final radius = borderRadius ?? BorderRadius.circular(AppRadii.card);
 
     Widget content = Padding(padding: padding ?? AppInsets.card, child: child);
@@ -683,49 +533,30 @@ class GlassPanel extends StatelessWidget {
     );
     final interactive = onTap != null || onLongPress != null;
 
-    Widget surface = AnimatedContainer(
-      duration: motion(AppDurations.fast),
-      curve: AppCurves.out,
-      // A pressable panel clips its ink to its shape, which would also clip
-      // an outside shadow; that shadow is painted outside the press instead.
-      decoration: interactive
-          ? decoration.copyWith(shadows: const <BoxShadow>[])
-          : decoration,
-      child: content,
-    );
+    Widget surface = LiquidPane(decoration: decoration, child: content);
 
     if (interactive) {
-      surface = Pressable(
+      surface = SpringPressable(
         onTap: onTap,
         onLongPress: onLongPress,
-        scale: 0.985,
+        growth: -4,
         borderRadius: shape == BoxShape.circle
             ? BorderRadius.circular(AppRadii.pill)
             : radius,
         child: surface,
       );
-      if (decoration.shadows.isNotEmpty) {
-        surface = CustomPaint(
-          painter: _OuterShadowPainter(
-            radius: radius,
-            shape: shape,
-            shadows: decoration.shadows,
-          ),
-          child: surface,
-        );
-      }
     }
 
     return margin == null ? surface : Padding(padding: margin!, child: surface);
   }
 }
 
-// ── Surface (real blur) ──────────────────────────────────────────────────────
+// ── Surface (reads the backdrop) ─────────────────────────────────────────────
 
-/// A Liquid Glass surface with a real backdrop blur.
+/// A floating Liquid Glass surface.
 ///
-/// For floating chrome only — see the file header. Inside a `BackdropGroup`
-/// (every routed page has one) the blur shares the page's backdrop capture.
+/// For chrome, sheets and other things that float over the page. See the file
+/// header for how each [GlassTier] draws it.
 class GlassSurface extends StatelessWidget {
   const GlassSurface({
     super.key,
@@ -741,16 +572,17 @@ class GlassSurface extends StatelessWidget {
     this.blur,
     this.tint,
     this.borderColor,
-    this.lens,
+    this.readsBackdrop = true,
   });
 
   final Widget child;
   final GlassTone tone;
 
-  /// The refractive rim (see `LiquidLens`). Defaults by [tone]: chrome and
-  /// sheets bend light at the edge; a veil over colour does not. Only drawn
-  /// where shader filters run (Impeller) and transparency is not reduced.
-  final LensSpec? lens;
+  /// False paints the pane instead of reading the page behind it. For
+  /// something small that sits just above other glass, and for a bar over a page
+  /// that never stops moving: there a read is a cost at every frame, for as long
+  /// as the page is open.
+  final bool readsBackdrop;
 
   /// Overrides the material [tone] implies.
   final GlassMaterial? material;
@@ -764,7 +596,7 @@ class GlassSurface extends StatelessWidget {
   final BoxShape shape;
   final VoidCallback? onTap;
 
-  /// Blur sigma. Defaults to the material's own.
+  /// Blur sigma of the frosted tier. Defaults to the material's own.
   final double? blur;
 
   /// Optional colour wash, usually an accent or a phase hue.
@@ -778,7 +610,14 @@ class GlassSurface extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final dark = brightness == Brightness.dark;
     final radius = borderRadius ?? BorderRadius.circular(AppRadii.card);
-    final plain = GlassPreferences.reduceTransparencyOf(context);
+    final onColor = tone == GlassTone.onColor;
+    var tier = GlassPreferences.tierOf(context);
+    if ((onColor || !readsBackdrop) && tier != GlassTier.solid) {
+      tier = GlassTier.painted;
+    }
+    final reads = tier.index >= GlassTier.frosted.index;
+    final clear = tier == GlassTier.refractive;
+    final plain = tier == GlassTier.solid;
 
     final resolved =
         material ??
@@ -789,12 +628,12 @@ class GlassSurface extends StatelessWidget {
         };
     final spec = GlassTokens.spec(resolved, brightness);
 
-    final Color fill;
+    Color fill;
     if (tint != null) {
       fill = plain
           ? GlassTokens.tintedOpaque(tint!, brightness)
           : GlassTokens.tintedFill(tint!, brightness, material: resolved);
-    } else if (tone == GlassTone.onColor && material == null) {
+    } else if (onColor && material == null) {
       // Over a saturated surface the pane is always a white veil, in both
       // appearances: it carries white ink, and dark smoke would mud the hue.
       fill = Colors.white.withValues(
@@ -802,6 +641,9 @@ class GlassSurface extends StatelessWidget {
       );
     } else {
       fill = plain ? spec.opaqueFill : spec.fill;
+    }
+    if (tier == GlassTier.painted && !onColor) {
+      fill = GlassTokens.paintedFill(fill);
     }
 
     final shadows = GlassTokens.shadow(
@@ -813,66 +655,68 @@ class GlassSurface extends StatelessWidget {
           },
       brightness,
     );
+    final content = Padding(padding: padding ?? AppInsets.card, child: child);
 
-    Widget body = DecoratedBox(
-      decoration: GlassDecoration(
-        fill: fill,
-        borderRadius: radius,
-        shape: shape,
-        rimTop: tone == GlassTone.onColor
-            ? Colors.white.withValues(alpha: dark ? 0.36 : 0.66)
-            : spec.rimTop,
-        rimBottom: tone == GlassTone.onColor
-            ? Colors.white.withValues(alpha: dark ? 0.05 : 0.16)
-            : spec.rimBottom,
-        stroke: borderColor,
-        sheen: plain ? 0 : spec.sheen,
+    // The same widgets on every tier, so a bar that stops reading the page
+    // keeps its state and its pill goes on sliding.
+    Widget body = ClipPath(
+      // The clip is the outline the fill and rim are drawn with, so no sliver of
+      // unfilled blur shows at a corner.
+      clipper: GlassClipper(radius: radius, shape: shape),
+      clipBehavior: reads ? Clip.antiAlias : Clip.none,
+      child: GlassBackdrop(
+        enabled: reads,
+        sigma: blur ?? spec.blur,
+        lens: clear
+            ? LensShape(
+                radius: radius,
+                circle: shape == BoxShape.circle,
+                fill: tone == GlassTone.chrome && tint == null
+                    ? GlassTokens.lensChromeFill(brightness)
+                    : fill,
+                frost: tone == GlassTone.chrome ? 9 : 20,
+              )
+            : null,
+        builder: (context, lensed) => DecoratedBox(
+          // The lens lays its own fill and lights its own rim.
+          decoration: lensed
+              ? const BoxDecoration()
+              : GlassDecoration(
+                  fill: fill,
+                  borderRadius: radius,
+                  shape: shape,
+                  rimTop: onColor
+                      ? Colors.white.withValues(alpha: dark ? 0.36 : 0.66)
+                      : spec.rimTop,
+                  rimBottom: onColor
+                      ? Colors.white.withValues(alpha: dark ? 0.05 : 0.16)
+                      : spec.rimBottom,
+                  stroke:
+                      borderColor ?? (plain ? _solidEdge(brightness) : null),
+                  sheen: plain ? 0 : spec.sheen,
+                ),
+          child: content,
+        ),
       ),
-      child: Padding(padding: padding ?? AppInsets.card, child: child),
     );
 
-    final lensSpec =
-        lens ??
-        switch (tone) {
-          GlassTone.onColor => null,
-          GlassTone.chrome => LensSpec.chrome,
-          GlassTone.sheet => LensSpec.sheet,
-        };
-    if (lensSpec != null) {
-      body = LiquidLens(
-        radius: radius.topLeft.x,
-        circle: shape == BoxShape.circle,
-        spec: lensSpec,
+    if (shadows.isNotEmpty) {
+      body = GlassShadow(
+        shadows: shadows,
+        borderRadius: radius,
+        shape: shape,
         child: body,
       );
     }
-    body = GlassBlur(material: resolved, sigma: blur, child: body);
 
-    // The clip is the same outline the fill and rim are drawn with, so no
-    // sliver of unfilled blur shows at a squircle corner.
-    body = ClipPath(
-      clipper: _OutlineClipper(radius: radius, shape: shape),
-      child: body,
-    );
-
+    // Outermost, so the shadow moves with the pane under a press.
     if (onTap != null) {
-      body = Pressable(
+      body = SpringPressable(
         onTap: onTap,
-        scale: 0.985,
+        growth: -4,
         borderRadius: shape == BoxShape.circle
             ? BorderRadius.circular(AppRadii.pill)
             : radius,
-        child: body,
-      );
-    }
-
-    if (shadows.isNotEmpty) {
-      body = CustomPaint(
-        painter: _OuterShadowPainter(
-          radius: radius,
-          shape: shape,
-          shadows: shadows,
-        ),
         child: body,
       );
     }
@@ -881,29 +725,66 @@ class GlassSurface extends StatelessWidget {
   }
 }
 
-class _OutlineClipper extends CustomClipper<Path> {
-  const _OutlineClipper({required this.radius, required this.shape});
-
-  final BorderRadius radius;
-  final BoxShape shape;
-
-  @override
-  Path getClip(Size size) {
-    final path = Path();
-    _Outline(Offset.zero & size, radius, shape).addTo(path);
-    return path;
-  }
-
-  @override
-  bool shouldReclip(_OutlineClipper oldClipper) =>
-      oldClipper.radius != radius || oldClipper.shape != shape;
+/// Glass in one of the tones: a picture card, a round button of its kind.
+GlassDecoration tonedGlass(
+  BuildContext context,
+  AppTone tone,
+  BorderRadius borderRadius, {
+  BoxShape shape = BoxShape.rectangle,
+}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final plain = GlassPreferences.reduceTransparencyOf(context);
+  final wash = tone.of(context).wash;
+  return GlassDecoration(
+    fill: plain ? wash.last : wash.last.withValues(alpha: 0.74),
+    litTop: plain ? null : wash.first.withValues(alpha: 0.86),
+    borderRadius: borderRadius,
+    shape: shape,
+    rimTop: Colors.white.withValues(alpha: dark ? 0.42 : 1),
+    rimBottom: Colors.white.withValues(alpha: dark ? 0.08 : 0.46),
+    stroke: plain ? tone.of(context).border : null,
+    sheen: plain ? 0 : (dark ? 0.05 : 0.16),
+    glow: plain ? 0 : (dark ? 0.10 : 0.60),
+    shadows: GlassTokens.shadow(
+      GlassElevation.resting,
+      Theme.of(context).brightness,
+    ),
+  );
 }
 
-/// The saturating backdrop blur on its own, for chrome that paints its own
+/// The edge of an opaque surface on an opaque page, which has no highlight to
+/// separate it.
+Color _solidEdge(Brightness brightness) => brightness == Brightness.dark
+    ? const Color(0xFF5A4D59)
+    : const Color(0xFFD9CFCC);
+
+/// Lets surfaces that sit side by side share one read of the backdrop.
+///
+/// For up to four things that appear and disappear together, such as two round
+/// buttons over a photo. Never around a surface that fades on its own, and never
+/// inside a scroll view. The lens reads in one pass and has nothing to share.
+class GlassCluster extends StatefulWidget {
+  const GlassCluster({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<GlassCluster> createState() => _GlassClusterState();
+}
+
+class _GlassClusterState extends State<GlassCluster> {
+  final BackdropKey _key = BackdropKey();
+
+  @override
+  Widget build(BuildContext context) =>
+      BackdropGroup(backdropKey: _key, child: widget.child);
+}
+
+/// The backdrop blur on its own, for chrome that paints its own
 /// fill (a full-width bar, a custom overlay). Clip it to the shape it covers.
 ///
-/// Joins the nearest `BackdropGroup` when there is one. Under Reduce
-/// Transparency it applies nothing and returns [child].
+/// Shares a capture inside a [GlassCluster]. On the painted and solid tiers it
+/// applies nothing and returns [child].
 class GlassBlur extends StatelessWidget {
   const GlassBlur({
     super.key,
@@ -920,38 +801,18 @@ class GlassBlur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (GlassPreferences.reduceTransparencyOf(context)) return child;
     final spec = GlassTokens.spec(material, Theme.of(context).brightness);
-    final blur = sigma ?? spec.blur;
-    // Saturation first, then blur. System materials amplify the colour they
-    // sample; a plain blur greys whatever is behind it, which is the single
-    // biggest tell of fake glass.
-    final filter = ui.ImageFilter.compose(
-      outer: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-      inner: ui.ColorFilter.matrix(_saturate(spec.saturation)),
+    return GlassBackdrop(
+      enabled:
+          GlassPreferences.tierOf(context).index >= GlassTier.frosted.index,
+      sigma: sigma ?? spec.blur,
+      builder: (context, _) => child,
     );
-    return BackdropGroup.of(context) != null
-        ? BackdropFilter.grouped(filter: filter, child: child)
-        : BackdropFilter(filter: filter, child: child);
-  }
-
-  /// Luminance-preserving saturation matrix. 1.0 is identity.
-  static List<double> _saturate(double s) {
-    const lr = 0.2126, lg = 0.7152, lb = 0.0722;
-    return <double>[
-      lr * (1 - s) + s, lg * (1 - s), lb * (1 - s), 0, 0, //
-      lr * (1 - s), lg * (1 - s) + s, lb * (1 - s), 0, 0, //
-      lr * (1 - s), lg * (1 - s), lb * (1 - s) + s, 0, 0, //
-      0, 0, 0, 1, 0, //
-    ];
   }
 }
 
-/// Paints [shadows] around [child]'s shape, outside it only.
-///
-/// For a pressable surface: `Pressable` clips its ink to the shape, which
-/// would also clip a shadow drawn inside it, so the shadow goes here, outside
-/// the press.
+/// Paints [shadows] around [child]'s shape, outside it only. For a child that
+/// is clipped to its own outline and so cannot cast a shadow itself.
 class GlassShadow extends StatelessWidget {
   const GlassShadow({
     super.key,
@@ -991,9 +852,9 @@ class _OuterShadowPainter extends CustomPainter {
   final List<BoxShadow> shadows;
 
   @override
-  void paint(Canvas canvas, Size size) => _paintOuterShadows(
+  void paint(Canvas canvas, Size size) => paintSoftShadows(
     canvas,
-    _Outline(Offset.zero & size, radius, shape),
+    GlassOutline(Offset.zero & size, radius, shape),
     shadows,
   );
 
@@ -1008,7 +869,7 @@ class _OuterShadowPainter extends CustomPainter {
 
 /// A circular glass icon button: back, close, a header action.
 ///
-/// 44pt visible, 48pt target. Set [blur] where the button floats over content
+/// 44 points visible, 48 to touch. Set [blur] where the button floats over content
 /// that scrolls beneath it; on the page itself the default panel glass is the
 /// right (and cheaper) choice.
 class GlassIconButton extends StatelessWidget {
@@ -1042,7 +903,7 @@ class GlassIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = dark ? const Color(0xFFF3E9EC) : const Color(0xFF332D31);
+    final ink = dark ? AppColors.darkText : AppColors.ink;
     final glyph = Icon(
       icon,
       size: iconSize,
@@ -1056,7 +917,6 @@ class GlassIconButton extends StatelessWidget {
             shape: BoxShape.circle,
             padding: EdgeInsets.zero,
             tint: tint,
-            lens: LensSpec.button,
             child: SizedBox.square(
               dimension: size,
               child: Center(child: glyph),
@@ -1076,12 +936,14 @@ class GlassIconButton extends StatelessWidget {
             ),
           );
 
-    return Pressable(
+    return SpringPressable(
       onTap: onTap,
       enabled: onTap != null,
       semanticLabel: semanticLabel,
       excludeChildSemantics: true,
-      scale: 0.92,
+      growth: 6,
+      stretch: 0.2,
+      glowInset: math.max(0, (AppLayout.minTouchTarget - size) / 2),
       borderRadius: BorderRadius.circular(AppRadii.pill),
       child: Center(widthFactor: 1, heightFactor: 1, child: disc),
     );

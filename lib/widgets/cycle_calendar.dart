@@ -1,249 +1,861 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../core/providers/app_settings_provider.dart';
 import '../core/services/haptics.dart';
+import '../core/theme/app_accents.dart';
+import '../core/theme/app_contrast.dart';
+import '../core/theme/app_icons.dart';
 import '../core/theme/app_motion.dart';
+import '../core/theme/app_springs.dart';
+import '../core/theme/app_text_styles.dart';
 import '../core/theme/app_tokens.dart';
+import '../core/theme/app_tones.dart';
 import '../core/theme/phase_colors.dart';
 import '../core/utils/date_helpers.dart';
 import '../features/tracking/domain/cycle_models.dart';
 import 'app_card.dart';
 import 'motion.dart';
-import '../core/theme/app_icons.dart';
 
-/// Shared date announcement used by both month and compact cycle selectors.
+/// What a day says out loud, shared by the month grid and the week strip.
 String cycleDateSemanticLabel({
   required DateTime day,
   required DayStatus status,
   required bool selected,
   required bool today,
   bool? hasLog,
-  bool outsideDisplayedMonth = false,
-}) {
-  final details = <String>[DateFormat.yMMMMEEEEd().format(day)];
-  if (selected) details.add('selected');
-  if (today) details.add('today');
-
-  details.add(switch (status) {
-    DayStatus.period => 'logged period day',
-    DayStatus.predictedPeriod => 'predicted period day',
-    DayStatus.fertile => 'fertile window',
+  double? likelihood,
+}) => [
+  DateFormat.yMMMMEEEEd().format(day),
+  if (selected) 'selected',
+  if (today) 'today',
+  ?switch (status) {
+    DayStatus.period => 'period recorded',
+    DayStatus.spotting => 'spotting recorded',
+    DayStatus.predictedPeriod => switch (likelihood) {
+      null => 'period estimated',
+      >= 0.6 => 'period estimated, likely',
+      >= 0.3 => 'period estimated, possible',
+      _ => 'period estimated, less likely',
+    },
+    DayStatus.fertile => 'most likely fertile, estimated',
+    DayStatus.fertilePossible => 'possibly fertile, estimated',
     DayStatus.ovulation => 'estimated ovulation day',
-    DayStatus.pms => 'predicted premenstrual window',
-    DayStatus.normal => 'no cycle marker',
-  });
+    DayStatus.pms => 'estimated premenstrual day',
+    DayStatus.normal => null,
+  },
+  if (hasLog ?? false) 'has a log',
+].join(', ');
 
-  if (hasLog != null) details.add(hasLog ? 'has a log' : 'no log');
-  if (outsideDisplayedMonth) details.add('outside displayed month');
-  return details.join(', ');
+// ─────────────────────────────────────────────────────────────────────────────
+// Day marks
+//
+// One painter for the month grid, the week strip and the key, so the key can
+// never explain a mark the grid does not draw. Each mark has its own shape, so
+// none of them depends on telling two colours apart:
+//
+//   period recorded     a solid disc
+//   spotting recorded   a solid bar under the number
+//   period estimated    a dotted ring, its inside darker the likelier the day
+//   most likely fertile a soft disc in a dashed ring
+//   possibly fertile    a faint dashed ring
+//   ovulation, est.     the same as most likely fertile, with a dot on it
+//   premenstrual, est.  a dashed bar under the number
+//
+// Solid means recorded; a broken line means estimated. Something logged is a
+// small dot under the day.
+// ─────────────────────────────────────────────────────────────────────────────
+
+abstract final class DayMarks {
+  static const double _largest = 38;
+
+  /// Width of the disc in a [cell]. A selection ring fits around it.
+  static double diameterIn(Size cell) =>
+      math.min(_largest, math.min(cell.width - 6, cell.height - 4));
+
+  /// A recorded day. Deep enough for the number on it to be white.
+  static Color recorded(PhaseColors colors) =>
+      colors.brightness == Brightness.dark
+      ? colors.period.fillStrong
+      : _recordedLight;
+  static final Color _recordedLight = AppContrast.adjust(
+    AppTone.rose.seed,
+    toward: Colors.black,
+    against: Colors.white,
+  );
+
+  /// The colour of the number on a day.
+  static Color ink(DayStatus status, PhaseColors colors, Color page) =>
+      status == DayStatus.period ? colors.period.onFillStrong : page;
+
+  /// Draws the mark of [status] centred in [cell].
+  static void paint(
+    Canvas canvas,
+    Rect cell,
+    DayStatus status,
+    PhaseColors colors, {
+    double? likelihood,
+  }) {
+    if (status == DayStatus.normal) return;
+    final center = cell.center;
+    final r = diameterIn(cell.size) / 2;
+    final rose = colors.period.fill;
+    switch (status) {
+      case DayStatus.period:
+        canvas.drawCircle(
+          center,
+          r,
+          Paint()..color = DayMarks.recorded(colors),
+        );
+      case DayStatus.predictedPeriod:
+        final dark = colors.brightness == Brightness.dark;
+        canvas.drawCircle(
+          center,
+          r,
+          Paint()
+            ..color = rose.withValues(
+              alpha:
+                  (dark ? 0.10 : 0.06) +
+                  (dark ? 0.34 : 0.28) * (likelihood ?? 0.5).clamp(0.0, 1.0),
+            ),
+        );
+        _ring(canvas, center, r, colors.period.text, 2, dots: true);
+      case DayStatus.fertile || DayStatus.ovulation:
+        canvas.drawCircle(center, r, Paint()..color = colors.fertile.surface);
+        _ring(canvas, center, r, colors.fertile.text, 1.3);
+        if (status == DayStatus.ovulation) {
+          canvas.drawCircle(
+            Offset(center.dx, center.dy - r),
+            math.max(2.6, r * 0.2),
+            Paint()..color = colors.ovulation.fill,
+          );
+        }
+      case DayStatus.fertilePossible:
+        _ring(
+          canvas,
+          center,
+          r,
+          colors.fertile.text.withValues(alpha: 0.42),
+          1,
+        );
+      case DayStatus.spotting:
+        _bar(canvas, center, r, rose, dashed: false);
+      case DayStatus.pms:
+        _bar(canvas, center, r, colors.luteal().text, dashed: true);
+      case DayStatus.normal:
+        break;
+    }
+  }
+
+  static void _bar(
+    Canvas canvas,
+    Offset center,
+    double r,
+    Color color, {
+    required bool dashed,
+  }) {
+    final y = center.dy + r - 3;
+    final half = r * 0.42;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = dashed ? 2 : 3.6
+      ..strokeCap = StrokeCap.round;
+    if (!dashed) {
+      canvas.drawLine(
+        Offset(center.dx - half, y),
+        Offset(center.dx + half, y),
+        paint,
+      );
+      return;
+    }
+    for (final x in const [-1.0, 0.0, 1.0]) {
+      final at = center.dx + x * half;
+      canvas.drawLine(Offset(at - 0.8, y), Offset(at + 0.8, y), paint);
+    }
+  }
+
+  /// A broken ring: round dots, or short dashes.
+  static void _ring(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    Color color,
+    double width, {
+    bool dots = false,
+  }) {
+    final r = radius - width / 2;
+    final count = (2 * math.pi * r / (dots ? 4.6 : 7)).round();
+    final step = 2 * math.pi / count;
+    final paint = Paint()..color = color;
+    if (dots) {
+      paint
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPoints(PointMode.points, [
+        for (var i = 0; i < count; i++)
+          center + Offset.fromDirection(i * step, r),
+      ], paint);
+      return;
+    }
+    paint
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width;
+    final box = Rect.fromCircle(center: center, radius: r);
+    for (var i = 0; i < count; i++) {
+      canvas.drawArc(box, i * step, step * 0.55, false, paint);
+    }
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Month grid
 //
-// The grid is the calendar's content rather than a widget sitting on it, so it
-// is the one surface on that screen allowed to lift off the page; everything
-// below it stays flat or merely raised.
+// Painted, not built: a month is one picture with a light semantic node per
+// day, so months can run past each other without a frame dropped. Only the days
+// of the month are shown. The neighbours' days said the same thing twice and
+// could be tapped by mistake.
 //
-// Four states can land on the same cell, and each is told apart by something
-// other than its hue — a cycle calendar that encodes "recorded" and "guessed"
-// in rose versus pink alone is unreadable to anyone who cannot separate the
-// two:
-//
-//   recorded   solid phase fill, no outline
-//   forecast   pale wash behind a hairline outline
-//   today      a quiet ring at hairline-plus weight, never lifted
-//   selected   a heavy neutral ring, and the only cell that casts a shadow
-//
-// Selection stays neutral on purpose. Repainting the chosen day in the
-// palette's accent — which is what this grid used to do — discards the phase
-// colour that was the reason the day was worth tapping, and leaves the user
-// comparing a day whose own marker has disappeared.
-//
-// Consecutive days of one state read as a single bar: shared edges drop their
-// radius and their padding. A forecast cell's outline is drawn as a
-// one-pixel underlay rather than a Border, because Flutter requires a Border
-// to be uniform once a radius is involved, and a uniform border lays a
-// hairline down every internal seam of the run.
+// It comes in two shapes. [CycleCalendar] is a card with arrows, for a page
+// that shows one month at a time. [CycleCalendar.page] is a bare month, one of
+// many running down a page.
 // ─────────────────────────────────────────────────────────────────────────────
 
-class CycleCalendar extends StatelessWidget {
+class CycleCalendar extends StatefulWidget {
   const CycleCalendar({
     required this.month,
     required this.selectedDate,
     required this.statusFor,
     required this.onSelected,
-    required this.onMonthChanged,
+    required ValueChanged<DateTime> this.onMonthChanged,
     this.hasLogFor,
-    this.compact = false,
+    this.likelihoodFor,
+    this.today,
     this.weekStart = WeekStart.monday,
-    this.showLegend = true,
+    this.onPaint,
     super.key,
   });
 
+  /// A bare month under its own name, exactly [heightOf] tall.
+  const CycleCalendar.page({
+    required this.month,
+    required this.selectedDate,
+    required this.statusFor,
+    required this.onSelected,
+    required DateTime this.today,
+    this.hasLogFor,
+    this.likelihoodFor,
+    this.weekStart = WeekStart.monday,
+    this.onPaint,
+    super.key,
+  }) : onMonthChanged = null;
+
   final DateTime month;
-  final DateTime selectedDate;
+  final DateTime? selectedDate;
   final DayStatus Function(DateTime day) statusFor;
   final ValueChanged<DateTime> onSelected;
-  final ValueChanged<DateTime> onMonthChanged;
+
+  /// Null for a bare month.
+  final ValueChanged<DateTime>? onMonthChanged;
   final bool Function(DateTime day)? hasLogFor;
-  final bool compact;
+
+  /// The chance of an estimated period day, 0 to 1, or null when unknown.
+  final double? Function(DateTime day)? likelihoodFor;
+  final DateTime? today;
   final WeekStart weekStart;
-  final bool showLegend;
 
-  /// Cell proportion. Taller than square so a day has room for its number and
-  /// the log dot beneath it.
-  static const double dayAspectRatio = 0.88;
+  /// Set while period days are being edited: called for the day a finger lands
+  /// on ([start] true) and for each new day it reaches. Every day up to today
+  /// then has a ring to fill. A sideways drag draws; up and down still scrolls.
+  final void Function(DateTime day, {required bool start})? onPaint;
 
-  /// Always six rows, so content below the grid never shifts when a month
-  /// happens to span five weeks instead of six.
+  /// The most rows a month needs.
   static const int weekRows = 6;
+  static const double rowHeight = 54;
 
-  /// Month-title and weekday type sizes, used by [pageHeight].
-  static const double monthLabelSize = 22;
-  static const double weekdayLabelSize = 11.5;
+  static const double _titleSize = 21;
+  static const double _weekdaySize = 12;
 
-  /// Height of the month header at the current text scale.
-  ///
-  /// Two lines of allowance: the month and year wrap at large text sizes, and
-  /// below that the 48dp controls set the floor. The slack left at default
-  /// sizes is wanted — a header squeezed to the height of its own type is most
-  /// of why the old one read as an afterthought rather than the screen's
-  /// primary navigation.
-  static double monthHeaderHeight(BuildContext context) {
-    final line = MediaQuery.textScalerOf(context).scale(monthLabelSize) * 1.45;
-    return math.max(AppLayout.minTouchTarget, line * 2);
+  static double _headerHeight(BuildContext context) => math.max(
+    AppLayout.minTouchTarget,
+    MediaQuery.textScalerOf(context).scale(_titleSize) * 1.3,
+  );
+
+  /// Rows [month] needs.
+  static int rowsOf(DateTime month, WeekStart weekStart) {
+    final lead =
+        (DateTime.utc(month.year, month.month).weekday -
+            weekStart.weekday +
+            7) %
+        7;
+    return (lead + DateTime.utc(month.year, month.month + 1, 0).day + 6) ~/ 7;
   }
 
-  /// Exact height of one non-compact month: card padding, the month header,
-  /// the weekday row, and six week rows whose height follows from [width].
-  ///
-  /// Exposed because a horizontally-paging parent has to be handed a page
-  /// height before it can lay the page out. Keeping the arithmetic here is
-  /// what stops that parent from mirroring these numbers by hand.
-  static double pageHeight(BuildContext context, double width) {
-    final scaler = MediaQuery.textScalerOf(context);
-    const surface = AppSpacing.md * 2;
+  /// The row [day] is in, from 0.
+  static int rowOf(DateTime day, WeekStart weekStart) {
+    final lead =
+        (DateTime.utc(day.year, day.month).weekday - weekStart.weekday + 7) % 7;
+    return (lead + day.day - 1) ~/ 7;
+  }
 
-    final cell = (width - surface) / DateTime.daysPerWeek;
-    final grid = (cell / dayAspectRatio) * weekRows;
-    final weekdays = scaler.scale(weekdayLabelSize) * 1.5;
+  /// Height of a bare month's name: a row, so where a month of six weeks fits,
+  /// a shorter one leaves room for exactly the next month's name.
+  static double nameHeight(BuildContext context) => math.max(
+    rowHeight,
+    MediaQuery.textScalerOf(context).scale(18) * 1.3 + 22,
+  );
 
-    return surface +
-        monthHeaderHeight(context) +
-        AppSpacing.sm +
-        weekdays +
-        AppSpacing.xs +
-        grid +
-        // Cushion, so a type tweak inside the grid shows up as a few spare
-        // pixels rather than a clipped last row.
-        AppSpacing.xs;
+  /// Height of a bare month with [rows] rows.
+  static double heightOf(BuildContext context, int rows) =>
+      nameHeight(context) + rows * rowHeight;
+
+  /// Six complete weeks around [month].
+  static List<DateTime> visibleDays(DateTime month, WeekStart weekStart) {
+    final first = DateTime(month.year, month.month);
+    final offset = (first.weekday - weekStart.weekday + 7) % 7;
+    final start = addCalendarDays(first, -offset);
+    return List.generate(42, (index) => addCalendarDays(start, index));
+  }
+
+  @override
+  State<CycleCalendar> createState() => _CycleCalendarState();
+}
+
+class _CycleCalendarState extends State<CycleCalendar>
+    with SingleTickerProviderStateMixin {
+  late final SpringValue _press;
+  int? _pressed;
+  int? _painted;
+
+  // Not where it is first used: a month can go before it was ever drawn.
+  @override
+  void initState() {
+    super.initState();
+    _press = SpringValue(vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _press.dispose();
+    super.dispose();
+  }
+
+  void _down(int? index) {
+    if (index == null) return;
+    setState(() => _pressed = index);
+    if (Motion.of(context).reduced) {
+      _press.jumpTo(1);
+    } else {
+      _press.animateTo(1, AppSprings.press);
+    }
+  }
+
+  void _up() {
+    if (Motion.of(context).reduced) {
+      _press.jumpTo(0);
+    } else {
+      _press.animateTo(0, AppSprings.release);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final days = visibleDays(month, weekStart);
-    final today = DateTime.now();
-
+    final today = widget.today ?? calendarDay(DateTime.now());
+    final onMonthChanged = widget.onMonthChanged;
+    final rows = CycleCalendar.rowsOf(widget.month, widget.weekStart);
+    final cells = [
+      for (final day in CycleCalendar.visibleDays(
+        widget.month,
+        widget.weekStart,
+      ).take(rows * 7))
+        day.month != widget.month.month
+            ? null
+            : _Cell(
+                day: day,
+                status: widget.statusFor(day),
+                likelihood: widget.likelihoodFor?.call(day),
+                hasLog: widget.hasLogFor?.call(day) ?? false,
+                today: isSameDate(day, today),
+                selected:
+                    widget.selectedDate != null &&
+                    isSameDate(day, widget.selectedDate!),
+                dim: widget.onPaint != null && day.isAfter(today),
+              ),
+    ];
+    final grid = LayoutBuilder(
+      builder: (context, constraints) => _grid(
+        context,
+        cells,
+        Size(constraints.maxWidth / 7, CycleCalendar.rowHeight),
+      ),
+    );
+    if (onMonthChanged == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: CycleCalendar.nameHeight(context),
+            child: _MonthName(month: widget.month, thisYear: today.year),
+          ),
+          grid,
+        ],
+      );
+    }
     return AppCard(
-      // The screen's leading surface. Floating rather than raised because a
-      // month grid that sits at the same depth as its own legend reads as a
-      // panel of reference material instead of the thing the screen is for.
-      emphasis: compact ? CardEmphasis.raised : CardEmphasis.floating,
-      padding: EdgeInsets.all(compact ? AppSpacing.sm : AppSpacing.md),
+      emphasis: CardEmphasis.floating,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.md,
+      ),
       child: Column(
         children: [
           SizedBox(
-            height: monthHeaderHeight(context),
+            height: CycleCalendar._headerHeight(context),
             child: _MonthHeader(
-              month: month,
-              onPrevious: () =>
-                  onMonthChanged(DateTime(month.year, month.month - 1)),
-              onNext: () =>
-                  onMonthChanged(DateTime(month.year, month.month + 1)),
+              month: widget.month,
+              onPrevious: () => onMonthChanged(
+                DateTime(widget.month.year, widget.month.month - 1),
+              ),
+              onNext: () => onMonthChanged(
+                DateTime(widget.month.year, widget.month.month + 1),
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _WeekHeader(weekStart: weekStart),
+          CalendarWeekdays(weekStart: widget.weekStart),
           const SizedBox(height: AppSpacing.xs),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: days.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: DateTime.daysPerWeek,
-              childAspectRatio: dayAspectRatio,
-            ),
-            itemBuilder: (context, index) {
-              final day = days[index];
-              final status = statusFor(day);
-              final inMonth = day.month == month.month;
-              final selected = isSameDate(day, selectedDate);
-              final isToday = isSameDate(day, today);
-              final hasLog = hasLogFor?.call(day);
-              final atRowStart = index % DateTime.daysPerWeek == 0;
-              final atRowEnd =
-                  index % DateTime.daysPerWeek == DateTime.daysPerWeek - 1;
-
-              return _DayCell(
-                day: day,
-                inMonth: inMonth,
-                selected: selected,
-                today: isToday,
-                status: status,
-                hasLog: hasLog ?? false,
-                semanticLabel: cycleDateSemanticLabel(
-                  day: day,
-                  status: status,
-                  selected: selected,
-                  today: isToday,
-                  hasLog: hasLog,
-                  outsideDisplayedMonth: !inMonth,
-                ),
-                connectsLeft:
-                    !atRowStart &&
-                    index > 0 &&
-                    _connects(status, statusFor(days[index - 1])),
-                connectsRight:
-                    !atRowEnd &&
-                    index < days.length - 1 &&
-                    _connects(status, statusFor(days[index + 1])),
-                onTap: () {
-                  Haptics.selection();
-                  onSelected(day);
-                },
-              );
-            },
-          ),
-          if (showLegend && !compact) ...[
-            const SizedBox(height: AppSpacing.md),
-            const _Legend(),
-          ],
+          grid,
         ],
       ),
     );
   }
 
-  static bool _connects(DayStatus a, DayStatus b) =>
-      a == b && a != DayStatus.normal && a != DayStatus.ovulation;
+  Widget _grid(BuildContext context, List<_Cell?> cells, Size cell) {
+    int? indexAt(Offset p) {
+      if (p.dx < 0 || p.dy < 0) return null;
+      final column = p.dx ~/ cell.width;
+      final row = p.dy ~/ cell.height;
+      final index = row * 7 + column;
+      if (column > 6 || index >= cells.length) return null;
+      return cells[index] == null ? null : index;
+    }
 
-  /// Always returns six complete weeks so content below the calendar is stable.
-  static List<DateTime> visibleDays(DateTime month, WeekStart weekStart) {
-    final first = DateTime(month.year, month.month);
-    final offset = (first.weekday - weekStart.weekday + 7) % 7;
-    final start = first.subtract(Duration(days: offset));
-    return List.generate(42, (index) => start.add(Duration(days: index)));
+    void paintAt(Offset p, {required bool start}) {
+      final index = indexAt(p);
+      if (start) _painted = null;
+      if (index == null || index == _painted) return;
+      final cell = cells[index]!;
+      final first = start || _painted == null;
+      // A stroke cannot begin on a day ahead, but one that runs past today
+      // still fills up to today: the session stops it there.
+      if (cell.dim && first) return;
+      _painted = index;
+      if (!first) Haptics.scrub();
+      widget.onPaint!(cell.day, start: first);
+    }
+
+    final painting = widget.onPaint != null;
+    final text = AppTextStyles.body(fontSize: 16, height: 1.1);
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      gestures: {
+        // Sideways draws a run of days; up and down is left to the page.
+        if (painting)
+          _DrawRecognizer:
+              GestureRecognizerFactoryWithHandlers<_DrawRecognizer>(
+                _DrawRecognizer.new,
+                (r) => r
+                  // From where the finger landed, not where it was recognised.
+                  ..dragStartBehavior = DragStartBehavior.down
+                  ..onStart = ((d) {
+                    Haptics.selection();
+                    paintAt(d.localPosition, start: true);
+                  })
+                  ..onUpdate = (d) => paintAt(d.localPosition, start: false),
+              ),
+        TapGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+              TapGestureRecognizer.new,
+              (r) => r
+                ..onTapDown = ((d) => _down(indexAt(d.localPosition)))
+                ..onTapCancel = _up
+                ..onTapUp = (d) {
+                  _up();
+                  final index = indexAt(d.localPosition);
+                  if (index == null) return;
+                  Haptics.selection();
+                  painting
+                      ? paintAt(d.localPosition, start: true)
+                      : widget.onSelected(cells[index]!.day);
+                },
+            ),
+      },
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _MonthPainter(
+            cells: cells,
+            cell: cell,
+            colors: PhaseColors.of(context),
+            page: context.inkColor,
+            accent: context.accent,
+            scaler: MediaQuery.textScalerOf(context),
+            style: text,
+            muted: context.mutedColor,
+            editing: painting,
+            pressed: _pressed,
+            press: _press,
+          ),
+          child: SizedBox(
+            height: cell.height * (cells.length ~/ 7),
+            child: Stack(
+              children: [
+                for (final (i, day) in cells.indexed)
+                  if (day != null)
+                    Positioned(
+                      left: i % 7 * cell.width,
+                      top: i ~/ 7 * cell.height,
+                      width: cell.width,
+                      height: cell.height,
+                      child: Semantics(
+                        button: true,
+                        enabled: !day.dim,
+                        selected: painting
+                            ? day.status == DayStatus.period
+                            : day.selected,
+                        label: cycleDateSemanticLabel(
+                          day: day.day,
+                          status: day.status,
+                          selected: false,
+                          today: day.today,
+                          hasLog: day.hasLog,
+                          likelihood: day.likelihood,
+                        ),
+                        hint: painting
+                            ? 'Turns this period day on or off'
+                            : 'Opens this day',
+                        onTap: day.dim
+                            ? null
+                            : painting
+                            ? () => widget.onPaint!(day.day, start: true)
+                            : () => widget.onSelected(day.day),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
-/// Month title and the two controls that move it.
-///
-/// Left-aligned, with the controls grouped at the trailing edge: the month name
-/// is the heading of everything below it, and a heading centred between two
-/// small buttons reads as a toolbar label rather than a title.
+/// Takes a drag that starts out more sideways than up or down, and then follows
+/// it anywhere. The page keeps the rest, so months still scroll while editing.
+class _DrawRecognizer extends PanGestureRecognizer {
+  Offset _from = Offset.zero;
+  Offset _at = Offset.zero;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _from = _at = event.position;
+    super.addAllowedPointer(event);
+  }
+
+  @override
+  void handleEvent(PointerEvent event) {
+    _at = event.position;
+    super.handleEvent(event);
+  }
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) {
+    final moved = _at - _from;
+    return moved.dx.abs() >
+            computeHitSlop(pointerDeviceKind, gestureSettings) &&
+        moved.dx.abs() * 1.5 > moved.dy.abs();
+  }
+}
+
+@immutable
+class _Cell {
+  const _Cell({
+    required this.day,
+    required this.status,
+    required this.likelihood,
+    required this.hasLog,
+    required this.today,
+    required this.selected,
+    required this.dim,
+  });
+
+  final DateTime day;
+  final DayStatus status;
+  final double? likelihood;
+  final bool hasLog;
+  final bool today;
+  final bool selected;
+  final bool dim;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Cell &&
+      other.day == day &&
+      other.status == status &&
+      other.likelihood == likelihood &&
+      other.hasLog == hasLog &&
+      other.today == today &&
+      other.selected == selected &&
+      other.dim == dim;
+
+  @override
+  int get hashCode =>
+      Object.hash(day, status, likelihood, hasLog, today, selected, dim);
+}
+
+class _MonthPainter extends CustomPainter {
+  _MonthPainter({
+    required this.cells,
+    required this.cell,
+    required this.colors,
+    required this.page,
+    required this.muted,
+    required this.accent,
+    required this.scaler,
+    required this.style,
+    required this.editing,
+    required this.pressed,
+    required this.press,
+  }) : super(repaint: press);
+
+  final List<_Cell?> cells;
+  final Size cell;
+  final PhaseColors colors;
+  final Color page;
+  final Color muted;
+  final AccentRoles accent;
+  final TextScaler scaler;
+  final TextStyle style;
+
+  /// Period days are being changed: a ring to fill under every number.
+  final bool editing;
+  final int? pressed;
+  final SpringValue press;
+
+  /// Radius of the ring under a number while editing.
+  static const double _tickRadius = 11;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (i, day) in cells.indexed) {
+      if (day == null) continue;
+      final rect = Rect.fromLTWH(
+        i % 7 * cell.width,
+        i ~/ 7 * cell.height,
+        cell.width,
+        cell.height,
+      );
+      // The mark sits a little high, with the logged dot under it.
+      final mark = Rect.fromLTRB(
+        rect.left,
+        rect.top,
+        rect.right,
+        rect.bottom - 10,
+      );
+      final held = i == pressed ? press.value.clamp(0.0, 1.0) : 0.0;
+      if (held > 0.001 && !day.dim) {
+        canvas.drawCircle(
+          (editing ? rect : mark).center,
+          DayMarks.diameterIn(mark.size) * (0.56 + 0.08 * held),
+          Paint()..color = page.withValues(alpha: 0.10 * held),
+        );
+      }
+      editing ? _choice(canvas, rect, day) : _day(canvas, mark, day);
+    }
+  }
+
+  void _day(Canvas canvas, Rect mark, _Cell day) {
+    DayMarks.paint(
+      canvas,
+      mark,
+      day.status,
+      colors,
+      likelihood: day.likelihood,
+    );
+    final ink = DayMarks.ink(day.status, colors, page);
+    if (day.selected || day.today) {
+      canvas.drawCircle(
+        mark.center,
+        DayMarks.diameterIn(mark.size) / 2 + 3,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = day.selected ? 2.2 : 1.6
+          ..color = day.selected ? page : accent.text,
+      );
+    }
+    _number(
+      canvas,
+      mark.center,
+      Size(DayMarks.diameterIn(mark.size) - 6, mark.height - 14),
+      day,
+      day.today && day.status != DayStatus.period ? accent.text : ink,
+    );
+    if (day.hasLog) {
+      canvas.drawCircle(
+        Offset(mark.center.dx, mark.bottom + 4.5),
+        2.3,
+        Paint()..color = muted,
+      );
+    }
+  }
+
+  /// A number over a ring: empty, or filled and ticked.
+  void _choice(Canvas canvas, Rect rect, _Cell day) {
+    final center = Offset(rect.center.dx, rect.bottom - _tickRadius - 4);
+    _number(
+      canvas,
+      Offset(rect.center.dx, rect.top + 13),
+      Size(rect.width - 12, 21),
+      day,
+      day.dim
+          ? page.withValues(alpha: 0.38)
+          : day.today
+          ? accent.text
+          : page,
+    );
+    if (day.dim) return;
+    if (day.status != DayStatus.period) {
+      canvas.drawCircle(
+        center,
+        _tickRadius - 0.8,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..color = muted.withValues(alpha: 0.7),
+      );
+      return;
+    }
+    canvas
+      ..drawCircle(
+        center,
+        _tickRadius,
+        Paint()..color = DayMarks.recorded(colors),
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(center.dx - 4.4, center.dy + 0.2)
+          ..lineTo(center.dx - 1.3, center.dy + 3.4)
+          ..lineTo(center.dx + 4.6, center.dy - 3.4),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = colors.period.onFillStrong,
+      );
+  }
+
+  /// The widest date, so every number is drawn at one size.
+  late final Size _widest = () {
+    final text = _text('30', style.copyWith(fontWeight: FontWeight.w800));
+    final size = text.size;
+    text.dispose();
+    return size;
+  }();
+
+  TextPainter _text(String text, TextStyle style) => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: scaler,
+  )..layout();
+
+  /// A two-digit date stays on one line in [room] at any text size.
+  void _number(Canvas canvas, Offset center, Size room, _Cell day, Color ink) {
+    final text = _text(
+      '${day.day.day}',
+      style.copyWith(
+        color: ink,
+        fontWeight: day.today ? FontWeight.w800 : FontWeight.w500,
+      ),
+    );
+    final fit = math.min(
+      1.0,
+      math.min(room.width / _widest.width, room.height / _widest.height),
+    );
+    canvas
+      ..save()
+      ..translate(
+        center.dx - text.width * fit / 2,
+        center.dy - text.height * fit / 2,
+      )
+      ..scale(fit);
+    text.paint(canvas, Offset.zero);
+    canvas.restore();
+    text.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_MonthPainter old) {
+    if (old.cell != cell ||
+        old.colors.brightness != colors.brightness ||
+        old.accent != accent ||
+        old.page != page ||
+        old.scaler != scaler ||
+        old.editing != editing ||
+        old.cells.length != cells.length ||
+        old.pressed != pressed) {
+      return true;
+    }
+    for (var i = 0; i < cells.length; i++) {
+      if (old.cells[i] != cells[i]) return true;
+    }
+    return false;
+  }
+}
+
+class _MonthName extends StatelessWidget {
+  const _MonthName({required this.month, required this.thisYear});
+  final DateTime month;
+  final int thisYear;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    label: monthLabel(month),
+    excludeSemantics: true,
+    child: Align(
+      alignment: const Alignment(0, 0.4),
+      child: Text.rich(
+        TextSpan(
+          text: DateFormat.MMMM().format(month),
+          children: [
+            if (month.year != thisYear)
+              TextSpan(
+                text: ' ${month.year}',
+                style: TextStyle(
+                  color: context.mutedColor,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+          ],
+        ),
+        maxLines: 1,
+        style: AppTextStyles.heading(
+          fontSize: 18,
+          letterSpacing: -0.3,
+        ).copyWith(color: context.inkColor),
+      ),
+    ),
+  );
+}
+
 class _MonthHeader extends StatelessWidget {
   const _MonthHeader({
     required this.month,
@@ -257,10 +869,12 @@ class _MonthHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final style = AppTextStyles.heading(
+      fontSize: CycleCalendar._titleSize,
+      letterSpacing: -0.4,
+    );
     final previous = DateTime(month.year, month.month - 1);
     final next = DateTime(month.year, month.month + 1);
-
     return Row(
       children: [
         Expanded(
@@ -271,7 +885,7 @@ class _MonthHeader extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
               // One line, scaled down if needed: "December 2026" at 200% on a
-              // 320pt phone otherwise broke as "Decem / ber".
+              // small phone otherwise breaks inside the word.
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
@@ -279,24 +893,18 @@ class _MonthHeader extends StatelessWidget {
                   TextSpan(
                     text: DateFormat.MMMM().format(month),
                     children: [
-                      // The year is context, not the title. Holding it at label
-                      // weight keeps the month the one word the eye lands on
-                      // while paging.
                       TextSpan(
-                        text: '  ${DateFormat.y().format(month)}',
-                        style: text.titleMedium?.copyWith(
+                        text: ' ${DateFormat.y().format(month)}',
+                        style: TextStyle(
                           color: context.mutedColor,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
                   maxLines: 1,
                   softWrap: false,
-                  style: text.titleLarge?.copyWith(
-                    color: context.inkColor,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                  ),
+                  style: style.copyWith(color: context.inkColor),
                 ),
               ),
             ),
@@ -307,7 +915,6 @@ class _MonthHeader extends StatelessWidget {
           label: 'Previous month, ${monthLabel(previous)}',
           onTap: onPrevious,
         ),
-        const SizedBox(width: AppSpacing.xs),
         _NavButton(
           icon: AppIcons.forward,
           label: 'Next month, ${monthLabel(next)}',
@@ -318,11 +925,6 @@ class _MonthHeader extends StatelessWidget {
   }
 }
 
-/// A full-size month step.
-///
-/// Built from [Pressable] rather than an [IconButton] so it carries the app's
-/// press scale and focus ring, and so the tinted plate is a real 48dp target
-/// instead of a small circle floating inside one.
 class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.icon,
@@ -335,388 +937,51 @@ class _NavButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadii.control);
-
-    return Tooltip(
-      message: label,
-      child: Pressable(
-        onTap: () {
-          Haptics.selection();
-          onTap();
-        },
-        haptic: false,
-        scale: 0.94,
-        semanticLabel: label,
-        excludeChildSemantics: true,
-        borderRadius: radius,
-        child: Container(
-          width: AppLayout.minTouchTarget,
-          height: AppLayout.minTouchTarget,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: context.accentColor.withOpacity(
-              context.isDark ? 0.22 : 0.10,
-            ),
-            borderRadius: radius,
-          ),
-          child: Icon(icon, size: AppSpacing.xl, color: context.accentColor),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Pressable(
+    onTap: () {
+      Haptics.selection();
+      onTap();
+    },
+    haptic: false,
+    semanticLabel: label,
+    excludeChildSemantics: true,
+    borderRadius: BorderRadius.circular(AppRadii.pill),
+    child: SizedBox.square(
+      dimension: AppLayout.minTouchTarget,
+      child: Icon(icon, size: 20, color: context.accent.text),
+    ),
+  );
 }
 
-class _WeekHeader extends StatelessWidget {
-  const _WeekHeader({required this.weekStart});
+/// The letters over the columns.
+class CalendarWeekdays extends StatelessWidget {
+  const CalendarWeekdays({super.key, required this.weekStart});
 
   final WeekStart weekStart;
 
-  static const _initials = {
-    DateTime.monday: 'M',
-    DateTime.tuesday: 'T',
-    DateTime.wednesday: 'W',
-    DateTime.thursday: 'T',
-    DateTime.friday: 'F',
-    DateTime.saturday: 'S',
-    DateTime.sunday: 'S',
-  };
-
-  static const _names = {
-    DateTime.monday: 'Monday',
-    DateTime.tuesday: 'Tuesday',
-    DateTime.wednesday: 'Wednesday',
-    DateTime.thursday: 'Thursday',
-    DateTime.friday: 'Friday',
-    DateTime.saturday: 'Saturday',
-    DateTime.sunday: 'Sunday',
-  };
+  static double heightOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(CycleCalendar._weekdaySize) * 1.5;
 
   @override
   Widget build(BuildContext context) {
-    final ordered = [
-      for (var i = 0; i < 7; i++) ((weekStart.weekday - 1 + i) % 7) + 1,
-    ];
-
-    return Row(
-      children: [
-        for (final weekday in ordered)
-          Expanded(
-            child: Semantics(
-              label: _names[weekday],
-              excludeSemantics: true,
-              child: Text(
-                _initials[weekday]!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: context.subtleColor,
-                  fontWeight: FontWeight.w800,
-                  fontSize: CycleCalendar.weekdayLabelSize,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _DayCell extends StatelessWidget {
-  const _DayCell({
-    required this.day,
-    required this.inMonth,
-    required this.selected,
-    required this.today,
-    required this.status,
-    required this.hasLog,
-    required this.semanticLabel,
-    required this.connectsLeft,
-    required this.connectsRight,
-    required this.onTap,
-  });
-
-  final DateTime day;
-  final bool inMonth;
-  final bool selected;
-  final bool today;
-  final DayStatus status;
-  final bool hasLog;
-  final String semanticLabel;
-  final bool connectsLeft;
-  final bool connectsRight;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final motion = Motion.of(context);
-    final phases = PhaseColors.of(context);
-    final text = Theme.of(context).textTheme;
-    final dark = context.isDark;
-
-    final swatch = switch (status) {
-      DayStatus.period => phases.period,
-      DayStatus.predictedPeriod => phases.predicted,
-      DayStatus.fertile => phases.fertile,
-      DayStatus.ovulation => phases.ovulation,
-      DayStatus.pms => phases.luteal(),
-      DayStatus.normal => null,
-    };
-
-    /// Forecast states are the ones the app is guessing at, and they are drawn
-    /// outlined everywhere in the app for exactly that reason.
-    /// Fertile and ovulation days are always estimates too, so they share
-    /// the tinted, outlined forecast treatment rather than a solid fill that
-    /// would read as a recorded fact.
-    final isForecast =
-        status == DayStatus.predictedPeriod ||
-        status == DayStatus.pms ||
-        status == DayStatus.fertile ||
-        status == DayStatus.ovulation;
-    final filled = swatch != null && !isForecast;
-
-    const radius = Radius.circular(AppRadii.calendarDay);
-    const connectedRadius = Radius.circular(AppRadii.connected);
-    final pillRadius = BorderRadius.only(
-      topLeft: connectsLeft ? connectedRadius : radius,
-      bottomLeft: connectsLeft ? connectedRadius : radius,
-      topRight: connectsRight ? connectedRadius : radius,
-      bottomRight: connectsRight ? connectedRadius : radius,
-    );
-
-    final fill = swatch == null
-        // An unmarked day has no fill of its own, so selection needs one — a
-        // ring around nothing has no centre and reads as an empty box.
-        ? selected
-              ? context.accentColor.withOpacity(dark ? 0.26 : 0.12)
-              : Colors.transparent
-        : isForecast
-        ? swatch.surface
-        : swatch.fill.withOpacity(inMonth ? 1 : 0.35);
-
-    // Ink for the day number. A number on a solid phase fill takes that
-    // swatch's own onFill; page ink on a saturated cell is the contrast
-    // failure this grid is most prone to.
-    final Color foreground;
-    if (filled && inMonth) {
-      foreground = swatch.onFill;
-    } else if (!inMonth && !selected) {
-      foreground = context.subtleColor.withOpacity(0.55);
-    } else if (isForecast && swatch != null) {
-      foreground = swatch.text;
-    } else {
-      foreground = context.inkColor;
-    }
-
-    // Today's ring has to hold up on a solid phase fill as well as on the bare
-    // card, so on a filled cell it borrows that swatch's own onFill. The
-    // palette accent can land in the same family as the fill and vanish.
-    final Border? ring = selected
-        ? Border.all(
-            color: context.inkColor.withOpacity(dark ? 0.94 : 0.86),
-            width: AppStrokes.focus,
-          )
-        : today
-        ? Border.all(
-            color: filled ? swatch.onFill : context.accentColor,
-            width: AppStrokes.selected,
-          )
-        : isForecast && swatch != null && inMonth
-        ? Border.all(color: swatch.border, width: AppStrokes.hairline + 0.5)
-        : null;
-
-    Widget surface = AnimatedContainer(
-      duration: motion(AppDurations.fast),
-      curve: AppCurves.out,
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: pillRadius,
-        // The only cell that lifts. Shadow is the one selection cue that
-        // survives being laid over any fill, which is what separates it from
-        // today's ring at a glance.
-        boxShadow: selected ? AppElevation.low(dark) : null,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // A date is always one line. At large text scales a two-digit
-          // number can be wider than its own cell, and wrapping it onto a
-          // second line pushes the log dot past the bottom of the cell.
-          // Scaling it down instead keeps the whole number readable.
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                '${day.day}',
-                maxLines: 1,
-                softWrap: false,
-                style: text.labelLarge?.copyWith(
-                  color: foreground,
-                  height: 1.1,
-                  fontWeight: selected || today
-                      ? FontWeight.w900
-                      : FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          AnimatedOpacity(
-            opacity: hasLog ? 1 : 0,
-            duration: motion(AppDurations.fast),
-            child: Container(
-              width: AppSpacing.xs,
-              height: AppSpacing.xs,
-              decoration: BoxDecoration(
-                // A log is not a cycle marker, so on a filled cell it is drawn
-                // in that cell's own ink rather than the accent, where it
-                // would read as a second, competing status.
-                color: filled ? swatch.onFill : context.accentColor,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (isForecast && swatch != null) {
-      surface = DecoratedBox(
-        decoration: BoxDecoration(
-          color: swatch.border,
-          borderRadius: pillRadius,
-        ),
-        child: Padding(
-          // The outline is suppressed on edges shared with a neighbour of the
-          // same state, so a run of forecast days reads as one bar instead of
-          // a row of boxes.
-          padding: EdgeInsets.only(
-            left: connectsLeft ? 0 : AppStrokes.hairline,
-            right: connectsRight ? 0 : AppStrokes.hairline,
-            top: AppStrokes.hairline,
-            bottom: AppStrokes.hairline,
-          ),
-          child: surface,
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.only(
-        // Connected days give up their side gap so the fills meet.
-        left: connectsLeft ? 0 : AppSpacing.xxs,
-        right: connectsRight ? 0 : AppSpacing.xxs,
-        top: AppSpacing.xxs,
-        bottom: AppSpacing.xxs,
-      ),
-      child: Pressable(
-        onTap: onTap,
-        haptic: false,
-        selected: selected,
-        semanticLabel: semanticLabel,
-        semanticHint: inMonth ? 'Select date' : 'Select adjacent-month date',
-        excludeChildSemantics: true,
-        scale: 0.97,
-        borderRadius: pillRadius,
-        child: AnimatedContainer(
-          duration: motion(AppDurations.fast),
-          curve: AppCurves.out,
-          foregroundDecoration: ring == null
-              ? null
-              : BoxDecoration(borderRadius: pillRadius, border: ring),
-          child: surface,
-        ),
-      ),
-    );
-  }
-}
-
-/// In-card key, kept for the grid's standalone use.
-///
-/// Shape carries what colour carries: a capsule spans consecutive days, a tile
-/// marks a single one, and an outline means the app is forecasting rather than
-/// reporting.
-class _Legend extends StatelessWidget {
-  const _Legend();
-
-  @override
-  Widget build(BuildContext context) {
-    final phases = PhaseColors.of(context);
-
-    return Wrap(
-      spacing: AppSpacing.md,
-      runSpacing: AppSpacing.sm,
-      alignment: WrapAlignment.center,
-      children: [
-        _LegendItem(swatch: phases.period, label: 'Period'),
-        _LegendItem(
-          swatch: phases.predicted,
-          label: 'Expected',
-          outlined: true,
-        ),
-        _LegendItem(
-          swatch: phases.fertile,
-          label: 'Fertile',
-          outlined: true,
-        ),
-        _LegendItem(
-          swatch: phases.ovulation,
-          label: 'Ovulation',
-          single: true,
-          outlined: true,
-        ),
-        _LegendItem(swatch: phases.luteal(), label: 'PMS', outlined: true),
-      ],
-    );
-  }
-}
-
-class _LegendItem extends StatelessWidget {
-  const _LegendItem({
-    required this.swatch,
-    required this.label,
-    this.outlined = false,
-    this.single = false,
-  });
-
-  final PhaseSwatch swatch;
-  final String label;
-  final bool outlined;
-
-  /// A one-day marker, drawn as a tile rather than a capsule.
-  final bool single;
-
-  @override
-  Widget build(BuildContext context) {
-    return MergeSemantics(
+    // Any week will do: only the names of its days are shown.
+    final first = addCalendarDays(DateTime(2024), weekStart.weekday - 1);
+    final style = AppTextStyles.body(
+      fontSize: CycleCalendar._weekdaySize,
+      height: 1.5,
+      fontWeight: FontWeight.w600,
+    ).copyWith(color: context.mutedColor);
+    return ExcludeSemantics(
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          ExcludeSemantics(
-            child: Container(
-              width: single ? AppSpacing.md : AppSpacing.xl,
-              height: AppSpacing.md,
-              decoration: BoxDecoration(
-                color: outlined ? swatch.surface : swatch.fill,
-                borderRadius: BorderRadius.circular(
-                  single ? AppRadii.connected : AppRadii.pill,
-                ),
-                border: outlined
-                    ? Border.all(
-                        color: swatch.border,
-                        width: AppStrokes.hairline,
-                      )
-                    : null,
+          for (var i = 0; i < 7; i++)
+            Expanded(
+              child: Text(
+                DateFormat.E().format(addCalendarDays(first, i))[0],
+                textAlign: TextAlign.center,
+                style: style,
               ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            label,
-            style: Theme.of(
-              context,
-            ).textTheme.labelSmall?.copyWith(color: context.mutedColor),
-          ),
         ],
       ),
     );

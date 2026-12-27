@@ -1,0 +1,64 @@
+{
+  "title": "Partner sharing in CycleCare",
+  "description": "Send a short code and give your partner their own dashboard. You choose each thing they see, and you can stop at any time."
+}
+---
+<section class="page-head">
+<div class="sky" aria-hidden="true"><i class="g-luteal"></i></div>
+<div class="wrap">
+<h1>Your partner gets a dashboard. You&nbsp;keep the&nbsp;diary.</h1>
+<p class="lead">You send a short code. They see only what you turn on, in their own space, on their own phone.</p>
+<p class="lead"><strong>Not switched on yet.</strong> In version {{version}} you send a one-off snapshot instead: a longer code that shows today as it is and does not update. It is not encrypted, so send it only to your partner. The steps below describe how live codes will work.</p>
+</div>
+</section>
+<section class="wrap block" aria-labelledby="how">
+<h2 id="how">Three steps</h2>
+<ol class="steps">
+<li><h3>Choose what to share</h3><p>Phase, day and the period estimate are suggested to start. Mood, symptoms and fertile days stay off until you turn them on. You see a preview before anything is sent.</p></li>
+<li><h3>Send the code</h3>
+<p class="code" role="img" aria-label="An example code, K7QM 4XPD"><span>K7QM</span><span>4XPD</span></p>
+<p>It works once and expires after {{codeHours}} hours. They install CycleCare, say they have a partner code and type it in. No account for either of you.</p></li>
+<li><h3>Say yes</h3><p>Both phones show the same six digits. Check that they match, then approve. Until you do, they see nothing.</p></li>
+</ol>
+</section>
+{{if shot:partner-today}}<section class="wrap duo" aria-label="Screens">
+{{if shot:partner-owner}}<figure><div class="phone">{{shot partner-owner | The sharing screen on your phone, with a switch for each thing you can share. | 300px}}</div><figcaption>Yours</figcaption></figure>{{end}}
+<figure><div class="phone">{{shot partner-today | The dashboard on your partner’s phone, showing today and the likely period dates. | 300px}}</div><figcaption>Theirs</figcaption></figure>
+</section>
+{{end}}<section class="wrap block" aria-labelledby="sees">
+<div class="two-head"><h2 id="sees">What they can see</h2><p>Each line has its own switch.</p></div>
+<div class="table" tabindex="0" role="region" aria-label="Table">
+<table class="sees">
+<thead><tr><th scope="col">Item</th><th scope="col">To start</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cycle phase and day</th><td>Suggested</td></tr>
+<tr><th scope="row">Period estimate, as a range</th><td>Suggested</td></tr>
+<tr><th scope="row">Ideas for supporting you</th><td>Suggested</td></tr>
+<tr><th scope="row">What helps you, in your own picks</th><td>Off</td></tr>
+<tr><th scope="row">Recorded periods</th><td>Off</td></tr>
+<tr><th scope="row">Fertile window, ovulation and premenstrual estimates</th><td>Off</td></tr>
+<tr><th scope="row">Today’s mood, symptoms and pain</th><td>Off</td></tr>
+<tr><th scope="row">Your name</th><td>Off</td></tr>
+<tr><th scope="row">A message you write for them</th><td>Off</td></tr>
+<tr><th scope="row">Daily notes, intimacy, tests, temperature, weight and medication</th><td class="never">Never</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="wrap block prose" aria-labelledby="server">
+<h2 id="server">What passes through a server</h2>
+<p>Two phones need somewhere to meet, so partner sharing is the one part of CycleCare that uses our server. Updates are encrypted on your phone before they are sent, and only your partner’s phone can open them. The server passes them on without the key. Comparing the six digits is what proves nobody swapped the keys on the way.</p>
+<p>The server can see that two installs are linked and when updates arrive. The first name your partner types with the code is readable until you answer, then it is removed. No email or phone number is asked for.</p>
+<h2>Changing your mind</h2>
+<p>Pause to stop new updates. Stop sharing to end the connection and delete your updates from the server. Your partner sees that there is no update. The app does not say why.</p>
+<p>Stopping cannot take back what someone already saw, wrote down or photographed.</p>
+<h2>If sharing does not feel like your choice</h2>
+<p>Nobody should have to share their cycle. You can stop without explaining, and switch off anything that worries you. If you feel unsafe, contact a local support service or your emergency number from a device the other person cannot check.</p>
+<h2>Good to know</h2>
+<ul>
+<li>It works for any couple, or for a friend or relative you trust.</li>
+<li>Someone who tracks their own cycle can also have a partner view.</li>
+<li>Do not use shared estimates to avoid pregnancy.</li>
+</ul>
+<p><a class="more" href="/privacy/#partner">Partner sharing in the privacy policy{{icon forward}}</a></p>
+</section>

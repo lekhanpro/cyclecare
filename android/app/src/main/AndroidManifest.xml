@@ -1,21 +1,71 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The Health Connect client asks for Android 8 (26). This app keeps
+         running on Android 7 (24), so the check is overridden. That is safe
+         because nothing in the library runs there: MainActivity creates the
+         bridge only on Android 9 (28) and later, the oldest that can have
+         Health Connect, Dart hides the feature when there is no bridge, and
+         the one service the library declares is switched off below 28. -->
+    <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />
+
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Relax sounds: a mediaPlayback foreground service. Install-time only. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+
+    <!-- Health Connect. All off until somebody turns one on in the app, and
+         asked for one at a time. No history and no background permission. -->
+    <uses-permission android:name="android.permission.health.READ_MENSTRUATION"/>
+    <uses-permission android:name="android.permission.health.READ_BASAL_BODY_TEMPERATURE"/>
+    <uses-permission android:name="android.permission.health.READ_CERVICAL_MUCUS"/>
+    <uses-permission android:name="android.permission.health.READ_OVULATION_TEST"/>
+    <uses-permission android:name="android.permission.health.READ_SEXUAL_ACTIVITY"/>
+    <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
+    <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
+    <uses-permission android:name="android.permission.health.READ_HYDRATION"/>
+    <uses-permission android:name="android.permission.health.READ_WEIGHT"/>
+    <uses-permission android:name="android.permission.health.READ_BODY_TEMPERATURE"/>
+    <uses-permission android:name="android.permission.health.WRITE_MENSTRUATION"/>
+    <uses-permission android:name="android.permission.health.WRITE_BASAL_BODY_TEMPERATURE"/>
+    <uses-permission android:name="android.permission.health.WRITE_HYDRATION"/>
+
+    <queries>
+        <!-- Health Connect itself, an app of its own before Android 14. -->
+        <package android:name="com.google.android.apps.healthdata"/>
+        <!-- The names of apps that use Health Connect, to say where a value
+             came from. -->
+        <intent>
+            <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+            <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+        </intent>
+    </queries>
 
     <application
         android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
         android:supportsRtl="true">
 
+        <!-- Opened only through the aliases below, or by our own explicit
+             intents. An alias does not inherit meta-data, and Flutter reads it
+             from whichever name the app was opened by, so each one repeats it. -->
         <activity
-            android:name=".MainActivity"
-            android:exported="true"
+            android:name=".AppActivity"
+            android:exported="false"
             android:launchMode="singleTop"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
@@ -28,24 +78,242 @@
               />
             <!-- Widget, shortcut and notification routes are explicit
                  intents checked against a Dart allow-list after the app lock
-                 (MainActivity + lib/core/platform). Flutter's own deep-link
+                 (AppActivity + lib/core/platform). Flutter's own deep-link
                  handling would hand the raw URI straight to the router, so
                  it is switched off. There is no VIEW/BROWSABLE filter. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+        </activity>
+
+        <!-- Not in any build. `flutter run` reads this file before it builds and
+             gives up without an activity that has an icon; see src/dev. -->
+        <activity
+            android:name=".OnlyForFlutterRun"
+            tools:node="remove">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The icons somebody can choose (system/LauncherLooks.kt). Exactly one
+             is enabled. A launcher remembers an icon by its name here, so never
+             rename or remove one; "MainActivity" was the activity's own name up
+             to version 3.0, and icons placed then still point at it. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
             <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="false" />
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookRoseGlass"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_rose_glass"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookNightGarden"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_night_garden"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookPlumDrop"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_plum_drop"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookPaperFlower"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_paper_flower"
+            android:label="${appLabel}"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookCalendar"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_calendar"
+            android:label="@string/look_calendar"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookNotes"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_notes"
+            android:label="@string/look_notes"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookWeather"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_weather"
+            android:label="@string/look_weather"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LookMoon"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/icon_moon"
+            android:label="@string/look_moon"
+            android:targetActivity=".AppActivity">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- "Why does CycleCare want this?", asked by Health Connect on Android
+             13 and older, and through the alias by Android 14 and later. Fixed
+             words without any record, so it stands outside the app lock. -->
+        <activity
+            android:name=".health.HealthRationaleActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/health_rationale_title"
+            android:theme="@style/HealthRationaleTheme">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
             </intent-filter>
         </activity>
+        <activity-alias
+            android:name=".health.HealthPermissionUsage"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".health.HealthRationaleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Belongs to the Health Connect client. Off where the client is not
+             used. -->
+        <service
+            android:name="androidx.health.platform.client.impl.sdkservice.HealthDataSdkService"
+            android:enabled="@bool/health_connect_possible"
+            android:exported="true"
+            tools:replace="android:enabled"/>
 
         <!-- Home screen widgets. Not exported: the system widget host and
-             system time broadcasts still reach them. -->
+             system time broadcasts still reach them. The first two redraw
+             the others as well. -->
         <receiver
             android:name=".widget.CountdownWidgetProvider"
             android:exported="false"
@@ -77,9 +345,87 @@
                 android:resource="@xml/cyclecare_widget_overview_info" />
         </receiver>
 
+        <receiver
+            android:name=".widget.RingWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_ring_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ring_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.WeekWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_week_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_week_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.QuickLogWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_quick_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.CompanionWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_companion_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_companion_info" />
+        </receiver>
+        <!-- A tap on the quick log widget. -->
+        <receiver
+            android:name=".widget.QuickLogReceiver"
+            android:exported="false" />
+
+        <!-- Quick settings: Log today. Only the system may bind to it. -->
+        <service
+            android:name=".system.LogTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_log"
+            android:label="@string/widget_action_log"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".system.AppUpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Relax sounds play on with the screen off (lib/features/relax). -->
+        <service
+            android:name=".relax.RelaxService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <!-- Runs the Taken and Snooze buttons without opening the app. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false" />
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false" />

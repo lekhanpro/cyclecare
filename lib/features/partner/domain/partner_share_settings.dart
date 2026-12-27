@@ -1,65 +1,75 @@
 import 'dart:convert';
 
+import '../../../core/utils/calendar_day.dart';
+import '../../tracking/domain/life_stage.dart';
+import 'partner_about.dart';
+import 'partner_help.dart';
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Partner share settings (owner side)
 //
-// One record says what the owner shares, with whom, for how far back, and
-// whether sharing is on at all. It feeds the one-off share code, the live
-// server link and the "what your partner sees" preview, so the three cannot
-// disagree.
+// One record says what the owner shares, for how far back, and whether sharing
+// is on at all. The one-off code, every live link and the preview are built from
+// it and from nothing else, so they cannot disagree.
 //
 // Privacy rules held here, not in the UI:
 //  • Stored defaults share nothing. A category is only ever sent after the
 //    owner completes setup and ticks the consent box ([consentedAt]).
 //  • The setup screen *suggests* [PartnerShareSettings.suggestedCategories]
-//    (phase, period estimate, partner tips). Fertility timing, mood,
+//    (phase, period estimate, tips). Fertility timing, mood,
 //    symptoms and pain stay off until chosen one by one.
 //  • Intimacy, protection, sex drive, pregnancy/ovulation tests and daily
 //    notes have no category at all, so no switch, bug or modified setting can
 //    send them. [PartnerShareSettings.neverShared] names them for the UI.
 //  • Pausing or stopping is local and immediate: a paused owner produces no
 //    snapshot, no code and no upload.
+//  • Entering or leaving pregnancy or the time after one pauses sharing until
+//    the owner looks at it again ([PartnerShareSettings.heldFor]). So does
+//    first period mode, and hormonal contraception for somebody who shares a
+//    fertility estimate, because its fields would vanish from the other phone.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// One thing a partner can be shown. Wire names match the server consent
-/// field names, so a category maps 1:1 onto `PartnerConsent.fields`.
+/// One thing a partner can be shown.
 enum PartnerCategory {
   phase(
     'phase',
-    'Cycle phase & day',
-    'Which phase you are in and the cycle day',
+    'Cycle phase and day',
+    'Period, between periods or before the period. No ovulation.',
   ),
   periodEstimate(
     'next_period',
     'Period estimate',
-    'When your next period is likely, as a range of dates',
+    'A range of dates. They can set a reminder from it.',
   ),
   history(
     'history',
     'Recorded periods',
-    'Period dates you logged, within the time window below',
+    'Dates you logged, as far back as you choose.',
   ),
-  tips(
-    'support_tip',
-    'Partner tips',
-    'Gentle ideas for supporting you in this phase',
-  ),
+  tips('support_tip', 'Ideas for support', 'General ideas with sources.'),
+  help('help', 'What helps me', 'Your own picks, shown first.'),
   fertileWindow(
     'fertile',
     'Fertile-window estimate',
-    'Estimated fertile days. Not reliable for contraception.',
+    'Not reliable for contraception. Phases then get their full names, '
+        'ovulation too.',
   ),
-  ovulation('ovulation', 'Ovulation estimate', 'The single estimated day'),
-  pms('pms', 'PMS-window estimate', 'The days before your period'),
-  mood('mood', 'Today’s mood', 'Only on days you log one'),
-  symptoms('symptoms', 'Today’s symptoms', 'Only on days you log them'),
-  pain('pain', 'Today’s pain level', 'Only on days you log it'),
-  name('name', 'Your name', 'So your partner knows whose update it is'),
-  note('note', 'A message from you', 'A line you write yourself');
+  ovulation(
+    'ovulation',
+    'Ovulation estimate',
+    'The single day. Phases then get their full names.',
+  ),
+  pms('pms', 'PMS-window estimate', 'The days before your period.'),
+  mood('mood', 'Mood', 'Only on the day you log it.'),
+  symptoms('symptoms', 'Symptoms', 'Only on the day you log them.'),
+  pain('pain', 'Pain level', 'Only on the day you log it.'),
+  name('name', 'Your name', 'So they know whose update it is.'),
+  note('note', 'A message from you', 'A line you write yourself.'),
+  about('about', 'About me', 'Small things you write down for them.');
 
   const PartnerCategory(this.wire, this.label, this.description);
 
-  /// The consent field name used on the wire and by the server allow-list.
+  /// The name this choice is stored under.
   final String wire;
   final String label;
   final String description;
@@ -101,13 +111,10 @@ enum PartnerHistoryWindow {
   /// Earliest period start that may be shared, counted back from [today].
   /// Null for [todayOnly]: nothing from the past.
   DateTime? cutoff(DateTime today) {
-    final day = DateTime(today.year, today.month, today.day);
     return switch (this) {
       PartnerHistoryWindow.todayOnly => null,
-      PartnerHistoryWindow.oneCycle => day.subtract(const Duration(days: 60)),
-      PartnerHistoryWindow.threeCycles => day.subtract(
-        const Duration(days: 120),
-      ),
+      PartnerHistoryWindow.oneCycle => addCalendarDays(today, -60),
+      PartnerHistoryWindow.threeCycles => addCalendarDays(today, -120),
     };
   }
 
@@ -123,11 +130,18 @@ class PartnerShareSettings {
   const PartnerShareSettings({
     this.categories = const {},
     this.historyWindow = PartnerHistoryWindow.oneCycle,
-    this.partnerName = '',
     this.note = '',
+    this.noteAt,
+    this.helps = const {},
+    this.about = const {},
+    this.reactions = true,
     this.paused = false,
     this.consentedAt,
+    this.consentedStage,
+    this.stageHeld = false,
     this.lastSharedAt,
+    this.hormonal,
+    this.reviewedAt,
   });
 
   static const int schemaVersion = 2;
@@ -143,7 +157,8 @@ class PartnerShareSettings {
 
   /// Logged details that have no share category and can never leave.
   static const List<String> neverShared = [
-    'Intimacy, protection and sex drive',
+    'Intimacy, protection, sex drive and moods about sex',
+    'Symptoms about ovulation, bleeding or intimate parts',
     'Pregnancy and ovulation tests',
     'Daily notes and journal entries',
     'Temperature, weight and medication',
@@ -152,11 +167,18 @@ class PartnerShareSettings {
   final Set<PartnerCategory> categories;
   final PartnerHistoryWindow historyWindow;
 
-  /// Who the owner is sharing with, for their own reference only.
-  final String partnerName;
-
   /// The owner's message (sent only with [PartnerCategory.note]).
   final String note;
+  final DateTime? noteAt;
+
+  /// What the owner says helps them (sent only with [PartnerCategory.help]).
+  final Set<HelpIdea> helps;
+
+  /// Small things the owner wrote (sent only with [PartnerCategory.about]).
+  final Map<AboutLine, String> about;
+
+  /// Whether a partner may send one of the fixed phrases back.
+  final bool reactions;
 
   /// True stops every snapshot, code and upload until resumed.
   final bool paused;
@@ -165,13 +187,99 @@ class PartnerShareSettings {
   /// nothing is shared whatever [categories] says.
   final DateTime? consentedAt;
 
+  /// Which part of life that consent was given for; see [heldFor].
+  final String? consentedStage;
+
+  /// Set once sharing was held for a change of stage. It stays held until the
+  /// owner answers, even when life returns to the stage they agreed in: cycles
+  /// coming back after a pregnancy must not restart sharing by themselves.
+  final bool stageHeld;
+
   /// When an update last left this phone (code shared or upload sent).
   final DateTime? lastSharedAt;
+
+  /// Whether hormonal contraception was in use when the owner last agreed, or
+  /// since then while it made no difference to what they share. Null in records
+  /// from before 3.2, which are never held for it.
+  final bool? hormonal;
+
+  /// When the owner last said that what they share is still right.
+  final DateTime? reviewedAt;
+
+  /// How long after agreeing, and then how often, the owner is asked whether it
+  /// is still right.
+  static const firstReview = Duration(days: 7);
+  static const laterReview = Duration(days: 90);
+
+  /// Whether to ask now. Sharing something more is a new agreement.
+  bool reviewDueAt(DateTime now) {
+    final agreed = consentedAt;
+    if (agreed == null || !isSharing) return false;
+    final reviewed = reviewedAt;
+    final from = reviewed == null || reviewed.isBefore(agreed)
+        ? agreed.add(firstReview)
+        : reviewed.add(laterReview);
+    return !now.isBefore(from);
+  }
+
+  bool get sharesFertility => categories.any((c) => c.isFertility);
 
   bool get isSetUp => consentedAt != null;
 
   /// Whether anything may be shared right now.
   bool get isSharing => isSetUp && !paused && categories.isNotEmpty;
+
+  /// The part of life [policy] describes, as far as consent to share goes.
+  /// Everything that has cycles counts as one.
+  static String stageOf(EstimatePolicy policy) => switch (policy.pause) {
+    EstimatePause.pregnancy => 'pregnancy',
+    EstimatePause.postpartum => 'after_pregnancy',
+    _ => policy.firstPeriods ? 'first_periods' : 'cycles',
+  };
+
+  /// Whether [policy] says hormonal contraception is in use. Null where the
+  /// answer changes nothing.
+  static bool? hormonalOf(EstimatePolicy policy) => switch (policy.pause) {
+    EstimatePause.none => false,
+    EstimatePause.hormonal => true,
+    _ => null,
+  };
+
+  /// True when life has changed since the owner agreed to share. A pregnancy
+  /// starting or ending would otherwise show up on another phone by itself, so
+  /// sharing waits until the owner has looked at it.
+  ///
+  /// Starting or stopping hormonal contraception holds only somebody who shares a
+  /// fertility estimate. For everybody else the message stays the same, and a
+  /// sudden pause would be the only sign of it.
+  bool heldFor(EstimatePolicy policy) {
+    if (!isSetUp) return false;
+    if (stageHeld || stageOf(policy) != (consentedStage ?? 'cycles')) {
+      return true;
+    }
+    final now = hormonalOf(policy);
+    return sharesFertility &&
+        hormonal != null &&
+        now != null &&
+        now != hormonal;
+  }
+
+  /// What would happen if the owner continued after a hold.
+  String heldText(EstimatePolicy policy) {
+    if (!policy.period) {
+      return 'Your tracking has changed. If you continue, no cycle or period '
+          'dates are shared, only the other things you chose.';
+    }
+    if (hormonalOf(policy) ?? false) {
+      return sharesFertility
+          ? 'Your tracking has changed. If you continue, fertile days and '
+                'ovulation are gone from what they see. They may notice.'
+          : 'Your tracking has changed. If you continue, period estimates are '
+                'shared again.';
+    }
+    return 'Your tracking has changed. If you continue, cycle and period '
+        'estimates are shared again.';
+  }
 
   /// The categories that actually apply now: none until consent, none while
   /// paused.
@@ -181,26 +289,34 @@ class PartnerShareSettings {
   bool shares(PartnerCategory category) =>
       effectiveCategories.contains(category);
 
-  /// Consent field names for a live link.
-  List<String> get consentFields => [
-    for (final c in PartnerCategory.values)
-      if (effectiveCategories.contains(c)) c.wire,
-  ];
-
   PartnerShareSettings copyWith({
     Set<PartnerCategory>? categories,
     PartnerHistoryWindow? historyWindow,
-    String? partnerName,
     String? note,
+    Object? noteAt = _keep,
+    Set<HelpIdea>? helps,
+    Map<AboutLine, String>? about,
+    bool? reactions,
     bool? paused,
     Object? consentedAt = _keep,
+    String? consentedStage,
+    bool? stageHeld,
     Object? lastSharedAt = _keep,
+    bool? hormonal,
+    DateTime? reviewedAt,
   }) => PartnerShareSettings(
     categories: categories ?? this.categories,
     historyWindow: historyWindow ?? this.historyWindow,
-    partnerName: partnerName ?? this.partnerName,
     note: note ?? this.note,
+    noteAt: identical(noteAt, _keep) ? this.noteAt : noteAt as DateTime?,
+    helps: helps ?? this.helps,
+    about: about ?? this.about,
+    reactions: reactions ?? this.reactions,
     paused: paused ?? this.paused,
+    consentedStage: consentedStage ?? this.consentedStage,
+    stageHeld: stageHeld ?? this.stageHeld,
+    hormonal: hormonal ?? this.hormonal,
+    reviewedAt: reviewedAt ?? this.reviewedAt,
     consentedAt: identical(consentedAt, _keep)
         ? this.consentedAt
         : consentedAt as DateTime?,
@@ -215,9 +331,17 @@ class PartnerShareSettings {
     'v': schemaVersion,
     'categories': [for (final c in categories) c.wire],
     'history': historyWindow.wire,
-    'partner_name': partnerName,
     'note': note,
+    'note_at': noteAt?.toUtc().toIso8601String(),
+    'helps': [for (final h in helps) h.name],
+    if (about.isNotEmpty) 'about': AboutLine.write(about),
+    'reactions': reactions,
     'paused': paused,
+    'consented_stage': consentedStage,
+    if (stageHeld) 'stage_held': true,
+    if (hormonal != null) 'hormonal': hormonal,
+    if (reviewedAt != null)
+      'reviewed_at': reviewedAt!.toUtc().toIso8601String(),
     'consented_at': consentedAt?.toUtc().toIso8601String(),
     'last_shared_at': lastSharedAt?.toUtc().toIso8601String(),
   };
@@ -239,8 +363,18 @@ class PartnerShareSettings {
     return PartnerShareSettings(
       categories: categories,
       historyWindow: PartnerHistoryWindow.fromWire(json['history']),
-      partnerName: _clip(json['partner_name'], maxNameLength),
       note: _clip(json['note'], maxNoteLength),
+      noteAt: time(json['note_at']),
+      helps: {
+        if (json['helps'] case final List<Object?> ids)
+          for (final id in ids) ?HelpIdea.fromId(id),
+      },
+      about: AboutLine.read(json['about']),
+      reactions: json['reactions'] != false,
+      consentedStage: json['consented_stage'] as String?,
+      stageHeld: json['stage_held'] == true,
+      hormonal: json['hormonal'] is bool ? json['hormonal'] as bool : null,
+      reviewedAt: time(json['reviewed_at']),
       paused: json['paused'] == true,
       consentedAt: time(json['consented_at']),
       lastSharedAt: time(json['last_shared_at']),
@@ -264,12 +398,6 @@ class PartnerShareSettings {
     final trimmed = value.trim();
     return trimmed.length > max ? trimmed.substring(0, max) : trimmed;
   }
-
-  /// Validates a partner name before saving. Returns an error or null.
-  static String? validateName(String value) =>
-      value.trim().length > maxNameLength
-      ? 'Keep the name to $maxNameLength characters.'
-      : null;
 
   /// Validates the owner's message. Returns an error or null.
   static String? validateNote(String value) =>
@@ -302,6 +430,19 @@ abstract final class LegacyPartnerKeys {
     pms: PartnerCategory.pms,
     pain: PartnerCategory.pain,
   };
+
+  static const List<String> all = [
+    phase,
+    nextPeriod,
+    mood,
+    symptoms,
+    fertile,
+    tip,
+    ovulation,
+    pms,
+    pain,
+    note,
+  ];
 }
 
 /// Builds v2 settings from the v1 switches, preserving every choice.
@@ -338,48 +479,4 @@ PartnerShareSettings migrateLegacyPartnerSettings({
         : note,
     consentedAt: now,
   );
-}
-
-// ── Pairing codes ────────────────────────────────────────────────────────────
-
-/// What a pasted code turned out to be.
-enum PairingCodeKind {
-  /// A live-link invitation from a partner server (`CCLINK-<48 hex>`).
-  invite,
-
-  /// A self-contained one-off update (`CC1-<payload>-<check>`).
-  update,
-}
-
-class PairingCode {
-  const PairingCode(this.kind, this.value);
-  final PairingCodeKind kind;
-
-  /// Normalised: whitespace removed, invite prefix and hex in canonical case.
-  final String value;
-}
-
-final RegExp _inviteBody = RegExp(r'^[0-9a-f]{48}$');
-
-/// Classifies and normalises whatever the partner pasted, so one box accepts
-/// either kind of code. Returns null for anything that is neither.
-///
-/// Messaging apps wrap and re-case long strings, so whitespace is removed and
-/// the invite prefix is matched case-insensitively. The update code's own
-/// checksum is still verified later by `decodeShareCode`.
-PairingCode? parsePairingCode(String input) {
-  final compact = input.replaceAll(RegExp(r'\s'), '');
-  if (compact.isEmpty || compact.length > 8192) return null;
-  final upper = compact.toUpperCase();
-  if (upper.startsWith('CCLINK-')) {
-    final body = compact.substring(7).toLowerCase();
-    return _inviteBody.hasMatch(body)
-        ? PairingCode(PairingCodeKind.invite, 'CCLINK-$body')
-        : null;
-  }
-  // The payload is base64url and may itself contain dashes.
-  if (upper.startsWith('CC1-') && compact.lastIndexOf('-') > 4) {
-    return PairingCode(PairingCodeKind.update, compact);
-  }
-  return null;
 }

@@ -1,3 +1,4 @@
+import '../../../core/utils/calendar_day.dart';
 import 'cycle_models.dart';
 import 'tracking_options.dart';
 
@@ -54,8 +55,12 @@ class DailyLogValidator {
   /// The most moods one day can hold.
   static const int maxMoods = DailyLog.maxMoods;
 
-  static List<DailyLogIssue> validate(DailyLog log) {
+  /// Pass [today] when saving: a day that has not happened cannot be observed.
+  static List<DailyLogIssue> validate(DailyLog log, {DateTime? today}) {
     final issues = <DailyLogIssue>[];
+    if (today != null && calendarDaysBetween(today, log.date) > 0) {
+      issues.add(const DailyLogIssue('date', 'this day has not happened yet'));
+    }
 
     void range(String field, num? value, num min, num max, String unit) {
       if (value == null) return;
@@ -105,6 +110,12 @@ class DailyLogValidator {
     range('waterMl', log.waterMl, 0, 10000, ' ml');
     range('exerciseMinutes', log.exerciseMinutes, 0, 1440, ' min');
 
+    range('padCount', log.padCount, 0, 60, '');
+    range('tamponCount', log.tamponCount, 0, 60, '');
+    range('cupEmpties', log.cupEmpties, 0, 60, '');
+    range('cupMl', log.cupMl, 0, 1000, ' ml');
+    range('nightChanges', log.nightChanges, 0, 20, '');
+
     length('medicineName', log.medicineName, medicineNameMaxLength);
     length('medicineDose', log.medicineDose, medicineDoseMaxLength);
     length('testNote', log.testNote, testNoteMaxLength);
@@ -124,10 +135,12 @@ class DailyLogValidator {
     option('libido', log.libido, libidoOptions);
     option('pregnancyTest', log.pregnancyTest, testResultOptions);
     option('ovulationTest', log.ovulationTest, testResultOptions);
+    option('changeRate', log.changeRate, changeRateOptions);
 
     options('painLocation', log.painLocations, painLocationOptions);
     options('exerciseType', log.exerciseTypes, exerciseTypeOptions);
     options('careActions', log.careActions, careActionOptions);
+    options('painContext', log.painContexts, painContextOptions);
 
     return issues;
   }

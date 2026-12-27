@@ -9,8 +9,32 @@ void main() {
   for (final dark in [false, true]) {
     final mode = dark ? 'dark' : 'light';
     testShot('education library $mode', (tester) async {
-      await pumpShotApp(tester, route: '/education', dark: dark, height: 2400);
+      await pumpShotApp(
+        tester,
+        route: '/education',
+        dark: dark,
+        height: 2400,
+        prefs: {
+          ...ShotSeed.typical(),
+          'cyclecare.education_read.v1': ['cycle-phases', 'bloating-fluid'],
+        },
+      );
       await captureShot(tester, 'edu-library-$mode');
+      expect(tester.takeException(), isNull);
+    });
+    testShot('education, opened from a shelf $mode', (tester) async {
+      await pumpShotScreen(
+        tester,
+        const EducationScreen(
+          title: 'Fertility',
+          categories: {
+            ArticleCategory.fertility,
+            ArticleCategory.contraception,
+          },
+        ),
+        dark: dark,
+      );
+      await captureShot(tester, 'edu-shelf-$mode');
       expect(tester.takeException(), isNull);
     });
     for (final id in ['menopause-hrt', 'normal-period']) {

@@ -4,12 +4,13 @@ import 'package:cyclecare/core/services/ai_service.dart';
 import 'package:cyclecare/features/partner/application/partner_sharing_controller.dart';
 import 'package:cyclecare/features/partner/domain/partner_snapshot_builder.dart';
 import 'package:cyclecare/features/settings/application/backup_service.dart';
+import 'package:cyclecare/features/settings/application/full_backup.dart';
+import 'package:cyclecare/features/settings/application/full_backup_service.dart';
 import 'package:cyclecare/features/tracking/data/cycle_repository.dart';
-import 'package:cyclecare/features/tracking/domain/cycle_analytics.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_health_report.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/daily_log_validator.dart';
-import 'package:cyclecare/features/tracking/domain/insights_extras.dart';
+import 'package:cyclecare/features/tracking/domain/insights_summary.dart';
 import 'package:cyclecare/features/tracking/domain/logging_catalog.dart';
 import 'package:cyclecare/features/tracking/domain/month_summary.dart';
 import 'package:cyclecare/features/tracking/domain/record_summaries.dart';
@@ -265,7 +266,10 @@ void main() {
       expect(preview.logs.single.moods, ['Calm', 'Tension', 'Tired']);
 
       await repository.deleteAll();
-      await service.restore(preview);
+      await const FullBackupService().restore(
+        FullBackup.fromLegacy(preview),
+        RestoreMode.replace,
+      );
       final restored = repository.loadLogs().single;
       expect(restored.moods, ['Calm', 'Tension', 'Tired']);
       expect(restored.mood, 'Calm');
@@ -335,41 +339,30 @@ void main() {
       expect(daysWithMood(logs), 3);
     });
 
-    test('insights moodCounts and moodLoggedDays', () {
-      final a = CycleAnalytics(
-        periods: const [],
-        logs: logs,
-        preferences: const CyclePreferences(),
-      );
-      expect(moodCounts(a).first, (mood: 'Tired', count: 2));
-      expect(moodCounts(a).map((m) => m.mood), containsAll(['Calm', 'Happy']));
-      expect(moodLoggedDays(a), 3);
-    });
-
-    test('moodByPhase adds one to each mood of a day', () {
-      // Two completed cycles so the logs fall inside a known phase.
-      final a = CycleAnalytics(
-        periods: [
-          CycleEvent(
-            id: 'a',
-            startDate: DateTime(2025, 9, 1),
-            endDate: DateTime(2025, 9, 5),
-          ),
+    test('Insights counts every mood of a day in its part of the cycle', () {
+      final cycles = buildInsightCycles(
+        [
+          CycleEvent(id: 'c', startDate: DateTime(2025, 10, 27)),
           CycleEvent(
             id: 'b',
             startDate: DateTime(2025, 9, 29),
             endDate: DateTime(2025, 10, 3),
           ),
-          CycleEvent(id: 'c', startDate: DateTime(2025, 10, 27)),
         ],
-        logs: logs,
-        preferences: const CyclePreferences(),
+        logs,
+        DateTime(2025, 11, 1),
       );
-      final menstrual = moodByPhase(a)[CyclePhase.menstrual]!;
-      // 4 mood selections over 3 days: Tired 2, Calm 1, Happy 1.
-      expect(menstrual['Tired'], closeTo(0.5, 1e-9));
-      expect(menstrual['Calm'], closeTo(0.25, 1e-9));
-      expect(menstrual['Happy'], closeTo(0.25, 1e-9));
+      final placed = placeLogs(
+        [for (final cycle in cycles) cycle.event],
+        logs,
+        DateTime(2025, 11, 1),
+      );
+      final period = summariseParts(
+        placed,
+        cycles.reversed.toList(),
+      )[CyclePart.period]!;
+      expect(period.moodDays, 3);
+      expect(period.moods.first, ('Tired', 2));
     });
 
     test('month summary counts mood days and every mood', () {
@@ -452,7 +445,6 @@ void main() {
           DailyLog(date: _day, moods: const ['Calm', 'Sensitive']),
         ],
         prediction: null,
-        includeIntimacy: false,
       );
       expect(
         context.map((m) => m.values.join(' ')).join('\n'),

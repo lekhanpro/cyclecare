@@ -1,10 +1,49 @@
-# v2.2.0 implementation and verification
+# Release verification
+
+What each release was checked against, and what was not checked. The
+production source is Flutter under `lib/`; material under `redesign/` is design
+evidence, not app behaviour.
+
+## v2.4.0 (13 December 2026)
+
+Checked by the [Build & Release run](https://github.com/lekhanpro/cyclecare/actions/runs/49066043367)
+for tag `v2.4.0`:
+
+| Check | Result |
+| --- | --- |
+| Partner database contract (PGlite, migration 002) | All checks passed |
+| `flutter analyze lib test` | No errors or warnings (213 infos) |
+| `flutter test` | 897 passed, 168 skipped (opt-in screenshot tests) |
+| Release layout matrix, 18 routes, light/dark, 200% text | 74 passed, no layout exceptions |
+| APK signature (`apksigner verify`) | Verified, APK Signature Scheme v2 |
+| App bundle signature (`jarsigner -verify`) | Verified |
+| Checksums | `SHA256SUMS.txt` published with the release |
+
+Behaviour covered by tests includes range predictions and luteal learning,
+the four cycle-pattern checks, partner share settings and their v1 → v2
+migration, share-code decoding, CSV export, journal search, water undo,
+period-start confirmation, contraction and breathing timers, log
+customisation, Reduce transparency, and privacy mode through the platform
+channel.
+
+Not yet verified:
+
+- The Liquid Glass lens on a real phone (Vulkan). It has been checked on an
+  emulator (OpenGL ES); test renders show the frosted-blur fallback.
+- Privacy mode (FLAG_SECURE) and home-screen widgets on a device.
+- Live partner sync with the history window. It needs
+  `supabase/migrations/003_partner_history_and_range.sql` deployed and a
+  two-device check.
+- Prediction accuracy on real-world data. Published figures come from
+  synthetic replays ([method](prediction-evaluation.md)).
+
+## v2.2.0 implementation and verification
 
 The production source is Flutter under `lib/`. Browser material under `redesign/`
 is design/research evidence and is maintained separately. Historical status prose
 inside that handoff describes its original inspection, not the current app.
 
-## Four-batch implementation
+### Four-batch implementation
 
 | Batch | Production behavior and evidence |
 | --- | --- |
@@ -23,7 +62,7 @@ general free-text notes and unselected sensitive information. Pain-diary rows ar
 labelled separately because they may overlap daily entries; no observations are
 silently merged or removed. Report date boundaries and private defaults have tests.
 
-## Verification commands
+### Verification commands
 
 Local verification on 3 November 2026 passed 397 behavior/unit/widget tests;
 65 opt-in screenshot tests were skipped in that ordinary run. The explicit final
@@ -67,7 +106,7 @@ CI stores those PNGs as artifacts. Release CI repeats behavioral and layout chec
 before building, verifies signatures, produces SHA-256 checksums and publishes the
 APK/AAB. The README embeds current Flutter captures, not browser prototype images.
 
-## Information boundaries and sources
+### Information boundaries and sources
 
 The wording for care prompts was checked against the
 [NHS period pain guidance](https://www.nhs.uk/symptoms/period-pain/) and

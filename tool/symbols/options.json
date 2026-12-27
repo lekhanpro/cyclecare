@@ -1,0 +1,268 @@
+{
+ "flow": [
+  "None",
+  "Spotting",
+  "Light",
+  "Medium",
+  "Heavy",
+  "Very heavy"
+ ],
+ "mood": [
+  "Happy",
+  "Calm",
+  "Energetic",
+  "Sensitive",
+  "Sad",
+  "Anxious",
+  "Irritable",
+  "Emotional",
+  "Focused",
+  "Stressed",
+  "Tired",
+  "Mood swings",
+  "Confident",
+  "Confusion",
+  "Tension",
+  "Sleepy",
+  "Exhausted",
+  "Normal",
+  "Depressed",
+  "Surprised",
+  "Worried",
+  "Stunned",
+  "Accomplished",
+  "Smug",
+  "Indifferent",
+  "Sexy",
+  "Assertive",
+  "Impatient",
+  "Pensive",
+  "Weird",
+  "Excited",
+  "Hopeful",
+  "Horny",
+  "In love",
+  "Peaceful",
+  "Playful",
+  "Proud",
+  "Relaxed",
+  "Satisfied",
+  "Silly",
+  "Hyped",
+  "Jealous",
+  "Frustrated",
+  "Angry",
+  "Grumpy",
+  "Cranky",
+  "Disappointed",
+  "Tormented",
+  "Insecure",
+  "Bored",
+  "Lonely",
+  "Panicky",
+  "Ashamed",
+  "Ill"
+ ],
+ "symptomsBody": [
+  "Cramps",
+  "Headache",
+  "Back pain",
+  "Tender breasts",
+  "Dizziness",
+  "Pelvic discomfort",
+  "Migraine",
+  "Joint pain",
+  "Muscle pain",
+  "Lower back tension",
+  "Pelvic pressure",
+  "Weight gain",
+  "Body aches",
+  "Breast sensitivity",
+  "Neck pain",
+  "Shoulder pain",
+  "Ovulation pain",
+  "Bleeding",
+  "Breast texture changes",
+  "Vaginal dryness",
+  "Vaginal irritation"
+ ],
+ "symptomsDigestion": [
+  "Bloating",
+  "Nausea",
+  "Cravings",
+  "Digestive changes",
+  "Constipation",
+  "Diarrhea",
+  "Appetite changes",
+  "Heartburn",
+  "Flatulence",
+  "Hunger",
+  "Stomach pain"
+ ],
+ "symptomsSkin": [
+  "Acne",
+  "Spotting",
+  "Oily skin",
+  "Dry skin",
+  "Skin sensitivity",
+  "Hair changes",
+  "Clear skin",
+  "Itchiness",
+  "Skin rash"
+ ],
+ "symptomsRest": [
+  "Fatigue",
+  "Sleep changes",
+  "Hot flashes",
+  "Night sweats",
+  "Insomnia",
+  "Low energy",
+  "Brain fog",
+  "Chills",
+  "Feeling warm",
+  "Fever",
+  "Poor sleep",
+  "Sickness"
+ ],
+ "painLevel": [
+  "0",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10"
+ ],
+ "painLocation": [
+  "Lower belly",
+  "Lower back",
+  "Head",
+  "Breasts",
+  "Joints",
+  "Other"
+ ],
+ "painInterference": [
+  "No interference",
+  "Some activities harder",
+  "Unable to do usual activities",
+  "Not sure"
+ ],
+ "discharge": [
+  "None",
+  "Light",
+  "Creamy",
+  "Watery",
+  "Sticky",
+  "Unusual",
+  "Egg-white",
+  "With blood",
+  "Green"
+ ],
+ "cervicalMucus": [
+  "Dry",
+  "Sticky",
+  "Creamy",
+  "Watery",
+  "Egg-white"
+ ],
+ "cervicalPosition": [
+  "Low",
+  "Medium",
+  "High"
+ ],
+ "cervicalFirmness": [
+  "Firm",
+  "Medium",
+  "Soft"
+ ],
+ "cervicalOpening": [
+  "Closed",
+  "Partially open",
+  "Open"
+ ],
+ "temperatureContext": [
+  "Usual conditions",
+  "Disrupted sleep",
+  "Illness or fever",
+  "Different measurement time",
+  "Alcohol",
+  "Other disturbance"
+ ],
+ "sleepQuality": [
+  "Restful",
+  "Light sleep",
+  "Restless",
+  "Interrupted"
+ ],
+ "energy": [
+  "Low",
+  "Steady",
+  "High"
+ ],
+ "exerciseType": [
+  "Walking",
+  "Running",
+  "Yoga",
+  "Swimming",
+  "Cycling",
+  "Strength",
+  "Pilates",
+  "Dancing",
+  "HIIT",
+  "Other"
+ ],
+ "appetite": [
+  "Less than usual",
+  "As usual",
+  "More than usual",
+  "Cravings"
+ ],
+ "intimacy": [
+  "None",
+  "Partnered",
+  "Solo",
+  "Prefer not to say",
+  "Kissing"
+ ],
+ "protection": [
+  "Condom",
+  "Regular method",
+  "Other",
+  "None",
+  "Not sure"
+ ],
+ "libido": [
+  "Low",
+  "Usual",
+  "High",
+  "Not sure"
+ ],
+ "pregnancyTest": [
+  "Positive",
+  "Negative",
+  "Unclear",
+  "Not taken"
+ ],
+ "ovulationTest": [
+  "Positive",
+  "Negative",
+  "Unclear",
+  "Not taken"
+ ],
+ "medicineTaken": [
+  "Taken",
+  "Not taken"
+ ],
+ "careActions": [
+  "Heat pad",
+  "Rest",
+  "Stretching",
+  "Breathing",
+  "A little walk",
+  "Other"
+ ]
+}

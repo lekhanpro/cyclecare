@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 
 import '../core/theme/cyclecare_theme.dart';
 import 'glass.dart';
+import 'liquid_pane.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -187,7 +188,7 @@ class _CollapsedTopBar extends StatelessWidget {
                       ? null
                       : GlassIconButton(
                           icon: AppIcons.back,
-                          size: 36,
+                          size: 40,
                           iconSize: 18,
                           onTap: onBack,
                           semanticLabel: backLabel == null
@@ -208,8 +209,10 @@ class _CollapsedTopBar extends StatelessWidget {
   }
 }
 
-/// A full-width bar of blurred chrome glass with a bottom hairline: the
+/// A full-width bar of frosted chrome glass with a bottom hairline: the
 /// collapsed top bar, and the background of [GlassAppBar].
+///
+/// Frosted on every phone. It runs edge to edge, so it has no rim to refract.
 class GlassBar extends StatelessWidget {
   const GlassBar({super.key, required this.child, this.showSeparator = true});
 
@@ -219,31 +222,145 @@ class GlassBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final plain = GlassPreferences.reduceTransparencyOf(context);
+    final tier = GlassPreferences.tierOf(context);
     final spec = GlassTokens.spec(GlassMaterial.chrome, brightness);
+    final fill = switch (tier) {
+      GlassTier.solid => spec.opaqueFill,
+      GlassTier.painted => GlassTokens.paintedFill(spec.fill),
+      GlassTier.frosted || GlassTier.refractive => spec.fill,
+    };
     return ClipRect(
       child: GlassBlur(
         material: GlassMaterial.chrome,
-        child: LiquidLens(
-          spec: LensSpec.bar,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: plain ? spec.opaqueFill : spec.fill,
-              border: showSeparator
-                  ? Border(
-                      bottom: BorderSide(
-                        color: GlassTokens.separator(brightness),
-                        width: 0.5,
-                      ),
-                    )
-                  : null,
-            ),
-            child: child,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: fill,
+            border: showSeparator
+                ? Border(
+                    bottom: BorderSide(
+                      color: GlassTokens.separator(brightness),
+                      width: 0.5,
+                    ),
+                  )
+                : null,
           ),
+          child: child,
         ),
       ),
     );
   }
+}
+
+/// Keeps the clock and battery readable on a page with no app bar.
+///
+/// Clear at the top of the page. As content scrolls up, the page's own colour
+/// gathers behind the status bar, following the finger. It is a painted
+/// gradient: nothing is blurred and nothing rebuilds.
+class StatusBarScrim extends StatefulWidget {
+  const StatusBarScrim({super.key, required this.child, this.clearUntil = 0});
+
+  /// The scrolling page.
+  final Widget child;
+
+  /// How far the page scrolls before the scrim starts, for a page that opens
+  /// with a picture of its own.
+  final double clearUntil;
+
+  @override
+  State<StatusBarScrim> createState() => _StatusBarScrimState();
+}
+
+class _StatusBarScrimState extends State<StatusBarScrim> {
+  final ValueNotifier<double> _amount = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  bool _follow(ScrollMetrics metrics, int depth) {
+    if (depth == 0 && metrics.axis == Axis.vertical) {
+      _amount.value = ((metrics.pixels - widget.clearUntil) / 24).clamp(
+        0.0,
+        1.0,
+      );
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _follow(n.metrics, n.depth),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => _follow(n.metrics, n.depth),
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            widget.child,
+            if (top > 0)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: top + AppSpacing.lg,
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(
+                      key: const ValueKey('status-bar-scrim'),
+                      painter: StatusBarScrimPainter(
+                        amount: _amount,
+                        color: GlassTokens.skyline(
+                          Theme.of(context).brightness,
+                          Theme.of(context).colorScheme.primary,
+                        ),
+                        solid: top,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class StatusBarScrimPainter extends CustomPainter {
+  StatusBarScrimPainter({
+    required this.amount,
+    required this.color,
+    required this.solid,
+  }) : super(repaint: amount);
+
+  final ValueNotifier<double> amount;
+  final Color color;
+
+  /// Height of the status bar, which stays fully covered.
+  final double solid;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (amount.value == 0) return;
+    final full = color.withValues(alpha: 0.94 * amount.value);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [full, full, color.withValues(alpha: 0)],
+          stops: [0, solid / size.height * 0.86, 1],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(StatusBarScrimPainter old) =>
+      old.color != color || old.solid != solid;
 }
 
 /// An [AppBar] that is clear at rest and turns into blurred chrome glass once
@@ -293,23 +410,53 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 /// Fades the chrome glass in behind an AppBar while content is scrolled under
-/// it. Reads the scrolled-under state the AppBar itself tracks.
-class _ScrolledUnderGlass extends StatelessWidget {
+/// it.
+///
+/// It listens to the page itself: only a SliverAppBar tells its flexible space
+/// that something has scrolled beneath, an AppBar does not.
+class _ScrolledUnderGlass extends StatefulWidget {
   const _ScrolledUnderGlass();
 
   @override
-  Widget build(BuildContext context) {
-    final settings = context
-        .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>();
-    final scrolled = settings?.isScrolledUnder ?? false;
-    final motion = Motion.of(context);
-    return AnimatedOpacity(
-      opacity: scrolled ? 1 : 0,
-      duration: motion(AppDurations.fast),
-      curve: AppCurves.fade,
-      child: const GlassBar(child: SizedBox.expand()),
-    );
+  State<_ScrolledUnderGlass> createState() => _ScrolledUnderGlassState();
+}
+
+class _ScrolledUnderGlassState extends State<_ScrolledUnderGlass> {
+  ScrollNotificationObserverState? _observer;
+  bool _scrolled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _observer?.removeListener(_onScroll);
+    _observer = ScrollNotificationObserver.maybeOf(context)
+      ?..addListener(_onScroll);
   }
+
+  @override
+  void dispose() {
+    _observer?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll(ScrollNotification notification) {
+    if (notification.depth != 0 ||
+        notification.metrics.axis != Axis.vertical ||
+        notification is! ScrollUpdateNotification) {
+      return;
+    }
+    final scrolled = notification.metrics.extentBefore > 0;
+    if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    key: const ValueKey('app-bar-glass'),
+    opacity: _scrolled ? 1 : 0,
+    duration: Motion.of(context)(AppDurations.fast),
+    curve: AppCurves.fade,
+    child: const GlassBar(child: SizedBox.expand()),
+  );
 }
 
 // ── Page header ──────────────────────────────────────────────────────────────
@@ -519,7 +666,7 @@ class _BackRow extends StatelessWidget {
             children: [
               // A circular glass back button, as on iOS; the label beside it
               // says which section this page belongs to.
-              DecoratedBox(
+              LiquidPane(
                 decoration: GlassDecoration.of(
                   context,
                   material: GlassMaterial.regular,
@@ -605,7 +752,7 @@ class HeaderAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = context.accent;
-    final avatar = Container(
+    final avatar = LiquidBox(
       width: diameter,
       height: diameter,
       decoration: GlassDecoration.of(

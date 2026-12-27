@@ -1,0 +1,191 @@
+[
+ {
+  "severity": "blocker",
+  "file": "lib/features/tracking/presentation/home_logged.dart (with home_insight.dart, home_screen.dart)",
+  "what": "The Home quick bleeding picks can record very heavy bleeding without urgent advice being seen. HomeLogged now writes to the chosen strip day (widget.day), but the only advice on Home is HomeInsight, which reads data.logFor(data.today) alone. HomeLogged has no UrgentAdviceSlot of its own. For today, HomeInsight sits above the story rail (header plus about 178 px) and nothing scrolls to it, as the log's _announce does. In the positive-test branch of _HomeBody._cycle, HomeInsight is not built at all, though the bleeding pills are shown.",
+  "scenario": "(a) On Home, move the strip to yesterday and tap 'Very heavy'. Only the 'Very heavy bleeding saved' toast shows and no advice ever appears on Home. In 855bf7b, tapping a past strip day opened the day sheet, which has the slot. (b) Today, scroll to 'Logged today' and tap 'Very heavy'. The card is inserted above the rail, off screen. (c) Trying to conceive, positive test logged today, tap 'Light' under Logged today. urgentAdviceFor returns the pregnancy advice, but no widget on that page draws it.",
+  "fix": "Put UrgentAdviceSlot(log: _log, pregnant: ...) inside HomeLogged, directly under the pills, for the chosen day, and bring it into view when it is new. Let HomeInsight skip its advice when HomeLogged already shows it. Add widget tests for a past day, for today and for the positive-test page."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/health/domain/urgent_advice.dart (with log_fields.dart, log_tiles.dart, home_logged.dart)",
+  "what": "Symptom strength is a new way to record strong pain or bleeding, but urgentAdviceFor never reads symptoms or symptomLevels, apart from 'Fever' with a tampon or cup. The catalogue has 'Bleeding', 'Spotting', 'Cramps', 'Stomach pain', 'Pelvic discomfort' and 'Shoulder pain' as symptoms, each now with a 'strong' step. The pregnancy rule only looks at flow and painLevel. In pregnancy Home hides the flow pills (showFlow: false), so the symptom pills are what is left there. Ignoring the symptoms is older behaviour; the strength steps are new.",
+  "scenario": "A pregnant person opens the log, taps 'Bleeding' or 'Cramps' and steps it to strong. Nothing appears. The same fact entered as Flow: light or pain 7 shows 'Get medical advice now' at once. Outside pregnancy, 'Stomach pain (strong)' never leads to help either.",
+  "fix": "In urgentAdviceFor, treat the 'Bleeding' and 'Spotting' symptoms as bleeding when the person may be pregnant. Treat level 3 on the pelvic, abdominal, back, shoulder and headache symptoms as strong pain for the pregnancy rule. Decide and document what strong pain means outside pregnancy. Add 'symptoms' as a place in LogDayPage._place for these reasons, and test from the log and from Home."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/health/domain/urgent_advice.dart (callers: log_day_page.dart, home_insight.dart, calendar_day_sheet.dart)",
+  "what": "After a positive test, 'may be pregnant' only holds on the calendar day that carries the test, because the rule is log.pregnancyTest == 'Positive' on the same DailyLog. Home and the stories already know about a positive test in the current cycle through positiveTestDay, but no advice caller passes that on. This is older logic, but the new positive-test Home and stories build on it.",
+  "scenario": "Trying to conceive, positive test logged on Monday, pregnancy tracking not set up yet. On Wednesday they log Flow: light, or pain 8, from the log, Home or the calendar. No advice appears anywhere, although bleeding or strong pain in early pregnancy is the case the rule exists for (possible ectopic pregnancy or loss).",
+  "fix": "Add one provider, for example mayBePregnantProvider = active pregnancy or positiveTestDay(...) != null in any goal, and use it for the pregnant argument in every UrgentAdviceSlot and urgentAdviceFor call. Test a positive test followed by light bleeding two days later."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/stories/application/stories_provider.dart",
+  "what": "positiveTest is computed as positiveTestDay(...) != null && choices?.dismissedTest == null. Home and ConceiveDashboard instead compare the dismissed date with this test's date. Once any positive test was put away with 'Not now', later positive tests never switch the stories to the early-pregnancy set.",
+  "scenario": "In March someone logs a positive test, taps 'Not now', and then bleeds. In June they log a new positive test. Home leads with 'You logged a positive test', but the rail under it still shows 'Why a period can be late', a cycle phase or PMS card, 'What usually comes next' and 'The fertile window'.",
+  "fix": "Use the same check as Home: positive != null && (dismissedTest == null || !isSameDate(dismissedTest, positive)). Move it into one shared helper and test a dismissed older test with a new one."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/stories/domain/story_rules.dart (with article_picks_provider.dart)",
+  "what": "The article cards with a reason (facts.picks, reasons.take(2)) are not filtered by facts.fertility. pickArticles always adds 'fertile-window', 'lh-tests' and 'bbt' with the reason 'Trying for a pregnancy' in the trying-to-conceive stage. storiesFor therefore shows them even when fertility details are paused by the person, or not estimated because of hormonal contraception or the fertile-window switch. Only _poolFor respects facts.fertility.",
+  "scenario": "Trying to conceive and a period starts. Home says 'Not this month' and they tap 'Hide fertility details for a week'. The dashboard says 'Fertility details are off for now', while the story rail above it shows 'The fertile window' and 'Using ovulation tests', both marked 'Trying for a pregnancy'.",
+  "fix": "In storiesFor, drop picks in ArticleCategory.fertility (and 'ovulation-pain' unless it was logged) when !facts.fertility. Pass the quiet flag to articlePicksProvider too, so Care and Learn agree. Add a story_rules test with fertility: false and trying-to-conceive picks."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/stories/application/stories_provider.dart (symptomOutlookProvider), lib/features/tracking/domain/symptom_outlook.dart",
+  "what": "'What usually comes next' only checks policy.stage, not policy.period, policy.fertility, the hormonal pause or the quiet days. It is a dated forward statement ('Usually in about 3 days') shown on Home (HomeNext) and in the 'next' story. It can also name 'Ovulation pain', which is an ovulation forecast under another name.",
+  "scenario": "(a) The person turns 'Estimate my next period' off ('stops every estimate'). Home still shows 'What usually comes next: Cramps, usually in about 3 days'. (b) They start the pill, or hide fertility details, or turn the fertile window off, and logged ovulation pain in three earlier cycles. Home says 'Ovulation pain, usually about tomorrow', although the policy says ovulation is not estimated.",
+  "fix": "Return an empty list when !policy.period or policy.pause != EstimatePause.none. Drop 'Ovulation pain' (and other ovulation signs) when fertility is not allowed or it is a quiet day. Test predictions off, hormonal and quiet."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/tracking/domain/cycle_glance.dart and lib/features/tracking/domain/insights_summary.dart (estimatedOvulation)",
+  "what": "Past cycles get fertile and ovulation marks from today's policy alone. The hormone span (hormonesFrom to hormonesUntil in PredictionContext), which the forecast uses to leave those cycles out as not natural, is ignored in both places. CycleGlance also ignores excludeFromPredictions when it places the marks, so a cycle left out as a pregnancy or as unusual still gets an ovulation dot. Insights does skip those. My cycles also averages pill bleeds and marks them 'In the usual range'.",
+  "scenario": "Someone on the pill from January to June stops in July. The policy allows fertility again, so 'My cycles' on Home and the bars in Insights and All cycles show 'Ovulation, estimated' and fertile days on every 28-day pill pack, when ovulation was suppressed. Or: an early loss with bleeding recorded as a period 40 days after the last one. That cycle is excluded by _excludeGap, but Home draws fertile days and ovulation on it.",
+  "fix": "Pass the hormone span into CycleGlance.of and buildInsightCycles. Place no egg, fertile days or usual mark on cycles that started inside it, and leave them out of the averages. In CycleGlance return no egg when event.excludeFromPredictions. Test both."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/stories/application/stories_provider.dart and lib/features/stories/domain/story_rules.dart (_pregnant)",
+  "what": "The pregnancy cards invent a week. The policy is 'pregnant' as soon as the goal is pregnancy, even without dates. PregnancyState.weeksPregnant is then 0, and _pregnant clamps it to week 4. Real weeks 0 to 3 are shown as 'Week 4' as well, whereas the pregnancy page says 'Weekly guides start at week 4'.",
+  "scenario": "Someone 20 weeks pregnant chooses 'Follow a pregnancy' and skips the due date. Home says 'Add your dates. No pregnancy dates have been set', and the rail right below says 'Week 4, Your baby now' with a week 4 size and symptoms, and 'First trimester'.",
+  "fix": "Pass pregnancyWeek only when the pregnancy is active and has a due date. When it is null, show only undated cards (when to call, vaccines, the three trimesters without 'now'). Below week 4 do not label the card 'Week 4' as current. Test goal pregnancy without dates."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/education/application/library_rules.dart (kNotAfterLoss), lib/features/education/domain/article_picks.dart, lib/features/ai/ai_chat_screen.dart",
+  "what": "The after-loss filter for Learn leaves in the categories symptoms, nutrition and wellbeing, which are mostly about cycles: PMS and PMDD, ovulation pain, cramps, headaches and your cycle, eating with your cycle, cycle syncing. 'For you today' on Learn also picks from them. The assistant's fixed suggestions ('How does the fertile window work?', 'What are the phases of a cycle?') now stay on screen for the whole chat and have no after-loss rule.",
+  "scenario": "A pregnancy ends without a birth. The next day the person logs 'Sad' and opens Learn from the Library tool on Home. 'For you today' offers 'PMS and PMDD' with the reason 'You logged low or tense days'. Below it are the Symptoms shelf with 'Ovulation pain' and the Wellbeing shelf with cycle syncing. Opening the assistant offers the fertile window.",
+  "fix": "Filter by article, not category: keep an explicit list of articles that are fine after a loss (when to get help, sleep habits, iron, stress), and use it for the picks, shelves, subjects and related articles. Skip the mood to 'pms-pmdd' pick when phases are paused. Choose the assistant suggestions by estimatePolicyProvider and afterLossProvider."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/tracking/presentation/calendar_day_sheet.dart (DayPanel, DayPlace), lib/features/tracking/presentation/home_day.dart (DayWords)",
+  "what": "The day panel, now always open under the calendar, names phases without the rules Home uses. It prints place.phase as it is, so it says 'ovulation (estimated)' when the fertile window is switched off (policy.fertility false, policy.phases still true), when ovulation is hidden, or on quiet days. While the period is late it still names a phase for days of the current cycle, although markedStatusProvider and the ring stop doing so. The marks also ignore showOvulation: statusFor returns DayStatus.ovulation, so the Home ring prints 'Estimated ovulation' for a chosen day.",
+  "scenario": "(a) The person switches 'Fertile window' off and taps the middle of the cycle in the calendar. The panel says 'Cycle day 14, ovulation (estimated)'. (b) They switch off only 'Ovulation day' and move Home's strip to that day. The ring says 'Estimated ovulation'. (c) The period is 6 days late. Home names no phase, but the calendar opens on 'Cycle day 35, luteal (estimated)'.",
+  "fix": "Work out the nameable phase in one place, for example in DayPlace.of with the settings and quiet flag: ovulation becomes follicular when fertility or showOvulation is off, and the phase is null for the current cycle when the forecast is late. Have markedStatusProvider turn DayStatus.ovulation into fertile when showOvulation is off. Test each setting on the panel and the ring."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/partner/domain/partner_snapshot_builder.dart (shown by the new PartnerRing and WeekStrip in partner_view.dart)",
+  "what": "The snapshot never checks prediction.isTimingUnknown, and it shares p.currentPhase and later phase starts even when the period is late. The owner's own screens refuse a date in the first case and name no phase in the second. The builder is older code, but the new dashboard draws these as a ring, a marked week strip and a large phase name.",
+  "scenario": "An owner with very irregular cycles sees 'Your recent cycles vary too much to estimate a date right now.' Their partner, with next period, phase and fertile window shared, sees a ring with a period arc, 'Luteal phase, Estimated', 'Next period: In 2 to 25 days' and fertile days on the strip. An owner who is 6 days late sees no phase, but the partner still reads 'Luteal phase'.",
+  "fix": "In buildPartnerSnapshot treat the prediction as absent for the period, fertile, ovulation, PMS, phase and forecast fields when p.isTimingUnknown, keeping only the cycle day. Leave phase and phaseStarts null when p.isLate, and send no fertile window or ovulation for the late cycle. Add tests for both."
+ },
+ {
+  "severity": "minor",
+  "file": "lib/features/tracking/presentation/home_my_cycles.dart, lib/features/tracking/domain/cycle_glance.dart, lib/features/tracking/domain/insights_summary.dart (usualCycleRange)",
+  "what": "Home and Insights disagree about what is usual. Home uses usualCycleDays (24 to 38), whose comment says it is 'the one range any screen may quote'. Insights uses usualCycleRange (21 to 38). Home's mark also judges only the average, gives a green 'In the usual range' from two cycles, and ignores the 'Cycle pattern checks' switch. Insights uses the checks, says 'Not enough yet' below six cycles and hides the mark when the switch is off.",
+  "scenario": "With steady 22-day cycles Home says 'Shorter than usual, 24 to 38 days' and Insights says 'Usual range' with a band of 21 to 38. With cycles of 20, 50, 22 and 48 days Home shows a green tick 'In the usual range' (average 35), while Insights says 'Worth noting'.",
+  "fix": "Use one range function on both screens. Take Home's mark from cycleStanding and periodStanding (the deviation report), so that spread, too little history, pauses and the switch are respected. Update the CycleGlance test to match."
+ },
+ {
+  "severity": "minor",
+  "file": "lib/features/tracking/presentation/insights_cycles.dart (RegularitySection)",
+  "what": "The new 'Usual range' band and its note ignore the policy and the age rule. On hormonal contraception the section still draws 'Usual range, 21 to 38 days' and can say a spread is worth raising at an appointment, although the checks are paused there because bleeds are not cycles. Under 18 the band says '21 to 45 days at your age', but the note judges the spread by the adult 7 to 9 days. The wording is older, but the band is new and contradicts it.",
+  "scenario": "A 15-year-old with cycles of 25 to 40 days sees every point inside 'Usual range at your age, 21 to 45 days' and, in the same card, 'That is more than the 7 to 9 days usually described as regular... worth mentioning at an appointment'. The pattern check for the same records says 'Within the usual range for your age'. Someone on the pill sees a comparison the rest of the page says is paused.",
+  "fix": "Pass the deviation report into the section. When it is suppressed, leave out the band and the judging note. Under 18, use the check's own 21 to 45 day wording instead of the spread sentence. Test a teenager and a hormonal method."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/tracking/presentation/calendar_screen.dart",
+  "what": "Saving an \"Edit period dates\" session deletes any period recorded while the session was open. _PaintSession copies the recorded days once, in its constructor (_before and days). It is never refreshed, and _savePainting passes that old set to replacePeriodDays for the whole range from the first month seen up to today. PeriodBook.replaceDays then treats every recorded day missing from the set as taken out. The snapshot logic already existed at 855bf7b. It is easier to hit now, because the round Log button stays visible during editing and opens the log over the calendar without ending the session.",
+  "scenario": "Today is Dec 26 and the last period was Nov 28 to Dec 2. In Calendar, tap Edit period dates, then the round + button, choose Medium flow for today and tap Done. linkBleeding stores a new period starting Dec 26. The calendar is still in edit mode and shows Dec 26 empty, because the grid draws only session.days. Tap Dec 3 to extend the last period and tap Save. The range includes Dec 26 and the painted set does not, so the new period is removed. The toast says only \"Period updated\".",
+  "fix": "Send only what the person painted: work out the added and removed days against session._before and apply them to the days recorded at save time. Alternatively, rebase the session's _before and days whenever data.periods changes. Add a test that records a period while a session is open."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/tracking/presentation/log_screen.dart",
+  "what": "The question \"Did your period start today?\" is lost when the log closes. The answer to an unclear bleed exists only as LogAutosaveState.event, which is delivered through ref.listen, and as _offers inside _LogScreenState. Before 3.1 the log was a tab whose state stayed alive, so the question was still there on return. Now the state is disposed on close. ref.listen does not replay the event, and LogDayPage has no other source for a start offer. Because the flow value no longer changes, patchLog never asks again.",
+  "scenario": "The last period started 13 days ago, or the person is postpartum, where a start always has to be confirmed. Open the log, tap Light or Medium flow and tap Done, or pull the screen down, before noticing the question. If this happens within the 450 ms autosave delay, the write runs after the close and the event reaches a page that is already leaving. The flow is stored but no period is. Reopening the log for that day never asks again, so the cycle start is missing from predictions, insights and the report unless the person finds the calendar switch.",
+  "fix": "Keep unanswered offers by day in LogAutosaveState and clear them when they are answered or the flow changes. LogScreen should read them from there. If a flush after closing produces an offer, ask over the page underneath, as HomeLogged._offerStart does. Add a test that taps flow, closes at once, reopens and expects the question."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/tracking/presentation/home_logged.dart",
+  "what": "Custom tags belong to the private \"Notes and tags\" section, but they still show by name on Today and Insights when private sections are hidden. Tags are stored in DailyLog.symptoms, and these readers take every symptom without checking logPrivacyProvider: QuickChoices.of through symptomDayCounts, symptomOutlook (used by the \"What usually comes next\" card in home_next.dart and the matching story), and cycleSymptoms and SymptomChoice in insights_cycles.dart, whose first entry is selected by default. The symptom timing strips and cycle details in Insights do the same. The positive-test story in stories_provider.dart, with the eyebrow \"After a positive test\", also ignores the setting although tests are private.",
+  "scenario": "Someone has the tag \"Unprotected sex\" or \"Therapy\" logged on many days and turns on Hide private. On Today, the Logged today rail correctly shows only \"Private\". Directly below it the quick pills offer that tag by name, and draw it as selected if it was logged today. Once it has been logged at the same point in three cycles, \"What usually comes next\" and the story of that name print it as a heading. Insights lists it as a lane under the cycles.",
+  "fix": "While logPrivacyProvider is on, drop symptoms the catalogue does not own (the customTags binding) in QuickChoices, symptomOutlookProvider, and the symptom lanes, timing rows and cycle details of Insights. Skip the positive-test story as well. Use one shared helper such as visibleSymptoms(log, hidePrivate) and test each surface with a custom tag."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/tracking/presentation/home_logged.dart",
+  "what": "Undo on the Today quick pills does not bring back how strong a symptom was. _toggle takes a symptom out with copyWith(symptoms: ...), which also drops its entry in symptomLevels. Its undo only adds the label back. The log's own undo restores the level through LogEdit.inverse, so the two differ.",
+  "scenario": "Log Cramps as strong in the log. On Today, tap the selected Cramps pill by accident. The toast says \"Cramps removed\" with Undo. Tap Undo. Cramps is back, but symptomLevels is empty, so the strength is gone from the log, the CSV and the doctor's report, and nothing says so.",
+  "fix": "Read the stored level inside the patch before removing the symptom and write it back in the undo closure. Alternatively, build both directions from LogEdit.toggle and its inverse(), as the log does. Add a test that removes and restores a symptom with a level from Today."
+ },
+ {
+  "severity": "minor",
+  "file": "lib/features/tracking/presentation/log_screen.dart",
+  "what": "At midnight an open log leaves the day being filled in and turns to the new, empty day. When the log was opened for today, the tracker's _selected is null, so selectedDate follows todayProvider. The selectedDate listener in _log then calls _goTo(new day). Edits already queued stay with the old day, but later taps go to the new one. The 855bf7b log followed the date in the same way.",
+  "scenario": "At 23:59 someone is filling in today's log. At 00:00 the pager slides to the new day and the note field they were typing in is disposed. Their next taps (pain, flow, mood) are saved on the new date, which begins blank. A flow tap can also start a period one day late.",
+  "fix": "Do not follow a selectedDate change that comes only from the day rolling over while the log is open. Pin the day with selectDate(day) when the log opens, or skip _goTo when the old value was the previous today and nothing was explicitly selected."
+ },
+ {
+  "severity": "minor",
+  "file": "lib/features/health/application/medicine_controller.dart",
+  "what": "Adding a medicine with the same name as an existing medicine reminder hides the ticks already recorded for that reminder. Records imported from reminders, or ticked on a reminder-only entry, use the id \"reminder:<id>\". Once a Medicine with a matching name exists, _belongingTo gives the reminder to the new medicine and the reminder-only entry disappears. isTaken then looks only for the new id, so the older marks cannot be seen or taken back, but CSV and the report still include them.",
+  "scenario": "An older version has an \"Iron\" reminder with this week's days marked as taken, imported as \"reminder:x\". On Medicines, tap Add a medicine, type \"Iron\" with a dose and save. The seven-day row turns empty, today included. Tick today again: the CSV cell for today now reads \"Iron; Iron, 14 mg\", and the report has two Iron rows. Unticking in the app removes only one of them.",
+  "fix": "When a new medicine takes over a reminder by name, reuse the id \"reminder:<id>\" and set reminderId, as editing the reminder-only entry already does. Alternatively, move the old id's records to the new id in medicineDaysProvider when the medicine is saved."
+ },
+ {
+  "severity": "important",
+  "file": "lib/core/router/rising_screen.dart:93-102, 334-342",
+  "what": "Once a pull has begun on the log's list, the list never gets the finger back. `_held` is set by the first `pull()` and cleared only on lift, and `applyUserOffset` sends every later delta to `route.pull`, even when the screen is fully up again (`c.value` clamped at 1). The class comment promises it is 'taken back when the finger returns'. The sheet does this correctly, because its `_isPulled` also checks that the value is below 1.",
+  "scenario": "Open Log with the list at its top. Touch it, move down about 60 px, then push up 400 px without lifting. Reproduced in a scratch widget test: the list stayed at offset 0, while the same upward drag alone scrolled it to 380. The upward fling on lift is swallowed too (`super.goBallistic(0)`). The log looks frozen for that whole touch.",
+  "fix": "In `applyUserOffset`, when the route is held and the delta is upward, use only as much as brings `c.value` to 1. Then clear `_held` and pass the rest to `super.applyUserOffset`. Add a test that goes down then up in one gesture."
+ },
+ {
+  "severity": "important",
+  "file": "lib/widgets/week_strip.dart:82-91, 107-114",
+  "what": "A selection made elsewhere while the strip is still gliding is dropped for good. `didUpdateWidget` skips `_bring` while `_byHand` is true, and `_byHand` stays true through the whole fling. `ScrollEndNotification` only resets the flag and never compares the resting page with `widget.selected`.",
+  "scenario": "On Home, flick the week strip, then tap 'Back to today' in the ring while the strip is still settling (its tail lasts about half a second after the last day change). Reproduced in the real app harness: the selected day is today and the ring says today, but the strip rests 8 days back with that other day under the halo, and it stays there. If the tap comes earlier in the glide, the remaining page changes overwrite it and the tap is lost.",
+  "fix": "In `didUpdateWidget`, treat a selected day that differs from the last day the strip itself reported as external: clear `_byHand` and call `_bring`. Also, on `ScrollEndNotification` when not `tapsOnly`, bring `widget.selected` back if the resting page is a different day."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/stories/presentation/story_reader.dart:104-113, 277-334",
+  "what": "The scroll position carries over from one story page to the next. The `SingleChildScrollView` has no key per page and no controller, and `_go` only swaps the words inside it.",
+  "scenario": "Open the bloating story at 360x800 with 1.6x or 2x text, or 360x640 with 1.3x text. Scroll to the end of page 1 and tap the right side. Measured in a test: at 2x text page 2 opened at offset 493 of 493, at 1.6x at 116 of 116, and at 1.3x at 86 of 86. The new page opens at its end with its heading scrolled off, and the last page is the 'When to get help' warning.",
+  "fix": "Give the scroll view a `ScrollController` and jump to 0 in `_go`, or key the scroll view by `_page`. Test that a page turn after scrolling starts at offset 0."
+ },
+ {
+  "severity": "important",
+  "file": "lib/features/tracking/presentation/calendar_screen.dart:191-196, 168-172; lib/widgets/cycle_calendar.dart:551-577",
+  "what": "Drawing across days conflicts with Android's edge back gesture, and back throws away the whole unsaved session without asking. The month grid now starts 12 dp from each screen edge, inside the system back zone. No gesture exclusion is set anywhere, and `PopScope` calls `_stopPainting` directly even when `session.changed` is true.",
+  "scenario": "On a phone with gesture navigation, open 'Edit period dates', fill in several months, then draw a run that starts on the left part of the first column. Android takes the sideways drag as back. `onPopInvokedWithResult` runs `_stopPainting`, the edit mode closes, and every unsaved day is lost with no undo. Traced through the code, not run on a device.",
+  "fix": "On system back with `session.changed`, ask before discarding or show an undo toast that restores the session. Also widen the margin while editing, or set system gesture exclusion rects over the grid while painting."
+ },
+ {
+  "severity": "minor",
+  "file": "lib/features/stories/presentation/story_reader.dart:121-135",
+  "what": "A pull to close cannot be taken back when the page is long enough to scroll. `_pull` only shrinks on a positive `OverscrollNotification`. When the finger goes back up, a scrollable page scrolls instead, so `_pull` keeps its value and `ScrollEnd` still closes the story.",
+  "scenario": "At 360x640 with normal text, the bloating story's first page scrolls by 50 px. Pull down 150 px, change your mind and move the finger back up. The page stays displaced while its words scroll, and lifting closes the reader because `_pull` is still over 120.",
+  "fix": "While `_pull` is above 0, spend upward movement on it before the content scrolls, as the log and sheet scroll positions do. Decide on closing from the finger's direction at release as well."
+ },
+ {
+  "severity": "minor",
+  "file": "lib/widgets/app_toggle.dart:175-187, 251; lib/widgets/knob_lens.dart:59-68",
+  "what": "After a drag the lens starts landing before the knob travels, the opposite of what the file header describes. `lower()` runs from the Listener's pointer up and again at the top of `_dragEnd`, before `animateTo`. During a drag `jumpTo` keeps `target == value`, so `_landIfThere` sees the knob as already there. `GlassSlider` uses the same `lower()` and has the same exposure.",
+  "scenario": "Drag a switch partly across and let go. Measured: lift falls from 1.00 to 0.45 within six frames while the knob is still moving from 31.5 to 36.1 on its way to 39.5. The drop turns back into a white knob mid-track and then slides. Only a tap gets the intended carry-across.",
+  "fix": "In `_dragEnd`, start `_knob.animateTo(...)` first and call `_lens.lower()` after it. Do not let the Listener's pointer up lower the lens while a drag is active. Do the same in `GlassSlider`."
+ },
+ {
+  "severity": "minor",
+  "file": "lib/features/stories/presentation/story_reader.dart:35-42",
+  "what": "The story route is `opaque => false` for its whole life, so all of Home and its tab bar glass is drawn under a full-screen opaque reader on every frame. The log's route avoids this by clipping the covered page to a strip (`_SteppedBack`). The story route has nothing like it.",
+  "scenario": "Open any story and scroll it or turn a page. In the harness the layer tree still holds Home's `BackdropFilterLayer` while the reader fully covers it. DESIGN.md counts a backdrop read as about three passes with the lens and six or more with a blur, out of a budget of six per frame, and this one is spent on pixels nobody sees.",
+  "fix": "Keep the page behind out of painting while the reader is fully up and `_pull` is 0, for example by making the route's overlay entry opaque when the animation completes and clearing that on the first pull. Clipping the covered page as `RisingScreenRoute` does would also work."
+ },
+ {
+  "severity": "minor",
+  "file": "lib/widgets/liquid_lens.dart:621-652; lib/widgets/app_toggle.dart:128-135, 250-252",
+  "what": "Pointer events that arrive after the control has left the tree still drive disposed animations. The Listener callbacks of `LiquidTrack` and `DragSwitch` have no `mounted` check, and Flutter keeps sending the up event to the widget the touch began on. `SpringPressable` guards for this in `_letGo`.",
+  "scenario": "Put a thumb on the tab bar just as the keyboard opens: `MainShell` sets `bottomNavigationBar` to null while the finger is down, and lifting then calls `_motion.release` on a disposed `LensMotion`. A `DragSwitch` removed under a finger was reproduced: 'AnimationController.stop() called after AnimationController.dispose()'. In release that is a null-check error inside pointer dispatch. For the track it restarts a disposed ticker for a moment.",
+  "fix": "Return early when `!mounted` in `_pointerUp`, `_pointerCancel` and `_letGo` of `LiquidTrack`, and in `_held` of `DragSwitch`. Add a test that removes each control mid-touch."
+ }
+]

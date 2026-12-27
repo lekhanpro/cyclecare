@@ -9,6 +9,8 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../application/contraction_controller.dart';
 import '../domain/contraction.dart';
+import 'care_widgets.dart';
+import 'help_screen.dart';
 
 /// Times contractions and keeps a local record to show a care team.
 ///
@@ -91,9 +93,21 @@ class _ContractionTimerScreenState
         ),
       ),
     );
-    if (confirmed == true) {
-      await ref.read(contractionControllerProvider.notifier).reset();
+    if (confirmed == true && mounted) {
+      await trySave(
+        context,
+        () => ref.read(contractionControllerProvider.notifier).reset(),
+        failure: 'Could not clear your timings. They are unchanged.',
+      );
     }
+  }
+
+  Future<void> _delete(String id) async {
+    await trySave(
+      context,
+      () => ref.read(contractionControllerProvider.notifier).delete(id),
+      failure: 'Could not delete that timing. Try again.',
+    );
   }
 
   Future<void> _copy(List<Contraction> items) async {
@@ -141,8 +155,7 @@ class _ContractionTimerScreenState
             state: state,
             now: now,
             onToggle: _toggle,
-            onDelete: (id) =>
-                ref.read(contractionControllerProvider.notifier).delete(id),
+            onDelete: _delete,
           ),
         ),
       ],
@@ -202,8 +215,10 @@ class _Body extends StatelessWidget {
         Text(
           active != null
               ? 'Tap when it ends'
-              : sinceLast != null
+              : sinceLast != null && sinceLast < contractionSessionGap
               ? '${formatContractionDuration(sinceLast)} since the last one'
+              : last != null
+              ? 'Last one ${DateFormat.MMMd().add_jm().format(last.start)}'
               : 'Tap when a contraction starts',
           textAlign: TextAlign.center,
           style: AppTextStyles.body(
@@ -227,7 +242,7 @@ class _Body extends StatelessWidget {
                 child: StatTile(
                   label: 'Average length',
                   value: stats.averageDuration == null
-                      ? '—'
+                      ? '-'
                       : formatContractionDuration(stats.averageDuration!),
                 ),
               ),
@@ -236,7 +251,7 @@ class _Body extends StatelessWidget {
                 child: StatTile(
                   label: 'Average gap',
                   value: stats.averageInterval == null
-                      ? '—'
+                      ? '-'
                       : formatContractionDuration(stats.averageInterval!),
                 ),
               ),
@@ -244,6 +259,43 @@ class _Body extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
+        CareCard(
+          symbol: 'help_now',
+          title: 'Call straight away if',
+          children: [
+            const SizedBox(height: AppSpacing.xs),
+            for (final reason in ContractionCopy.callNow)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Text(
+                  reason,
+                  style: careBody(context).copyWith(color: context.inkColor),
+                ),
+              ),
+            const SizedBox(height: AppSpacing.md),
+            Text(ContractionCopy.callForAdvice, style: careBody(context)),
+            const SizedBox(height: AppSpacing.lg),
+            PrimaryButton(
+              label: 'When to get help',
+              outlined: true,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PregnancyHelpScreen(),
+                ),
+              ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                style: careLinkStyle,
+                onPressed: () =>
+                    openExternal(context, ContractionCopy.sourceUrl),
+                child: const Text('Source: NHS, signs of labour'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
         const InfoBanner(
           icon: AppIcons.clinician,
           message:
@@ -393,7 +445,7 @@ class _HistoryRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  DateFormat.jms().format(contraction.start),
+                  DateFormat.MMMd().add_jms().format(contraction.start),
                   style: AppTextStyles.body(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
@@ -404,7 +456,8 @@ class _HistoryRow extends StatelessWidget {
                     duration == null
                         ? 'In progress'
                         : 'Lasted ${formatContractionDuration(duration)}',
-                    if (gap != null)
+                    // A long gap is a new session, not a measurement.
+                    if (gap != null && gap < contractionSessionGap)
                       '${formatContractionDuration(gap)} after the previous',
                   ].join('  ·  '),
                   style: AppTextStyles.body(

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE HealthData [
+<!ELEMENT HealthData (ExportDate,Me,(Record|Correlation|Workout|ActivitySummary|ClinicalRecord)*)>
+]>
+<HealthData locale="en_GB">
+ <ExportDate value="2026-12-20 09:00:00 +0000"/>
+ <Me HKCharacteristicTypeIdentifierBiologicalSex="HKBiologicalSexFemale"/>
+ <Record type="HKQuantityTypeIdentifierStepCount" sourceName="iPhone" unit="count" creationDate="2026-11-01 10:00:00 +0000" startDate="2026-11-01 09:00:00 +0000" endDate="2026-11-01 09:10:00 +0000" value="1200"/>
+ <Record type="HKCategoryTypeIdentifierMenstrualFlow" sourceName="Health" creationDate="2026-11-03 08:00:00 +0000" startDate="2026-11-03 00:00:00 +0000" endDate="2026-11-03 23:59:59 +0000" value="HKCategoryValueMenstrualFlowMedium">
+  <MetadataEntry key="HKMenstrualCycleStart" value="1"/>
+ </Record>
+ <Record type="HKCategoryTypeIdentifierMenstrualFlow" sourceName="Health" startDate="2026-11-04 00:00:00 +0000" endDate="2026-11-04 23:59:59 +0000" value="HKCategoryValueMenstrualFlowHeavy">
+  <MetadataEntry key="HKMenstrualCycleStart" value="0"/>
+ </Record>
+ <Record type="HKCategoryTypeIdentifierMenstrualFlow" sourceName="Health" startDate="2026-11-05 00:00:00 +0000" endDate="2026-11-05 23:59:59 +0000" value="HKCategoryValueMenstrualFlowUnspecified"/>
+ <Record type="HKCategoryTypeIdentifierMenstrualFlow" sourceName="Health" startDate="2026-11-06 00:00:00 +0000" endDate="2026-11-06 23:59:59 +0000" value="HKCategoryValueMenstrualFlowLight"/>
+ <Record type="HKCategoryTypeIdentifierMenstrualFlow" sourceName="Health" startDate="2026-11-08 00:00:00 +0000" endDate="2026-11-08 23:59:59 +0000" value="HKCategoryValueMenstrualFlowNone"/>
+ <Record type="HKCategoryTypeIdentifierIntermenstrualBleeding" sourceName="Health" startDate="2026-11-18 00:00:00 +0000" endDate="2026-11-18 23:59:59 +0000" value="HKCategoryValueNotApplicable"/>
+ <Record type="HKQuantityTypeIdentifierBasalBodyTemperature" sourceName="Thermometer" unit="degF" startDate="2026-11-15 06:30:00 +0000" endDate="2026-11-15 06:30:00 +0000" value="97.7"/>
+ <Record type="HKQuantityTypeIdentifierBasalBodyTemperature" sourceName="Thermometer" unit="degC" startDate="2026-11-16 06:30:00 +0000" endDate="2026-11-16 06:30:00 +0000" value="36.7"/>
+ <Record type="HKQuantityTypeIdentifierBasalBodyTemperature" sourceName="Thermometer" unit="degC" startDate="2026-11-16 05:45:00 +0000" endDate="2026-11-16 05:45:00 +0000" value="36.5"/>
+ <Record type="HKQuantityTypeIdentifierBasalBodyTemperature" sourceName="Thermometer" unit="degC" startDate="2026-11-17 06:30:00 +0000" endDate="2026-11-17 06:30:00 +0000" value="61"/>
+ <Record type="HKCategoryTypeIdentifierCervicalMucusQuality" sourceName="Health" startDate="2026-11-14 08:00:00 +0000" endDate="2026-11-14 08:00:00 +0000" value="HKCategoryValueCervicalMucusQualityEggWhite"/>
+ <Record type="HKCategoryTypeIdentifierMenstrualFlow" sourceName="Health" startDate="2027-02-01 00:00:00 +0000" endDate="2027-02-01 23:59:59 +0000" value="HKCategoryValueMenstrualFlowHeavy"/>
+ <Workout workoutActivityType="HKWorkoutActivityTypeWalking" duration="30" startDate="2026-11-10 09:00:00 +0000" endDate="2026-11-10 09:30:00 +0000"/>
+</HealthData>

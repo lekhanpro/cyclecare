@@ -1,13 +1,28 @@
+import 'dart:math' as math;
+
 import '../../../core/utils/date_helpers.dart';
 import 'cycle_models.dart';
 import 'cycle_samples.dart';
 
+export '../../../core/utils/calendar_day.dart'
+    show addCalendarDays, calendarDaysBetween;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Cycle deviations
 //
-// Four record-based checks modelled on the cycle-deviation notices in Apple
-// Health: irregular cycles, infrequent periods, prolonged periods and
-// persistent spotting. Pure functions over recorded periods and daily logs.
+// Record-based checks. Four are modelled on the cycle-deviation notices in
+// Apple Health (irregular cycles, infrequent periods, prolonged periods and
+// persistent spotting); frequent cycles and a long current gap are added.
+// Pure functions over recorded periods and daily logs.
+//
+// Apple's thresholds are set high so that a notice is rarely wrong. Between
+// them and the usual range there is a middle result, "worth noting", from the
+// FIGO 2018 ranges (Munro et al., also quoted in the app's articles): cycles
+// of 24 to 38 days
+// that vary by up to 7 days, or 9 at ages 18 to 25 and 42 to 45, and bleeding
+// for up to 8 days. For the first years after a first period ACOG Committee
+// Opinion 651 (PubMed 26595586) gives 21 to 45 days, and calls 90 days without
+// a period abnormal even once.
 //
 // Rules applied throughout:
 //  • A result describes the person's records. It never names a cause, never
@@ -26,19 +41,27 @@ enum CycleDeviationKind {
   irregularCycles,
   infrequentPeriods,
   prolongedPeriods,
-  persistentSpotting;
+  persistentSpotting,
+  frequentCycles,
+  longGap;
 
   String get label => switch (this) {
         CycleDeviationKind.irregularCycles => 'Irregular cycles',
         CycleDeviationKind.infrequentPeriods => 'Infrequent periods',
         CycleDeviationKind.prolongedPeriods => 'Prolonged periods',
         CycleDeviationKind.persistentSpotting => 'Persistent spotting',
+        CycleDeviationKind.frequentCycles => 'Frequent periods',
+        CycleDeviationKind.longGap => 'Time since last period',
       };
 }
 
 enum DeviationStatus {
   /// The pattern was found in the records.
   detected,
+
+  /// Outside the range usually described, below the level of [detected].
+  /// Often harmless, worth mentioning at an appointment.
+  worthNoting,
 
   /// Checked with enough records, and the pattern was not found.
   notDetected,
@@ -56,6 +79,7 @@ enum DeviationSuppression {
   none,
   pregnancy,
   breastfeeding,
+  postpartum,
   hormonalContraception;
 
   /// Plain-language reason shown instead of a result.
@@ -65,6 +89,8 @@ enum DeviationSuppression {
           'Cycle checks are paused while pregnancy mode is on.',
         DeviationSuppression.breastfeeding =>
           'Cycle checks are paused while you are breastfeeding.',
+        DeviationSuppression.postpartum =>
+          'Cycle checks are paused until your periods return.',
         DeviationSuppression.hormonalContraception =>
           'Cycle checks are paused while a hormonal contraception method is '
               'selected, because it can change bleeding patterns.',
@@ -78,6 +104,29 @@ abstract final class DeviationThresholds {
 
   /// Shortest-to-longest spread, in days, that counts as irregular.
   static const int irregularSpreadDays = 17;
+
+  /// Spread that is more than usually described as regular, by age.
+  static int notableSpreadDays(int? age) =>
+      age != null && (age <= 25 || age >= 42) ? 9 : 7;
+
+  /// The usual cycle length, first and last day: FIGO's 24 to 38, or 21 to 45
+  /// in the first years of periods. The one range any screen may quote.
+  static (int, int) usualCycleDays(int? age) =>
+      age != null && age < teenAge ? (21, 45) : (24, 38);
+
+  /// Bleeding longer than this, once, is worth noting.
+  static const int notablePeriodDays = 8;
+
+  /// Shortest usual cycle. The app uses the lower of the FIGO (24) and
+  /// adolescent (21) limits, as its articles do.
+  static const int shortCycleDays = 21;
+  static const int shortCyclesNeeded = 2;
+
+  /// Days without a period worth checking at any age.
+  static const int longGapDays = 90;
+
+  /// First years of periods, when wide variation is expected.
+  static const int teenAge = 18;
 
   /// Look-back window for infrequent and prolonged periods, in months.
   static const int windowMonths = 6;
@@ -221,6 +270,31 @@ final class PersistentSpottingEvidence extends DeviationEvidence {
   final int excludedCycles;
 }
 
+final class FrequentCyclesEvidence extends DeviationEvidence {
+  const FrequentCyclesEvidence({
+    required this.cyclesChecked,
+    required this.shortCycles,
+  });
+
+  final int cyclesChecked;
+
+  /// Lengths under [DeviationThresholds.shortCycleDays], newest first.
+  final List<int> shortCycles;
+}
+
+final class LongGapEvidence extends DeviationEvidence {
+  const LongGapEvidence({
+    required this.daysSinceStart,
+    required this.usualLongest,
+  });
+
+  /// Days since the last recorded start. Null with no periods.
+  final int? daysSinceStart;
+
+  /// The longest cycle usual for this person, or null without enough history.
+  final int? usualLongest;
+}
+
 // ── Results ──────────────────────────────────────────────────────────────────
 
 class CycleDeviationResult {
@@ -247,6 +321,7 @@ class CycleDeviationResult {
   final DeviationEvidence? evidence;
 
   bool get isDetected => status == DeviationStatus.detected;
+  bool get isWorthNoting => status == DeviationStatus.worthNoting;
 }
 
 class CycleDeviationReport {
@@ -266,6 +341,10 @@ class CycleDeviationReport {
   List<CycleDeviationResult> get detected =>
       results.where((result) => result.isDetected).toList();
 
+  /// Results between "found" and "usual".
+  List<CycleDeviationResult> get worthNoting =>
+      results.where((result) => result.isWorthNoting).toList();
+
   bool get hasFindings => results.any((result) => result.isDetected);
 
   CycleDeviationResult of(CycleDeviationKind kind) =>
@@ -277,13 +356,19 @@ const String deviationCareNote =
     'This describes your records and is not a diagnosis. If you are '
     'concerned, or this is a change for you, consider talking to a clinician.';
 
-/// Runs all four checks against records up to [referenceDate] (default:
+/// Closing sentence for a [DeviationStatus.worthNoting] result.
+const String deviationNoteCare =
+    'It is often harmless, but worth mentioning at an appointment, sooner if '
+    'it is new for you.';
+
+/// Runs every check against records up to [referenceDate] (default:
 /// today). Records dated after [referenceDate] are ignored.
 CycleDeviationReport detectCycleDeviations({
   required List<CycleEvent> periods,
   List<DailyLog> logs = const [],
   DateTime? referenceDate,
   DeviationSuppression suppression = DeviationSuppression.none,
+  int? age,
 }) {
   final today = dateOnly(referenceDate ?? DateTime.now());
   if (suppression != DeviationSuppression.none) {
@@ -310,26 +395,16 @@ CycleDeviationReport detectCycleDeviations({
     suppression: suppression,
     referenceDate: today,
     results: [
-      checkIrregularCycles(samples),
+      checkIrregularCycles(samples, age: age),
       checkInfrequentPeriods(samples, pastLogs, today),
       checkProlongedPeriods(samples, today),
       checkPersistentSpotting(samples, pastLogs, today),
+      checkFrequentCycles(samples),
+      checkLongGap(samples, today),
     ],
   );
 }
 
-/// [day] moved by [days] calendar days. Built from the date parts rather
-/// than a [Duration], so a daylight-saving change never shifts the result
-/// onto a different day.
-DateTime addCalendarDays(DateTime day, int days) =>
-    DateTime(day.year, day.month, day.day + days);
-
-/// Whole calendar days from [from] to [to] (negative when [to] is earlier).
-/// Counted in UTC so a 23- or 25-hour local day still counts as one day.
-int calendarDaysBetween(DateTime from, DateTime to) =>
-    DateTime.utc(to.year, to.month, to.day)
-        .difference(DateTime.utc(from.year, from.month, from.day))
-        .inDays;
 
 /// The date [months] calendar months before [day], clamped to month end.
 DateTime monthsBefore(DateTime day, int months) {
@@ -348,7 +423,7 @@ String _plural(int count, String one, [String? many]) =>
 
 // ── Irregular cycles ─────────────────────────────────────────────────────────
 
-CycleDeviationResult checkIrregularCycles(CycleSamples samples) {
+CycleDeviationResult checkIrregularCycles(CycleSamples samples, {int? age}) {
   const kind = CycleDeviationKind.irregularCycles;
   const needed = DeviationThresholds.irregularCycles;
   final completed = samples.completed; // newest first
@@ -378,6 +453,24 @@ CycleDeviationResult checkIrregularCycles(CycleSamples samples) {
     );
   }
   final spread = evidence.spreadDays!;
+  final range = '${evidence.shortestDays} to ${evidence.longestDays} days';
+  // Cycles settle over the first years of periods, so a teenager is told what
+  // is usual at that age instead.
+  final teen = age != null && age < DeviationThresholds.teenAge;
+  if (teen) {
+    final outside = recent.any((days) => days < 21 || days > 45);
+    return CycleDeviationResult(
+      kind: kind,
+      status: outside ? DeviationStatus.worthNoting : DeviationStatus.notDetected,
+      title: outside
+          ? 'Some cycles were outside 21 to 45 days'
+          : 'Within the usual range for your age',
+      body: 'Your last $needed recorded cycles ranged from $range. In the '
+          'first years of periods, 21 to 45 days is usual.'
+          '${outside ? ' $deviationNoteCare' : ''}',
+      evidence: evidence,
+    );
+  }
   if (spread >= DeviationThresholds.irregularSpreadDays) {
     return CycleDeviationResult(
       kind: kind,
@@ -390,12 +483,26 @@ CycleDeviationResult checkIrregularCycles(CycleSamples samples) {
       evidence: evidence,
     );
   }
+  final usual = DeviationThresholds.notableSpreadDays(age);
+  if (spread > usual) {
+    return CycleDeviationResult(
+      kind: kind,
+      status: DeviationStatus.worthNoting,
+      title: 'Your cycle lengths varied',
+      body: 'Your last $needed recorded cycles ranged from $range, a '
+          'difference of $spread days. Up to $usual days is usually described '
+          'as regular'
+          '${age != null && age >= 42 ? ', and more variation is common in the years before menopause' : ''}. '
+          '$deviationNoteCare',
+      evidence: evidence,
+    );
+  }
   return CycleDeviationResult(
     kind: kind,
     status: DeviationStatus.notDetected,
-    title: 'No large variation found',
-    body: 'Your last $needed recorded cycles ranged from '
-        '${evidence.shortestDays} to ${evidence.longestDays} days.',
+    title: 'Within the usual range',
+    body: 'Your last $needed recorded cycles ranged from $range. A difference '
+        'of up to $usual days is usually described as regular.',
     evidence: evidence,
   );
 }
@@ -547,6 +654,17 @@ CycleDeviationResult checkProlongedPeriods(
       evidence: evidence,
     );
   }
+  if (longest != null && longest > DeviationThresholds.notablePeriodDays) {
+    return CycleDeviationResult(
+      kind: kind,
+      status: DeviationStatus.worthNoting,
+      title: 'A period lasted $longest days',
+      body: 'The longest period you recorded in the last $months months lasted '
+          '$longest days. Up to ${DeviationThresholds.notablePeriodDays} days '
+          'is usual. $deviationNoteCare',
+      evidence: evidence,
+    );
+  }
   if (measured < DeviationThresholds.prolongedPeriodsNeeded) {
     return CycleDeviationResult(
       kind: kind,
@@ -692,4 +810,117 @@ DateTime _periodEndFor(
     }
   }
   return end.isAfter(cycleEnd) ? cycleEnd : end;
+}
+
+// ── Frequent cycles ──────────────────────────────────────────────────────────
+
+CycleDeviationResult checkFrequentCycles(CycleSamples samples) {
+  const kind = CycleDeviationKind.frequentCycles;
+  const limit = DeviationThresholds.shortCycleDays;
+  const needed = DeviationThresholds.shortCyclesNeeded;
+  final recent = [
+    for (final sample in samples.completed)
+      if (!sample.event.excludeFromPredictions) sample.length,
+  ].take(DeviationThresholds.irregularCycles).toList();
+  final short = [for (final days in recent) if (days < limit) days];
+  final evidence = FrequentCyclesEvidence(
+    cyclesChecked: recent.length,
+    shortCycles: List.unmodifiable(short),
+  );
+  if (recent.length < needed) {
+    return CycleDeviationResult(
+      kind: kind,
+      status: DeviationStatus.insufficientData,
+      title: 'Not enough cycles yet',
+      body: 'Checking for frequent periods needs $needed completed cycles.',
+      evidence: evidence,
+    );
+  }
+  if (short.length >= needed) {
+    return CycleDeviationResult(
+      kind: kind,
+      status: DeviationStatus.worthNoting,
+      title: 'Periods close together',
+      body: '${short.length} of your last ${recent.length} recorded cycles '
+          'were shorter than $limit days. If some of that bleeding was not a '
+          'period, you can change it in the calendar. $deviationNoteCare',
+      evidence: evidence,
+    );
+  }
+  return CycleDeviationResult(
+    kind: kind,
+    status: DeviationStatus.notDetected,
+    title: 'Not closer together than usual',
+    body: short.isEmpty
+        ? 'None of your last ${recent.length} recorded cycles was shorter '
+              'than $limit days.'
+        : 'One of your last ${recent.length} recorded cycles was shorter than '
+              '$limit days. A single short cycle is common.',
+    evidence: evidence,
+  );
+}
+
+// ── The current gap ──────────────────────────────────────────────────────────
+
+/// Days since the last period, against this person's own cycles.
+///
+/// Someone whose cycles are always 55 days is not told so at day 46. The
+/// 90-day limit applies to everyone.
+CycleDeviationResult checkLongGap(CycleSamples samples, DateTime today) {
+  const kind = CycleDeviationKind.longGap;
+  final lengths = [
+    for (final sample in samples.completed.take(12))
+      if (!sample.event.excludeFromPredictions) sample.length,
+  ];
+  final usualLongest = lengths.length < 3
+      ? null
+      : (lengths..sort())[((lengths.length - 1) * 0.9).round()];
+  final since = samples.ordered.isEmpty
+      ? null
+      : calendarDaysBetween(samples.ordered.first.startDate, today);
+  final evidence = LongGapEvidence(
+    daysSinceStart: since,
+    usualLongest: usualLongest,
+  );
+  if (since == null) {
+    return CycleDeviationResult(
+      kind: kind,
+      status: DeviationStatus.insufficientData,
+      title: 'No periods recorded yet',
+      body: 'This check starts once you record a period.',
+      evidence: evidence,
+    );
+  }
+  const ask = 'If you had one and did not log it, adding it will update this.';
+  if (since >= DeviationThresholds.longGapDays) {
+    return CycleDeviationResult(
+      kind: kind,
+      status: DeviationStatus.detected,
+      title: 'No period recorded for $since days',
+      body: '$ask If not, it is worth talking to a clinician, and taking a '
+          'pregnancy test if you could be pregnant. A gap of 90 days or more '
+          'can have many causes.',
+      evidence: evidence,
+    );
+  }
+  // A week past the person's own longer cycles, and never before day 46.
+  final noticeAt = math.max(46, (usualLongest ?? 38) + 8);
+  if (since >= noticeAt) {
+    return CycleDeviationResult(
+      kind: kind,
+      status: DeviationStatus.worthNoting,
+      title: 'Longer than your usual gap',
+      body: 'It has been $since days since your last recorded period started'
+          '${usualLongest == null ? '' : '. Your cycles are usually up to $usualLongest days'}. '
+          '$ask If you could be pregnant, a test can tell you.',
+      evidence: evidence,
+    );
+  }
+  return CycleDeviationResult(
+    kind: kind,
+    status: DeviationStatus.notDetected,
+    title: 'Within your usual gap',
+    body: 'Your last recorded period started $since days ago.',
+    evidence: evidence,
+  );
 }

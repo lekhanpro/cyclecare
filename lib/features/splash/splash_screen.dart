@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
-import '../../core/theme/app_icons.dart';
+import '../tracking/application/cycle_tracker_controller.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Splash
@@ -21,14 +22,19 @@ import '../../core/theme/app_icons.dart';
 // One message, centred, on a soft phase wash. The mark and the wordmark are the
 // same statement said twice, so assistive technology hears it once: the mark is
 // decorative and the wordmark is the header.
+//
+// If the records cannot be read, the router stays here. The bar then gives way
+// to a plain message and a retry, because an endless bar looks like lost data.
 // ─────────────────────────────────────────────────────────────────────────────
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
+    final tracker = ref.watch(cycleTrackerControllerProvider);
+    final failed = tracker.hasError && !tracker.isLoading;
 
     return Scaffold(
       body: PhaseBackdrop(
@@ -61,7 +67,7 @@ class SplashScreen extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Reveal(child: _BrandMark()),
+                          const Reveal(child: BrandMark()),
                           const SizedBox(height: AppSpacing.xxl),
                           Reveal(
                             index: 1,
@@ -81,7 +87,7 @@ class SplashScreen extends StatelessWidget {
                           Reveal(
                             index: 2,
                             child: Text(
-                              'Your cycle, your way',
+                              'A private cycle tracker',
                               textAlign: TextAlign.center,
                               style: text.bodyMedium?.copyWith(
                                 color: context.mutedColor,
@@ -89,7 +95,20 @@ class SplashScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.huge),
-                          const Reveal(index: 3, child: _QuietProgress()),
+                          if (failed)
+                            ErrorRetryView(
+                              noteTitle: 'Your records did not open',
+                              noteMessage:
+                                  'They are still on this phone. Try again, '
+                                  'or restart your phone first.',
+                              retryLabel: 'Try again',
+                              onRetry: () {
+                                ref.invalidate(cycleRepositoryProvider);
+                                ref.invalidate(cycleTrackerControllerProvider);
+                              },
+                            )
+                          else
+                            const Reveal(index: 3, child: _QuietProgress()),
                         ],
                       ),
                     ),
@@ -98,50 +117,6 @@ class SplashScreen extends StatelessWidget {
               );
             },
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The app mark. Purely decorative — the wordmark underneath already names the
-/// app, so this is hidden from assistive technology rather than announced as a
-/// second, unlabelled "heart".
-///
-/// Sized from padding plus the icon rather than a fixed square, so the shape
-/// stays derived from the spacing scale instead of a one-off number.
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    // The phase swatch rather than the raw gradient constant: it lifts the
-    // rose on dark surfaces and pairs it with a legible foreground, so the mark
-    // is tuned for both brightnesses instead of only for cream.
-    final swatch = PhaseColors.of(context).period;
-
-    return ExcludeSemantics(
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: swatch.gradient,
-          ),
-          borderRadius: BorderRadius.circular(AppRadii.sheet),
-          boxShadow: [
-            BoxShadow(
-              color: swatch.fill.withOpacity(context.isDark ? 0.34 : 0.26),
-              blurRadius: AppSpacing.xxl,
-              offset: const Offset(0, AppSpacing.sm),
-            ),
-          ],
-        ),
-        child: Icon(
-          AppIcons.heart,
-          size: AppSpacing.huge,
-          color: swatch.onFill,
         ),
       ),
     );

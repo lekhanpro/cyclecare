@@ -20,8 +20,8 @@ flutter pub get
 flutter run
 ```
 
-No `.env`, Firebase config or Supabase project is required — the app is fully
-functional offline. See [README.md](README.md#getting-started) for details.
+No `.env` or server is required — the app is fully
+functional offline. See [README.md](README.md#build-from-source) for details.
 
 **Toolchain:** Flutter 3.41.6, Dart 3.11.4 (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 for the exact pinned version CI uses).
@@ -53,7 +53,12 @@ for the exact pinned version CI uses).
 - Domain logic belongs in `domain/`, state management in `application/`, and
   widgets in `presentation/` — see any existing feature folder under
   `lib/features/` for the pattern.
-- No emoji in UI code; use `Icons.*` (Material icons) for anything user-facing.
+- No emoji and no Material `Icons.*` in `lib/`: use `AppIcons` (the bundled
+  Lucide-based font). New glyphs go through `tool/icons/` and the font build;
+  `test/unit/icon_family_guard_test.dart` enforces this.
+- Surfaces use the Liquid Glass components (`GlassPanel`, `GlassPageScaffold`,
+  `GlassGroup`, `showAppSheet`, `showGlassDialog`); read [DESIGN.md](DESIGN.md)
+  before UI work.
 
 ## Pull requests
 
@@ -66,7 +71,7 @@ for the exact pinned version CI uses).
 
 ## Reporting bugs
 
-Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md). Include:
+Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.yml). Include:
 - Steps to reproduce
 - What you expected vs. what happened
 - Flutter/Dart version (`flutter --version`) and platform (Android version,
@@ -74,7 +79,7 @@ Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md). Include:
 
 ## Suggesting features
 
-Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md).
+Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.yml).
 Because this app is intentionally local-first and minimal, features that
 require a backend, third-party SDK, or ongoing infrastructure cost are less
 likely to be accepted than ones that work entirely on-device.

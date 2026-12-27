@@ -127,6 +127,8 @@ void main() {
       ownerName: 'Ava',
       now: now,
     );
-    expect(s.expiresAt, now.add(const Duration(days: 7)));
+    // Noon, so that a code does not say when it was made.
+    expect(s.createdAt, DateTime(2026, 10, 3, 12));
+    expect(s.expiresAt, s.createdAt.add(const Duration(days: 7)));
   });
 }

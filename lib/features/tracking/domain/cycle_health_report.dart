@@ -1,5 +1,10 @@
 import 'dart:math';
 
+import '../../health/domain/bleeding_summary.dart';
+import '../../health/domain/medicine.dart';
+import '../../health/domain/pain_entry.dart';
+import '../../health/domain/pain_history.dart';
+import '../../health/domain/premenstrual_checkin.dart';
 import 'cycle_models.dart';
 import 'record_summaries.dart';
 
@@ -12,6 +17,10 @@ class HealthReportOptions {
     this.includeTests = false,
     this.includeEstimates = false,
     this.includeMoods = false,
+    this.includePainContext = false,
+    this.includePremenstrual = false,
+    this.includeNotes = false,
+    this.name,
   });
   final DateTime start;
   final DateTime end;
@@ -24,6 +33,18 @@ class HealthReportOptions {
   /// default, like the other optional sections, so moods only appear in a
   /// report the person chose to include them in.
   final bool includeMoods;
+
+  /// What pain came with: sex, bowel movements, peeing, missed work. Private.
+  final bool includePainContext;
+
+  /// The before and after comparison of the daily check-in.
+  final bool includePremenstrual;
+
+  /// Free-text notes from days, periods and the pain diary.
+  final bool includeNotes;
+
+  /// Printed on the report only when the person adds it.
+  final String? name;
 }
 
 /// A readable report, separate from a complete restorable backup.
@@ -33,7 +54,9 @@ String buildCycleHealthReport({
   required List<DailyLog> logs,
   required HealthReportOptions options,
   CyclePrediction? prediction,
-  List<String> painDiaryRows = const [],
+  List<PainEntry> painEntries = const [],
+  List<CheckIn> checkIns = const [],
+  List<MedicineDose> medicineDoses = const [],
   DateTime? referenceDate,
 }) {
   if (options.start.isAfter(options.end))
@@ -51,6 +74,7 @@ String buildCycleHealthReport({
   final today = day(referenceDate ?? DateTime.now());
   final report = StringBuffer(
     'CycleCare cycle-health report\n'
+    '${options.name == null ? '' : 'Name: ${options.name}\n'}'
     '${day(options.start)} to ${day(options.end)} (inclusive)\n\n'
     'OBSERVATIONS — self-reported, not diagnoses\n'
     'Missing means not logged; it never means no symptoms or no bleeding.\n'
@@ -111,7 +135,11 @@ String buildCycleHealthReport({
     'Symptoms selected for this report: ${options.symptoms.isEmpty ? 'none' : options.symptoms.join(', ')}',
   );
   for (final l in entries) {
-    final selected = l.symptoms.where(options.symptoms.contains).toList();
+    final selected = [
+      for (final symptom in l.symptoms)
+        if (options.symptoms.contains(symptom))
+          symptomWithLevel(symptom, l.symptomLevels[symptom]),
+    ];
     report.writeln(
       '${day(l.date)} | bleeding: ${l.flow?.label ?? 'not logged'} | '
       'pain: ${l.painLevel == null ? 'not logged' : '${l.painLevel}/10'} | '
@@ -143,17 +171,71 @@ String buildCycleHealthReport({
         'cervical mucus ${l.cervicalMucus ?? 'not logged'}; test note ${l.testNote ?? 'not logged'}',
       );
   }
+  if (options.includeMedication) {
+    final taken = <String, List<MedicineDose>>{};
+    for (final d in medicineDoses) {
+      if (contains(d.day)) taken.putIfAbsent(day(d.day), () => []).add(d);
+    }
+    if (taken.isNotEmpty) {
+      report.writeln('\nMEDICINES MARKED AS TAKEN');
+      for (final MapEntry(:key, :value) in taken.entries) {
+        report.writeln('$key: ${value.map((d) => d.label).join('; ')}');
+      }
+      report.writeln('Days without an entry are not counted as missed.');
+    }
+  }
   final impact = PainImpactSummary(entries);
   report.writeln(
     '\nActivities affected on ${impact.interfered} of ${impact.assessed} assessed days; '
     '${impact.uncertain} uncertain responses. Unassessed days excluded.',
   );
-  if (painDiaryRows.isNotEmpty) {
+  final diary = painEntries.where((e) => contains(e.date)).toList();
+  final history = buildPainHistory(diary, entries);
+  if (diary.isNotEmpty) {
     report.writeln(
-      '\nEXISTING PAIN DIARY — separate entries, may overlap daily logs',
+      '\nPAIN HISTORY — daily log and pain diary combined, one line a day at '
+      'its highest level',
     );
-    for (final row in painDiaryRows) {
-      report.writeln(row);
+    for (final d in history.reversed) {
+      report.writeln(
+        '${day(d.date)}: pain ${d.level == null ? 'level not logged' : '${d.level}/10'}; '
+        'locations ${d.locations.isEmpty ? 'not logged' : d.locations.join(', ')}; '
+        'activities ${d.interference ?? 'not logged'}',
+      );
+    }
+  }
+  for (final item in summariseRelief(diary)) {
+    report.writeln('${item.sentence}.');
+  }
+  if (options.includePainContext) {
+    report.writeln('\nPAIN CAME WITH');
+    final days = history.where((d) => d.contexts.isNotEmpty).toList();
+    if (days.isEmpty) report.writeln('Nothing logged.');
+    for (final d in days.reversed) {
+      report.writeln('${day(d.date)}: ${d.contexts.join(', ')}');
+    }
+  }
+  final heavy = HeavyBleedingSummary(entries);
+  if (heavy.sentence != null || heavy.products != null) {
+    report.writeln('\nBLEEDING DETAIL');
+    if (heavy.sentence != null) report.writeln(heavy.sentence);
+    if (heavy.products != null) report.writeln(heavy.products);
+  }
+  if (options.includePremenstrual) {
+    final comparison = compareCheckIns(
+      checkIns,
+      sorted.where((p) => contains(p.startDate)).toList(),
+    );
+    report.writeln(
+      '\nWEEK BEFORE AND WEEK AFTER A PERIOD — daily ratings, 0 to 4',
+    );
+    if (!comparison.ready) {
+      report.writeln('Not enough daily check-ins in these dates to compare.');
+    } else {
+      for (final item in comparison.items) {
+        report.writeln(comparison.sentence(item));
+      }
+      report.writeln(comparison.coverage);
     }
   }
   report.writeln('\nSYMPTOM COUNTS — descriptive, no cause inferred');
@@ -183,8 +265,34 @@ String buildCycleHealthReport({
     report.writeln(
       prediction == null
           ? 'No estimate available.'
+          : prediction.isTimingUnknown
+          ? 'No date can be estimated from the recorded cycles. '
+                '${prediction.estimateExplanation}'
+          : prediction.isLate
+          ? 'The next period is ${prediction.daysLate == 1 ? '1 day' : '${prediction.daysLate} days'} later than '
+                'estimated from past dates.'
           : 'Next period estimate ${day(prediction.nextPeriodStart)}. ${prediction.estimateExplanation}',
     );
+  }
+  if (options.includeNotes) {
+    report.writeln('\nNOTES');
+    var any = false;
+    void note(DateTime date, String text) {
+      if (text.trim().isEmpty) return;
+      any = true;
+      report.writeln('${day(date)}: ${text.trim()}');
+    }
+
+    for (final p in sorted.where((p) => contains(p.startDate))) {
+      note(p.startDate, p.notes);
+    }
+    for (final l in entries) {
+      note(l.date, l.notes);
+    }
+    for (final e in diary.reversed) {
+      note(e.date, e.notes);
+    }
+    if (!any) report.writeln('No notes in this range.');
   }
   report.writeln(
     '\nPrepared on this device. Nothing is sent until you choose Copy or Share. '

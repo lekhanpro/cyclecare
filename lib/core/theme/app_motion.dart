@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 // CycleCare Design System — Motion Tokens
 //
-// Three rules govern every animation in this app:
+// Anything a finger starts, holds or can interrupt runs on a spring from
+// `app_springs.dart`. The curves here are for colour, opacity and entrances:
+// movement nobody is touching. Three rules govern those:
 //
 //  1. Entering and exiting elements use ease-out. It starts fast, so the
 //     interface answers the user in the same instant they act. `ease-in` is
@@ -88,7 +90,12 @@ class AppDurations {
   /// Frequent detail navigation stays especially crisp.
   static const Duration navigation = Duration(milliseconds: 220);
 
-  /// Sheets and dialogs travel farther but remain under 300ms.
+  /// A page sliding in from the edge, and back out. Long enough for the
+  /// Cupertino curve's tail to land softly, short enough not to be waited for.
+  static const Duration push = Duration(milliseconds: 380);
+  static const Duration pop = Duration(milliseconds: 320);
+
+  /// Dialogs and full-height pages travel farther but remain under 300ms.
   static const Duration modal = Duration(milliseconds: 280);
 
   /// Fast reversal for dismissals and back navigation.

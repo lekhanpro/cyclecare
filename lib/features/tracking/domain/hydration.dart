@@ -1,4 +1,5 @@
 import '../../../core/utils/date_helpers.dart';
+import '../../../core/utils/units.dart';
 import 'cycle_models.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -25,7 +26,14 @@ const List<int> hydrationQuickAddMl = [150, 250, 500];
 
 /// One day's recorded water against an optional goal.
 class HydrationProgress {
-  const HydrationProgress({required this.loggedMl, this.goalMl});
+  const HydrationProgress({
+    required this.loggedMl,
+    this.goalMl,
+    this.unit = VolumeUnit.millilitres,
+  });
+
+  /// How amounts are written. Stored values stay in millilitres.
+  final VolumeUnit unit;
 
   /// Recorded total. Null means water was not logged that day, which is not
   /// the same as an explicit 0.
@@ -69,33 +77,41 @@ class HydrationProgress {
   /// False when there is no goal: nothing can be "reached".
   bool get goalReached => hasGoal && totalMl >= goalMl!;
 
+  String _show(int ml) =>
+      unit == VolumeUnit.millilitres ? formatWaterMl(ml) : unit.show(ml);
+
   /// Short status line, e.g. "750 ml of 2,000 ml" or "750 ml logged".
   String get summary {
-    final amount = formatWaterMl(totalMl);
+    final amount = _show(totalMl);
     if (!hasGoal) {
       return isLogged ? '$amount logged' : 'No water logged yet';
     }
-    return '$amount of ${formatWaterMl(goalMl!)}';
+    return '$amount of ${_show(goalMl!)}';
   }
 
   /// Spoken description for assistive technology. States the goal as the
   /// person's own, and never implies a recommendation.
   String get semanticsLabel {
+    final words = unit.label.toLowerCase();
+    int amount(int ml) => unit.fromMillilitres(ml).round();
     if (!hasGoal) {
       return isLogged
-          ? 'Water logged today: $totalMl millilitres. No goal set.'
+          ? 'Water logged today: ${amount(totalMl)} $words. No goal set.'
           : 'No water logged today. No goal set.';
     }
-    final base = 'Water logged today: $totalMl of $goalMl millilitres, '
-        '$percent percent of your goal.';
+    final base = 'Water logged today: ${amount(totalMl)} of '
+        '${amount(goalMl!)} $words, $percent percent of your goal.';
     return goalReached ? '$base Goal reached.' : base;
   }
 }
 
 /// Progress for [log] against [goalMl]. A null [log] is a day with nothing
 /// logged.
-HydrationProgress hydrationProgress(DailyLog? log, {int? goalMl}) =>
-    HydrationProgress(loggedMl: log?.waterMl, goalMl: goalMl);
+HydrationProgress hydrationProgress(
+  DailyLog? log, {
+  int? goalMl,
+  VolumeUnit unit = VolumeUnit.millilitres,
+}) => HydrationProgress(loggedMl: log?.waterMl, goalMl: goalMl, unit: unit);
 
 /// "1,250 ml" — plain millilitres with a thousands separator.
 String formatWaterMl(int ml) {

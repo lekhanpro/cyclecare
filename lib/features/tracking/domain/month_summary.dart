@@ -57,8 +57,10 @@ class MonthSummary {
         case DayStatus.predictedPeriod:
           predicted++;
         case DayStatus.fertile:
+        case DayStatus.fertilePossible:
         case DayStatus.ovulation:
           fertile++;
+        case DayStatus.spotting:
         case DayStatus.pms:
         case DayStatus.normal:
           break;

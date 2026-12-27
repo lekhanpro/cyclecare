@@ -7,63 +7,80 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
-import '../../core/theme/app_icons.dart';
+import '../../core/router/app_router.dart';
+import 'contextual_tips.dart';
 
 class FeatureTourStep {
-  const FeatureTourStep(this.title, this.route, this.overview);
-  final String title, route, overview;
+  const FeatureTourStep(this.title, this.symbol, this.route, this.overview);
+  final String title, symbol, route, overview;
 }
 
 const featureTourSteps = [
   FeatureTourStep(
     'Your cycle at a glance',
-    '/home?cycle=1',
-    'See your cycle dial, all four phases and estimated windows. Tap a day to explore; your estimates remain separate from recorded dates.',
+    'cycle_basics',
+    '/home',
+    'Where you are in your cycle and what may come next. Estimates are kept '
+        'apart from what you recorded.',
   ),
   FeatureTourStep(
     'Your calendar',
+    'goal_track_cycle',
     '/calendar',
-    'Browse recorded periods and calendar estimates. Select a date to log or edit it; the year view helps you look further back.',
+    'Recorded periods and estimates, month by month. Tap a day to log or edit '
+        'it.',
   ),
   FeatureTourStep(
     'Your daily log',
+    'log',
     '/log',
-    'Open only the categories you need. Save observations, leave unknown details blank, and return later to edit them.',
+    'Tap what fits today. It saves as you go, and anything can stay blank.',
   ),
   FeatureTourStep(
-    'Patterns & reports',
+    'Patterns and reports',
+    'insights',
     '/insights',
-    'Explore cycle history and observed symptoms. Coverage shows missing days; the cycle-health report lets you choose records and preview before sharing.',
+    'Your cycle history and the symptoms you logged. You choose what goes in a '
+        'report before you share it.',
   ),
   FeatureTourStep(
-    'Your companion',
+    'Care',
+    'self_care',
     '/pet',
-    'Choose a pet, try a cuddle or a quiet moment, and play or pause motion. Pet moments never create health records for you.',
+    'Check in with yourself, breathe for a minute or find comfort ideas.',
   ),
   FeatureTourStep(
-    'Local reminders',
+    'Reminders',
+    'reminders',
     '/reminders',
-    'Choose schedules, check permission status and send a test. Android controls final delivery; no permission request happens just by visiting.',
+    'Turn on only what helps. The text stays discreet unless you choose '
+        'otherwise.',
   ),
   FeatureTourStep(
-    'Your learning library',
+    'Your library',
+    'library',
     '/education',
-    'Search the offline articles, save bookmarks and follow the cited sources when online.',
+    'Articles that work offline, each with its sources.',
   ),
   FeatureTourStep(
-    'Health & pain diary',
+    'Health and pain diary',
+    'pain_diary',
     '/health',
-    'Read condition information or record pain and activity impact. Questionnaires are conversation starters, not diagnoses.',
+    'Read about conditions or record pain. Questionnaires start a conversation. '
+        'They are not diagnoses.',
   ),
   FeatureTourStep(
     'Sharing on your terms',
+    'partner',
     '/partner',
-    'Preview a snapshot before Share or Copy. A live connection requires explicit pairing and field approval; review or revoke what you share.',
+    'You choose what a partner sees, look at it first, and can stop at any '
+        'time.',
   ),
   FeatureTourStep(
     'Make it yours',
+    'profile',
     '/settings',
-    'Change tracking mode, appearance, motion, privacy and backup choices. Birth-control and pregnancy tools stay available here, and you can replay this tour anytime.',
+    'Your goal, units, privacy and backup. Search finds any setting.',
   ),
 ];
 
@@ -191,24 +208,37 @@ class _FeatureTourScreenState extends ConsumerState<FeatureTourScreen> {
     }
   }
 
-  static const List<IconData> _stepIcons = [
-    AppIcons.cycle,
-    AppIcons.calendar,
-    AppIcons.notes,
-    AppIcons.insights,
-    AppIcons.paw,
-    AppIcons.reminders,
-    AppIcons.library,
-    AppIcons.conditions,
-    AppIcons.partnerPair,
-    AppIcons.settings,
-  ];
-
   @override
   Widget build(BuildContext context) {
     final tour = ref.watch(featureTourProvider);
+    final state = tour.valueOrNull;
+    final done = state?.status == FeatureTourStatus.completed;
+    final started = state != null && state.step > 0 && !done;
     return GlassPageScaffold(
-      title: 'Explore CycleCare',
+      title: 'Look around',
+      onBack: Navigator.of(context).canPop() ? null : () => context.go('/home'),
+      bottomBar: state == null
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PrimaryButton(
+                  label: done
+                      ? 'Go again'
+                      : started
+                      ? 'Carry on at ${state.current.title}'
+                      : 'Start',
+                  loading: _busy,
+                  onPressed: _busy ? null : () => _begin(),
+                ),
+                if (started)
+                  TextButton(
+                    onPressed: _busy ? null : () => _begin(replay: true),
+                    child: const Text('Start from the beginning'),
+                  ),
+              ],
+            ),
       children: [
         tour.when(
           loading: () => const SkeletonListRows(),
@@ -218,84 +248,50 @@ class _FeatureTourScreenState extends ConsumerState<FeatureTourScreen> {
             retryLabel: 'Try again',
             onRetry: () => ref.invalidate(featureTourProvider),
           ),
-          data: (tour) {
-            final done = tour.status == FeatureTourStatus.completed;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'A quick look around',
-                  style: AppTextStyles.heading(fontSize: 30),
+          data: (tour) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Ten short stops. Leave and come back whenever you like.',
+                style: AppTextStyles.body(
+                  fontSize: 15,
+                  height: 1.45,
+                ).copyWith(color: context.mutedColor),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              if (_error != null) ...[
+                InfoBanner(
+                  icon: AppIcons.error,
+                  tone: AppColors.error,
+                  message: _error!,
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Visit 10 features, with a short guide on each page. Explore '
-                  'at your pace, skip or resume anytime.',
-                  style: AppTextStyles.body(
-                    fontSize: 15,
-                    height: 1.45,
-                  ).copyWith(color: context.mutedColor),
-                ),
-                const SectionGap(),
-                GlassGroup(
-                  children: [
-                    for (var i = 0; i < featureTourSteps.length; i++)
-                      ListRow(
-                        icon: i < _stepIcons.length
-                            ? _stepIcons[i]
-                            : AppIcons.compass,
-                        title: featureTourSteps[i].title,
-                        subtitle: 'Step ${i + 1}',
-                        showDivider: false,
-                        semanticValue: i < tour.step || done
-                            ? 'Visited'
-                            : 'Not visited yet',
-                        trailing: i < tour.step || done
-                            ? Icon(
-                                AppIcons.checkCircle,
-                                size: 20,
-                                color: context.accent.text,
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                  ],
-                ),
-                const SectionGap(),
-                if (_error != null) ...[
-                  InfoBanner(
-                    icon: AppIcons.error,
-                    tone: AppColors.error,
-                    message: _error!,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                PrimaryButton(
-                  label: done
-                      ? 'Replay tour'
-                      : tour.step > 0
-                      ? 'Resume at step ${tour.step + 1}'
-                      : 'Start tour',
-                  icon: AppIcons.play,
-                  loading: _busy,
-                  onPressed: _busy ? null : () => _begin(),
-                ),
-                if (tour.step > 0 && !done) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  PrimaryButton(
-                    label: 'Start from the beginning',
-                    icon: AppIcons.restore,
-                    outlined: true,
-                    onPressed: _busy ? null : () => _begin(replay: true),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.sm),
-                TextButton(
-                  onPressed: _busy ? null : () => context.go('/mode'),
-                  child: const Text('Maybe later · open my dashboard'),
-                ),
+                const SizedBox(height: AppSpacing.md),
               ],
-            );
-          },
+              GlassGroup(
+                padding: EdgeInsets.zero,
+                dividerInset: AppSpacing.lg + 40 + AppSpacing.md,
+                children: [
+                  for (final (i, step) in featureTourSteps.indexed)
+                    ListRow(
+                      symbol: step.symbol,
+                      iconTileSize: 40,
+                      verticalPadding: AppSpacing.sm,
+                      title: step.title,
+                      semanticValue: i < tour.step || done
+                          ? 'Visited'
+                          : 'Not visited yet',
+                      trailing: i < tour.step || done
+                          ? Icon(
+                              AppIcons.checkCircle,
+                              size: 20,
+                              color: context.accent.text,
+                            )
+                          : null,
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -313,33 +309,35 @@ class FeatureTourHost extends ConsumerStatefulWidget {
 }
 
 class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
-  String? _shown;
   bool _busy = false;
-  bool _dialogOpen = false;
   String? _error;
   @override
   void initState() {
     super.initState();
-    widget.router.routeInformationProvider.addListener(_routeChanged);
+    widget.router.routerDelegate.addListener(_routeChanged);
   }
 
   @override
   void didUpdateWidget(FeatureTourHost oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.router != widget.router) {
-      oldWidget.router.routeInformationProvider.removeListener(_routeChanged);
-      widget.router.routeInformationProvider.addListener(_routeChanged);
+      oldWidget.router.routerDelegate.removeListener(_routeChanged);
+      widget.router.routerDelegate.addListener(_routeChanged);
     }
   }
 
   @override
   void dispose() {
-    widget.router.routeInformationProvider.removeListener(_routeChanged);
+    widget.router.routerDelegate.removeListener(_routeChanged);
     super.dispose();
   }
 
+  /// The router can say so in the middle of a build, so this waits for its end.
   void _routeChanged() {
-    if (mounted) setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> _move({bool back = false, bool pause = false}) async {
@@ -360,10 +358,9 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
       if (!mounted) return;
       final next = ref.read(featureTourProvider).requireValue;
       if (!pause) {
-        _shown = null;
         widget.router.go(
           next.status == FeatureTourStatus.completed
-              ? '/mode'
+              ? '/home'
               : next.current.route,
         );
       }
@@ -375,114 +372,129 @@ class _FeatureTourHostState extends ConsumerState<FeatureTourHost> {
     }
   }
 
-  void _overview(FeatureTourState tour) {
-    final key = '${tour.step}:${tour.current.route}';
-    if (_shown == key || _dialogOpen) return;
-    _shown = key;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final current = ref.read(featureTourProvider).valueOrNull;
-      final context = widget.router.routerDelegate.navigatorKey.currentContext;
-      if (current?.status != FeatureTourStatus.active ||
-          current?.step != tour.step ||
-          context == null)
-        return;
-      _dialogOpen = true;
-      await showGlassDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: Text('${tour.step + 1}/10 · ${tour.current.title}'),
-          content: Text(tour.current.overview),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Explore this page'),
-            ),
-          ],
-        ),
-      );
-      _dialogOpen = false;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final tour = ref.watch(featureTourProvider).valueOrNull;
-    final location = widget.router.routeInformationProvider.value.uri;
-    final path = location.path;
+    // The page on top, which the address leaves out when it was pushed.
+    final path = topPathOf(widget.router);
     final active = tour?.status == FeatureTourStatus.active;
     final allowed = ![
       '/',
       '/landing',
-      '/sign-in',
       '/onboarding',
       '/mode-introduction',
       '/tour',
     ].contains(path);
-    final expected = Uri.parse(tour?.current.route ?? '/');
-    final onStep =
-        path == expected.path &&
-        expected.queryParameters.entries.every(
-          (entry) => location.queryParameters[entry.key] == entry.value,
-        );
-    if (active && allowed && onStep) _overview(tour!);
     return Column(
       children: [
-        Expanded(child: widget.child),
+        Expanded(
+          child: ContextualTipLayer(
+            path: path,
+            enabled: !active,
+            child: widget.child,
+          ),
+        ),
         if (active && allowed && MediaQuery.viewInsetsOf(context).bottom == 0)
           ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * .35,
+              maxHeight: MediaQuery.sizeOf(context).height * .4,
             ),
-            child: SingleChildScrollView(
-              child: SafeArea(
-                top: false,
-                child: Material(
-                  elevation: 4,
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(20),
+            child: SafeArea(
+              top: false,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Semantics(
+                  container: true,
+                  explicitChildNodes: true,
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Tour ${tour!.step + 1}/10',
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
-                        if (_error != null) Text(_error!),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          children: [
-                            TextButton(
-                              onPressed: _busy || tour.step == 0
-                                  ? null
-                                  : () => _move(back: true),
-                              child: const Text('Back'),
-                            ),
-                            TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => _move(pause: true),
-                              child: const Text('Pause tour'),
-                            ),
-                            FilledButton(
-                              onPressed: _busy ? null : () => _move(),
-                              child: Text(tour.step == 9 ? 'Finish' : 'Next'),
-                            ),
-                          ],
-                        ),
-                      ],
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.sm,
+                      AppSpacing.lg,
+                      AppSpacing.md,
                     ),
+                    child: _stop(context, tour!),
                   ),
                 ),
               ),
             ),
           ),
+      ],
+    );
+  }
+
+  /// What this page is for, and the way on. Under the page, never over it.
+  Widget _stop(BuildContext context, FeatureTourState tour) {
+    final last = tour.step == featureTourSteps.length - 1;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Large words scroll. The way on stays in sight.
+        Flexible(
+          child: SingleChildScrollView(
+            child: Semantics(
+              container: true,
+              liveRegion: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    tour.current.title,
+                    style: AppTextStyles.body(
+                      fontSize: 16,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
+                    ).copyWith(color: context.inkColor),
+                  ),
+                  Text(
+                    tour.current.overview,
+                    style: AppTextStyles.body(
+                      fontSize: 14,
+                      height: 1.4,
+                    ).copyWith(color: context.mutedColor),
+                  ),
+                  if (_error != null)
+                    Text(
+                      _error!,
+                      style: AppTextStyles.body(fontSize: 14, height: 1.4)
+                          .copyWith(
+                            color: AccentRoles.dangerText(
+                              Theme.of(context).brightness,
+                            ),
+                          ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TextButton(
+              onPressed: _busy ? null : () => _move(pause: true),
+              child: const Text('Pause tour'),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (tour.step > 0)
+                  TextButton(
+                    onPressed: _busy ? null : () => _move(back: true),
+                    child: const Text('Back'),
+                  ),
+                const SizedBox(width: AppSpacing.sm),
+                GlassButton(
+                  label: last ? 'Finish' : 'Next',
+                  onPressed: _busy ? null : () => _move(),
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
     );
   }

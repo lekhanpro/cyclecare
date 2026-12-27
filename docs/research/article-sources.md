@@ -24,11 +24,11 @@ content; it is not a design artifact.
 
 ## Library at a glance
 
-- 45 articles: the original 26 (ids unchanged, so bookmarks and reading
-  progress survive) plus 19 new ones.
-- 63 sources: 12 research or guideline publications, 50 guidance pages (NHS,
-  NICE, US Office on Women's Health, MedlinePlus) and 1 health-system news
-  report.
+- 48 articles: the original 26 (ids unchanged, so bookmarks and reading
+  progress survive) plus 22 new ones.
+- 74 sources: research and guideline publications, guidance pages (NHS, NICE,
+  CDC, US Office on Women's Health, MedlinePlus, Cleveland Clinic) and 1
+  health-system news report.
 - Categories: cycle basics, fertility, symptoms, nutrition, conditions,
   wellbeing, contraception, pregnancy, life stages, sexual health.
 
@@ -157,3 +157,21 @@ These can be added when they are read and checked, not before.
 | Source | Publisher | Date | Used by |
 | --- | --- | --- | --- |
 | [PCOS is renamed PMOS: what you need to know](https://www.yalemedicine.org/news/pcos-is-renamed-pmos-what-you-need-to-know) | Yale Medicine | 2026 | `pcos` |
+
+## Safety review, 25 December 2026
+
+New articles: `cycle-syncing`, `first-three-years`, `periods-at-school`.
+
+| Article | Change | Source |
+| --- | --- | --- |
+| `cycle-headaches` | Pill, patch and ring "not recommended" with aura, was "may not be suitable" | [CDC US MEC](https://www.cdc.gov/contraception/hcp/usmec/combined-hormonal-contraceptives.html), category 4 |
+| `heavy-periods` | Levels that need help today or an emergency | [Cleveland Clinic](https://my.clevelandclinic.org/health/diseases/17734-menorrhagia-heavy-menstrual-bleeding). The faintness and pregnancy triggers are cautious practice, not quoted from it |
+| `emergency-contraception` | What to ask the pharmacist | [CDC US SPR](https://www.cdc.gov/contraception/hcp/usspr/emergency-contraception.html) |
+| `after-birth` | Warning signs for a year after birth | [CDC](https://www.cdc.gov/hearher/maternal-warning-signs/index.html) |
+| `cramps` | Exercise and painkiller evidence with its quality | [Cochrane 2019](https://www.cochrane.org/evidence/CD004142_exercise-dysmenorrhoea), [Cochrane 2015](https://www.cochrane.org/CD001751/MENSTR_nonsteroidal-anti-inflammatory-drugs-dysmenorrhoea) |
+| `cycle-syncing` | New | [Sports Medicine 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7497427/), [J Physiol 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11870050/), [PLOS ONE 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11913300/), [Cureus 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12461132/) |
+| `first-three-years` | New | [J Obes Metab Syndr 2024, table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC11704221/), NHS |
+| All | UK-only phone numbers and services replaced with neutral wording. Numbers live in `lib/features/health/domain/help_lines.dart`, each with its source and check date | |
+
+These pages were read through a summarising fetch tool. A clinician has not
+reviewed the wording.

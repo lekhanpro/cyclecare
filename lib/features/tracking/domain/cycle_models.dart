@@ -1,4 +1,6 @@
 import 'ovulation_signals.dart';
+import '../../../core/utils/date_helpers.dart';
+import 'day_probabilities.dart';
 
 /// Identifies the JSON envelope written by CycleCare backups.
 ///
@@ -11,6 +13,18 @@ class CycleBackupFormat {
   static const String identifier = 'cyclecare-backup';
   static const int currentVersion = 1;
 }
+
+/// The word for a symptom strength in [DailyLog.symptomLevels].
+String symptomLevelLabel(int level) => switch (level) {
+  1 => 'Light',
+  2 => 'Medium',
+  _ => 'Strong',
+};
+
+/// "Cramps (strong)", or the name alone when no strength was given.
+String symptomWithLevel(String symptom, int? level) => level == null
+    ? symptom
+    : '$symptom (${symptomLevelLabel(level).toLowerCase()})';
 
 /// Menstrual flow. Persisted by [name], so new values must only ever be
 /// appended — never reordered or renamed — to keep [intensity] stable.
@@ -38,9 +52,21 @@ enum FlowIntensity {
 }
 
 enum DayStatus {
+  /// Bleeding recorded as part of a period.
   period,
+
+  /// Spotting logged outside a period. Recorded, but not a period day.
+  spotting,
+
+  /// Estimated, never recorded: the next period, or the days still expected
+  /// in the one in progress.
   predictedPeriod,
+
+  /// The six days most likely to be fertile.
   fertile,
+
+  /// The rest of the wider window: less likely, still possible.
+  fertilePossible,
   ovulation,
   pms,
   normal,
@@ -67,10 +93,10 @@ enum CyclePhase {
 
   /// Short, non-clinical summary shown beneath the phase name.
   String get summary => switch (this) {
-        CyclePhase.menstrual => 'Your period is here. Rest counts as progress.',
-        CyclePhase.follicular => 'Energy and mood usually climb from here.',
-        CyclePhase.ovulation => 'Peak fertility, and often peak energy.',
-        CyclePhase.luteal => 'Winding down — PMS can show up late in this phase.',
+        CyclePhase.menstrual => 'Bleeding days. Some people feel tired or crampy, others do not.',
+        CyclePhase.follicular => 'The days after a period. Its length varies the most.',
+        CyclePhase.ovulation => 'Estimated fertile days. This is an estimate.',
+        CyclePhase.luteal => 'The days before a period. Some people notice PMS.',
       };
 
   static CyclePhase fromLabel(String? value) => switch (value?.toLowerCase()) {
@@ -80,6 +106,22 @@ enum CyclePhase {
         'luteal' => CyclePhase.luteal,
         _ => CyclePhase.follicular,
       };
+}
+
+/// The phase of one cycle day. Every screen, chart and shared summary asks
+/// here, so they cannot disagree.
+///
+/// [ovulationDay] is the estimated day, 1-based. It is one day on purpose: the
+/// uncertainty around it is the fertile window, not a longer phase.
+CyclePhase cyclePhaseOnDay({
+  required int cycleDay,
+  required int periodLength,
+  required int ovulationDay,
+}) {
+  if (cycleDay <= periodLength) return CyclePhase.menstrual;
+  if (cycleDay < ovulationDay) return CyclePhase.follicular;
+  if (cycleDay == ovulationDay) return CyclePhase.ovulation;
+  return CyclePhase.luteal;
 }
 
 enum TrackingGoal {
@@ -110,10 +152,15 @@ class CycleEvent {
     this.notes = '',
     this.excludeFromPredictions = false,
     this.predictionExclusionReason,
+    this.confirmedThrough,
+    this.lengthConfirmed = false,
   });
 
   final String id;
   final DateTime startDate;
+
+  /// The last day of bleeding, once the person said it ended. Null means the
+  /// end is unknown, never that the period lasted one day.
   final DateTime? endDate;
   final FlowIntensity flow;
   final List<String> symptoms;
@@ -122,20 +169,45 @@ class CycleEvent {
   final bool excludeFromPredictions;
   final String? predictionExclusionReason;
 
+  /// While the end is unknown: the latest day bleeding was recorded, when
+  /// that is later than [startDate].
+  final DateTime? confirmedThrough;
+
+  /// The person said the cycle beginning here really was that long, so a long
+  /// gap is not read as a period that went unlogged.
+  final bool lengthConfirmed;
+
+  /// The last day known to belong to this period. Not an end date: see
+  /// [endDate].
+  DateTime get lastRecordedDay {
+    final start = calendarDay(startDate);
+    final last = calendarDay(endDate ?? confirmedThrough ?? startDate);
+    return last.isBefore(start) ? start : last;
+  }
+
+  bool covers(DateTime date) {
+    final day = calendarDay(date);
+    return !day.isBefore(calendarDay(startDate)) &&
+        !day.isAfter(lastRecordedDay);
+  }
+
+  /// Pass null for [endDate] or [confirmedThrough] to clear it.
   CycleEvent copyWith({
     String? id,
     DateTime? startDate,
-    DateTime? endDate,
+    Object? endDate = _keep,
     FlowIntensity? flow,
     List<String>? symptoms,
     String? notes,
     bool? excludeFromPredictions,
     Object? predictionExclusionReason = _keep,
+    Object? confirmedThrough = _keep,
+    bool? lengthConfirmed,
   }) {
     return CycleEvent(
       id: id ?? this.id,
       startDate: startDate ?? this.startDate,
-      endDate: endDate ?? this.endDate,
+      endDate: _pick<DateTime>(endDate, this.endDate),
       flow: flow ?? this.flow,
       symptoms: symptoms ?? this.symptoms,
       notes: notes ?? this.notes,
@@ -143,6 +215,8 @@ class CycleEvent {
           excludeFromPredictions ?? this.excludeFromPredictions,
       predictionExclusionReason:
           _pick<String>(predictionExclusionReason, this.predictionExclusionReason),
+      confirmedThrough: _pick<DateTime>(confirmedThrough, this.confirmedThrough),
+      lengthConfirmed: lengthConfirmed ?? this.lengthConfirmed,
     );
   }
 
@@ -156,6 +230,10 @@ class CycleEvent {
       'notes': notes,
       'excludeFromPredictions': excludeFromPredictions,
       'predictionExclusionReason': predictionExclusionReason,
+      // Added in 3.0 and written only when set, so older exports are unchanged.
+      if (confirmedThrough != null)
+        'confirmedThrough': confirmedThrough!.toIso8601String(),
+      if (lengthConfirmed) 'lengthConfirmed': true,
     };
   }
 
@@ -171,6 +249,10 @@ class CycleEvent {
       notes: json['notes'] as String? ?? '',
       excludeFromPredictions: json['excludeFromPredictions'] as bool? ?? false,
       predictionExclusionReason: json['predictionExclusionReason'] as String?,
+      confirmedThrough: json['confirmedThrough'] == null
+          ? null
+          : DateTime.parse(json['confirmedThrough'] as String),
+      lengthConfirmed: json['lengthConfirmed'] as bool? ?? false,
     );
   }
 }
@@ -207,7 +289,9 @@ T? _pick<T>(Object? value, T? current) =>
 /// Keys are the logging catalogue field ids. Two multi-select fields have
 /// plural Dart names: `painLocation` -> [painLocations] and
 /// `exerciseType` -> [exerciseTypes]. The catalogue's four symptom fields and
-/// custom tags all share the `symptoms` key. Records carry `'schema': 2`; a
+/// custom tags all share the `symptoms` key. `symptomLevels` is an optional map
+/// from a symptom to its strength, added in 3.1; older versions ignore it.
+/// Records carry `'schema': 2`; a
 /// record without `schema` (or with `schema: 1`) is a legacy record and is
 /// migrated on read, see [DailyLog.fromJson].
 ///
@@ -228,6 +312,7 @@ class DailyLog {
     this.painLevel,
     this.painLocations = const [],
     this.painInterference,
+    Map<String, int> symptomLevels = const {},
     this.discharge,
     this.cervicalMucus,
     this.cervicalPosition,
@@ -254,9 +339,20 @@ class DailyLog {
     this.medicineName,
     this.medicineDose,
     this.careActions = const [],
+    this.padCount,
+    this.tamponCount,
+    this.cupEmpties,
+    this.cupMl,
+    this.changeRate,
+    this.largeClots,
+    this.leaks,
+    this.nightChanges,
+    this.bleedingMissed,
+    this.painContexts = const [],
     this.notes = '',
   }) : _mood = mood,
-       _moods = moods;
+       _moods = moods,
+       _symptomLevels = symptomLevels;
 
   /// Schema version written by [toJson].
   static const int schemaVersion = 2;
@@ -312,6 +408,23 @@ class DailyLog {
 
   /// Built-in and custom symptom labels, all four catalogue symptom groups.
   final List<String> symptoms;
+
+  final Map<String, int> _symptomLevels;
+
+  /// How strong a symptom was, for those the person said it about: 1 light,
+  /// 2 medium, 3 strong, by the label in [symptoms]. A symptom that is not
+  /// here was recorded without a strength, which is never read as light.
+  ///
+  /// Only ever holds symptoms of this day, so taking a symptom out takes its
+  /// strength with it.
+  Map<String, int> get symptomLevels => _symptomLevels.isEmpty
+      ? const {}
+      : Map<String, int>.unmodifiable({
+          for (final symptom in symptoms)
+            if (_symptomLevels[symptom] case final level?
+                when level >= 1 && level <= 3)
+              symptom: level,
+        });
 
   /// 0–10. 0 = explicitly no pain, null = not logged.
   final int? painLevel;
@@ -392,6 +505,42 @@ class DailyLog {
   /// Options: `careActionOptions`.
   final List<String> careActions;
 
+  // Bleeding detail. All optional: null is not logged, 0 and false are
+  // recorded answers. Counts are kept as entered and never scored.
+
+  /// Pads used, 0 to 60.
+  final int? padCount;
+
+  /// Tampons used, 0 to 60.
+  final int? tamponCount;
+
+  /// Times a menstrual cup or disc was emptied, 0 to 60.
+  final int? cupEmpties;
+
+  /// Millilitres measured in a cup or disc, 0 to 1000.
+  final int? cupMl;
+
+  /// How often protection was changed because it was full.
+  /// Options: `changeRateOptions`.
+  final String? changeRate;
+
+  /// Clots larger than about 2.5 cm.
+  final bool? largeClots;
+
+  /// Bleeding through to clothes or bedding.
+  final bool? leaks;
+
+  /// Times protection was changed overnight, 0 to 20.
+  final int? nightChanges;
+
+  /// Bleeding stopped something planned.
+  final bool? bleedingMissed;
+
+  /// What pain came with. Private: may mention sex, so it is left out of
+  /// every share and export unless chosen. JSON `painContext`.
+  /// Options: `painContextOptions`.
+  final List<String> painContexts;
+
   /// Free text up to 4000 characters. Empty = not logged.
   final String notes;
 
@@ -412,6 +561,7 @@ class DailyLog {
     Object? mood = _keep,
     List<String>? moods,
     List<String>? symptoms,
+    Map<String, int>? symptomLevels,
     Object? painLevel = _keep,
     List<String>? painLocations,
     Object? painInterference = _keep,
@@ -441,6 +591,16 @@ class DailyLog {
     Object? medicineName = _keep,
     Object? medicineDose = _keep,
     List<String>? careActions,
+    Object? padCount = _keep,
+    Object? tamponCount = _keep,
+    Object? cupEmpties = _keep,
+    Object? cupMl = _keep,
+    Object? changeRate = _keep,
+    Object? largeClots = _keep,
+    Object? leaks = _keep,
+    Object? nightChanges = _keep,
+    Object? bleedingMissed = _keep,
+    List<String>? painContexts,
     String? notes,
   }) {
     final String? nextMood;
@@ -461,6 +621,7 @@ class DailyLog {
       mood: nextMood,
       moods: nextMoods,
       symptoms: symptoms ?? this.symptoms,
+      symptomLevels: symptomLevels ?? this.symptomLevels,
       painLevel: _pick<int>(painLevel, this.painLevel),
       painLocations: painLocations ?? this.painLocations,
       painInterference: _pick<String>(painInterference, this.painInterference),
@@ -491,6 +652,16 @@ class DailyLog {
       medicineName: _pick<String>(medicineName, this.medicineName),
       medicineDose: _pick<String>(medicineDose, this.medicineDose),
       careActions: careActions ?? this.careActions,
+      padCount: _pick<int>(padCount, this.padCount),
+      tamponCount: _pick<int>(tamponCount, this.tamponCount),
+      cupEmpties: _pick<int>(cupEmpties, this.cupEmpties),
+      cupMl: _pick<int>(cupMl, this.cupMl),
+      changeRate: _pick<String>(changeRate, this.changeRate),
+      largeClots: _pick<bool>(largeClots, this.largeClots),
+      leaks: _pick<bool>(leaks, this.leaks),
+      nightChanges: _pick<int>(nightChanges, this.nightChanges),
+      bleedingMissed: _pick<bool>(bleedingMissed, this.bleedingMissed),
+      painContexts: painContexts ?? this.painContexts,
       notes: notes ?? this.notes,
     );
   }
@@ -508,7 +679,8 @@ class DailyLog {
         moods.length +
         painLocations.length +
         exerciseTypes.length +
-        careActions.length;
+        careActions.length +
+        painContexts.length;
     for (final value in <Object?>[
       flow,
       painLevel,
@@ -536,6 +708,15 @@ class DailyLog {
       medicineTaken,
       medicineName,
       medicineDose,
+      padCount,
+      tamponCount,
+      cupEmpties,
+      cupMl,
+      changeRate,
+      largeClots,
+      leaks,
+      nightChanges,
+      bleedingMissed,
       notes,
     ]) {
       if (value == null) continue;
@@ -554,6 +735,7 @@ class DailyLog {
       'mood': mood,
       'moods': moods,
       'symptoms': symptoms,
+      'symptomLevels': symptomLevels,
       'painLevel': painLevel,
       'painLocation': painLocations,
       'painInterference': painInterference,
@@ -583,6 +765,16 @@ class DailyLog {
       'medicineName': medicineName,
       'medicineDose': medicineDose,
       'careActions': careActions,
+      'padCount': padCount,
+      'tamponCount': tamponCount,
+      'cupEmpties': cupEmpties,
+      'cupMl': cupMl,
+      'changeRate': changeRate,
+      'largeClots': largeClots,
+      'leaks': leaks,
+      'nightChanges': nightChanges,
+      'bleedingMissed': bleedingMissed,
+      'painContext': painContexts,
       'notes': notes,
     };
   }
@@ -642,6 +834,7 @@ class DailyLog {
       mood: _readString(json, 'mood'),
       moods: _readStrings(json, 'moods'),
       symptoms: _readStrings(json, 'symptoms'),
+      symptomLevels: _readLevels(json, 'symptomLevels'),
       painLevel: painLevel,
       painLocations: _readStrings(json, 'painLocation'),
       painInterference: _readString(json, 'painInterference'),
@@ -671,6 +864,16 @@ class DailyLog {
       medicineName: _readString(json, 'medicineName'),
       medicineDose: _readString(json, 'medicineDose'),
       careActions: _readStrings(json, 'careActions'),
+      padCount: _readInt(json, 'padCount'),
+      tamponCount: _readInt(json, 'tamponCount'),
+      cupEmpties: _readInt(json, 'cupEmpties'),
+      cupMl: _readInt(json, 'cupMl'),
+      changeRate: _readString(json, 'changeRate'),
+      largeClots: _readBool(json, 'largeClots'),
+      leaks: _readBool(json, 'leaks'),
+      nightChanges: _readInt(json, 'nightChanges'),
+      bleedingMissed: _readBool(json, 'bleedingMissed'),
+      painContexts: _readStrings(json, 'painContext'),
       notes: _readString(json, 'notes') ?? '',
     );
   }
@@ -711,6 +914,17 @@ class DailyLog {
       return List<String>.unmodifiable(value.cast<String>());
     }
     throw FormatException('DailyLog.$key must be a list of text', value);
+  }
+
+  static Map<String, int> _readLevels(Map<String, Object?> json, String key) {
+    final value = json[key];
+    if (value == null) return const {};
+    if (value is Map &&
+        value.keys.every((name) => name is String) &&
+        value.values.every((level) => level is int)) {
+      return Map<String, int>.unmodifiable(value.cast<String, int>());
+    }
+    throw FormatException('DailyLog.$key must be whole numbers by name', value);
   }
 }
 
@@ -866,7 +1080,10 @@ class CycleForecast {
     required this.pmsWindowStart,
     required this.pmsWindowEnd,
     this.rangeDays = 0,
-  });
+    DateTime? earliest,
+    DateTime? latest,
+  }) : _earliest = earliest,
+       _latest = latest;
 
   /// 1 = the next period, 2 = the one after, and so on.
   final int cycleNumber;
@@ -879,14 +1096,39 @@ class CycleForecast {
   final DateTime pmsWindowStart;
   final DateTime pmsWindowEnd;
 
-  /// ± days around [periodStart] for an 80% range; grows with each cycle
-  /// ahead. Zero for forecasts that carry no range.
+  /// The larger distance from [periodStart] to an end of its 80% range. Grows
+  /// with each cycle ahead. Zero for forecasts that carry no range.
   final int rangeDays;
 
+  final DateTime? _earliest;
+  final DateTime? _latest;
+
+  /// Six days, the five before ovulation and the day itself (Wilcox 1995).
+  DateTime get likelyFertileStart => addCalendarDays(ovulationDate, -5);
+  DateTime get likelyFertileEnd => ovulationDate;
+
   DateTime get periodStartEarliest =>
-      DateTime(periodStart.year, periodStart.month, periodStart.day - rangeDays);
+      _earliest ?? addCalendarDays(periodStart, -rangeDays);
   DateTime get periodStartLatest =>
-      DateTime(periodStart.year, periodStart.month, periodStart.day + rangeDays);
+      _latest ?? addCalendarDays(periodStart, rangeDays);
+}
+
+/// A recorded interval so long that a period in it probably went unlogged.
+/// Ask about it: add the missing period, or confirm it really was that long
+/// (`CycleTrackerController.confirmCycleLength`). Never edited silently.
+class MissedPeriodGap {
+  const MissedPeriodGap({
+    required this.eventId,
+    required this.from,
+    required this.to,
+  });
+
+  /// The period that opens the interval.
+  final String eventId;
+  final DateTime from;
+  final DateTime to;
+
+  int get days => calendarDaysBetween(from, to);
 }
 
 class CyclePrediction {
@@ -923,7 +1165,53 @@ class CyclePrediction {
     this.currentCycleLength,
     this.cyclesUsed = 0,
     this.outlierCycles = 0,
+    this.originalPeriodStart,
+    this.originalPeriodLatest,
+    this.likelyFertileStart,
+    this.likelyFertileEnd,
+    this.ovulationEvidenceDate,
+    this.missedPeriodGaps = const [],
+    this.missedLogProbability = 0,
+    this.isTimingUnknown = false,
+    this.days,
   });
+
+  /// The day first expected for this cycle, before any day passed without a
+  /// period. [nextPeriodStart] moves on as days are ruled out; this stays.
+  final DateTime? originalPeriodStart;
+
+  /// The end of the range first expected. The period is late after it.
+  final DateTime? originalPeriodLatest;
+
+  /// The six days most likely to be fertile, inside the wider window.
+  final DateTime? likelyFertileStart;
+  final DateTime? likelyFertileEnd;
+
+  /// The logged day behind a dated ovulation: the positive test, or the first
+  /// high temperature.
+  final DateTime? ovulationEvidenceDate;
+
+  /// Past gaps that probably hide a period nobody logged.
+  final List<MissedPeriodGap> missedPeriodGaps;
+
+  /// Chance that the period now expected already came and was not logged. Use
+  /// it to ask, never to assert, and never share it.
+  final double missedLogProbability;
+
+  /// The records no longer support a date: a period was probably missed, or
+  /// cycles vary too much. Show [timingUnknownReason], not a countdown.
+  final bool isTimingUnknown;
+
+  /// The chance of each coming day. Null when nothing can be said.
+  final DayProbabilities? days;
+
+  /// One sentence for the place a date would have been.
+  String? get timingUnknownReason => !isTimingUnknown
+      ? null
+      : missedLogProbability >= 0.5 || days == null
+      ? 'It has been a while since your last recorded period. If one came, '
+            'add it to restart your estimates.'
+      : 'Your recent cycles vary too much to estimate a date right now.';
 
   /// First and last day of the range the next period most likely starts in
   /// (a nominal 80% interval from the person's own cycle variability; wider
@@ -963,10 +1251,12 @@ class CyclePrediction {
   int get expectedCurrentCycleLength =>
       currentCycleLength ?? averageCycleLength;
 
-  /// True once today is past even the latest day of the range.
+  /// True once today is past even the latest day of the range first
+  /// expected. The range itself moves on as days pass without a period, so
+  /// [originalPeriodLatest] is the one to compare with.
   bool isBeyondRange(DateTime today) {
     final t = DateTime(today.year, today.month, today.day);
-    return t.isAfter(periodRangeEnd);
+    return t.isAfter(originalPeriodLatest ?? periodRangeEnd);
   }
 
   /// Plain words for where the ovulation estimate came from.
@@ -1022,23 +1312,35 @@ class CyclePrediction {
   final int excludedCycles;
 
   String get estimateBasis => cyclesTracked == 0
-      ? 'Based on your cycle-length setting; no completed cycles used.'
+      ? 'Based on the cycle length in your settings. No completed cycles yet.'
       : 'Based on $cyclesTracked completed '
-          '${cyclesTracked == 1 ? 'cycle' : 'cycles'} from your recorded history.';
+          '${cyclesTracked == 1 ? 'cycle' : 'cycles'} you recorded.';
 
   String get variationSummary => cyclesTracked < 2
-      ? 'Variation needs at least two included completed cycles.'
-      : 'Observed variation: ${cycleLengthVariation.toStringAsFixed(1)} days '
-          '(standard deviation); recorded range $shortestCycle–$longestCycle days.';
+      ? 'Two completed cycles are needed to see how much yours vary.'
+      : 'Your cycles ranged from $shortestCycle to $longestCycle days.';
 
-  String get estimateExplanation => '$estimateBasis $variationSummary '
-      '${excludedCycles == 0 ? '' : '$excludedCycles excluded cycles were not used. '}'
-      '${outlierCycles == 0 ? '' : '$outlierCycles unusual ${outlierCycles == 1 ? 'cycle was' : 'cycles were'} set aside for this estimate but stay in your records. '}'
-      '${hasRange ? 'The next period most likely starts within $periodRangeDays ${periodRangeDays == 1 ? 'day' : 'days'} either side of the date shown: a range set by how much your own cycles vary, wider while there is little history. Roughly four in five periods should start inside it. ' : ''}'
-      '${ovulationSource == OvulationSource.calendar ? '' : 'This cycle\'s ${ovulationSource.label} also informs the date. '}'
-      'Dates are estimates, not a clinically validated probability, and never '
-      'a contraceptive guide. A late estimate stays anchored to your last '
-      'recorded period until another period is logged.';
+  String get estimateExplanation => [
+        estimateBasis,
+        variationSummary,
+        if (excludedCycles > 0)
+          '$excludedCycles excluded '
+              '${excludedCycles == 1 ? 'cycle was' : 'cycles were'} not used.',
+        if (outlierCycles > 0)
+          '$outlierCycles unusually long '
+              '${outlierCycles == 1 ? 'gap was' : 'gaps were'} set aside, '
+              'because a period may not have been logged.',
+        if (isTimingUnknown)
+          timingUnknownReason!
+        else if (hasRange)
+          'About four in five periods should start between '
+              '${shortDate(periodRangeStart)} and '
+              '${shortDate(periodRangeEnd)}.',
+        if (ovulationSource != OvulationSource.calendar)
+          'This cycle\'s ${ovulationSource.label} also informs the date.',
+        'These are estimates, not a clinically validated probability, and '
+            'never a contraceptive guide.',
+      ].join(' ');
 
   final int? shortestCycle;
   final int? longestCycle;
@@ -1062,7 +1364,7 @@ class CyclePrediction {
   int? daysUntilPms(DateTime from) {
     final start = pmsWindowStart;
     if (start == null) return null;
-    return start.difference(DateTime(from.year, from.month, from.day)).inDays;
+    return calendarDaysBetween(from, start);
   }
 
   /// Plain-language confidence bucket, so the UI never shows a bare percentage
@@ -1072,11 +1374,13 @@ class CyclePrediction {
     if (hasRange) {
       // Estimates settle at about three to four logged cycles (Soumpasis
       // 2020), so fewer stays low whatever the spread looks like.
-      if (cyclesTracked < 4 && ovulationSource == OvulationSource.calendar) {
+      if (isTimingUnknown ||
+          (cyclesTracked < 4 && ovulationSource == OvulationSource.calendar)) {
         return 'Low';
       }
-      if (periodRangeDays <= 2) return 'High';
-      if (periodRangeDays <= 4) return 'Moderate';
+      final width = calendarDaysBetween(periodRangeStart, periodRangeEnd) + 1;
+      if (width <= 5) return 'High';
+      if (width <= 9) return 'Moderate';
       return 'Low';
     }
     if (confidence >= 0.8) return 'High';

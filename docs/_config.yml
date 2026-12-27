@@ -1,0 +1,24 @@
+# GitHub Pages is still set to serve main:/docs, which runs Jekyll over this
+# folder. These entries keep internal documents and the website's sources out
+# of the public site. docs/site/check.py fails when something in docs/ is
+# neither published on purpose nor listed here. pages.yml does not use this.
+exclude:
+  - play-store
+  - architecture
+  - SUPABASE_SETUP.md
+  - assistant-models.md
+  - prediction-evaluation.md
+  - preview-2.3.0.md
+  - preview-review.md
+  - release-verification.md
+  - partner/connection-setup.md
+  - plans
+  - releases
+  - research
+  - screenshots
+  - site
+  - assets/cyclecare-mark-phases.svg
+  - assets/cyclecare-mark-white.svg
+  - assets/cyclecare-mark.svg
+  - assets/cyclecare-wordmark-dark.svg
+  - assets/cyclecare-wordmark.svg

@@ -9,6 +9,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/calendar_finders.dart';
+
+Future<void> _openDetails(WidgetTester tester) async {
+  await tapCalendarDay(tester, DateTime.now());
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Period details'));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   for (final knownEnd in [true, false]) {
     testWidgets(
@@ -44,11 +53,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Edit dates'));
-        await tester.pumpAndSettle();
+        await _openDetails(tester);
         if (!knownEnd) {
           expect(
-            find.text('Duration unknown — end not recorded'),
+            find.text('Length not known yet'),
             findsOneWidget,
           );
           expect(find.text('Ended'), findsNothing);
@@ -56,7 +64,7 @@ void main() {
         await tester.tap(find.text('Exclude this cycle from estimates'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'Travel');
-        await tester.tap(find.text('Save period'));
+        await tester.tap(find.text('Save'));
         await tester.pumpAndSettle();
         var saved = repository.loadPeriods().single;
         expect(saved.excludeFromPredictions, isTrue);
@@ -68,15 +76,16 @@ void main() {
         expect(saved.flow, FlowIntensity.heavy);
         expect(saved.notes, 'Original note');
         expect(saved.symptoms, ['Cramps']);
+        await tapCalendarDay(tester, now);
+        await tester.pumpAndSettle();
         expect(
-          find.textContaining('Cycle excluded from estimates'),
+          find.text('This cycle is left out of estimates.'),
           findsOneWidget,
         );
-        await tester.tap(find.text('Edit dates'));
-        await tester.pumpAndSettle();
+        await _openDetails(tester);
         await tester.tap(find.text('Exclude this cycle from estimates'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Save period'));
+        await tester.tap(find.text('Save'));
         await tester.pumpAndSettle();
         saved = repository.loadPeriods().single;
         expect(saved.excludeFromPredictions, isFalse);
@@ -111,29 +120,25 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Mark period'));
+    await tapCalendarDay(tester, DateTime.now());
     await tester.pumpAndSettle();
-    expect(find.text('Duration unknown — end not recorded'), findsOneWidget);
-    expect(find.text('Ended'), findsNothing);
-    await tester.tap(find.text('Save period'));
+    await tester.tap(find.byKey(const ValueKey('day-period-switch')));
     await tester.pumpAndSettle();
     expect(repository.loadPeriods().single.endDate, isNull);
 
-    await tester.tap(find.text('Edit dates'));
-    await tester.pumpAndSettle();
+    await _openDetails(tester);
     await tester.tap(find.text('End date recorded'));
     await tester.pumpAndSettle();
     expect(find.text('Ended'), findsOneWidget);
-    await tester.tap(find.text('Save period'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     final recorded = repository.loadPeriods().single;
     expect(recorded.endDate, recorded.startDate);
 
-    await tester.tap(find.text('Edit dates'));
-    await tester.pumpAndSettle();
+    await _openDetails(tester);
     await tester.tap(find.text('End date recorded'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save period'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(repository.loadPeriods().single.endDate, isNull);
     expect(tester.takeException(), isNull);

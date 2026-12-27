@@ -6,6 +6,101 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.3.0] — 2026-12-27
+
+Release notes: [docs/releases/3.3.0.md](docs/releases/3.3.0.md).
+
+### Added
+- The partner pages as a rendered room with light by the hour
+  (`lib/features/partner/room`), and "Just look around" without a code.
+
+### Fixed
+- Opening a partner's code no longer changes the start screen of a person who
+  tracks.
+
+## [3.2.0] — 2026-12-27
+
+Release notes: [docs/releases/3.2.0.md](docs/releases/3.2.0.md).
+
+### Security
+- Partner updates and snapshot codes no longer carry sexual moods, intimate
+  symptoms, ovulation (unless chosen), a late period or an exact time.
+
+### Added
+- Together on one phone, offers with steps, ten subjects for partners, About me,
+  Sharing safely, and an encrypted space for two (needs a partner server and
+  migration 005).
+
+### Fixed
+- Care no longer jumps by a line when a feeling is picked.
+- The privacy policy names the background playback and wake lock permissions.
+
+## [3.1.0] — 2026-12-26
+
+Release notes: [docs/releases/3.1.0.md](docs/releases/3.1.0.md).
+
+### Added
+- Glass panes that bend the page's wallpaper, and a tab bar lens that reads the
+  screen live (`liquid_pane.dart`, `liquid_lens.dart`).
+- 340 symbols drawn for the app (`tool/symbols`), one for every option in the log.
+- Quick words, import from other apps, Relax, courses, fact or myth, patterns,
+  compare cycles, your year, period products, heaviness, pain map, first period
+  mode, fertility chart, baby's movements, antenatal checks, after-birth log,
+  widgets, quick settings tile, shortcuts, discreet icon, Health Connect.
+- Symptom strength, several medicines a day, daily stories, symptom outlook.
+
+### Changed
+- Log opens over the page instead of being a tab. No folds anywhere.
+
+### Fixed
+- Reminders are put back after the phone restarts (R8 removed a type they need).
+- 27 findings of the 3.1 review; see docs/architecture/cloud-fix-*.md.
+
+## [3.0.0] — 2026-12-26
+
+Release notes: [docs/releases/3.0.0.md](docs/releases/3.0.0.md).
+
+### Added
+- Partner sharing by code: an eight-character code, approval by the owner, and
+  a separate partner app with Today, Calendar, Learn and Us. Updates are
+  encrypted on the phone before they are sent. Live sharing appears only in
+  builds that are configured for a partner server.
+- A companion garden: the four clay characters, now animated, live in a garden
+  that grows one plant for each recorded day. It can be hidden everywhere.
+- Encrypted storage, a full `.cyclecare` backup with optional passphrase,
+  preview, merge and undo, and Erase everything.
+- After-birth and after-loss modes, scan and IVF dating, warning signs for
+  pregnancy and the year after, and a combined trying-to-conceive chart.
+- A PDF report, pain history with "what helped", bleeding detail, a
+  premenstrual check-in, condition packs, urgent-advice checks and help numbers
+  by country.
+- Period editing by tapping or dragging days, quick logging with undo,
+  autosave, search across everything that can be logged, and period import.
+- Reminders for contraception, medicine, tests and late periods, with discreet
+  text, quiet hours, Taken and Snooze.
+
+### Changed
+- New prediction model with a probability for every day. It allows for periods
+  that were not logged, updates while a period is late, and lets a positive
+  ovulation test replace the calendar guess.
+- Today, Calendar, Log, Insights, first run and Settings redesigned.
+- Liquid Glass drawn in a single pass, with automatic quality levels and a
+  choice in Settings, and spring motion for every press, switch, sheet and tab.
+- Targets Android 16 (API 36).
+
+### Removed
+- Google Analytics, Firebase, Google sign-in and 60 other packages. Earlier
+  versions contained Google Analytics although the README said they did not.
+- Companion levels, experience points, streaks and films.
+
+### Fixed
+- Logging a period on its second day no longer creates another period.
+- Fingerprint unlock works.
+- Dates no longer slip when the clocks change.
+- Reminders reach people who never opened the Reminders page, and stop in
+  pregnancy.
+- Pregnancy text no longer describes blurred vision as normal.
+
 ## [2.4.0] — 2026-12-13
 
 Includes the unpublished 2.3.0 preview. Release notes:
@@ -77,12 +172,38 @@ Includes the unpublished 2.3.0 preview. Release notes:
 - One-off partner share codes containing "-" were rejected as malformed
   (about 197 of 200 codes in a probe).
 - Updated all GitHub Actions to their current major versions
-  (`actions/checkout@v5`, `actions/setup-java@v6`, `actions/upload-artifact@v6`,
-  `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5`,
-  `actions/deploy-pages@v5`, `softprops/action-gh-release@v3`), clearing the
-  Node 20 deprecation warnings on every workflow run.
+  (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-java@v6`,
+  `actions/upload-artifact@v7`, `actions/configure-pages@v6`,
+  `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5`); releases are
+  published with the GitHub CLI. Clears the Node 20 deprecation warnings.
 - Enabled secret scanning with push protection and Dependabot security updates
   on the repository.
+
+## [2.2.0] — 2026-11-03
+
+Release notes: [docs/releases/2.2.0.md](docs/releases/2.2.0.md).
+
+### Added
+- Reversible forecast exclusions with optional reasons, and a retrospective
+  accuracy check that replays the estimator on records available at the time.
+- Offline cycle-health report with date and symptom selection, preview, copy
+  and plain-text sharing; sensitive fields are off by default.
+- Pain activity impact, symptom counts across recorded cycles and NHS-linked
+  care prompts.
+- Temperature measurement context, and LH and cervical observations kept as
+  observations.
+
+### Changed
+- Reminders use estimated dates with advance notice, contextual permission
+  requests, retry, and an approximate fallback when exact alarms are
+  restricted.
+- Start-only period logging keeps the end date unknown until you record it.
+- Structured offline article reader with all 26 articles, bookmarks and
+  reading progress preserved.
+- Release builds verify signatures and publish checksums.
+
+### Fixed
+- Compact and large-text layouts for Home controls and the calendar.
 
 ## [2.1.0] — 2026-09-01
 
@@ -141,6 +262,8 @@ Native Android (Kotlin) releases prior to the Flutter rebuild. See
 and [flutter-v1.0.0](https://github.com/lekhanpro/cyclecare/releases/tag/flutter-v1.0.0)
 for details.
 
-[Unreleased]: https://github.com/lekhanpro/cyclecare/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/lekhanpro/cyclecare/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/lekhanpro/cyclecare/compare/v2.2.0...v2.4.0
+[2.2.0]: https://github.com/lekhanpro/cyclecare/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/lekhanpro/cyclecare/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/lekhanpro/cyclecare/compare/flutter-v1.0.3...v2.0.1

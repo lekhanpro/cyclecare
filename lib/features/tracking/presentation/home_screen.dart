@@ -7,37 +7,56 @@ import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/date_helpers.dart';
-import '../../../widgets/phase_bar.dart';
 import '../../../widgets/widgets.dart';
-import '../../pet/pet_models.dart';
-import '../../pet/pet_companion.dart';
-import '../../pet/pet_provider.dart';
+import '../../health_connect/application/health_connect_controller.dart';
+import '../../health_connect/presentation/phone_cards.dart';
+import '../../modes/application/conceive_controller.dart';
+import '../../modes/domain/conceive_guidance.dart';
+import '../../modes/mode_screens.dart' show PregnancyModeView;
+import '../../modes/presentation/conceive_dashboard.dart';
+import '../../modes/presentation/perimenopause_dashboard.dart';
+import '../../pet/presentation/home_companion_card.dart';
+import '../../pregnancy/application/postpartum_records_controller.dart';
+import '../../pregnancy/presentation/postpartum_view.dart';
+import '../../stories/presentation/story_rail.dart';
 import '../application/cycle_tracker_controller.dart';
-import '../domain/amenorrhea_result.dart';
-import '../domain/cycle_models.dart';
+import '../../partner/application/partner_closed.dart';
+import '../application/life_stage_provider.dart';
 import '../domain/cycle_phase_model.dart';
-import '../domain/phase_guidance.dart';
+import '../domain/life_stage.dart';
+import 'calendar_day_sheet.dart' show DayPlace;
+import 'home_actions.dart';
+import 'home_care.dart';
 import 'home_cycle_dial.dart';
-import 'home_hormone_chart.dart';
-import 'home_water_card.dart';
-
-part 'home_sections.dart';
-part 'home_week.dart';
+import 'home_day.dart';
+import 'home_insight.dart';
+import 'home_logged.dart';
+import 'home_my_cycles.dart';
+import 'home_next.dart';
+import 'home_status.dart';
+import 'home_this_cycle.dart';
+import 'home_tools.dart';
+import 'home_week.dart';
+import '../../period_care/period_care.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Home
 //
-// The redesign's front door, in the order of the approved handoff:
-//   greeting -> cycle dial card (SLOT A) -> reference strip + confidence note
-//   -> hormone chart card (SLOT B) -> cycle map card (SLOT C) -> check-in ->
-//   every phase and window -> week -> care note -> upcoming -> your space ->
-//   companion -> privacy line.
+// One screen for every goal. Top to bottom:
 //
-// One [CyclePhaseModel] is built at the top of the body and passed down, so
-// every range on this page agrees with Calendar and Insights.
+//   the days, then one sentence with the cycle drawn around it, then a row of
+//   round actions. That is what the app is opened for. The first cards of the
+//   day show their tops under it.
 //
-// Forecasts are always framed as estimates, and recorded vs estimated is said
-// in words, never by colour alone.
+//   Then the day's log, today's care, the tools, and the cycles: what usually
+//   comes next, this one, the ones after it, the last ones, and hormones.
+//
+// Nothing is folded. The page is a lazy list, so what is below the first
+// screen is built when it is scrolled to.
+//
+// The strip, the ring and the log follow one chosen day ([HomeDay]). Every
+// estimate goes through [estimatePolicyProvider], and where one is not shown
+// the policy's own sentence says why.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class HomeScreen extends ConsumerWidget {
@@ -46,9 +65,9 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(cycleTrackerControllerProvider);
-
     return Scaffold(
       body: state.when(
+        skipLoadingOnReload: true,
         loading: () => const _LoadingHome(),
         error: (error, _) => _LoadFailure(error: error),
         data: (data) => _HomeBody(data: data),
@@ -60,6 +79,7 @@ class HomeScreen extends ConsumerWidget {
 /// Re-reads the tracker for pull-to-refresh and the retry action. The failure
 /// is swallowed: the provider already carries it into the error branch.
 Future<void> _reloadTracker(WidgetRef ref) async {
+  await ref.read(healthConnectProvider.notifier).refresh();
   ref.invalidate(cycleTrackerControllerProvider);
   try {
     await ref.read(cycleTrackerControllerProvider.future);
@@ -68,982 +88,550 @@ Future<void> _reloadTracker(WidgetRef ref) async {
   }
 }
 
-/// Safe area, pull to refresh, the width-aware gutter and a content column
-/// capped at [AppLayout.maxContentWidth].
 class _PageShell extends StatelessWidget {
-  const _PageShell({required this.child, required this.onRefresh});
+  const _PageShell({required this.sections, required this.onRefresh});
 
-  final Widget child;
+  /// The parts of the page, given the side margin that rails run through.
+  final List<Widget> Function(double gutter) sections;
   final Future<void> Function() onRefresh;
 
+  /// Wider than this the ring and its actions drift apart.
+  static const double _widest = 560;
+
   @override
-  Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final gutter = AppLayout.pageGutterFor(constraints.maxWidth);
-          final safe = MediaQuery.paddingOf(context);
-          return SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              gutter + safe.left,
-              safe.top + AppSpacing.md,
-              gutter + safe.right,
-              AppSpacing.xxxl + safe.bottom,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppLayout.maxContentWidth,
-                ),
-                child: child,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: onRefresh,
+    child: StatusBarScrim(child: _scroll()),
+  );
+
+  Widget _scroll() => LayoutBuilder(
+    builder: (context, constraints) {
+      final gutter = constraints.maxWidth < AppLayout.narrowWidth
+          ? AppSpacing.lg
+          : AppSpacing.xl;
+      final safe = MediaQuery.paddingOf(context);
+      final spare =
+          (constraints.maxWidth - safe.horizontal - gutter * 2 - _widest) / 2;
+      final side = gutter + (spare > 0 ? spare : 0);
+      return ListView(
+        key: const PageStorageKey('home'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          side + safe.left,
+          safe.top + AppSpacing.sm,
+          side + safe.right,
+          AppSpacing.xxxl + safe.bottom,
+        ),
+        children: sections(gutter),
+      );
+    },
+  );
 }
 
-/// Loading: the page's own silhouette, announced once.
+/// The page's own outline while it loads, announced once.
 class _LoadingHome extends StatelessWidget {
   const _LoadingHome();
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Loading your cycle',
-      liveRegion: true,
-      child: ExcludeSemantics(
-        child: _PageShell(
-          onRefresh: () async {},
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              LoadingSkeleton(width: 120, height: 12),
-              SizedBox(height: AppSpacing.sm),
-              LoadingSkeleton(width: 240, height: 28),
-              SizedBox(height: AppSpacing.xl),
-              LoadingSkeleton(height: 420, radius: AppRadii.card),
-              SizedBox(height: AppSpacing.md),
-              LoadingSkeleton(height: 48, radius: AppRadii.compact),
-              SizedBox(height: AppSpacing.lg),
-              LoadingSkeleton(height: 220, radius: AppRadii.card),
-            ],
+  Widget build(BuildContext context) => Semantics(
+    label: 'Loading your cycle',
+    liveRegion: true,
+    child: ExcludeSemantics(
+      child: _PageShell(
+        onRefresh: () async {},
+        sections: (_) => const [
+          SkeletonShimmer(
+            child: Column(
+              children: [
+                SizedBox(height: AppSpacing.lg),
+                ShimmerBlock(height: 72),
+                SizedBox(height: AppSpacing.xl),
+                ShimmerBlock(width: 300, height: 300, radius: 150),
+                SizedBox(height: AppSpacing.xl),
+                ShimmerBlock(height: 80),
+                SizedBox(height: AppSpacing.lg),
+                ShimmerBlock(height: 178),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// Load failure: says nothing was lost and offers the retry.
 class _LoadFailure extends ConsumerWidget {
   const _LoadFailure({required this.error});
 
   final Object error;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return _PageShell(
-      onRefresh: () => _reloadTracker(ref),
-      child: Padding(
+  Widget build(BuildContext context, WidgetRef ref) => _PageShell(
+    onRefresh: () => _reloadTracker(ref),
+    sections: (_) => [
+      Padding(
         padding: const EdgeInsets.only(top: AppSpacing.huge),
         child: ErrorRetryView(
           noteTitle: 'We could not load your cycle',
-          noteMessage: 'Nothing was lost. Your entries stay on this phone. '
-              'Pull down to refresh, or try again.',
+          noteMessage:
+              'Nothing was lost. Your entries stay on this phone. Pull down '
+              'to refresh, or try again.',
           retryLabel: 'Try again',
           onRetry: () => _reloadTracker(ref),
           caption: 'Reference: ${error.runtimeType}',
         ),
       ),
-    );
-  }
+    ],
+  );
 }
 
-// ─── Shared text helpers ─────────────────────────────────────────────────────
-
-/// Caption text. The board uses 9-10 px; production floors it at 11.
-TextStyle _caption(BuildContext context) =>
-    AppTextStyles.body(fontSize: 11, height: 1.4)
-        .copyWith(color: context.mutedColor);
-
-/// Secondary copy inside cards.
-TextStyle _small(BuildContext context) =>
-    AppTextStyles.body(fontSize: 12, height: 1.45)
-        .copyWith(color: context.mutedColor);
-
-/// Row and card titles.
-TextStyle _strong(BuildContext context, {double size = 13}) =>
-    AppTextStyles.body(fontSize: size, height: 1.3, fontWeight: FontWeight.w600)
-        .copyWith(color: context.inkColor);
-
-/// "November 5–9" / "October 23–November 4".
-String _longRange(DateTime start, DateTime end) {
-  final f = DateFormat('MMMM d');
-  if (isSameDate(start, end)) return f.format(start);
-  if (start.month == end.month) return '${f.format(start)}–${end.day}';
-  return '${f.format(start)}–${f.format(end)}';
-}
-
-/// "Nov 5–9" / "Dec 31–Jan 4".
-String _shortRange(DateTime start, DateTime end) {
-  if (isSameDate(start, end)) return shortDate(start);
-  if (start.month == end.month) return '${shortDate(start)}–${end.day}';
-  return '${shortDate(start)}–${shortDate(end)}';
-}
-
-IconData _phaseIcon(CyclePhase phase) => switch (phase) {
-      CyclePhase.menstrual => AppIcons.period,
-      CyclePhase.follicular => AppIcons.basics,
-      CyclePhase.ovulation => AppIcons.ovulation,
-      CyclePhase.luteal => AppIcons.luteal,
-    };
-
-/// How much history the estimate rests on, in plain words.
-String _confidenceCopy(CyclePrediction p) {
-  return '${p.estimateExplanation}\n\nOvulation: ${p.ovulationBasis}';
-}
-
-// ─── Body ────────────────────────────────────────────────────────────────────
-
-class _HomeBody extends ConsumerWidget {
+class _HomeBody extends ConsumerStatefulWidget {
   const _HomeBody({required this.data});
 
   final CycleTrackerState data;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(appSettingsSyncProvider);
-    final prediction = data.prediction;
-    final today = dateOnly(DateTime.now());
-    final model = CyclePhaseModel.maybeFromPrediction(
-      prediction,
-      today: today,
-      showFertileWindow: settings.showFertileWindow,
-      showOvulation: settings.showOvulation,
+  ConsumerState<_HomeBody> createState() => _HomeBodyState();
+}
+
+class _HomeBodyState extends ConsumerState<_HomeBody> {
+  late final HomeDay _day = HomeDay(widget.data.today);
+
+  /// Period starts saved while Home was here, for the ring's tick.
+  int _saved = 0;
+
+  @override
+  void didUpdateWidget(_HomeBody old) {
+    super.didUpdateWidget(old);
+    final before = {for (final p in old.data.periods) p.id};
+    final started = widget.data.periods.any(
+      (p) =>
+          !before.contains(p.id) &&
+          old.data.periods.every((o) => o.startDate.isBefore(p.startDate)),
     );
+    if (started && widget.data.periods.length > old.data.periods.length) {
+      _saved++;
+    }
+    if (old.data.today != widget.data.today || started) {
+      // After the frame: the ring listens, and it is being built.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _day.jump(widget.data.today);
+      });
+    }
+  }
 
-    var index = 0;
-    Widget reveal(Widget child) => Reveal(
-          index: (index++).clamp(0, 8),
-          offsetY: AppSpacing.md,
-          child: child,
-        );
+  @override
+  void dispose() {
+    _day.dispose();
+    super.dispose();
+  }
 
-    final gap = _longGap(data.periods, today);
-    final phase = model?.currentPhase ?? CyclePhase.follicular;
+  CycleTrackerState get data => widget.data;
 
+  static const _gap = SizedBox(height: AppSpacing.xl);
+
+  @override
+  Widget build(BuildContext context) {
+    final policy = ref.watch(estimatePolicyProvider);
+    final afterBirth = ref.watch(postpartumModeProvider);
+    final pregnant = policy.stage == LifeStage.pregnant;
+    final quiet =
+        policy.stage == LifeStage.tryingToConceive &&
+        (ref
+                .watch(conceiveChoicesProvider)
+                .valueOrNull
+                ?.isQuietOn(data.today) ??
+            false);
     return _PageShell(
       onRefresh: () => _reloadTracker(ref),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          reveal(_Greeting(data: data)),
-          const SizedBox(height: AppSpacing.lg + AppSpacing.xxs),
-
-          // Alerts lead when they apply: long gap outranks late, late
-          // outranks irregular.
-          if (gap != null) ...[
-            reveal(_GapAlert(result: gap, today: today)),
-            const SizedBox(height: AppSpacing.lg),
-          ] else if (prediction != null && prediction.isLate) ...[
-            reveal(_LateAlert(prediction: prediction, today: today)),
-            const SizedBox(height: AppSpacing.lg),
-          ] else if (prediction != null &&
-              prediction.isIrregular &&
-              prediction.cyclesTracked >= 3) ...[
-            reveal(_ConfidenceNote(
-              key: const ValueKey('home-irregular-alert'),
-              title: 'Your cycles vary quite a bit',
-              text: 'Lengths have ranged from ${prediction.shortestCycle} to '
-                  '${prediction.longestCycle} days, so every estimate here is '
-                  'wider than usual. Logging each period narrows it.',
-            )),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-
-          // 1. Today and the next-period range (the dial), with the two
-          //    logging actions directly beneath.
-          // 2. Today's check-in and water.
-          // 3. The phase bar and every phase and window.
-          // 4. How the estimate is made: reference figures and the
-          //    illustrative hormone explorer, linked to the dial's day.
-          if (prediction != null && model != null)
-            _ExplorerBlock(
-              data: data,
-              prediction: prediction,
-              model: model,
-              reveal: reveal,
-              between: [
-                reveal(_HomeSectionHeading(
-                  title: 'Today',
-                  subtitle: data.logFor(today) == null
-                      ? 'Nothing logged yet'
-                      : 'Checked in',
-                )),
-                reveal(_CheckInCard(data: data, today: today)),
-                const SizedBox(height: AppSpacing.md),
-                reveal(HomeWaterCard(today: today)),
-                const SizedBox(height: AppSpacing.xl),
-                reveal(_HomeSectionHeading(
-                  title: 'This cycle',
-                  subtitle:
-                      'Day ${model.cycleDay} of ${model.cycleLength} · estimates',
-                )),
-                reveal(_CycleMapCard(
-                  model: model,
-                  phaseBar: (selected, onSelected) =>
-                      _phaseBarSlot(model, selected, onSelected),
-                )),
-                const SizedBox(height: AppSpacing.lg),
-                reveal(_AllWindowsCard(
-                  data: data,
-                  prediction: prediction,
-                  model: model,
-                )),
-                const SizedBox(height: AppSpacing.xl),
-                reveal(const _HomeSectionHeading(
-                  title: 'How this estimate is made',
-                  subtitle: 'From your records, with an honest range',
-                )),
-              ],
-            )
-          else ...[
-            reveal(_NoHistoryCard(today: today)),
-            const SizedBox(height: AppSpacing.lg),
-            reveal(_CheckInCard(data: data, today: today)),
-            const SizedBox(height: AppSpacing.md),
-            reveal(HomeWaterCard(today: today)),
-          ],
-
-          ListSectionLabel(
-            label: 'Your week',
-            action: TextButton(
-              onPressed: () => context.go(AppRoutes.calendar),
-              child: const Text('View calendar'),
-            ),
-          ),
-          _HomeWeek(data: data, today: today),
-          const SizedBox(height: AppSpacing.xl + 2),
-          if (model != null)
-            _CareNote(phase: phase, cycleDay: model.cycleDay),
-
-          if (prediction != null && prediction.upcomingCycles.isNotEmpty) ...[
-            ListSectionLabel(
-              label: 'Looking a little ahead',
-              action: TextButton(
-                onPressed: () => context.go(AppRoutes.insights),
-                child: const Text('Your patterns'),
-              ),
-            ),
-            _UpcomingCard(forecasts: prediction.upcomingCycles, today: today),
-          ],
-
-          const ListSectionLabel(label: 'Your space'),
-          const _FeatureGrid(),
-          const SizedBox(height: AppSpacing.xl),
-          const _CompanionSection(),
-          const SizedBox(height: AppSpacing.xl),
-          const _PrivacyLine(),
-        ],
-      ),
+      sections: (gutter) => [
+        ValueListenableBuilder(
+          valueListenable: _day.looking,
+          builder: (context, day, _) => _Header(data: data, day: day),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        HomeWeek(data: data, day: _day, bleed: gutter, quiet: quiet),
+        if (pregnant || afterBirth) ...[
+          _BackToToday(day: _day, today: data.today),
+          _insight(pregnant: pregnant),
+          if (pregnant)
+            PregnancyModeView(afterHero: _daily(gutter, showFlow: false))
+          else
+            PostpartumView(afterHero: _daily(gutter, showFlow: false)),
+          _gap,
+          HomeTools(bleed: gutter),
+          _gap,
+        ] else
+          ..._cycle(context, policy, gutter, quiet: quiet),
+        const HomePartnerCard(),
+        const CompanionHomeCard(),
+      ],
     );
   }
 
-  // The design's four-phase bar with its overlay lane, and the phase tabs.
-  // Both are driven entirely by the model.
-  Widget _phaseBarSlot(
-    CyclePhaseModel model,
-    CyclePhase selected,
-    ValueChanged<CyclePhase> onSelected,
-  ) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PhaseBar(model: model),
-          const SizedBox(height: AppSpacing.md),
-          PhaseTabs(
-            model: model,
-            selected: selected,
-            onSelected: onSelected,
+  /// The actions, the day's cards, the log and today's care, for the pages that
+  /// lead with something other than the ring.
+  Widget _daily(double gutter, {bool showFlow = true}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _onDay((day) => HomeActions(data: data, day: day)),
+      _gap,
+      StoryRail(bleed: gutter),
+      _gap,
+      _log(showFlow: showFlow),
+      const StepsCard(gap: AppSpacing.lg),
+    ],
+  );
+
+  /// The chosen day's log, and with today's, what is still to do today.
+  Widget _log({bool showFlow = true}) => _onDay(
+    (day) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeLogged(data: data, day: day, showFlow: showFlow),
+        if (isSameDate(day, data.today)) ...[
+          const Padding(
+            padding: EdgeInsets.only(top: AppSpacing.md),
+            child: PeriodProductsCard(),
           ),
+          const HomeCareCard(),
         ],
+      ],
+    ),
+  );
+
+  /// The note of the day. Today's advice is left to the log while the log is
+  /// on today, where it sits under the picks that raise it.
+  Widget _insight({bool pregnant = false, bool notes = true}) => _onDay(
+    (day) => HomeInsight(
+      data: data,
+      pregnant: pregnant,
+      notes: notes,
+      showAdvice: !isSameDate(day, data.today),
+    ),
+  );
+
+  /// A part of the page that is about the chosen day.
+  Widget _onDay(Widget Function(DateTime day) build) => ValueListenableBuilder(
+    valueListenable: _day.settled,
+    builder: (context, day, _) => build(day),
+  );
+
+  List<Widget> _cycle(
+    BuildContext context,
+    EstimatePolicy policy,
+    double gutter, {
+    required bool quiet,
+  }) {
+    final settings = ref.watch(appSettingsSyncProvider);
+    final conceiving = policy.stage == LifeStage.tryingToConceive;
+    final choices = conceiving
+        ? ref.watch(conceiveChoicesProvider).valueOrNull
+        : null;
+    final status = HomeStatus.of(data, policy, fertile: !quiet);
+    final prediction = policy.period ? data.prediction : null;
+    final known = prediction != null && !prediction.isTimingUnknown;
+    // Past the last likely day nobody knows when ovulation was, so the ring
+    // and the cycle below stop placing it.
+    final late = known && prediction.isLate;
+    final phases = policy.phases && !late;
+    final fertility = policy.fertility && !quiet && !late;
+    final model = !known
+        ? null
+        : CyclePhaseModel.fromPrediction(
+            prediction,
+            today: data.today,
+            showFertileWindow: settings.showFertileWindow && fertility,
+            showOvulation: settings.showOvulation && fertility,
+          );
+
+    // A positive test changes what matters: a countdown to a period would be
+    // the wrong thing to lead with.
+    final positive = conceiving
+        ? openPositiveTest(
+            periods: data.periods,
+            logs: data.logs,
+            today: data.today,
+            dismissed: choices?.dismissedTest,
+          )
+        : null;
+    if (positive != null) {
+      return [
+        _BackToToday(day: _day, today: data.today),
+        // Today's advice, when the log below is on another day.
+        _insight(notes: false),
+        ConceiveDashboard(data: data, onHome: true),
+        _gap,
+        _daily(gutter),
+        _gap,
+        HomeTools(bleed: gutter),
+        _gap,
+      ];
+    }
+
+    final cycles = policy.stage != LifeStage.postpartum;
+    final statusFor = homeStatusFor(ref, quiet: quiet);
+    DayCycle? cycleOf(DateTime day) => DayCycle.of(
+      data,
+      day,
+      model,
+      policy,
+      showOvulation:
+          settings.showOvulation && policy.fertility && policy.phases && !quiet,
+      phases: phases,
+    );
+    return [
+      const SizedBox(height: AppSpacing.md),
+      ValueListenableBuilder(
+        valueListenable: _day.looking,
+        builder: (context, day, _) {
+          final today = isSameDate(day, data.today);
+          final cycle = today ? null : cycleOf(day);
+          final shown = cycle?.model ?? model;
+          return CycleDial(
+            status: status,
+            model: shown,
+            saved: _saved,
+            cycle: cycle?.when ?? DialCycle.current,
+            selectedDay: cycle?.day,
+            showPhases: cycle?.phases ?? phases,
+            words: today
+                ? null
+                : DayWords.of(
+                    data,
+                    day,
+                    statusFor(day),
+                    cycle: cycle,
+                    cycleDay: DayPlace.of(data, day, policy)?.cycleDay,
+                  ),
+            onDayChanged: (number) => _day.look(
+              number == null || shown == null
+                  ? data.today
+                  : cycleDayDate(shown, number),
+            ),
+            onExplain: data.prediction == null
+                ? null
+                : () => _explain(context, policy),
+          );
+        },
+      ),
+      const SizedBox(height: AppSpacing.md),
+      _onDay((day) => HomeActions(data: data, day: day, status: status)),
+      const SizedBox(height: AppSpacing.lg),
+      _insight(),
+      StoryRail(bleed: gutter, title: cycles ? 'For you today' : 'For you'),
+      _gap,
+      _log(),
+      const StepsCard(gap: AppSpacing.lg),
+      _gap,
+      HomeTools(bleed: gutter),
+      _gap,
+      if (conceiving) ...[ConceiveDashboard(data: data, onHome: true), _gap],
+      if (policy.stage == LifeStage.perimenopause) ...[
+        PerimenopauseDashboard(data: data),
+        _gap,
+      ],
+      if (cycles) const HomeNext(),
+      if (model != null && phases) ...[
+        HomeThisCycle(data: data, prediction: prediction!, model: model),
+        _gap,
+      ] else if (known && LaterPeriods.has(prediction)) ...[
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: LaterPeriods(prediction: prediction),
+        ),
+        _gap,
+      ],
+      if (cycles) ...[
+        HomeMyCycles(
+          data: data,
+          fertility: !quiet,
+          // The bar above is the cycle going on.
+          running: !(model != null && phases),
+        ),
+        _gap,
+      ],
+      if (model != null && phases) ...[
+        ValueListenableBuilder(
+          valueListenable: _day.looking,
+          builder: (context, day, _) {
+            final number = calendarDaysBetween(model.cycleStart, day) + 1;
+            return HomeHormones(
+              model: model,
+              // A day of another cycle is not on this picture.
+              day: number >= 1 && number <= model.cycleLength
+                  ? number
+                  : model.cycleDay,
+              onDayChanged: (day) => _day.look(cycleDayDate(model, day)),
+            );
+          },
+        ),
+        _gap,
+      ],
+    ];
+  }
+
+  Future<void> _explain(BuildContext context, EstimatePolicy policy) =>
+      showAppSheet<void>(
+        context: context,
+        title: 'Why this estimate',
+        child: EstimateReasons(data: data, policy: policy),
       );
 }
 
-// ─── Greeting ────────────────────────────────────────────────────────────────
+/// The way back on pages without the ring, only while another day is chosen.
+class _BackToToday extends StatelessWidget {
+  const _BackToToday({required this.day, required this.today});
 
-class _Greeting extends StatelessWidget {
-  const _Greeting({required this.data});
-
-  final CycleTrackerState data;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = data.preferences.profileName.trim();
-
-    final heading = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                DateFormat('EEEE, MMMM d').format(DateTime.now()),
-                style: _small(context),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Semantics(
-                header: true,
-                child: Text(
-                  'Your day, at a glance.',
-                  style: AppTextStyles.heading(fontSize: 27, letterSpacing: -0.9)
-                      .copyWith(color: context.inkColor),
-                ),
-              ),
-            ],
-          );
-    final actions = Row(mainAxisSize: MainAxisSize.min, children: [
-        HeaderIconButton(
-          icon: AppIcons.ai,
-          semanticLabel: 'Ask the CycleCare assistant',
-          onTap: () => context.push(AppRoutes.aiChat),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        if (name.isEmpty)
-          HeaderIconButton(
-            icon: AppIcons.person,
-            semanticLabel: 'Your space and settings',
-            onTap: () => context.push(AppRoutes.settings),
-          )
-        else
-          HeaderAvatar(
-            initial: name,
-            diameter: 42,
-            semanticLabel: 'Your space and settings',
-            onTap: () => context.push(AppRoutes.settings),
-          ),
-    ]);
-    if (MediaQuery.textScalerOf(context).scale(14) > 18) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Align(alignment: Alignment.centerRight, child: actions),
-        const SizedBox(height: AppSpacing.sm),
-        heading,
-      ]);
-    }
-    return Row(children: [Expanded(child: heading),
-      const SizedBox(width: AppSpacing.md), actions]);
-  }
-}
-
-// ─── Shared surfaces ─────────────────────────────────────────────────────────
-
-/// The page's paper card: hairline, soft warm depth, 22 radius.
-class _HomeCard extends StatelessWidget {
-  const _HomeCard({
-    required this.child,
-    this.padding = const EdgeInsets.fromLTRB(16, 17, 16, 14),
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(AppRadii.card),
-        border:
-            Border.all(color: context.lineColor, width: AppStrokes.hairline),
-        boxShadow: AppElevation.low(context.isDark),
-      ),
-      child: child,
-    );
-  }
-}
-
-/// A card's DM Sans title with an optional trailing element.
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.title, this.trailing});
-
-  final String title;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: AppTextStyles.body(
-                fontSize: 16,
-                height: 1.3,
-                letterSpacing: -0.4,
-                fontWeight: FontWeight.w600,
-              ).copyWith(color: context.inkColor),
-            ),
-          ),
-        ),
-        if (trailing != null) ...[
-          const SizedBox(width: AppSpacing.sm),
-          trailing!,
-        ],
-      ],
-    );
-  }
-}
-
-/// A condition, not an action: icon plus text at touch-target height so it
-/// can stand in for a button without shifting the layout.
-class _QuietNote extends StatelessWidget {
-  const _QuietNote({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: AppLayout.minTouchTarget),
-      alignment: Alignment.center,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          ExcludeSemantics(
-            child: Icon(icon, size: AppSpacing.lg, color: context.accent.text),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: _small(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── Dial card ───────────────────────────────────────────────────────────────
-
-/// The cycle dial, the reference strip and the hormone illustration.
-///
-/// The dial and the chart explore ONE day, held here, so dragging either moves
-/// both. That day is presentation state only: the next-period estimate inside
-/// the dial stays anchored to today.
-class _ExplorerBlock extends StatefulWidget {
-  const _ExplorerBlock({
-    required this.data,
-    required this.prediction,
-    required this.model,
-    required this.reveal,
-    this.between = const [],
-  });
-
-  final CycleTrackerState data;
-  final CyclePrediction prediction;
-  final CyclePhaseModel model;
-  final Widget Function(Widget) reveal;
-
-  /// Sections laid out between the dial and the estimate card. The dial and
-  /// the hormone chart below them still share one explored day.
-  final List<Widget> between;
-
-  @override
-  State<_ExplorerBlock> createState() => _ExplorerBlockState();
-}
-
-class _ExplorerBlockState extends State<_ExplorerBlock> {
-  int? _day;
-
-  /// Today until the person explores, and never outside the cycle: a reload
-  /// that shortens the cycle must not leave a selected day that cannot exist.
-  int get _selectedDay =>
-      (_day ?? widget.model.cycleDay).clamp(1, widget.model.cycleLength);
-
-  void _select(int day) => setState(() => _day = day);
-
-  @override
-  Widget build(BuildContext context) {
-    final model = widget.model;
-    final day = _selectedDay;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        widget.reveal(_DialCard(
-          data: widget.data,
-          prediction: widget.prediction,
-          model: model,
-          selectedDay: day,
-          onDayChanged: _select,
-        )),
-        const SizedBox(height: AppSpacing.xl),
-        ...widget.between,
-        // The reference figures and the hormone explorer share one glass
-        // card, so nothing on Home sits loose on the backdrop.
-        AppCard(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.sm,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ReferenceStrip(prediction: widget.prediction, model: model),
-              const SizedBox(height: AppSpacing.md),
-              Divider(
-                height: AppStrokes.hairline,
-                thickness: AppStrokes.hairline,
-                color: context.lineColor,
-              ),
-              _HomeDetails(
-                title: 'Explore hormone patterns',
-                subtitle: 'Illustrative · not your hormone levels',
-                child: HormoneChart(
-                  model: model,
-                  selectedDay: day,
-                  onDayChanged: _select,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The precise cycle dial with the two logging actions beneath it.
-class _DialCard extends ConsumerWidget {
-  const _DialCard({
-    required this.data,
-    required this.prediction,
-    required this.model,
-    required this.selectedDay,
-    required this.onDayChanged,
-  });
-
-  final CycleTrackerState data;
-  final CyclePrediction prediction;
-  final CyclePhaseModel model;
-  final int selectedDay;
-  final ValueChanged<int> onDayChanged;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final loggedToday = data.periodFor(model.today) != null;
-    final controller = ref.read(cycleTrackerControllerProvider.notifier);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // The dial brings its own card frame, eyebrow, "Your cycle" heading,
-        // day status and next-period estimate row.
-        CycleDial(
-          model: model,
-          selectedDay: selectedDay,
-          onDayChanged: onDayChanged,
-          onExplainEstimate: () => showAppSheet<void>(
-            context: context,
-            title: 'About this estimate',
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                0,
-                AppSpacing.xl,
-                AppSpacing.xxl,
-              ),
-              child: Text(
-                _confidenceCopy(prediction),
-                style: AppTextStyles.body(fontSize: 14)
-                    .copyWith(color: context.inkColor),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Flex(
-          direction: MediaQuery.textScalerOf(context).scale(14) > 18
-              ? Axis.vertical : Axis.horizontal,
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: MediaQuery.textScalerOf(context).scale(14) > 18
-              ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
-          children: [
-            _ActionSlot(
-              child: FilledButton.icon(
-                onPressed: () {
-                  controller.selectDate(model.today);
-                  context.go(AppRoutes.log);
-                },
-                icon: const Icon(AppIcons.plus, size: 18),
-                label: const Text(
-                  'Log today',
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm, height: AppSpacing.sm),
-            _ActionSlot(
-              child: loggedToday
-                  ? const _QuietNote(
-                      icon: AppIcons.check,
-                      label: 'Period logged',
-                    )
-                  : OutlinedButton.icon(
-                      onPressed: () async {
-                        await controller.logPeriodStart(model.today);
-                        if (!context.mounted) return;
-                        showAppToast(
-                          context,
-                          message: 'Period logged for today',
-                        );
-                      },
-                      icon: const Icon(AppIcons.period, size: 18),
-                      label: const Text(
-                        'Log period',
-                      ),
-                    ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// A Home section heading: a title and a quiet one-line status, announced as
-/// a heading so screen-reader users can jump between sections.
-class _HomeSectionHeading extends StatelessWidget {
-  const _HomeSectionHeading({required this.title, this.subtitle});
-  final String title;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Padding(
-        padding: const EdgeInsets.only(
-          left: AppSpacing.xxs,
-          bottom: AppSpacing.sm + 2,
-        ),
-        // A Wrap, not a Row: at large text sizes the status drops under the
-        // title instead of pushing it off the edge.
-        child: Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xxs,
-          crossAxisAlignment: WrapCrossAlignment.end,
-          children: [
-            Text(
-              title,
-              style: AppTextStyles.body(
-                fontSize: 17,
-                height: 1.3,
-                letterSpacing: -0.4,
-                fontWeight: FontWeight.w600,
-              ).copyWith(color: context.inkColor),
-            ),
-            if (subtitle != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(subtitle!, style: _caption(context)),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One of the two Home actions: an equal share of the row, or the full width
-/// when large text stacks them.
-class _ActionSlot extends StatelessWidget {
-  const _ActionSlot({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final stacked = MediaQuery.textScalerOf(context).scale(14) > 18;
-    return stacked ? child : Expanded(child: child);
-  }
-}
-
-// ─── Reference strip ─────────────────────────────────────────────────────────
-
-/// Average cycle, average period, and how many cycles the estimate rests on.
-/// The third figure is a button that opens the confidence explanation; with
-/// thin history that explanation is always shown, and the first two figures
-/// say they come from the user's settings rather than from measurement.
-class _ReferenceStrip extends StatefulWidget {
-  const _ReferenceStrip({required this.prediction, required this.model});
-
-  final CyclePrediction prediction;
-  final CyclePhaseModel model;
-
-  @override
-  State<_ReferenceStrip> createState() => _ReferenceStripState();
-}
-
-class _ReferenceStripState extends State<_ReferenceStrip> {
-  bool _open = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.prediction;
-    final learning = !widget.model.history.isSufficient;
-    final cycles = p.cyclesTracked;
-    final motion = Motion.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Flex(
-          direction: MediaQuery.textScalerOf(context).scale(14) > 18
-              ? Axis.vertical
-              : Axis.horizontal,
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: MediaQuery.textScalerOf(context).scale(14) > 18
-              ? CrossAxisAlignment.stretch
-              : CrossAxisAlignment.start,
-          children: [
-            Flexible(
-              child: _RefStat(
-                value: '${p.averageCycleLength}',
-                unit: 'days',
-                label: cycles == 0 ? 'Cycle, from settings' : 'Average cycle',
-              ),
-            ),
-            Flexible(
-              child: _RefStat(
-                value: '${p.averagePeriodLength}',
-                unit: 'days',
-                label: 'Average period',
-              ),
-            ),
-            Flexible(
-              flex: 1,
-              child: Pressable(
-                onTap: () => setState(() => _open = !_open),
-                semanticLabel:
-                    '$cycles ${cycles == 1 ? 'cycle' : 'cycles'} '
-                    'behind this estimate',
-                semanticHint: _open
-                    ? 'Hide the explanation'
-                    : 'Show how this estimate was calculated',
-                excludeChildSemantics: true,
-                borderRadius: BorderRadius.circular(AppRadii.compact),
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border(left: BorderSide(color: context.lineColor)),
-                  ),
-                  child: _RefStat(
-                    value: '$cycles',
-                    unit: cycles == 1 ? 'cycle' : 'cycles',
-                    label: 'Behind this estimate',
-                    trailingIcon: AppIcons.help,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          p.variationSummary,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: context.mutedColor),
-        ),
-        if (learning) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Still learning · tap the cycle count for details',
-            style: _caption(context),
-          ),
-        ],
-        AnimatedSize(
-          duration: motion(AppDurations.normal),
-          curve: AppCurves.out,
-          alignment: Alignment.topCenter,
-          child: _open
-              ? Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: _ConfidenceNote(
-                    title: learning ? 'Still learning your cycle' : null,
-                    text: _confidenceCopy(p),
-                  ),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-      ],
-    );
-  }
-}
-
-/// Secondary context stays one tap away without competing with today's actions.
-class _HomeDetails extends StatelessWidget {
-  const _HomeDetails({required this.title, required this.child, this.subtitle});
-
-  final String title;
-  final String? subtitle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Theme(
-    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-    child: ExpansionTile(
-      key: PageStorageKey(title),
-      tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      childrenPadding: const EdgeInsets.only(top: AppSpacing.sm),
-      title: Text(title, style: _strong(context)),
-      subtitle: subtitle == null
-          ? null
-          : Text(subtitle!, style: _caption(context)),
-      children: [child],
-    ),
-  );
-}
-
-class _RefStat extends StatelessWidget {
-  const _RefStat({
-    required this.value,
-    required this.unit,
-    required this.label,
-    this.trailingIcon,
-  });
-
-  final String value;
-  final String unit;
-  final String label;
-  final IconData? trailingIcon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs + 2,
-        vertical: AppSpacing.xs,
-      ),
-      child: Column(
-        children: [
-          Text.rich(
-            TextSpan(
-              text: value,
-              style: AppTextStyles.body(
-                fontSize: 19,
-                height: 1.3,
-                letterSpacing: -0.6,
-                fontWeight: FontWeight.w600,
-              ).copyWith(color: context.inkColor),
-              children: [
-                TextSpan(text: ' $unit', style: _caption(context)),
-              ],
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: _caption(context),
-                ),
-              ),
-              if (trailingIcon != null) ...[
-                const SizedBox(width: 3),
-                Icon(trailingIcon, size: 12, color: context.mutedColor),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ConfidenceNote extends StatelessWidget {
-  const _ConfidenceNote({super.key, required this.text, this.title});
-
-  final String text;
-  final String? title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: context.cardColor,
-        borderRadius: BorderRadius.circular(AppRadii.compact + 4),
-        border: Border.all(color: context.lineColor, width: AppStrokes.hairline),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(
-            child: Icon(AppIcons.info, size: 16, color: context.mutedColor),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (title != null) ...[
-                  Text(title!, style: _strong(context, size: 12)),
-                  const SizedBox(height: AppSpacing.xxs),
-                ],
-                Text(text, style: _small(context)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─── No history ──────────────────────────────────────────────────────────────
-
-/// Nothing logged: no dates are invented. One action starts the model.
-class _NoHistoryCard extends ConsumerWidget {
-  const _NoHistoryCard({required this.today});
-
+  final HomeDay day;
   final DateTime today;
 
   @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: day.settled,
+    builder: (context, chosen, _) => isSameDate(chosen, today)
+        ? const SizedBox(height: AppSpacing.lg)
+        : Center(
+            child: TextButton(
+              onPressed: () => day.jump(today),
+              child: const Text('Back to today'),
+            ),
+          ),
+  );
+}
+
+/// Where an estimate comes from, one idea per line.
+class EstimateReasons extends StatelessWidget {
+  const EstimateReasons({super.key, required this.data, required this.policy});
+
+  final CycleTrackerState data;
+  final EstimatePolicy policy;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = data.prediction!;
+    final change = data.estimateChange;
+    final lines = [
+      if (p.isTimingUnknown)
+        p.timingUnknownReason!
+      else if (p.hasRange)
+        'About four in five periods should start between '
+            '${shortDate(p.periodRangeStart)} and '
+            '${shortDate(p.periodRangeEnd)}.',
+      p.estimateBasis,
+      p.variationSummary,
+      if (policy.fertility) p.ovulationBasis,
+      'It is an estimate, and never a way to avoid pregnancy.',
+    ];
+    final body = AppTextStyles.body(
+      fontSize: 16,
+      height: 1.45,
+    ).copyWith(color: context.inkColor);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (change != null) ...[
+          AppCard(
+            emphasis: CardEmphasis.tinted,
+            padding: AppInsets.compactCard,
+            child: Text('${change.summary} ${change.because}', style: body),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
+        for (final line in lines)
+          if (line.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Text(line, style: body),
+            ),
+        const SizedBox(height: AppSpacing.sm),
+        GlassButton(
+          label: 'Check your past periods',
+          kind: GlassButtonKind.tonal,
+          expand: true,
+          onPressed: () {
+            Navigator.of(context).pop();
+            context.go(AppRoutes.calendar);
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _Header extends ConsumerWidget {
+  const _Header({required this.data, required this.day});
+
+  final CycleTrackerState data;
+  final DateTime day;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return _HomeCard(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: EmptyStateView(
-        icon: AppIcons.cycle,
-        title: 'Let’s find your rhythm.',
-        message: 'Add the first day of your last period and CycleCare can '
-            'start estimating. Until then there are no dates to show, and '
-            'nothing here is a guess.',
-        actionLabel: 'Log my period',
-        actionIcon: AppIcons.period,
-        onAction: () async {
-          await ref
-              .read(cycleTrackerControllerProvider.notifier)
-              .logPeriodStart(today);
-          if (!context.mounted) return;
-          showAppToast(context, message: 'Period logged for today');
-        },
+    final name = data.preferences.profileName.trim();
+    final date = Semantics(
+      header: true,
+      label: DateFormat.MMMMEEEEd().format(day),
+      excludeSemantics: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          DateFormat('EEE, MMM d').format(day),
+          key: const ValueKey('home-date'),
+          style: AppTextStyles.heading(
+            fontSize: 25,
+            letterSpacing: -0.6,
+          ).copyWith(color: context.inkColor),
+        ),
       ),
+    );
+    final buttons = [
+      if (ref.watch(partnerClosedProvider) == null) ...[
+        HeaderIconButton(
+          key: const ValueKey('home-partner'),
+          icon: AppIcons.partnerPair,
+          semanticLabel: 'Partner',
+          onTap: () => context.push(AppRoutes.partner),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+      ],
+      HeaderIconButton(
+        icon: AppIcons.ai,
+        semanticLabel: 'Ask the CycleCare assistant',
+        onTap: () => context.push(AppRoutes.aiChat),
+      ),
+      const SizedBox(width: AppSpacing.xs),
+      if (name.isEmpty)
+        HeaderIconButton(
+          icon: AppIcons.settings,
+          semanticLabel: 'Settings',
+          onTap: () => context.push(AppRoutes.settings),
+        )
+      else
+        HeaderAvatar(
+          initial: name,
+          diameter: 42,
+          semanticLabel: 'Settings',
+          onTap: () => context.push(AppRoutes.settings),
+        ),
+    ];
+    // At large text the date needs the whole width.
+    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: buttons),
+          date,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: date),
+        const SizedBox(width: AppSpacing.md),
+        ...buttons,
+      ],
     );
   }
 }

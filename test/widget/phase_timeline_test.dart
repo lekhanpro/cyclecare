@@ -1,16 +1,15 @@
 import 'package:cyclecare/core/theme/app_theme.dart';
 import 'package:cyclecare/core/theme/app_colors.dart';
+import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_prediction_service.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_windows.dart';
 import 'package:cyclecare/widgets/phase_timeline.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 void main() {
   // The theme asks google_fonts for Google Sans Flex; tests have no network.
-  GoogleFonts.config.allowRuntimeFetching = false;
 
   final lastStart = DateTime(2026, 10, 1);
   final today = DateTime(2026, 10, 3);
@@ -21,8 +20,8 @@ void main() {
         for (var i = 0; i < 4; i++)
           CycleEvent(
             id: 'p$i',
-            startDate: lastStart.subtract(Duration(days: 28 * i)),
-            endDate: lastStart.subtract(Duration(days: 28 * i - 4)),
+            startDate: addCalendarDays(lastStart, -28 * i),
+            endDate: addCalendarDays(lastStart, 4 - 28 * i),
           ),
       ],
       preferences: const CyclePreferences(),
@@ -62,7 +61,9 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('Now'), findsOneWidget); // the period, on day 3
-    expect(find.text('In about 7 days'), findsOneWidget); // fertile window
+    final untilFertile =
+        windows().of(CycleWindowKind.fertile)!.daysUntil(today);
+    expect(find.text('In about $untilFertile days'), findsOneWidget);
     expect(find.text('Today · day 3'), findsOneWidget);
   });
 

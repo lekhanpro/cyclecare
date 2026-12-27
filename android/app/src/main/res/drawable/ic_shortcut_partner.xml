@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcut: Partner (two people). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/shortcut_icon_fill"
+        android:pathData="M2,24 A22,22 0 1 1 46,24 A22,22 0 1 1 2,24 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M16.6,19a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0ZM12.8,33c0,-4.6 3.4,-7.4 8,-7.4s8,2.8 8,7.4M28.4,15.2a4,4 0 0,1 0,7.7M31,26c2.8,0.9 4.4,3.4 4.4,7"
+        android:strokeWidth="2.2"
+        android:strokeColor="@color/shortcut_icon_stroke"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

@@ -4,9 +4,8 @@
 //
 // Run: flutter test --dart-define=SHOTS=true test/shots/glass_engine_shots_test.dart
 //
-// flutter_tester has no Impeller, so ImageFilter.shader is unsupported here:
-// these frames show the frosted fallback (blur + saturation, lit rim, inner
-// glow, lit top). The refractive lens itself is only compiled by this run.
+// flutter_tester has no Impeller, so these frames show the frosted tier. They
+// say nothing about refraction: see "Glass checks" in DESIGN.md.
 
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/theme/app_icons.dart';
@@ -48,8 +47,16 @@ class _PanesState extends State<_Panes> {
             GlassGroup(
               title: 'Grouped list',
               children: [
-                ListRow(icon: AppIcons.calendar, title: 'Calendar', onTap: () {}),
-                ListRow(icon: AppIcons.reminders, title: 'Reminders', onTap: () {}),
+                ListRow(
+                  icon: AppIcons.calendar,
+                  title: 'Calendar',
+                  onTap: () {},
+                ),
+                ListRow(
+                  icon: AppIcons.reminders,
+                  title: 'Reminders',
+                  onTap: () {},
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -65,9 +72,15 @@ class _PanesState extends State<_Panes> {
             const SizedBox(height: AppSpacing.md),
             Row(
               children: [
-                AppToggle(value: _on, onChanged: (v) => setState(() => _on = v)),
+                AppToggle(
+                  value: _on,
+                  onChanged: (v) => setState(() => _on = v),
+                ),
                 const SizedBox(width: AppSpacing.md),
-                AppToggle(value: !_on, onChanged: (v) => setState(() => _on = !v)),
+                AppToggle(
+                  value: !_on,
+                  onChanged: (v) => setState(() => _on = !v),
+                ),
                 const Spacer(),
                 GlassIconButton(
                   icon: AppIcons.search,
@@ -88,8 +101,16 @@ class _PanesState extends State<_Panes> {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                SelectableChip(label: 'Cramps', selected: true, onSelected: (_) {}),
-                SelectableChip(label: 'Headache', selected: false, onSelected: (_) {}),
+                SelectableChip(
+                  label: 'Cramps',
+                  selected: true,
+                  onSelected: (_) {},
+                ),
+                SelectableChip(
+                  label: 'Headache',
+                  selected: false,
+                  onSelected: (_) {},
+                ),
                 SelectableChip(
                   label: 'Bloating',
                   icon: AppIcons.bloating,
@@ -99,7 +120,11 @@ class _PanesState extends State<_Panes> {
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(label: 'Log today', icon: AppIcons.plus, onPressed: () {}),
+            PrimaryButton(
+              label: 'Log today',
+              icon: AppIcons.plus,
+              onPressed: () {},
+            ),
             const SizedBox(height: AppSpacing.sm),
             PrimaryButton(label: 'Not now', outlined: true, onPressed: () {}),
             const SizedBox(height: AppSpacing.lg),
@@ -158,11 +183,25 @@ void main() {
     });
 
     testShot('glass home and tab bar $mode', (tester) async {
-      await pumpShotApp(tester, route: AppRoutes.home, dark: dark, height: 1000);
+      await pumpShotApp(
+        tester,
+        route: AppRoutes.home,
+        dark: dark,
+        height: 1000,
+      );
       await captureShot(tester, 'glass-home-$mode');
-      await tester.tap(find.byKey(const ValueKey('main-nav-3')));
+      await tester.tap(find.byKey(const ValueKey('main-nav-2')));
       await settleShot(tester);
       await captureShot(tester, 'glass-insights-$mode');
+      for (final (tab, name) in [
+        ('1', 'calendar'),
+        ('3', 'care'),
+        ('log', 'log'),
+      ]) {
+        await tester.tap(find.byKey(ValueKey('main-nav-$tab')));
+        await settleShot(tester);
+        await captureShot(tester, 'glass-$name-$mode');
+      }
       expect(tester.takeException(), isNull);
     });
   }

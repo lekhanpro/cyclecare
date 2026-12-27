@@ -1,26 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- First frame before Flutter draws; matches the app background. -->
+    <color name="launch_background">#FBEFF4</color>
+    <color name="splash_ring">#E86F91</color>
+    <color name="splash_heart">#D9577D</color>
     <color name="ic_launcher_background">#E86F91</color>
 
-    <!-- Home screen widgets: Liquid Glass inspired, light appearance.
-         The glass is kept ~92% opaque so text holds WCAG AA contrast over any
-         wallpaper. Night values live in values-night/colors.xml. -->
-    <color name="widget_glass_top">#F5FFFFFF</color>
-    <color name="widget_glass_center">#EEFFF5F8</color>
-    <color name="widget_glass_bottom">#EBFBE9EF</color>
-    <color name="widget_glass_rim">#E6FFFFFF</color>
-    <color name="widget_glass_sheen">#80FFFFFF</color>
-    <color name="widget_text_primary">#241A22</color>
-    <color name="widget_text_secondary">#5A4752</color>
-    <color name="widget_button_fill">#B23A62</color>
+    <!-- Home screen widgets, light. The glass lets about a fifth of the
+         wallpaper through; the text was measured over it on black and on white
+         and keeps 4.5 to 1. -->
+    <color name="widget_glass_top">#D9FFFFFF</color>
+    <color name="widget_glass_center">#CCFFF7FA</color>
+    <color name="widget_glass_bottom">#C7FBE6EE</color>
+    <color name="widget_glass_glow">#8CFFFFFF</color>
+    <color name="widget_glass_glow_end">#00FFFFFF</color>
+    <color name="widget_glass_blush">#40F2A7BF</color>
+    <color name="widget_glass_blush_end">#00F2A7BF</color>
+    <color name="widget_glass_rim">#F2FFFFFF</color>
+    <color name="widget_glass_edge">#1F5A3A49</color>
+    <color name="widget_text_primary">#2A1F27</color>
+    <color name="widget_text_secondary">#4A3944</color>
+    <color name="widget_button_fill">#A9536E</color>
     <color name="widget_button_rim">#66FFFFFF</color>
     <color name="widget_button_text">#FFFFFF</color>
-
-    <color name="widget_phase_menstrual">#D9466F</color>
-    <color name="widget_phase_follicular">#2F8F81</color>
-    <color name="widget_phase_ovulation">#7A5AF8</color>
-    <color name="widget_phase_luteal">#C77A1E</color>
+    <color name="widget_phase_menstrual">#CC758D</color>
+    <color name="widget_phase_follicular">#4B7868</color>
+    <color name="widget_phase_ovulation">#8371B0</color>
+    <color name="widget_phase_luteal">#793F58</color>
     <color name="widget_phase_neutral">#8E7F89</color>
+    <color name="widget_mark_period">#A9536E</color>
+    <color name="widget_on_period">#FFFFFF</color>
+    <color name="widget_mark_fertile">#6F9C8A</color>
+    <color name="widget_mark_fertile_soft">#8CB9D6C6</color>
+    <color name="widget_mark_ovulation">#8371B0</color>
+    <color name="widget_ring_track">#335A4752</color>
+    <color name="widget_ring_marker">#FFFFFF</color>
+    <color name="widget_ring_marker_edge">#793F58</color>
+    <color name="widget_choice_fill">#66FFFFFF</color>
+    <color name="widget_choice_on">#E6F9DDE6</color>
+    <color name="widget_tick_fill">#A9536E</color>
 
     <!-- Launcher shortcut icons -->
     <color name="shortcut_icon_fill">#FCE4EC</color>

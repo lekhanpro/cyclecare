@@ -8,7 +8,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _TemperatureController extends CycleTrackerController {
@@ -71,10 +70,6 @@ Future<LineChartData> _chart(WidgetTester tester, {bool single = false}) async {
   );
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
-  await tester.ensureVisible(find.text('Body signals'));
-  await tester.tap(find.text('Body signals'));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 800));
   return tester
       .widgetList<LineChart>(find.byType(LineChart))
       .singleWhere(
@@ -86,7 +81,6 @@ Future<LineChartData> _chart(WidgetTester tester, {bool single = false}) async {
 }
 
 void main() {
-  GoogleFonts.config.allowRuntimeFetching = false;
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
   testWidgets(
@@ -105,7 +99,7 @@ void main() {
       expect(data.extraLinesData.horizontalLines, isEmpty);
       expect(find.textContaining('3 of 9 readings'), findsOneWidget);
       expect(find.text('Disturbed conditions'), findsOneWidget);
-      expect(find.text('Context not logged (unknown)'), findsOneWidget);
+      expect(find.text('Conditions not logged'), findsOneWidget);
       expect(
         bar.dotData.getDotPainter(bar.spots[2], 0, bar, 2),
         isA<FlDotCirclePainter>(),
@@ -119,7 +113,7 @@ void main() {
         LineBarSpot(bar, 0, bar.spots[3]),
       ]);
       expect(tooltips[0]!.text, contains('Disrupted sleep'));
-      expect(tooltips[1]!.text, contains('Context not logged (unknown)'));
+      expect(tooltips[1]!.text, contains('Conditions not logged'));
       expect(tester.takeException(), isNull);
     },
   );
@@ -142,7 +136,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await _chart(tester);
-    expect(find.text('Context not logged (unknown)'), findsOneWidget);
+    expect(find.text('Conditions not logged'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

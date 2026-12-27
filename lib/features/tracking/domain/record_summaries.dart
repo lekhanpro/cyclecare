@@ -1,11 +1,7 @@
 import '../../../core/utils/date_helpers.dart';
 import 'cycle_models.dart';
 
-int calendarDays(DateTime from, DateTime to) => DateTime.utc(
-  to.year,
-  to.month,
-  to.day,
-).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+int calendarDays(DateTime from, DateTime to) => calendarDaysBetween(from, to);
 
 class SymptomCycleSummary {
   const SymptomCycleSummary(

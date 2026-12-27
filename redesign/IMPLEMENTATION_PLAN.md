@@ -55,7 +55,7 @@ The currently active options come from `lib/features/tracking/domain/tracking_op
 
 Current `DailyLog` support includes flow, a single mood, symptoms/custom tags, pain, discharge, cervical mucus/position/firmness/opening, BBT, weight, sleep hours, hydration, medication status/name and notes. Preserve all values, option spellings and units during migration. If the redesigned UI offers multiple moods, that is a schema/behavior extension: implement and migrate it before presenting it as working support.
 
-The expanded UI must provide clear, individually iconed accordion categories rather than one long undifferentiated page. Each group shows a selected-value summary when collapsed. Users can open relevant categories without being forced to fill every one. Keep a persistent save action, date context, optional-field labels, clear/remove actions and an unsaved-changes guard.
+**Superseded in 3.1: no accordions.** Every category is an open card of icon-and-word pills in its own colour, found with a pinned category rail and search. See "Nothing is folded" in DESIGN.md. Users are never forced to fill anything. Keep a persistent save action, date context, optional-field labels, clear/remove actions and an unsaved-changes guard.
 
 For designed additions such as intimacy/protection/libido, exercise, expanded appetite/digestion, ovulation/pregnancy tests or more detailed medication records, do the following before shipping their controls:
 
@@ -102,7 +102,6 @@ Extend `lib/core/theme/app_motion.dart`, `core/router/app_transitions.dart` and 
 | --- | --- |
 | Press | 120ms tactile contact, subtle scale near 0.98; no scale movement under reduced motion. |
 | Chip, toggle and selection | 160–190ms, immediate selected state and a quiet color/icon transition. No delayed tap response. |
-| Accordion | About 220–240ms, clear disclosure rotation and content fade; keep the tapped header visually anchored. In Flutter use a bounded size transition with a cheap child; in the web prototype prefer transform/opacity and avoid per-frame layout measurement. |
 | Detail navigation | About 220ms directional push tied to the back gesture; preserve gesture progress and reversal rather than starting a second canned animation. |
 | Sheets/dialogs | About 280ms on entry, 180ms exit, restrained movement and correct origin/scrim behavior. Retain drag-to-dismiss where appropriate. |
 | Phase selection | About 190–240ms indicator and detail crossfade; do not move the entire Home page or restart all graphs. |

@@ -25,6 +25,8 @@ import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/theme/cyclecare_theme.dart';
 import 'package:cyclecare/features/app/cyclecare_app.dart';
 import 'package:cyclecare/features/pet/pet_models.dart';
+import 'package:cyclecare/features/pet/presentation/garden_art.dart';
+import 'package:cyclecare/features/pet/rig/pet_assets.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -45,11 +47,8 @@ const Size reviewSize = Size(390, 844);
 /// The design's status bar is 45pt tall; content starts below it.
 const double statusBarInset = 45;
 
-const List<String> petArtAssets = [
-  'assets/pets/luna-bunny.png',
-  'assets/pets/miso-cat.png',
-  'assets/pets/maple-bear.png',
-  'assets/pets/pip-fox.png',
+final List<String> petArtAssets = [
+  for (final type in PetType.values) type.stillAsset,
 ];
 
 final GlobalKey _shotKey = GlobalKey(debugLabel: 'shot');
@@ -116,7 +115,7 @@ class ShotSeed {
   }
 
   /// Mirrors the design's fictional data: Ava, cycle day 23 of a 28-day
-  /// cycle, six completed cycles, five-day periods, Luna the bunny at level 7.
+  /// cycle, six completed cycles, five-day periods, Luna the bunny.
   /// Dates move with the real clock; positions in the cycle do not.
   static Map<String, Object> typical({int cycleDay = 23}) {
     final t = today;
@@ -172,16 +171,7 @@ class ShotSeed {
       profileBirthYear: 1996,
       onboardingCompleted: true,
     );
-    const pet = PetState(
-      type: PetType.bunny,
-      name: 'Luna',
-      level: 7,
-      xp: 320,
-      happiness: 82,
-      streak: 12,
-      achievements: ['streak_7', 'level_5'],
-    );
-    return encode(periods: periods, logs: logs, preferences: preferences, pet: pet);
+    return encode(periods: periods, logs: logs, preferences: preferences, pet: const CompanionState());
   }
 
   /// Onboarded, with no history at all: the empty and insufficient-history
@@ -204,13 +194,13 @@ class ShotSeed {
     required List<CycleEvent> periods,
     required List<DailyLog> logs,
     required CyclePreferences preferences,
-    PetState? pet,
+    CompanionState? pet,
   }) =>
       <String, Object>{
         'cyclecare.periods.v1': jsonEncode([for (final p in periods) p.toJson()]),
         'cyclecare.daily_logs.v1': jsonEncode([for (final l in logs) l.toJson()]),
         'cyclecare.preferences.v1': jsonEncode(preferences.toJson()),
-        if (pet != null) 'cc.pet.v1': jsonEncode(pet.toJson()),
+        if (pet != null) 'cc.companion.v2': jsonEncode(pet.toJson()),
         'cc.palette': 0,
       };
 }
@@ -254,6 +244,7 @@ Future<void> pumpShotApp(
   bool reducedMotion = true,
 }) async {
   SharedPreferences.setMockInitialValues(_withTheme(prefs ?? ShotSeed.typical(), dark));
+  await preloadCompanionArt(tester);
   _configureView(
     tester,
     dark: dark,
@@ -286,6 +277,7 @@ Future<void> pumpShotScreen(
   bool reducedMotion = true,
 }) async {
   SharedPreferences.setMockInitialValues(_withTheme(prefs ?? ShotSeed.typical(), dark));
+  await preloadCompanionArt(tester);
   _configureView(
     tester,
     dark: dark,
@@ -313,6 +305,17 @@ Future<void> pumpShotScreen(
   await settleShot(tester);
 }
 
+/// Loads the garden and every rig with real async work, before any widget
+/// asks for them. A load first started by a widget runs in the test's fake
+/// zone, and awaiting that same cached future from [WidgetTester.runAsync]
+/// never completes.
+Future<void> preloadCompanionArt(WidgetTester tester) => tester.runAsync(() async {
+  await GardenArt.load();
+  for (final type in PetType.values) {
+    await PetAssets.load(type);
+  }
+});
+
 /// Advances frames and lets real async work (asset loading, image decoding)
 /// finish. Deliberately not pumpAndSettle: a breathing companion or a looping
 /// indicator would never settle.
@@ -325,6 +328,10 @@ Future<void> settleShot(WidgetTester tester, {int frames = 10}) async {
     final context = apps.isEmpty ? tester.binding.rootElement! : apps.first;
     for (final asset in petArtAssets) {
       await precacheImage(AssetImage(asset), context);
+    }
+    await GardenArt.load();
+    for (final type in PetType.values) {
+      await PetAssets.load(type);
     }
     await Future<void>.delayed(const Duration(milliseconds: 50));
   });

@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://cyclecare.lekhanhr.online/sitemap.xml

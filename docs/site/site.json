@@ -1,0 +1,21 @@
+{
+  "origin": "https://cyclecare.lekhanhr.online",
+  "version": "3.3",
+  "effectiveDate": "2026-12-27",
+  "androidVersion": "7.0",
+  "articles": 48,
+  "email": "codecrafters@lekhanhr.online",
+  "developer": "Lekhan H R",
+
+  "playUrl": "",
+  "apkUrl": "",
+  "apkSize": "",
+
+  "aiProvider": true,
+
+  "codeHours": 24,
+  "updateDays": 35,
+  "linkDays": 90,
+  "deletedLinkDays": 7,
+  "replyDays": 30
+}

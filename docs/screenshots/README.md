@@ -1,15 +1,29 @@
 # Flutter release UI review
 
-Captured November 3, 2026 from actual Flutter screens, real bundled fonts, and fictional local records. These are widget-test renders, not the browser redesign or installed-device captures.
+Captured 13 December 2026 for v2.4.0 from actual Flutter screens, bundled
+fonts and fictional local records. These are widget-test renders, not
+installed-device captures or design-prototype exports.
 
-The release matrix passed all 54 tests: 13 routes in light/dark at 390dp and at 320dp with 200% text, plus two complete article readers. The `accessibility/` folder also includes the enlarged Home hormone controls after scrolling. No Flutter layout exceptions occurred. Main navigation, date estimates, logging actions and hormone controls remain visible at enlarged text; navigation uses two columns on compact phones at this setting.
+The release matrix passed all 74 tests: 18 routes in light and dark at 390dp,
+the same routes at 320dp with 200% text, the enlarged Home chart, and two
+complete article readers. The `accessibility/` folder holds the 200% text
+captures. No Flutter layout exceptions occurred.
+
+Routes: Today, Calendar, Log, Insights, Companion, Settings, Birth control,
+Pregnancy, Partner, Health, Learn, Cycle-health report, Reminders, Journal,
+Self-care, Cycle review, Contraction timer and CSV export.
+
+The test renderer cannot draw the Liquid Glass refraction shader, so glass
+surfaces in these images show the frosted-blur fallback.
 
 Regenerate with:
 
-```powershell
+```sh
 flutter test --no-pub --dart-define=SHOTS=true test/shots/release_screens_shots_test.dart
 ```
 
-The output is written to `build/shots/`. `release-validation.json` lists the reviewed routes and copies here. The README's primary screenshots use the current captures in this folder. `ai-chat.png` and `insights-charts.png` are older captures and are outside this release matrix.
+Output is written to `build/shots/`; `release-validation.json` lists the routes
+and the copies kept here.
 
-Separate behavior tests cover the article/source preservation migration, offline bookmarks/opened progress, structured reader, navigation, hormone interaction and report preview/copy with explicit sensitive-field opt-ins. A PNG does not prove notification delivery, sharing, persistence or animation performance. This review does not replace installed-device or screen-reader checks.
+A PNG does not prove notification delivery, sharing, persistence, animation
+performance or screen-reader behaviour. Those need installed-device checks.

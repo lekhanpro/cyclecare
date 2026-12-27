@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'glass_tokens.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Accent resolution
@@ -157,12 +158,23 @@ class AccentRoles extends ThemeExtension<AccentRoles> {
     return AccentRoles(
       fill: _nudgeUntil(base, onFill, kTextContrastFloor),
       onFill: onFill,
-      text: _nudgeUntil(base, canvas, kTextContrastFloor),
+      // Read on glass, over the darkest the wallpaper gets, not on the plain page.
+      text: _nudgeUntil(
+        _nudgeUntil(base, canvas, kTextContrastFloor),
+        _worstCard(seed, brightness),
+        kTextContrastFloor,
+      ),
       surface: surface,
       onSurface: _nudgeUntil(base, surface, kTextContrastFloor),
       border: _nudgeUntil(base, canvas, kEdgeContrastFloor),
     );
   }
+
+  static Color _worstCard(Color seed, Brightness brightness) =>
+      Color.alphaBlend(
+        GlassTokens.spec(GlassMaterial.regular, brightness).fill,
+        GlassTokens.worstBackdrop(brightness, accent: seed),
+      );
 
   /// The design's light-to-dark accent rule: keep the hue, lift saturation to
   /// at least 0.50 and lightness to at least 0.77.

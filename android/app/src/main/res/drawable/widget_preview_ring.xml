@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ring in the launcher's list of widgets: day 16 of 28. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M10,60a50,50 0 1,0 100,0a50,50 0 1,0 -100,0Z"
+        android:strokeWidth="11"
+        android:strokeColor="@color/widget_ring_track"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M65.23,10.27A50,50 0 0,1 102.53,33.72"
+        android:strokeWidth="11"
+        android:strokeColor="@color/widget_mark_period"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M107.32,76.16A50,50 0 0,1 65.23,109.73"
+        android:strokeWidth="11"
+        android:strokeColor="@color/widget_mark_fertile"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/widget_ring_marker_edge"
+        android:pathData="M34.99,107.19a8.5,8.5 0 1,0 17.0,0a8.5,8.5 0 1,0 -17.0,0Z" />
+    <path
+        android:fillColor="@color/widget_ring_marker"
+        android:pathData="M37.49,107.19a6,6 0 1,0 12,0a6,6 0 1,0 -12,0Z" />
+</vector>

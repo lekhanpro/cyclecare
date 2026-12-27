@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import 'package:cyclecare/core/storage/storage_registry.dart';
 import 'package:cyclecare/features/settings/application/backup_service.dart';
+import 'package:cyclecare/features/settings/application/full_backup.dart';
+import 'package:cyclecare/features/settings/application/full_backup_service.dart';
 import 'package:cyclecare/features/tracking/data/cycle_repository.dart';
 import 'package:cyclecare/features/tracking/domain/cycle_models.dart';
 import 'package:cyclecare/features/tracking/domain/logging_catalog.dart';
@@ -175,7 +178,10 @@ void main() {
       expect(preview.logs.single.toJson(), original.toJson());
 
       await repository.deleteAll();
-      await service.restore(preview);
+      await const FullBackupService().restore(
+        FullBackup.fromLegacy(preview),
+        RestoreMode.replace,
+      );
       expect(repository.loadLogs().single.toJson(), original.toJson());
     });
 
@@ -190,9 +196,12 @@ void main() {
       expect(log.symptoms, ['Cramps', 'Old custom tag']);
       expect(log.temperatureCelsius, 36.4);
 
-      await service.restore(check.preview);
+      await const FullBackupService().restore(
+        FullBackup.fromLegacy(check.preview),
+        RestoreMode.replace,
+      );
       final prefs = await SharedPreferences.getInstance();
-      final stored = jsonDecode(prefs.getString(BackupKeys.dailyLogs)!)
+      final stored = jsonDecode(prefs.getString(dailyLogsKey)!)
           as List<dynamic>;
       final record = stored.single as Map<String, Object?>;
       expect(record['schema'], 2);
@@ -247,7 +256,7 @@ void main() {
     test('a rejected backup writes nothing', () async {
       final prefs = await SharedPreferences.getInstance();
       await CycleRepository(prefs).saveLogs([DailyLog(date: DateTime(2026))]);
-      final before = prefs.getString(BackupKeys.dailyLogs);
+      final before = prefs.getString(dailyLogsKey);
 
       final check = service.inspect(_backup(logs: [
         _legacyLog,
@@ -255,7 +264,7 @@ void main() {
       ]));
       expect(check, isA<BackupRejected>());
       expect((check as BackupRejected).reason, contains('2026-09-01'));
-      expect(prefs.getString(BackupKeys.dailyLogs), before);
+      expect(prefs.getString(dailyLogsKey), before);
     });
 
     test('legacy free text and custom tags are still accepted', () {

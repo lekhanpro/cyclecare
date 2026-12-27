@@ -28,6 +28,7 @@ class GlassPageScaffold extends StatelessWidget {
     this.actions,
     this.bottomBar,
     this.controller,
+    this.onBack,
   });
 
   final String title;
@@ -38,13 +39,20 @@ class GlassPageScaffold extends StatelessWidget {
   final Widget? bottomBar;
   final ScrollController? controller;
 
+  /// Shows a back button on a page that was not pushed over another one.
+  final VoidCallback? onBack;
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     return Scaffold(
       backgroundColor: Colors.transparent,
       extendBodyBehindAppBar: true,
-      appBar: GlassAppBar(title: Text(title), actions: actions),
+      appBar: GlassAppBar(
+        title: Text(title),
+        actions: actions,
+        leading: onBack == null ? null : BackButton(onPressed: onBack),
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final gutter = AppLayout.pageGutterFor(constraints.maxWidth);
@@ -126,6 +134,10 @@ class GlassGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadii.card);
+    // A ListRow puts its picture above large words, so there is no column of
+    // labels to line up with.
+    final media = MediaQuery.of(context);
+    final stacked = media.textScaler.scale(10) > 13 && media.size.width < 392;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -138,35 +150,48 @@ class GlassGroup extends StatelessWidget {
           ),
         AppCard(
           emphasis: CardEmphasis.outlined,
-          padding: padding,
+          padding: EdgeInsets.zero,
           borderRadius: radius,
+          // At the panel's edge and not inside its gutter, or a switch's lens
+          // would be cut where the row ends.
           child: ClipRRect(
             borderRadius: radius,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0)
-                    Divider(
-                      height: AppStrokes.hairline,
-                      thickness: AppStrokes.hairline,
-                      indent: dividerInset,
-                      color: context.lineColor,
-                    ),
-                  // A ListRow carries no side padding of its own (it was
-                  // made for padded cards); inside a full-bleed group it
-                  // gets the group's gutter. Custom rows keep their own.
-                  if (children[i] is ListRow)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.lg,
-                      ),
-                      child: children[i],
-                    )
-                  else
-                    children[i],
-                ],
-              ],
+            // The group draws the hairlines, so its rows leave theirs out.
+            child: RowDividers(
+              visible: false,
+              child: Padding(
+                padding: padding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < children.length; i++) ...[
+                      if (i > 0)
+                        Divider(
+                          height: AppStrokes.hairline,
+                          thickness: AppStrokes.hairline,
+                          indent: !stacked
+                              ? dividerInset
+                              : padding == EdgeInsets.zero
+                              ? AppSpacing.lg
+                              : 0,
+                          color: context.lineColor,
+                        ),
+                      // A ListRow carries no side padding of its own, so in a
+                      // full-bleed group it gets the usual gutter. Custom rows
+                      // keep their own.
+                      if (children[i] is ListRow && padding == EdgeInsets.zero)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg,
+                          ),
+                          child: children[i],
+                        )
+                      else
+                        children[i],
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

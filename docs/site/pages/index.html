@@ -1,0 +1,236 @@
+{
+  "title": "CycleCare: a private period and cycle tracker for Android",
+  "description": "Period, fertility and wellbeing tracking that works offline, with no account and no ads. Estimates come as honest date ranges.",
+  "jsonld": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"MobileApplication\",\"name\":\"CycleCare\",\"url\":\"https://cyclecare.lekhanhr.online/\",\"applicationCategory\":\"HealthApplication\",\"operatingSystem\":\"Android 7.0+\",\"description\":\"Period, fertility and wellbeing tracker that works offline, with no account and no ads.\",\"offers\":{\"@type\":\"Offer\",\"price\":\"0\",\"priceCurrency\":\"USD\"},\"author\":{\"@type\":\"Person\",\"name\":\"Lekhan H R\"}}</script>\n"
+}
+---
+<section class="hero" data-phase="luteal" aria-labelledby="h1">
+<div class="sky" aria-hidden="true"><i class="g-menstrual"></i><i class="g-follicular"></i><i class="g-ovulation"></i><i class="g-luteal"></i></div>
+<div class="wrap hero-in">
+<div class="hero-copy">
+<h1 id="h1">Know your cycle. Keep&nbsp;it&nbsp;yours.</h1>
+<p class="lead">CycleCare is a period, fertility and wellbeing tracker for Android. It works offline, needs no account, and shows its estimates as honest date ranges.</p>
+<div class="actions">{{get}}<a class="btn quiet" href="#features">See how it works</a></div>
+<p class="small">Free. Android {{androidVersion}} or later. No ads.</p>
+</div>
+<div class="dial" data-dial>
+<div class="lens">
+{{dial}}
+<div class="centre">
+<p data-top>Period likely in</p>
+<p class="big"><span data-num>4 to 8</span> <small data-unit>days</small></p>
+<p class="pill" data-pill><span data-icons>
+<span data-i="menstrual">{{icon period}}</span><span data-i="follicular">{{icon fertile}}</span><span data-i="ovulation">{{icon ovulation}}</span><span data-i="luteal" class="on">{{icon luteal}}</span>
+</span><span data-phase-name>Luteal phase</span></p>
+</div>
+</div>
+<div class="scrub">
+<label for="day"><span class="js-only">Drag the ring</span><span class="no-js">Sample cycle</span></label>
+<output for="day" data-day>Day 23 of 28</output>
+<input class="js-only" type="range" id="day" min="1" max="28" value="23" step="1" aria-valuetext="Day 23, luteal phase. Period likely in 4 to 8 days.">
+</div>
+<p class="small sample">Sample data, not your cycle.</p>
+</div>
+</div>
+</section>
+
+<section class="wrap block" aria-labelledby="h-range">
+<div class="two-head">
+<h2 id="h-range">A range you can plan around</h2>
+<div>
+<p>Bodies are not clockwork. CycleCare gives you the likely window, the most likely day, and how sure it is. As you log more cycles, the estimate learns yours.</p>
+</div>
+</div>
+<div class="lab" data-lab>
+<div class="lab-side">
+<fieldset class="seg js-only">
+<legend>How much do your cycles vary?</legend>
+<div class="seg-row">
+<span class="seg-pill" aria-hidden="true"></span>
+<label><input type="radio" name="vary" value="0"><span>Steady</span></label>
+<label><input type="radio" name="vary" value="1" checked><span>A little</span></label>
+<label><input type="radio" name="vary" value="2"><span>A lot</span></label>
+</div>
+</fieldset>
+<div class="answer" aria-live="polite">
+<p>If your last period began on 1 June, the next is likely</p>
+<p class="dates" data-dates>27 June to 3 July</p>
+<p>Most likely <b data-likely>30 June</b>. <b data-conf>Moderate</b> confidence.</p>
+</div>
+</div>
+<div class="chart" aria-hidden="true">
+<p class="chart-label">Your last six cycles</p>
+<div class="rows">
+<div class="row" style="--d:27"><i></i><b>27</b></div>
+<div class="row" style="--d:30"><i></i><b>30</b></div>
+<div class="row" style="--d:28"><i></i><b>28</b></div>
+<div class="row" style="--d:31"><i></i><b>31</b></div>
+<div class="row" style="--d:26"><i></i><b>26</b></div>
+<div class="row" style="--d:29"><i></i><b>29</b></div>
+</div>
+<p class="chart-label js-only">Your next period</p>
+<div class="days" data-days></div>
+<div class="axis"><span style="--d:1">1</span><span style="--d:14">14</span><span style="--d:28">28</span><span style="--d:42">42 days</span></div>
+</div>
+</div>
+<p class="note">Recent cycles count more. A positive ovulation test or a temperature rise helps place ovulation, and you can leave out an unusual month. This demo uses made-up cycles.</p>
+</section>
+
+<section class="wrap block" id="features" aria-labelledby="h-day">
+<div class="shelf">
+<article class="tile today">
+<div class="tile-copy">
+<h2 id="h-day">Your day, at a glance</h2>
+<p>See where you are in your cycle, when your next period is likely, and what you logged today.</p>
+<ul class="ticks">
+<li>{{icon check}}A calendar that marks what you recorded and what is only estimated</li>
+<li>{{icon check}}Reminders that stay on your phone</li>
+<li>{{icon check}}Light, dark and eight colour themes</li>
+</ul>
+</div>
+<div class="phones">
+<div class="phone back">{{shot calendar | The calendar, with recorded period days and estimated days marked differently. | (max-width: 700px) 50vw, 280px}}</div>
+<div class="phone">{{shot home | The Today screen: a cycle ring, the likely dates of the next period, and buttons to log the day. | (max-width: 700px) 60vw, 320px}}</div>
+</div>
+</article>
+<article class="tile log">
+<div class="tile-copy">
+<h2>Log what matters. Skip the rest.</h2>
+<p>Bleeding, moods, symptoms, pain, sleep, temperature, tests, medication and your own tags. Every field is optional. Hidden never means deleted.</p>
+</div>
+<div class="phone rise">{{shot log | The daily log, with bleeding and mood choices and a category bar. | (max-width: 700px) 72vw, 330px}}</div>
+</article>
+<article class="tile notes">
+<div class="tile-copy">
+<h2>Bring better notes to your doctor</h2>
+<p>Review a year of cycles, notice irregular or prolonged bleeding, and make a report to share. You choose what goes in it. It points out patterns. It does not diagnose.</p>
+</div>
+<div class="phone rise">{{shot report | A review of the past year of cycles, built only from recorded days. | (max-width: 700px) 72vw, 330px}}</div>
+</article>
+</div>
+</section>
+
+<section class="band" aria-labelledby="h-partner">
+<div class="wrap">
+<div class="two-head">
+<h2 id="h-partner">Let someone in,<br>on your terms</h2>
+<div>
+<p>Send a short code. They get their own dashboard, not your diary. Turn something on here and watch their phone.</p>
+</div>
+</div>
+<div class="pair" data-pair>
+<div class="phone ui owner" role="group" aria-label="Your phone, sample">
+<p class="ui-title">What Sam can see</p>
+<label class="sw"><span><b>Phase and day</b><small>Where you are in your cycle</small></span><input type="checkbox" role="switch" name="phase" checked><i aria-hidden="true"></i></label>
+<label class="sw"><span><b>Period estimate</b><small>A range of dates</small></span><input type="checkbox" role="switch" name="range" checked><i aria-hidden="true"></i></label>
+<label class="sw"><span><b>Today’s mood</b><small>Only on days you log one</small></span><input type="checkbox" role="switch" name="mood"><i aria-hidden="true"></i></label>
+<label class="sw"><span><b>Today’s symptoms</b><small>Only on days you log them</small></span><input type="checkbox" role="switch" name="symptoms"><i aria-hidden="true"></i></label>
+<label class="sw"><span><b>A message from you</b><small>A line you write yourself</small></span><input type="checkbox" role="switch" name="note"><i aria-hidden="true"></i></label>
+<p class="ui-foot">{{icon lock}}Daily notes, intimacy and test results can never be shared.</p>
+</div>
+<div class="phone ui partner" role="group" aria-label="Your partner’s phone, sample" aria-live="polite">
+<p class="ui-title">Asha, today</p>
+<div class="feed">
+<div class="card" data-c="phase">{{icon luteal}}<p><small>Day 23</small><b>Luteal phase</b></p></div>
+<div class="card" data-c="range">{{icon period}}<p><small>Period likely</small><b>27 June to 1 July</b></p></div>
+<div class="card" data-c="mood">{{icon moodCalm}}<p><small>Mood today</small><b>Calm</b></p></div>
+<div class="card" data-c="symptoms">{{icon symptoms}}<p><small>Symptoms today</small><b>Bloating, tired</b></p></div>
+<div class="card" data-c="note">{{icon edit}}<p><small>From Asha</small><b>Soup tonight, please?</b></p></div>
+<p class="empty">No update right now</p>
+</div>
+</div>
+</div>
+<p class="band-foot">Live updates are not switched on yet. Version {{version}} sends a one-off snapshot. <a class="more" href="/partner/">How partner sharing works{{icon forward}}</a></p>
+</div>
+</section>
+
+<section class="wrap block" aria-labelledby="h-stage">
+<div class="two-head">
+<h2 id="h-stage">It changes when you&nbsp;do</h2>
+<p>Switch any time and keep your history.</p>
+</div>
+<div class="stages" data-tabs>
+<div class="stage-list" role="tablist" aria-label="Choose a stage" aria-orientation="vertical">
+<button type="button" id="t1" aria-controls="p1">{{icon goalTrack}}Track periods</button>
+<button type="button" id="t2" aria-controls="p2">{{icon goalConceive}}Try to conceive</button>
+<button type="button" id="t3" aria-controls="p3">{{icon goalPregnancy}}Follow a pregnancy</button>
+<button type="button" id="t4" aria-controls="p4">{{icon goalPerimenopause}}Navigate perimenopause</button>
+<button type="button" id="t5" aria-controls="p5">{{icon goalWellness}}Just track symptoms</button>
+</div>
+<div class="stage-panels">
+<div class="stage" id="p1" aria-labelledby="t1"><h3>Track periods</h3><p>Know roughly when, and how sure that is. A late period is shown as late, never quietly moved.</p><ul><li>Next period as a range</li><li>Reminders in your own words</li><li>A year of cycles in one view</li></ul></div>
+<div class="stage" id="p2" aria-labelledby="t2"><h3>Try to conceive</h3><p>An estimated fertile window that moves when your own body gives a better clue.</p><ul><li>Ovulation tests</li><li>Basal temperature</li><li>Cervical mucus</li></ul></div>
+<div class="stage" id="p3" aria-labelledby="t3"><h3>Follow a pregnancy</h3><p>Period and fertility estimates stop. After a birth or a loss they stay paused until your periods return.</p><ul><li>Week by week</li><li>Movement counter and contraction timer</li><li>Appointments</li></ul></div>
+<div class="stage" id="p4" aria-labelledby="t4"><h3>Navigate perimenopause</h3><p>Cycles that change length are expected here, so ranges widen and nothing scolds you for it.</p><ul><li>Hot flushes and night sweats</li><li>Sleep and mood</li><li>Bleeding worth asking about</li></ul></div>
+<div class="stage" id="p5" aria-labelledby="t5"><h3>Just track symptoms</h3><p>Turn predictions off completely. What is left is a quiet, private log.</p><ul><li>Your own tags</li><li>Pain diary</li><li>Patterns over time</li></ul></div>
+</div>
+</div>
+</section>
+
+<section class="grow" aria-labelledby="h-garden">
+<div class="wrap grow-copy">
+<h2 id="h-garden">A little company, if you want it</h2>
+<p>An optional companion keeps a garden, and the garden is your cycle. Each day you record grows one plant. Nothing wilts if you miss a day, and hiding it removes nothing else.</p>
+</div>
+{{if shot:garden}}<div class="phone grow-phone">{{shot garden | The companion resting in a garden grown from recorded days. | 300px}}</div>
+{{end}}{{garden}}
+</section>
+
+<section class="wrap block learn" aria-labelledby="h-learn">
+<div>
+<h2 id="h-learn">{{articles}} articles, every source listed</h2>
+<p>Clear answers on cycles, fertility, symptoms and conditions. Saved on your phone, so you can read them anywhere and nobody sees what you looked up.</p>
+</div>
+<ul class="titles">
+<li>PMS and PMDD</li>
+<li>Endometriosis: The Basics</li>
+<li>Ovulation Tests and the LH Surge</li>
+<li>Stress and a Late Period</li>
+<li>Iron, Blood Loss and Energy</li>
+<li>Periods and Fertility After Birth</li>
+<li>Perimenopause: The Years Before Menopause</li>
+</ul>
+</section>
+
+<section class="wrap block" id="privacy" aria-labelledby="h-leaves">
+<div class="two-head">
+<h2 id="h-leaves">Here is exactly what leaves your&nbsp;phone</h2>
+<p>Records are encrypted on your phone. There is no account, and we cannot read what you log.</p>
+</div>
+<div class="table">
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="vh">What</span></th><th scope="col" role="columnheader">On your phone</th><th scope="col" role="columnheader">Leaves your phone</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th scope="row" role="rowheader">Periods, logs and notes</th><td role="cell">Encrypted</td><td role="cell">Only when you export or share</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Partner sharing</th><td role="cell">Your choices</td><td role="cell">Only what you turn on, encrypted before it is sent</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Backup</th><td role="cell">A file you save</td><td role="cell">Only if you move it. You can lock it with a passphrase</td></tr>
+{{if aiProvider}}<tr role="row"><th scope="row" role="rowheader">Assistant</th><td role="cell">Answers from the library</td><td role="cell">Only if you connect your own AI provider, and only what you send</td></tr>
+{{end}}<tr role="row"><th scope="row" role="rowheader">Reminders</th><td role="cell">Yes</td><td role="cell" class="never">Never</td></tr>
+<tr role="row"><th scope="row" role="rowheader">Analytics and ads</th><td role="cell" class="never">None</td><td role="cell" class="never">None</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Android cloud backup is off for CycleCare, so make your own backup before you change phones. <a href="/privacy/">Read the privacy policy</a></p>
+</section>
+
+<section class="wrap block faq" aria-labelledby="h-faq">
+<h2 id="h-faq">Questions</h2>
+<div>
+<details><summary>Is it really free?</summary><p>Yes. There is no subscription and there are no ads.</p></details>
+<details><summary>Can I use it as birth control?</summary><p>No. Estimates can be wrong, so do not use them to prevent pregnancy.</p></details>
+<details><summary>How accurate is it?</summary><p>It depends on how regular your cycles are and how much you have logged. That is why you see a range and a confidence level. We have not run a clinical study.</p></details>
+<details><summary>What if I lose my phone?</summary><p>Your records are only on that phone unless you made a backup. There is no copy for us to restore.</p></details>
+<details><summary>Can my partner see my notes?</summary><p>No. Daily notes, intimacy and test results cannot be shared. You can write a separate message meant for them.</p></details>
+<details><summary>Is there an iPhone app?</summary><p>Not yet.</p></details>
+<details><summary>How do I delete my data?</summary><p>In Settings, choose to erase everything. <a href="/delete-data/">Full steps</a></p></details>
+</div>
+</section>
+
+<section class="start" id="start" aria-labelledby="h-start">
+<div class="wrap">
+<h2 id="h-start">Start with today.</h2>
+<p class="lead">No sign-up. Choose a goal, add your last period if you know it, and you are in.</p>
+<div class="actions">{{get}}</div>
+<p class="small">Free. Android {{androidVersion}} or later.</p>
+</div>
+</section>

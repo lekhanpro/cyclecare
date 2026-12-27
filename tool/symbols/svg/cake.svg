@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" data-disc="rose">
+<path class="cream" d="M8 27L30 18C36 19 40 22 40 27Z"/><path class="brown" d="M8 27H40V38H8Z"/><rect class="pink" x="8" y="31" width="32" height="2.8" rx="0"/><path class="pink" d="M8 27L30 18C36 19 40 22 40 27V29C38 31 36 27.500 33 29.500C30 31.500 28 27.500 25 29.500C22 31.500 20 27.500 17 29.500C14 31.500 11 28 8 29.500Z"/><circle class="red" cx="27.5" cy="16" r="4"/><path class="l-green2" stroke-width="1.5" d="M27.500 12.500C28 10 30 9 32 9"/><circle class="light" cx="26" cy="14.8" r="1.2"/>
+</svg>

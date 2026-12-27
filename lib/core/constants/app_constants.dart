@@ -2,7 +2,6 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'CycleCare';
-  static const String appVersion = '1.0.0';
 
   // Default cycle settings
   static const int defaultCycleLength = 28;

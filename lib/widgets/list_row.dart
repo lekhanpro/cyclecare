@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/theme/cyclecare_theme.dart';
+import 'app_symbol.dart';
 import 'motion.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -10,8 +13,8 @@ import 'motion.dart';
 // the settings spec, which twenty other rows across the pack match exactly:
 //
 //   button.list-row   342x69, padding 12 0, gap 12, bottom hairline
-//     span.icon-tile  44x44, radius 14, accent-soft fill, accent 24pt glyph
-//     span            strong 14/600  +  small 11/15.4 muted, 4 above
+//     span.icon-tile  44x44 disc: a symbol, or an accent glyph on an accent wash
+//     span            strong 16/600  +  small 13/17.5 muted, 4 above
 //     svg.forward     16x24, muted
 //
 // 12 + 44 + 12 + 1 is the 69 the boards show, so the height is a *result* of
@@ -23,20 +26,41 @@ import 'motion.dart';
 // The row is one tap target and one semantics node. Reading a title, then a
 // subtitle, then "button" as three separate nodes is how a settings list turns
 // into forty swipes for a screen-reader user.
+//
+// An arrow means "opens a page, or a sheet of its own" and nothing else, so a row
+// draws one only when it is told to. A row that picks something shows a tick instead: [ListRow.selected].
 // ─────────────────────────────────────────────────────────────────────────────
+
+/// Whether the rows beneath draw their own bottom hairline. A container that
+/// draws hairlines between its rows turns them off, or every line is doubled.
+class RowDividers extends InheritedWidget {
+  const RowDividers({super.key, required this.visible, required super.child});
+
+  final bool visible;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RowDividers>()?.visible ??
+      true;
+
+  @override
+  bool updateShouldNotify(RowDividers old) => old.visible != visible;
+}
 
 class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
     required this.title,
     this.subtitle,
+    this.symbol,
     this.icon,
     this.iconColor,
     this.iconBackground,
+    this.tone,
     this.leading,
     this.trailing,
     this.value,
-    this.showChevron,
+    this.showChevron = false,
+    this.selected,
     this.onTap,
     this.onLongPress,
     this.showDivider = true,
@@ -48,16 +72,20 @@ class ListRow extends StatelessWidget {
     this.verticalPadding = 12,
   });
 
-  /// `strong` — DM Sans 14/600.
+  /// DM Sans 16/600.
   final String title;
 
-  /// `small` — DM Sans 11, muted. The design's rows use it for the current
+  /// DM Sans 13, muted. The design's rows use it for the current
   /// setting in words ("Understand my cycle"), not for help text.
   final String? subtitle;
 
-  /// The glyph inside the soft tile. Null and with no [leading] the row has
-  /// no tile and the copy starts at the gutter, which is how the design's
-  /// plainer rows (language, about) are drawn.
+  /// A picture of the thing itself, by `AppSymbol` name. Prefer it to [icon]
+  /// wherever the row stands for something a person records, reads or opens.
+  final String? symbol;
+
+  /// The glyph on a soft disc, for what is only the interface. Null and with no
+  /// [symbol] or [leading] the copy starts at the gutter, which is how the
+  /// design's plainer rows (language, about) are drawn.
   final IconData? icon;
 
   /// Defaults to the active accent on its own soft wash. Pass a
@@ -65,18 +93,26 @@ class ListRow extends StatelessWidget {
   final Color? iconColor;
   final Color? iconBackground;
 
-  /// Replaces the icon tile entirely — an avatar, a pet portrait, a swatch.
+  /// The disc filled with the tone of a category, white glyph on it.
+  final AppTone? tone;
+
+  /// Replaces the disc entirely — an avatar, a pet portrait, a swatch.
   final Widget? leading;
 
-  /// Trailing control: an [AppToggle], a badge, a checkmark. Takes precedence
-  /// over [value] and [showChevron].
+  /// Trailing control: an [AppToggle], a badge. Takes precedence over [value].
   final Widget? trailing;
 
   /// Trailing value text, muted, for a row that opens a picker.
   final String? value;
 
-  /// Defaults to true when the row has an [onTap] and no [trailing].
-  final bool? showChevron;
+  /// The arrow at the end. True only for a row that opens a page or a sheet of
+  /// its own. A question, a link out of the app or a change made in place has
+  /// none.
+  final bool showChevron;
+
+  /// Set on a row that is one choice of several: a tick when true, its space
+  /// kept when false, and read out as selected or not.
+  final bool? selected;
 
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -110,22 +146,34 @@ class ListRow extends StatelessWidget {
         ? dangerColor
         : context.inkColor;
 
+    final roles = tone?.of(context);
     Widget? leadingWidget = leading;
-    if (leadingWidget == null && icon != null) {
+    if (leadingWidget == null && symbol != null) {
+      leadingWidget = AppSymbol(
+        symbol!,
+        size: math.max(28, iconTileSize),
+        muted: !enabled,
+      );
+    } else if (leadingWidget == null && icon != null) {
       leadingWidget = Container(
         width: iconTileSize,
         height: iconTileSize,
         decoration: BoxDecoration(
           color:
               iconBackground ??
+              roles?.solid ??
               (danger ? dangerColor.withOpacity(0.12) : accent.surface),
-          borderRadius: BorderRadius.circular(AppRadii.calendarDay),
+          // Round like the symbols, which it may stand beside.
+          shape: BoxShape.circle,
         ),
         child: Center(
           child: Icon(
             icon,
-            size: iconTileSize <= 36 ? 19 : 24,
-            color: iconColor ?? (danger ? dangerColor : accent.onSurface),
+            size: iconTileSize * 0.52,
+            color:
+                iconColor ??
+                roles?.onSolid ??
+                (danger ? dangerColor : accent.onSurface),
           ),
         ),
       );
@@ -137,13 +185,13 @@ class ListRow extends StatelessWidget {
         value!,
         textAlign: TextAlign.end,
         style: AppTextStyles.body(
-          fontSize: 12,
+          fontSize: 14,
           height: 1.35,
         ).copyWith(color: muted),
       );
     }
 
-    final chevron = showChevron ?? (onTap != null && trailing == null);
+    final picked = selected;
 
     final row = Padding(
       padding: EdgeInsets.symmetric(vertical: verticalPadding),
@@ -154,9 +202,15 @@ class ListRow extends StatelessWidget {
               trailingWidget != null &&
               (constraints.maxWidth < 280 ||
                   (scale > 1.3 && constraints.maxWidth < 420));
+          // Large text on a narrow phone: the icon goes above the words, so
+          // a title is not broken inside a word.
+          final stackLeading =
+              leadingWidget != null &&
+              scale > 1.3 &&
+              constraints.maxWidth < 320;
           return Row(
             children: [
-              if (leadingWidget != null) ...[
+              if (leadingWidget != null && !stackLeading) ...[
                 leadingWidget,
                 const SizedBox(width: AppSpacing.md),
               ],
@@ -165,11 +219,16 @@ class ListRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (stackLeading) ...[
+                      leadingWidget,
+                      const SizedBox(height: AppSpacing.sm),
+                    ],
                     Text(
                       title,
                       style: AppTextStyles.body(
-                        fontSize: 14,
+                        fontSize: 16,
                         height: 1.3,
+                        letterSpacing: -0.2,
                         fontWeight: FontWeight.w600,
                       ).copyWith(color: titleColor),
                     ),
@@ -179,8 +238,8 @@ class ListRow extends StatelessWidget {
                         child: Text(
                           subtitle!,
                           style: AppTextStyles.body(
-                            fontSize: 11,
-                            height: 1.4,
+                            fontSize: 13,
+                            height: 1.35,
                           ).copyWith(color: muted),
                         ),
                       ),
@@ -188,7 +247,7 @@ class ListRow extends StatelessWidget {
                       const SizedBox(height: AppSpacing.sm),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                      child: trailingWidget,
+                        child: trailingWidget,
                       ),
                     ],
                   ],
@@ -197,11 +256,27 @@ class ListRow extends StatelessWidget {
               if (trailingWidget != null && !stackTrailing) ...[
                 const SizedBox(width: AppSpacing.md),
                 if (trailing == null && value != null)
-                Flexible(child: trailingWidget)
+                  // Capped, not flexible: an equal share would squeeze the
+                  // title into half a row beside a short value.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth * .4,
+                    ),
+                    child: trailingWidget,
+                  )
                 else
-                trailingWidget,
+                  trailingWidget,
               ],
-              if (chevron) ...[
+              if (picked != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                SizedBox.square(
+                  dimension: 22,
+                  child: picked
+                      ? Icon(AppIcons.check, size: 22, color: accent.text)
+                      : null,
+                ),
+              ],
+              if (showChevron) ...[
                 const SizedBox(width: AppSpacing.sm),
                 Icon(
                   AppIcons.forward,
@@ -217,7 +292,7 @@ class ListRow extends StatelessWidget {
 
     final bordered = DecoratedBox(
       decoration: BoxDecoration(
-        border: showDivider
+        border: showDivider && RowDividers.of(context)
             ? Border(
                 bottom: BorderSide(
                   color: context.lineColor,
@@ -250,6 +325,8 @@ class ListRow extends StatelessWidget {
       semanticLabel:
           semanticLabel ?? [title, if (subtitle != null) subtitle!].join(', '),
       semanticValue: semanticValue ?? value,
+      selected: picked,
+      inMutuallyExclusiveGroup: picked != null,
       excludeChildSemantics: true,
       child: bordered,
     );
@@ -287,7 +364,7 @@ class ListRowBadge extends StatelessWidget {
       child: Text(
         label,
         style: AppTextStyles.body(
-          fontSize: 11,
+          fontSize: 12,
           height: 1.3,
           fontWeight: FontWeight.w600,
         ).copyWith(color: color ?? accent.onSurface),

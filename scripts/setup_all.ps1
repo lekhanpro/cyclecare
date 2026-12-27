@@ -8,7 +8,6 @@ param(
     [string]$SupabaseAnonKey = "",
     [string]$SupabaseProjectRef = "",
     [string]$SupabaseAccessToken = "",
-    [string]$GroqApiKey = "",
     [string]$FirebaseProjectId = ""
 )
 
@@ -60,20 +59,11 @@ if ($SupabaseAccessToken -and $SupabaseProjectRef) {
 # ─── Step 4: Supabase Edge Functions ─────────────────────────────────────────
 Write-Host "`n[4/8] Supabase Edge Functions..." -ForegroundColor Yellow
 if ($SupabaseAccessToken -and $SupabaseProjectRef) {
-    & $SupabaseBin functions deploy ai-assistant
-    & $SupabaseBin functions deploy send-push
     & $SupabaseBin functions deploy partner-sync
-    if ($GroqApiKey) {
-        & $SupabaseBin secrets set GROQ_API_KEY=$GroqApiKey
-        Write-Host "✓ Groq API key set" -ForegroundColor Green
-    }
     Write-Host "✓ Edge Functions deployed" -ForegroundColor Green
 } else {
     Write-Host "⚠ Skipping Edge Functions (no credentials). Run manually:" -ForegroundColor Yellow
-    Write-Host "  supabase functions deploy ai-assistant" -ForegroundColor Gray
-    Write-Host "  supabase functions deploy send-push" -ForegroundColor Gray
     Write-Host "  supabase functions deploy partner-sync" -ForegroundColor Gray
-    Write-Host "  supabase secrets set GROQ_API_KEY=your-key" -ForegroundColor Gray
 }
 
 # ─── Step 5: Firebase ─────────────────────────────────────────────────────────

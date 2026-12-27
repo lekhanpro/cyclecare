@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Apple-Health-style cycle deviation checks over recorded periods.
 void main() {
+  newChecks();
+
   DateTime d(int y, int m, int day) => DateTime(y, m, day);
 
   var nextId = 0;
@@ -112,7 +114,7 @@ void main() {
       final periods = fromLengths(d(2025, 1, 1), [28, 28, 28, 28, 28, 44]);
       final today = addCalendarDays(lastStart(periods), 3);
       final result = run(kind, periods: periods, today: today);
-      expect(result.status, DeviationStatus.notDetected);
+      expect(result.status, DeviationStatus.worthNoting);
       expect((result.evidence! as IrregularCyclesEvidence).spreadDays, 16);
     });
 
@@ -284,11 +286,12 @@ void main() {
         ],
         today: today,
       );
-      expect(result.status, DeviationStatus.notDetected);
+      expect(result.status, DeviationStatus.worthNoting);
+      expect(result.body, contains('Up to 8 days'));
       expect((result.evidence! as ProlongedPeriodsEvidence).longestPeriodDays, 9);
     });
 
-    test('one prolonged period is not enough', () {
+    test('one prolonged period is worth noting, not a finding', () {
       final result = run(
         kind,
         periods: [
@@ -297,7 +300,8 @@ void main() {
         ],
         today: today,
       );
-      expect(result.status, DeviationStatus.notDetected);
+      expect(result.isDetected, isFalse);
+      expect(result.status, DeviationStatus.worthNoting);
     });
 
     test('periods without an end date are never measured', () {
@@ -310,7 +314,7 @@ void main() {
         ],
         today: today,
       );
-      expect(result.status, DeviationStatus.insufficientData);
+      expect(result.status, DeviationStatus.worthNoting);
       final evidence = result.evidence! as ProlongedPeriodsEvidence;
       expect(evidence.unmeasuredPeriods, 2);
       expect(evidence.measuredPeriods, 1);
@@ -339,7 +343,7 @@ void main() {
         ],
         today: today,
       );
-      expect(result.status, DeviationStatus.notDetected);
+      expect(result.isDetected, isFalse);
       expect((result.evidence! as ProlongedPeriodsEvidence).excludedPeriods, 1);
     });
 
@@ -528,5 +532,89 @@ void main() {
       ).of(CycleDeviationKind.irregularCycles);
       expect(result.status, DeviationStatus.insufficientData);
     });
+  });
+}
+
+// Added with the middle result and the two new checks.
+void newChecks() {
+  CycleDeviationReport report(
+    List<int> lengths, {
+    int since = 10,
+    int? age,
+    DeviationSuppression suppression = DeviationSuppression.none,
+  }) {
+    final today = DateTime(2026, 6, 20);
+    var start = addCalendarDays(today, -since);
+    final periods = [CycleEvent(id: 'x', startDate: start)];
+    for (var i = 0; i < lengths.length; i++) {
+      start = addCalendarDays(start, -lengths[i]);
+      periods.add(CycleEvent(id: '$i', startDate: start));
+    }
+    return detectCycleDeviations(
+      periods: periods,
+      referenceDate: today,
+      age: age,
+      suppression: suppression,
+    );
+  }
+
+  DeviationStatus irregular(List<int> lengths, {int? age}) =>
+      report(lengths, age: age).of(CycleDeviationKind.irregularCycles).status;
+  CycleDeviationResult gap(List<int> lengths, int since) =>
+      report(lengths, since: since).of(CycleDeviationKind.longGap);
+
+  group('middle result', () {
+    test('variation uses the range for the age', () {
+      const eight = [28, 24, 32, 28, 28, 28];
+      expect(irregular(eight, age: 30), DeviationStatus.worthNoting);
+      expect(irregular(eight, age: 22), DeviationStatus.notDetected);
+      expect(irregular(eight, age: 43), DeviationStatus.notDetected);
+      expect(irregular([28, 27, 30, 28, 28, 28]), DeviationStatus.notDetected);
+      expect(irregular([28, 20, 40, 28, 28, 28]), DeviationStatus.detected);
+    });
+
+    test('teenagers are compared with 21 to 45 days', () {
+      expect(irregular([25, 40, 33, 28, 35, 30], age: 15),
+          DeviationStatus.notDetected);
+      expect(irregular([24, 45, 33, 28, 35, 30], age: 15),
+          DeviationStatus.notDetected,
+          reason: 'a wide spread is usual in the first years');
+      expect(irregular([33, 40, 47, 40, 35, 38], age: 15),
+          DeviationStatus.worthNoting);
+    });
+
+    test('is not counted as a finding', () {
+      final result = report([28, 24, 32, 28, 28, 28], age: 30);
+      expect(result.hasFindings, isFalse);
+      expect(result.worthNoting.length, 1);
+    });
+  });
+
+  test('two cycles under 21 days are noted, one is not', () {
+    CycleDeviationResult frequent(List<int> lengths) =>
+        report(lengths).of(CycleDeviationKind.frequentCycles);
+    expect(frequent([19, 28, 20]).status, DeviationStatus.worthNoting);
+    expect(frequent([19, 28, 28]).status, DeviationStatus.notDetected);
+    expect(frequent([19]).status, DeviationStatus.insufficientData);
+  });
+
+  test('a long gap is measured against the person, and 90 days for all', () {
+    const long = [55, 57, 54, 56, 55];
+    expect(gap(long, 50).status, DeviationStatus.notDetected);
+    expect(gap(long, 66).status, DeviationStatus.worthNoting);
+    expect(gap(const [28, 28, 28], 45).status, DeviationStatus.notDetected);
+    expect(gap(const [28, 28, 28], 46).status, DeviationStatus.worthNoting);
+    expect(gap(long, 90).status, DeviationStatus.detected);
+  });
+
+  test('everything pauses after a birth or loss', () {
+    final result = report(
+      const [28, 28],
+      since: 120,
+      suppression: DeviationSuppression.postpartum,
+    );
+    expect(result.results.length, CycleDeviationKind.values.length);
+    expect(result.isSuppressed, isTrue);
+    expect(result.hasFindings, isFalse);
   });
 }

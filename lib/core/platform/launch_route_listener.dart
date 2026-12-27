@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/tracking/application/cycle_tracker_controller.dart';
+import '../providers/today_provider.dart';
 import '../router/app_router.dart';
 import 'launch_route_bridge.dart';
 
@@ -18,7 +19,7 @@ enum LaunchNavigation {
   /// A tab of the main shell: replace the location.
   go,
 
-  /// A drill-down screen: open it over the current location.
+  /// A drill-down screen, or the log: open it over the current location.
   push,
 
   /// Already showing that screen.
@@ -30,7 +31,6 @@ const Set<String> _transientLocations = {
   '',
   AppRoutes.splash,
   AppRoutes.landing,
-  AppRoutes.signIn,
   AppRoutes.onboarding,
   AppRoutes.modeIntroduction,
   AppRoutes.tour,
@@ -40,7 +40,6 @@ const Set<String> _transientLocations = {
 const Set<String> _shellLocations = {
   AppRoutes.home,
   AppRoutes.calendar,
-  AppRoutes.log,
   AppRoutes.insights,
   AppRoutes.pet,
 };
@@ -65,12 +64,11 @@ LaunchNavigation decideLaunchNavigation({
 
 /// Opens routes from widgets, launcher shortcuts and notifications.
 ///
-/// Must sit **inside** the app lock gate (as a descendant of `AppLockScreen`'s
-/// child). The gate unmounts its child while locked, so this widget only exists
-/// — and only navigates — once the person has unlocked. Routes that arrive
-/// while locked wait in [LaunchRouteBridge] and are opened on unlock.
+/// It may navigate while the app lock is up. The lock covers every route, so
+/// the screen a widget or notification asked for is ready underneath and seen
+/// only after unlocking.
 ///
-/// It also waits for the tracker to load and for first-run screens to finish,
+/// It waits for the tracker to load and for first-run screens to finish,
 /// and discards routes when onboarding is incomplete, so a shortcut can never
 /// skip onboarding. Every route has already passed the allow-list in
 /// `launch_routes.dart`. Renders [child] unchanged.
@@ -142,9 +140,16 @@ class _LaunchRouteListenerState extends ConsumerState<LaunchRouteListener> {
       route: route,
       trackerReady: tracker != null,
       onboarded: tracker?.preferences.onboardingCompleted ?? false,
-      currentLocation:
-          _router.routerDelegate.currentConfiguration.uri.toString(),
+      currentLocation: topPathOf(_router),
     );
+    // Opened from outside, the log is for today, whatever day was last seen.
+    if (route == AppRoutes.log &&
+        (decision == LaunchNavigation.push ||
+            decision == LaunchNavigation.stay)) {
+      ref
+          .read(cycleTrackerControllerProvider.notifier)
+          .selectDate(ref.read(todayProvider));
+    }
     switch (decision) {
       case LaunchNavigation.wait:
         return;

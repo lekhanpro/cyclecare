@@ -15,10 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: Analyze & Test
+  analyze:
+    name: Analyze & database checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -41,6 +41,7 @@ jobs:
           flutter-version: '3.41.6'
           channel: 'stable'
           cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
@@ -48,8 +49,54 @@ jobs:
       - name: Analyze
         run: flutter analyze lib test --no-fatal-infos --no-fatal-warnings
 
+  test:
+    name: Test (shard ${{ matrix.shard }} of 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter 3.41.6
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      # Unit, widget and journey tests (test/journeys drives the real app).
+      # Shot tests skip themselves unless SHOTS is defined.
       - name: Run tests
-        run: flutter test --no-pub
+        run: flutter test --no-pub --total-shards 3 --shard-index ${{ matrix.shard }}
+
+  screens:
+    name: Verify final Flutter layouts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter 3.41.6
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
 
       - name: Verify final Flutter layouts
         run: flutter test --no-pub --dart-define=SHOTS=true test/shots/release_screens_shots_test.dart
@@ -64,7 +111,7 @@ jobs:
   build-debug:
     name: Build Debug APK
     runs-on: ubuntu-latest
-    needs: test
+    needs: [analyze, test]
     timeout-minutes: 30
 
     steps:
@@ -76,6 +123,7 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+          cache: gradle
 
       - name: Setup Flutter 3.41.6
         uses: subosito/flutter-action@v2
@@ -83,6 +131,7 @@ jobs:
           flutter-version: '3.41.6'
           channel: 'stable'
           cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
@@ -96,3 +145,39 @@ jobs:
           name: cyclecare-debug-${{ github.sha }}
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
+
+  build-release-check:
+    name: Build and verify release APK and AAB
+    runs-on: ubuntu-latest
+    needs: [analyze, test]
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: gradle
+
+      - name: Setup Flutter 3.41.6
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build release APK and AAB (debug-signed, no key.properties)
+        run: |
+          flutter build apk --release --no-pub
+          flutter build appbundle --release --no-pub
+
+      - name: Verify manifest, permissions, 16 KB alignment and size
+        run: tool/ci/verify_apk.sh build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab

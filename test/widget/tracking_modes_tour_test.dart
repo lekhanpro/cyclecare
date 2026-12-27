@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<ProviderContainer> _container(TrackingGoal goal) async {
@@ -44,7 +43,6 @@ Widget _app(ProviderContainer container, Widget screen, {double scale = 1}) =>
     );
 
 void main() {
-  GoogleFonts.config.allowRuntimeFetching = false;
 
   for (final goal in TrackingGoal.values) {
     testWidgets(
@@ -167,7 +165,7 @@ void main() {
       await container.read(featureTourProvider.future);
       await controller.start();
       final router = GoRouter(
-        initialLocation: '/home?cycle=1',
+        initialLocation: '/home',
         routes: [
           for (final path in ['/home', '/calendar', '/mode'])
             GoRoute(
@@ -189,22 +187,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('1/10 · Your cycle at a glance'), findsOneWidget);
+      expect(find.text('Your cycle at a glance'), findsOneWidget);
       expect(find.text('Actual /home'), findsOneWidget);
-      await tester.tap(find.text('Explore this page'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Actual /calendar'), findsOneWidget);
-      expect(find.text('2/10 · Your calendar'), findsOneWidget);
-      await tester.tap(find.text('Explore this page'));
-      await tester.pumpAndSettle();
+      expect(find.text('Your calendar'), findsOneWidget);
       await tester.tap(find.text('Back'));
       await tester.pumpAndSettle();
       expect(find.text('Actual /home'), findsOneWidget);
-      await tester.tap(find.text('Explore this page'));
-      await tester.pumpAndSettle();
-    await tester.tap(find.text('Pause tour'));
+      await tester.tap(find.text('Pause tour'));
       await tester.pumpAndSettle();
       expect(
         container.read(featureTourProvider).requireValue.status,

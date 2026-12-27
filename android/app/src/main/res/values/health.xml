@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Health Connect client library is only used on Android 9 and later.
+         See the note at uses-sdk in the manifest and values-v28. -->
+    <bool name="health_connect_possible">false</bool>
+
+    <!-- Shown by Android beside the Health Connect permissions. The same facts
+         as the page in the app and docs/play-store/health-connect.md. -->
+    <string name="health_rationale_title">How CycleCare uses Health Connect</string>
+    <string name="health_rationale_body">Reading and writing are off until you turn them on in CycleCare, one kind at a time.\n\nWhat you allow CycleCare to read fills in days you have not logged yourself: periods and flow, basal temperature, cervical mucus, ovulation tests, sleep, exercise, water and weight. Steps, body temperature and sexual activity are shown on the day they belong to. What you typed is never changed.\n\nIf you allow writing, CycleCare adds the periods, flow, basal temperature and water you recorded to Health Connect, so that other apps you choose can read them.\n\nWhat is read is kept encrypted on this phone. CycleCare has no account, no ads and no analytics, and sends none of this to us. It reads only while the app is open. You can stop at any time, and take out everything that was read or written.</string>
+    <string name="health_rationale_policy">Privacy policy: https://cyclecare.lekhanhr.online/privacy/</string>
+    <string name="health_rationale_close">Close</string>
+
+    <style name="HealthRationaleTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/launch_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

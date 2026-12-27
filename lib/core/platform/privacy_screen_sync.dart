@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/settings/application/app_lock_controller.dart';
 import '../providers/app_settings_provider.dart';
 import 'privacy_screen_bridge.dart';
 
@@ -8,12 +9,13 @@ import 'privacy_screen_bridge.dart';
 final privacyScreenBridgeProvider =
     Provider<PrivacyScreenBridge>((_) => const PrivacyScreenBridge());
 
-/// Applies the Settings "Privacy mode" switch to the app window.
+/// Keeps CycleCare out of screenshots and the recent-apps preview while
+/// "Hide in recent apps" or the app lock is on.
 ///
-/// On Android that sets or clears FLAG_SECURE, which blanks CycleCare's card
-/// in the recent-apps switcher and blocks screenshots. The flag is applied as
-/// soon as the saved setting is read and every time it changes; nothing is
-/// sent while the setting is still loading. Renders [child] unchanged.
+/// On Android that sets or clears FLAG_SECURE. A lock without it would still
+/// leave the last screen readable in the recent-apps list. An app lock that
+/// cannot be read counts as on. Nothing is sent while the saved choices are
+/// still loading. Renders [child] unchanged.
 class PrivacyScreenSync extends ConsumerStatefulWidget {
   const PrivacyScreenSync({super.key, required this.child});
 
@@ -31,15 +33,24 @@ class _PrivacyScreenSyncState extends ConsumerState<PrivacyScreenSync> {
   @override
   void initState() {
     super.initState();
-    ref.listenManual<AsyncValue<AppSettings>>(
-      appSettingsProvider,
-      (_, next) => _apply(next.valueOrNull?.privacyMode),
-      fireImmediately: true,
-    );
+    ref.listenManual(appSettingsProvider, (_, __) => _apply());
+    ref.listenManual(lockStatusProvider, (_, __) => _apply());
+    _apply();
   }
 
-  void _apply(bool? secure) {
-    if (secure == null || secure == _applied) return;
+  void _apply() {
+    final settings = ref.read(appSettingsProvider).valueOrNull;
+    final lock = ref.read(lockStatusProvider);
+    final locked = lock.valueOrNull?.enabled ?? (lock.hasError ? true : null);
+    final bool secure;
+    if (settings?.privacyMode == true || locked == true) {
+      secure = true;
+    } else if (settings == null || locked == null) {
+      return;
+    } else {
+      secure = false;
+    }
+    if (secure == _applied) return;
     _applied = secure;
     ref.read(privacyScreenBridgeProvider).setSecure(secure);
   }

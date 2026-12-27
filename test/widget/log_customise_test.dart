@@ -7,7 +7,6 @@ import 'package:cyclecare/features/tracking/presentation/log_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A tracker whose selected day already records an ovulation test.
@@ -42,10 +41,9 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  GoogleFonts.config.allowRuntimeFetching = false;
 
   void size(WidgetTester tester) {
-    tester.view.physicalSize = const Size(430, 4000);
+    tester.view.physicalSize = const Size(430, 11000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
   }
@@ -57,11 +55,10 @@ void main() {
     await tester.pumpWidget(_app());
     await _settle(tester);
     expect(find.byKey(const ValueKey('log-group-intimacy')), findsOneWidget);
-    expect(find.byKey(const ValueKey('log-jump-intimacy')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('log-customise')));
     await _settle(tester);
-    expect(find.text('Customise logging'), findsWidgets);
+    expect(find.text('Customise the log'), findsWidgets);
     final toggle = find.byKey(const ValueKey('log-customise-toggle-intimacy'));
     await tester.ensureVisible(toggle);
     await tester.tap(toggle);
@@ -76,8 +73,7 @@ void main() {
     Navigator.of(tester.element(find.byType(LogScreen))).pop();
     await _settle(tester);
     expect(find.byKey(const ValueKey('log-group-intimacy')), findsNothing);
-    expect(find.byKey(const ValueKey('log-jump-intimacy')), findsNothing);
-    expect(find.byKey(const ValueKey('log-hidden-note')), findsOneWidget);
+    expect(find.text('1 section switched off'), findsOneWidget);
   });
 
   testWidgets('a hidden category with values on this day still shows',
@@ -96,29 +92,24 @@ void main() {
     ));
     await _settle(tester);
     expect(find.byKey(const ValueKey('log-group-tests')), findsOneWidget);
-    expect(find.text('Hidden category · shown for this day'), findsOneWidget);
+    expect(find.text('Switched off, has an entry'), findsOneWidget);
   });
 
-  testWidgets('the jump bar opens a closed category', (tester) async {
+  testWidgets('choosing a number in the search opens it', (tester) async {
     SharedPreferences.setMockInitialValues({});
     size(tester);
     await tester.pumpWidget(_app());
     await _settle(tester);
-    expect(find.byKey(const ValueKey('log-option-painLevel-5')), findsNothing);
-    await tester.ensureVisible(find.byKey(const ValueKey('log-jump-pain')));
+    expect(find.byKey(const ValueKey('log-number-waterMl')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('log-search')));
     await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('log-jump-pain')));
-    await _settle(tester);
-    final pain = tester.widget<Semantics>(
-      find
-          .descendant(
-            of: find.byKey(const ValueKey('log-group-pain')),
-            matching: find.byWidgetPredicate(
-              (w) => w is Semantics && w.properties.expanded != null,
-            ),
-          )
-          .first,
+    await tester.enterText(
+      find.byKey(const ValueKey('log-search-field')),
+      'water',
     );
-    expect(pain.properties.expanded, isTrue);
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('log-hit-waterMl')));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('log-number-waterMl')), findsOneWidget);
   });
 }

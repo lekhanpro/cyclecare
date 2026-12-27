@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="18" y1="12" x2="90" y2="98"><stop offset="0" stop-color="#8EC5D6"/><stop offset="1" stop-color="#3E7F9C"/></linearGradient>
+  <linearGradient id="page" gradientUnits="userSpaceOnUse" x1="40" y1="28" x2="66" y2="82"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EDF3F2"/></linearGradient>
+  <linearGradient id="pen" gradientUnits="userSpaceOnUse" x1="66" y1="46" x2="78" y2="60"><stop offset="0" stop-color="#FFC76B"/><stop offset="1" stop-color="#EE9A3C"/></linearGradient>
+  <g id="background">
+    <rect x="0" y="0" width="108" height="108" rx="0" fill="url(#bg)"/>
+  </g>
+  <g id="foreground">
+    <g transform="rotate(-5 54 54)"><path d="M41,30H60L72,40V72A7,7 0 0,1 65,79H40A7,7 0 0,1 33,72V35A7,7 0 0,1 40,28Z" fill="#1D4C63" opacity="0.18"/></g>
+    <g transform="rotate(-5 54 54)"><path d="M40,28H60L72,40V72A7,7 0 0,1 65,79H40A7,7 0 0,1 33,72V35A7,7 0 0,1 40,28Z" fill="url(#page)"/><path d="M60,28V35A5,5 0 0,0 65,40H72Z" fill="#BBD6DC"/><path d="M41,42H52" fill="none" stroke="#9DBBC4" stroke-width="2.8"/><path d="M41,50.5H64" fill="none" stroke="#9DBBC4" stroke-width="2.8"/><path d="M41,59H58" fill="none" stroke="#9DBBC4" stroke-width="2.8"/><path d="M41,67.5H50" fill="none" stroke="#9DBBC4" stroke-width="2.8"/></g>
+    <g transform="rotate(38 73 58)"><rect x="69.5" y="44" width="7" height="21" rx="1.5" fill="url(#pen)"/><path d="M69.5,65H76.5L73,72.5Z" fill="#5B3A24"/></g>
+  </g>
+  <g id="monochrome">
+    <path d="M40,28H60L72,40V72A7,7 0 0,1 65,79H40A7,7 0 0,1 33,72V35A7,7 0 0,1 40,28Z" fill="none" stroke="#000000" stroke-width="3.2"/>
+    <path d="M60,28V35A5,5 0 0,0 65,40H72" fill="none" stroke="#000000" stroke-width="3.2"/>
+    <path d="M42,49H63" fill="none" stroke="#000000" stroke-width="3.2"/>
+    <path d="M42,58H63" fill="none" stroke="#000000" stroke-width="3.2"/>
+    <path d="M42,67H54" fill="none" stroke="#000000" stroke-width="3.2"/>
+  </g><!--/monochrome-->
+</svg>

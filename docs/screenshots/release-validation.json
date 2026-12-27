@@ -1,8 +1,8 @@
 {
-  "date": "2026-11-03",
+  "date": "2026-12-13",
   "source": "Actual Flutter widgets and providers using fictional local records, rendered by flutter_test; not browser prototype exports or installed-device captures.",
   "command": "flutter test --no-pub --dart-define=SHOTS=true test/shots/release_screens_shots_test.dart",
-  "passed_tests": 54,
+  "passed_tests": 74,
   "normal": {
     "width_dp": 390,
     "height_dp": 1400,
@@ -36,7 +36,12 @@
     "health",
     "education",
     "health-report",
-    "reminders"
+    "reminders",
+    "journal",
+    "self-care",
+    "cycle-review",
+    "contractions",
+    "export-csv"
   ],
   "images": [
     "docs\\screenshots\\home.png",
@@ -91,9 +96,29 @@
     "docs\\screenshots\\accessibility\\reminders-light-320-large.png",
     "docs\\screenshots\\reminders-dark.png",
     "docs\\screenshots\\accessibility\\reminders-dark-320-large.png",
-    "docs\\screenshots\\article-reader.png",
+    "docs\\screenshots\\journal.png",
+    "docs\\screenshots\\accessibility\\journal-light-320-large.png",
+    "docs\\screenshots\\journal-dark.png",
+    "docs\\screenshots\\accessibility\\journal-dark-320-large.png",
+    "docs\\screenshots\\self-care.png",
+    "docs\\screenshots\\accessibility\\self-care-light-320-large.png",
+    "docs\\screenshots\\self-care-dark.png",
+    "docs\\screenshots\\accessibility\\self-care-dark-320-large.png",
+    "docs\\screenshots\\cycle-review.png",
+    "docs\\screenshots\\accessibility\\cycle-review-light-320-large.png",
+    "docs\\screenshots\\cycle-review-dark.png",
+    "docs\\screenshots\\accessibility\\cycle-review-dark-320-large.png",
+    "docs\\screenshots\\contractions.png",
+    "docs\\screenshots\\accessibility\\contractions-light-320-large.png",
+    "docs\\screenshots\\contractions-dark.png",
+    "docs\\screenshots\\accessibility\\contractions-dark-320-large.png",
+    "docs\\screenshots\\export-csv.png",
+    "docs\\screenshots\\accessibility\\export-csv-light-320-large.png",
+    "docs\\screenshots\\export-csv-dark.png",
+    "docs\\screenshots\\accessibility\\export-csv-dark-320-large.png",
     "docs\\screenshots\\accessibility\\home-chart-light-320-large.png",
-    "docs\\screenshots\\article-reader-dark.png",
-    "docs\\screenshots\\accessibility\\home-chart-dark-320-large.png"
+    "docs\\screenshots\\accessibility\\home-chart-dark-320-large.png",
+    "docs\\screenshots\\article-reader.png",
+    "docs\\screenshots\\article-reader-dark.png"
   ]
 }

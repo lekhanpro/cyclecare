@@ -1,15 +1,26 @@
 import 'package:cyclecare/core/theme/app_theme.dart';
-import 'package:cyclecare/features/app/main_shell.dart';
-import 'package:cyclecare/features/pet/pet_companion.dart';
+import 'package:cyclecare/features/pet/presentation/pet_actor.dart';
+import 'package:cyclecare/features/pet/pet_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/calendar_screen.dart';
 import 'package:cyclecare/features/tracking/presentation/home_cycle_dial.dart';
+import 'package:cyclecare/features/tracking/presentation/home_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/insights_screen.dart';
+import 'package:cyclecare/features/tracking/presentation/log_header.dart';
+import 'package:cyclecare/widgets/app_feedback.dart';
 import 'package:cyclecare/widgets/cycle_calendar.dart';
 import 'package:cyclecare/widgets/primary_button.dart';
-import 'package:cyclecare/widgets/page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shots/shot_harness.dart';
+
+const pageTypes = <String, Type>{
+  'home': HomeScreen,
+  'calendar': CalendarScreen,
+  'insights': InsightsScreen,
+  'pet': PetScreen,
+};
 
 void main() {
   const configurations = <(double, double, double)>[
@@ -23,7 +34,7 @@ void main() {
     (844, 390, 2),
   ];
   for (final config in configurations) {
-    for (final route in ['home', 'calendar', 'insights', 'log', 'pet']) {
+    for (final route in ['home', 'calendar', 'insights', 'pet']) {
       testWidgets('$route centers within safe width at $config', (
         tester,
       ) async {
@@ -64,8 +75,18 @@ void main() {
         final body = tester.getRect(
           find.byKey(const ValueKey('main-safe-content')),
         );
-        expect(body.bottom, lessThanOrEqualTo(dock.top));
-        for (var i = 0; i < 5; i++) {
+        // Pages run on under the bar, and are told how tall it is.
+        expect(body.bottom, config.$2);
+        final told = MediaQuery.paddingOf(
+          tester.element(find.byType(pageTypes[route]!)),
+        ).bottom;
+        expect(config.$2 - told, lessThanOrEqualTo(dock.top));
+        // Log is a round button beside the bar, named for screen readers.
+        final log = tester.getRect(find.byKey(const ValueKey('main-nav-log')));
+        expect(log.width, greaterThanOrEqualTo(48));
+        expect(log.width, closeTo(log.height, 0.01));
+        expect(log.right, lessThan(viewport.right));
+        for (var i = 0; i < 4; i++) {
           final item = find.byKey(ValueKey('main-nav-$i'));
           final bounds = tester.getRect(item);
           expect(bounds.width, greaterThanOrEqualTo(48));
@@ -97,22 +118,16 @@ void main() {
             isTrue,
           );
         } else if (route == 'insights') {
-          final group = find.byKey(
-            const PageStorageKey('insight-group-Your cycle, measured'),
-          );
-          await tester.ensureVisible(group);
           expect(
-            tester.getRect(group).center.dx,
-            closeTo(viewport.center.dx, 0.1),
-          );
-        } else if (route == 'log') {
-          expect(
-            tester.getRect(find.byType(PageHeader)).center.dx,
+            tester
+                .getRect(find.byKey(const ValueKey('insights-finding')))
+                .center
+                .dx,
             closeTo(viewport.center.dx, 0.1),
           );
         } else if (route == 'pet') {
           expect(
-            tester.getRect(find.byType(PetCompanion)).center.dx,
+            tester.getRect(find.byType(PetActor)).center.dx,
             closeTo(viewport.center.dx, 0.1),
           );
         }
@@ -122,6 +137,135 @@ void main() {
       });
     }
   }
+
+  for (final (width, height, scale) in configurations) {
+    testWidgets('the log fits and is centred at ($width, $height, $scale)', (
+      tester,
+    ) async {
+      await tester.runAsync(loadShotFonts);
+      await pumpShotApp(
+        tester,
+        route: '/log',
+        width: width,
+        height: height,
+        textScale: scale,
+      );
+      tester.view.padding = const FakeViewPadding(
+        left: 56,
+        right: 16,
+        top: 48,
+        bottom: 48,
+      );
+      tester.view.viewPadding = tester.view.padding;
+      await settleShot(tester);
+      final viewport = tester.getRect(
+        find.byKey(const ValueKey('app-safe-viewport')),
+      );
+      expect(
+        tester.getRect(find.byType(LogHeader)).center.dx,
+        closeTo(viewport.center.dx, 0.1),
+      );
+      for (final id in ['close', 'search', 'day-before', 'day-after']) {
+        final box = tester.getRect(find.byKey(ValueKey('log-$id')));
+        expect(box.left, greaterThanOrEqualTo(viewport.left));
+        expect(box.right, lessThanOrEqualTo(viewport.right));
+      }
+      // Room is left for the page itself.
+      expect(
+        tester.getSize(find.byKey(const ValueKey('log-days'))).height,
+        greaterThan(height * 0.4),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
+
+  for (final route in pageTypes.keys) {
+    testWidgets('the end of $route scrolls clear of the tab bar', (
+      tester,
+    ) async {
+      await tester.runAsync(loadShotFonts);
+      await pumpShotApp(tester, route: '/$route', width: 360, height: 740);
+      final page = find.byType(pageTypes[route]!);
+      final vertical = find.descendant(
+        of: page,
+        matching: find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+        ),
+      );
+      final position = tester.state<ScrollableState>(vertical.first).position;
+      // Lazy lists only learn their full length on the way down.
+      for (var i = 0; i < 12; i++) {
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      final dock = tester.getRect(
+        find.byKey(const ValueKey('floating-navigation-surface')),
+      );
+      final lastText = tester
+          .widgetList<Text>(
+            find.descendant(of: vertical.first, matching: find.byType(Text)),
+          )
+          .map((w) => tester.getRect(find.byWidget(w).first).bottom)
+          .reduce((a, b) => a > b ? a : b);
+      expect(lastText, lessThanOrEqualTo(dock.top));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
+
+  testWidgets('a sheet moves the tab bar out of the way and gives it back', (
+    tester,
+  ) async {
+    await tester.runAsync(loadShotFonts);
+    await pumpShotApp(
+      tester,
+      route: '/home',
+      width: 390,
+      height: 844,
+      reducedMotion: false,
+    );
+    final dock = find.byKey(const ValueKey('floating-navigation-surface'));
+    double top() {
+      final box = tester.renderObject<RenderBox>(dock);
+      return box.localToGlobal(Offset.zero).dy;
+    }
+
+    final rest = top();
+    showAppSheet<void>(
+      context: tester.element(find.byType(HomeScreen)),
+      title: 'A sheet',
+      child: const SizedBox(height: 200),
+    );
+    await settleShot(tester);
+    expect(top(), greaterThanOrEqualTo(844));
+    Navigator.of(tester.element(find.text('A sheet'))).pop();
+    await settleShot(tester);
+    expect(top(), closeTo(rest, 0.5));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('sliding along the tab bar opens the tab it ends on', (
+    tester,
+  ) async {
+    await tester.runAsync(loadShotFonts);
+    await pumpShotApp(tester, route: '/home', width: 390, height: 844);
+    final from = tester.getCenter(find.byKey(const ValueKey('main-nav-0')));
+    final to = tester.getCenter(find.byKey(const ValueKey('main-nav-2')));
+    final gesture = await tester.startGesture(from);
+    await gesture.moveBy(const Offset(24, 0));
+    await tester.pump(const Duration(milliseconds: 30));
+    await gesture.moveTo(to);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(InsightsScreen), findsNothing);
+    await gesture.up();
+    await settleShot(tester);
+    expect(find.byType(InsightsScreen), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  });
 
   testWidgets('pushed pages share the same safe viewport', (tester) async {
     await tester.runAsync(loadShotFonts);
@@ -141,7 +285,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('daily save remains above the keyboard and dock', (tester) async {
+  testWidgets('a note stays visible above the keyboard while it is typed', (
+    tester,
+  ) async {
     await tester.runAsync(loadShotFonts);
     await pumpShotApp(
       tester,
@@ -150,13 +296,26 @@ void main() {
       height: 800,
       textScale: 2,
     );
-    final save = find.byType(PrimaryButton).last;
-    final dock = tester.getRect(find.byType(CycleNavigationBar));
-    expect(tester.getRect(save).bottom, lessThanOrEqualTo(dock.top));
+    await tester.tap(find.byKey(const ValueKey('log-search')));
+    await settleShot(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('log-search-field')),
+      'notes',
+    );
+    await settleShot(tester);
+    await tester.tap(find.byKey(const ValueKey('log-hit-notes')));
+    await settleShot(tester);
+    final note = find.byKey(const ValueKey('log-text-notes'));
+    await tester.showKeyboard(note);
     tester.view.viewInsets = const FakeViewPadding(bottom: 520);
     await settleShot(tester);
-    expect(find.byType(CycleNavigationBar), findsNothing);
-    expect(tester.getRect(save).bottom, lessThanOrEqualTo(800 - 260));
+    expect(find.byKey(const ValueKey('log-done')).hitTestable(), findsNothing);
+    expect(tester.getRect(note).top, greaterThan(0));
+    expect(tester.getRect(note).bottom, lessThanOrEqualTo(800 - 260));
+    // What was typed so far is saved without a button to reach for.
+    await tester.enterText(note, 'Slept badly');
+    await settleShot(tester);
+    expect(find.text('Saved'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

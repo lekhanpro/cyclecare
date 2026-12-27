@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import '../../../core/utils/date_helpers.dart';
+import 'cycle_length_model.dart';
 import 'cycle_models.dart';
 import 'cycle_samples.dart';
 
@@ -35,10 +37,22 @@ const int kTypicalLutealDays = 13;
 const int kMinObservedLutealDays = 6;
 const int kMaxObservedLutealDays = 18;
 
-/// How many "virtual" typical cycles the luteal prior is worth. Two keeps a
-/// single odd observation from swinging the estimate while letting three or
-/// four consistent cycles dominate.
-const int kLutealPriorWeight = 2;
+/// Luteal length by cycle length: shorter cycles have shorter luteal phases
+/// (Bull et al. 2019, table 1: 8.0 days for 15-20 day cycles up to 12.9 for
+/// 31 and over). Shifted by 0.4 because this app dates ovulation as the day
+/// after a positive LH test, as Soumpasis et al. 2020 did (mean 12.77 days).
+double typicalLutealDays(num cycleLength) {
+  const days = [18.4, 23.4, 27.6, 32.4];
+  const luteal = [8.4, 11.4, 12.8, 13.3];
+  if (cycleLength <= days.first) return luteal.first;
+  for (var i = 1; i < days.length; i++) {
+    if (cycleLength <= days[i]) {
+      final share = (cycleLength - days[i - 1]) / (days[i] - days[i - 1]);
+      return luteal[i - 1] + share * (luteal[i] - luteal[i - 1]);
+    }
+  }
+  return luteal.last;
+}
 
 /// Where an ovulation estimate came from.
 enum OvulationSource {
@@ -97,12 +111,13 @@ class OvulationEstimate {
   final DateTime? nextCycleStart;
 
   /// Cycle day (1-based) of the estimated ovulation.
-  int get cycleDay => date.difference(cycleStart).inDays + 1;
+  int get cycleDay => calendarDaysBetween(cycleStart, date) + 1;
 
   /// Days from estimated ovulation to the next period start, for a completed
   /// cycle. Null while the cycle is still running.
-  int? get lutealDays =>
-      nextCycleStart?.difference(date).inDays;
+  int? get lutealDays => nextCycleStart == null
+      ? null
+      : calendarDaysBetween(date, nextCycleStart!);
 
   bool get isComplete => nextCycleStart != null;
 }
@@ -114,19 +129,29 @@ class LutealEstimate {
     required this.source,
     required this.observations,
     required this.spreadDays,
+    this.offset = 0,
+    this.chosen,
   });
 
-  /// Whole days, 9..17.
+  /// Whole days for a cycle of average length.
   final int days;
   final LutealSource source;
 
   /// Usable personal observations behind a [LutealSource.learned] value.
   final int observations;
 
-  /// Typical day-to-day spread of the luteal length behind this estimate, in
-  /// days: the population figure (about 2) until the person's own
-  /// observations show something narrower.
+  /// Expected spread of the next luteal phase around [forCycle], in days.
   final double spreadDays;
+
+  /// The person's own difference from what is typical, in days.
+  final double offset;
+
+  /// The length they set themselves, used in place of the typical one.
+  final int? chosen;
+
+  /// Expected luteal length in a cycle of [length] days.
+  double forCycle(num length) =>
+      (chosen?.toDouble() ?? typicalLutealDays(length)) + offset;
 }
 
 /// True for a temperature reading taken in usual conditions. A reading with
@@ -154,7 +179,7 @@ DateTime? sustainedTemperatureRise(Map<DateTime, double> readings) {
     final window = days.sublist(i - lookback, i + sustained);
     var consecutive = true;
     for (var j = 1; j < window.length; j++) {
-      if (window[j].difference(window[j - 1]).inDays != 1) {
+      if (calendarDaysBetween(window[j - 1], window[j]) != 1) {
         consecutive = false;
         break;
       }
@@ -190,36 +215,35 @@ List<OvulationEstimate> estimateOvulations({
   final starts = CycleSamples(periods, through: today).ordered; // newest first
   if (starts.isEmpty || logs.isEmpty) return const [];
 
-  final byDay = <DateTime, DailyLog>{};
-  for (final log in logs) {
-    final day = dateOnly(log.date);
-    if (day.isAfter(today)) continue;
-    byDay[day] = log;
-  }
+  // Most days hold no signal, so only those that do are dated and sorted.
+  final byDay = <DateTime, DailyLog>{
+    for (final log in logs)
+      if (isPositiveLhTest(log) || isUndisturbedReading(log))
+        dateOnly(log.date): log,
+  };
+  final signalDays = byDay.keys.toList()..sort();
+  if (signalDays.isEmpty) return const [];
 
   final estimates = <OvulationEstimate>[];
   for (var i = 0; i < starts.length; i++) {
     final cycleStart = dateOnly(starts[i].startDate);
     final nextStart = i == 0 ? null : dateOnly(starts[i - 1].startDate);
-    final lastDay = nextStart == null
-        ? today
-        : nextStart.subtract(const Duration(days: 1));
+    final lastDay = nextStart == null ? today : addCalendarDays(nextStart, -1);
     if (lastDay.isBefore(cycleStart)) continue;
 
-    DateTime? firstPositive;
+    final positives = <DateTime>[];
     final readings = <DateTime, double>{};
-    for (var day = cycleStart;
-        !day.isAfter(lastDay);
-        day = DateTime(day.year, day.month, day.day + 1)) {
-      final log = byDay[day];
-      if (log == null) continue;
-      final cycleDay = day.difference(cycleStart).inDays + 1;
-      if (firstPositive == null && cycleDay > 3 && isPositiveLhTest(log)) {
-        firstPositive = day;
+    for (final day in signalDays) {
+      if (day.isBefore(cycleStart)) continue;
+      if (day.isAfter(lastDay)) break;
+      final log = byDay[day]!;
+      if (calendarDaysBetween(cycleStart, day) >= 3 && isPositiveLhTest(log)) {
+        positives.add(day);
       }
       if (isUndisturbedReading(log)) readings[day] = log.temperatureCelsius!;
     }
 
+    final firstPositive = _likeliestSurge(positives, nextStart);
     if (firstPositive != null) {
       estimates.add(OvulationEstimate(
         cycleStart: cycleStart,
@@ -245,35 +269,52 @@ List<OvulationEstimate> estimateOvulations({
   return estimates;
 }
 
+/// The first day of each run of positive tests. A gap of four days or more
+/// separates two surges.
+List<DateTime> _surges(List<DateTime> positives) => [
+  for (var i = 0; i < positives.length; i++)
+    if (i == 0 || calendarDaysBetween(positives[i - 1], positives[i]) >= 4)
+      positives[i],
+];
+
+/// The surge to date ovulation from. A body can start to ovulate, stop and try
+/// again, most often with PCOS, so the latest surge that leaves a believable
+/// luteal phase is used.
+DateTime? _likeliestSurge(List<DateTime> positives, DateTime? nextStart) {
+  final surges = _surges(positives);
+  if (surges.isEmpty) return null;
+  if (nextStart == null) return surges.last;
+  return surges.lastWhere(
+    (day) {
+      final luteal = calendarDaysBetween(day, nextStart) - 1;
+      return luteal >= kMinObservedLutealDays &&
+          luteal <= kMaxObservedLutealDays;
+    },
+    orElse: () => surges.first,
+  );
+}
+
 /// The luteal length to forecast with.
 ///
-/// With no personal observations it is the person's own setting when they
-/// chose one, otherwise [kTypicalLutealDays]. Each completed cycle with an
-/// LH or temperature signal (and not excluded from predictions) adds an
-/// observation, and the estimate is the shrunken mean
-///
-///     L = (prior × k + Σ observed) / (k + n),   k = [kLutealPriorWeight]
-///
-/// rounded and held to 9..17 days, so three or four consistent cycles move
-/// it most of the way to the person's own value while one odd cycle cannot.
+/// Starts from the length the person set, or what is typical for the length
+/// of the cycle. Each completed cycle with an LH or temperature signal (and
+/// not excluded) then pulls the estimate toward their own. People differ by
+/// about 1.3 days and one person's cycles by about 1.4 (a split of Bull's 2.4
+/// total; choice), and LH dating adds 0.89 (Johnson et al. 2015), so one odd
+/// cycle moves it little and three or four consistent ones most of the way.
 LutealEstimate estimateLutealLength({
   required CyclePreferences preferences,
   required List<CycleEvent> periods,
   required List<DailyLog> logs,
   DateTime? through,
 }) {
-  final prior = preferences.lutealPhaseLengthChosen
-      ? preferences.lutealPhaseLength
-      : kTypicalLutealDays;
-  final priorSource = preferences.lutealPhaseLengthChosen
-      ? LutealSource.yourSetting
-      : LutealSource.typical;
-
+  final chosen =
+      preferences.lutealPhaseLengthChosen ? preferences.lutealPhaseLength : null;
   final excludedStarts = {
     for (final p in periods)
       if (p.excludeFromPredictions) dateOnly(p.startDate),
   };
-  final observed = <int>[
+  final differences = <double>[
     for (final e in estimateOvulations(
       periods: periods,
       logs: logs,
@@ -283,37 +324,192 @@ LutealEstimate estimateLutealLength({
           !excludedStarts.contains(e.cycleStart) &&
           e.lutealDays! >= kMinObservedLutealDays &&
           e.lutealDays! <= kMaxObservedLutealDays)
-        e.lutealDays!,
+        e.lutealDays! -
+            (chosen?.toDouble() ??
+                typicalLutealDays(
+                  calendarDaysBetween(e.cycleStart, e.nextCycleStart!),
+                )),
   ];
 
-  if (observed.isEmpty) {
-    return LutealEstimate(
-      days: prior.clamp(9, 17),
-      source: priorSource,
-      observations: 0,
-      spreadDays: 2,
-    );
-  }
-  final n = observed.length;
-  final sum = observed.fold<int>(0, (a, b) => a + b);
-  final mean = (prior * kLutealPriorWeight + sum) / (kLutealPriorWeight + n);
-  double spread = 2;
-  if (n >= 3) {
-    final m = sum / n;
-    final sd = math.sqrt(
-      observed.map((v) => (v - m) * (v - m)).reduce((a, b) => a + b) /
-          (n - 1),
-    );
-    // Never claim more precision than about one day: LH dating itself is
-    // ±1 day.
-    spread = sd.clamp(1.0, 2.5);
-  } else {
-    spread = 1.5;
-  }
+  const between = 1.3 * 1.3;
+  const within = 1.4 * 1.4;
+  const observed = within + 0.89 * 0.89 + 0.1;
+  final n = differences.length;
+  final variance = 1 / (1 / between + n / observed);
+  final offset =
+      variance * differences.fold<double>(0, (a, b) => a + b) / observed;
+  final usual = chosen?.toDouble() ??
+      typicalLutealDays(preferences.averageCycleLength);
   return LutealEstimate(
-    days: mean.round().clamp(9, 17),
-    source: LutealSource.learned,
+    days: (usual + offset).round().clamp(6, 18),
+    source: n > 0
+        ? LutealSource.learned
+        : chosen != null
+        ? LutealSource.yourSetting
+        : LutealSource.typical,
     observations: n,
-    spreadDays: spread,
+    spreadDays: math.sqrt(within + variance),
+    offset: offset,
+    chosen: chosen,
   );
+}
+
+// ── Signals in the cycle in progress ─────────────────────────────────────────
+
+/// How strongly this cycle's own logs point at each possible ovulation day.
+class OvulationSignals {
+  const OvulationSignals._(this.weight, this.candidates);
+
+  /// Relative likelihood that ovulation fell this many days after the cycle
+  /// started. Flat when nothing was logged.
+  final Float64List weight;
+
+  /// The estimates the logs suggest, strongest claim first. Whether one is
+  /// believed depends on the rest of the forecast, see [accepted].
+  final List<OvulationEstimate> candidates;
+
+  bool get isEmpty => candidates.isEmpty;
+
+  /// The candidate the finished forecast agrees with, given the probability
+  /// of ovulation on each day. A test the rest of the evidence contradicts is
+  /// treated as a false positive.
+  OvulationEstimate? accepted(Float64List ovulation) {
+    for (final candidate in candidates) {
+      final centre = calendarDaysBetween(candidate.cycleStart, candidate.date);
+      var mass = 0.0;
+      for (var o = centre - 2; o <= centre + 2; o++) {
+        if (o >= 0 && o < ovulation.length) mass += ovulation[o];
+      }
+      if (mass >= 0.5) return candidate;
+    }
+    return null;
+  }
+
+  /// Reads the logs from [cycleStart] to [through].
+  static OvulationSignals read({
+    required DateTime cycleStart,
+    required List<DailyLog> logs,
+    required DateTime through,
+  }) {
+    const size = CycleLengthModel.maxDays + 1;
+    final weight = Float64List(size)..fillRange(0, size, 1);
+    final candidates = <OvulationEstimate>[];
+    final start = dateOnly(cycleStart);
+    final cycle = [
+      for (final log in logs)
+        if (log.ovulationTest != null || isUndisturbedReading(log))
+          if (calendarDaysBetween(start, log.date) case final day
+              when day >= 0 && calendarDaysBetween(log.date, through) >= 0)
+            (day: day, log: log),
+    ]..sort((a, b) => a.day.compareTo(b.day));
+
+    OvulationEstimate estimate(int ovulation, int evidence, OvulationSource source) =>
+        OvulationEstimate(
+          cycleStart: start,
+          date: addCalendarDays(start, ovulation),
+          source: source,
+          evidenceDate: addCalendarDays(start, evidence),
+        );
+
+    // Positive LH tests. Ovulation follows the urinary surge by 0.81 ± 0.89
+    // days (Johnson et al. 2015). Tests can be wrong, so 5% of the belief
+    // stays spread over the month, and half when a later surge followed.
+    final positives = [
+      for (final entry in cycle)
+        if (entry.day >= 3 && isPositiveLhTest(entry.log))
+          addCalendarDays(start, entry.day),
+    ];
+    const lag = {-1: 0.07, 0: 0.30, 1: 0.41, 2: 0.19, 3: 0.03};
+    final surges = _surges(positives);
+    for (var i = 0; i < surges.length; i++) {
+      final day = calendarDaysBetween(start, surges[i]);
+      final doubt = i == surges.length - 1 ? 0.05 : 0.5;
+      for (var o = 0; o < size; o++) {
+        weight[o] *= (1 - doubt) * (lag[o - day] ?? 0) + doubt / 30;
+      }
+    }
+    if (surges.isNotEmpty) {
+      final day = calendarDaysBetween(start, surges.last);
+      candidates.add(estimate(day + 1, day, OvulationSource.lhTest));
+    }
+
+    // A negative test makes ovulation the next day less likely, no more.
+    for (final entry in cycle) {
+      final result = (entry.log.ovulationTest ?? '').trim().toLowerCase();
+      if (result == 'negative' && entry.day + 1 < size) {
+        weight[entry.day + 1] *= 0.5;
+      }
+    }
+
+    final rise = _temperatureShift([
+      for (final entry in cycle)
+        if (isUndisturbedReading(entry.log))
+          (day: entry.day, celsius: entry.log.temperatureCelsius!),
+    ], size);
+    if (rise != null) {
+      for (var o = 0; o < size; o++) {
+        weight[o] *= rise.weight[o];
+      }
+      candidates.add(
+        estimate(
+          rise.lastLowDay,
+          rise.lastLowDay + 1,
+          OvulationSource.temperatureRise,
+        ),
+      );
+    }
+    return OvulationSignals._(weight, candidates);
+  }
+}
+
+/// The likelihood of each last low-temperature day, or null without a clear
+/// rise. Missing days are fine: every reading counts on its own.
+///
+/// Readings through ovulation sit around one level and later ones about
+/// 0.35 °C higher (Symul et al. 2019 found 0.36), each within 0.15 °C
+/// (choice). At least three low and two high readings are needed.
+({Float64List weight, int lastLowDay})? _temperatureShift(
+  List<({int day, double celsius})> readings,
+  int size,
+) {
+  const step = 0.35;
+  const noise = 0.15;
+  if (readings.length < 5) return null;
+
+  double misfit(int lowThrough) {
+    var mean = 0.0;
+    for (final r in readings) {
+      mean += r.celsius - (r.day > lowThrough ? step : 0);
+    }
+    mean /= readings.length;
+    var sum = 0.0;
+    for (final r in readings) {
+      final off = r.celsius - (r.day > lowThrough ? step : 0) - mean;
+      sum += off * off;
+    }
+    return sum / (2 * noise * noise);
+  }
+
+  final flat = misfit(readings.last.day);
+  final values = Float64List(size)..fillRange(0, size, flat);
+  var best = flat;
+  int? bestIndex;
+  for (var i = 2; i < readings.length - 2; i++) {
+    // Any day from this reading to the one before the next fits equally.
+    final value = misfit(readings[i].day);
+    for (var o = readings[i].day; o < readings[i + 1].day && o < size; o++) {
+      values[o] = value;
+    }
+    if (value < best) {
+      best = value;
+      bestIndex = i;
+    }
+  }
+  // About twenty to one over "no rise".
+  if (bestIndex == null || flat - best < 3) return null;
+  final weight = Float64List(size);
+  for (var o = 0; o < size; o++) {
+    weight[o] = 0.9 * math.exp(best - values[o]) + 0.1 * math.exp(best - flat);
+  }
+  return (weight: weight, lastLowDay: readings[bestIndex + 1].day - 1);
 }

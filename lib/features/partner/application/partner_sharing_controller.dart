@@ -1,3 +1,5 @@
+import '../domain/partner_about.dart';
+import '../domain/partner_help.dart';
 import '../domain/partner_share_settings.dart';
 
 /// Which fields the user has agreed to include in a partner summary.
@@ -19,6 +21,9 @@ class PartnerSharingOptions {
     this.sharePain = false,
     this.shareHistory = false,
     this.note = '',
+    this.noteAt,
+    this.helps = const {},
+    this.about = const {},
   });
 
   /// The low-level switches for [settings]: everything off unless set up,
@@ -37,6 +42,9 @@ class PartnerSharingOptions {
       sharePain: on(PartnerCategory.pain),
       shareHistory: on(PartnerCategory.history),
       note: on(PartnerCategory.note) ? settings.note : '',
+      noteAt: settings.noteAt,
+      helps: on(PartnerCategory.help) ? settings.helps : const {},
+      about: on(PartnerCategory.about) ? settings.about : const {},
     );
   }
 
@@ -70,6 +78,15 @@ class PartnerSharingOptions {
   /// A line from the owner, sent as written. Empty means none.
   final String note;
 
+  /// When [note] was written.
+  final DateTime? noteAt;
+
+  /// What the owner says helps them. Empty means not shared.
+  final Set<HelpIdea> helps;
+
+  /// Small things the owner wrote. Empty means not shared.
+  final Map<AboutLine, String> about;
+
   PartnerSharingOptions copyWith({
     bool? sharePhase,
     bool? shareNextPeriod,
@@ -82,6 +99,9 @@ class PartnerSharingOptions {
     bool? sharePain,
     bool? shareHistory,
     String? note,
+    DateTime? noteAt,
+    Set<HelpIdea>? helps,
+    Map<AboutLine, String>? about,
   }) {
     return PartnerSharingOptions(
       sharePhase: sharePhase ?? this.sharePhase,
@@ -95,6 +115,9 @@ class PartnerSharingOptions {
       sharePain: sharePain ?? this.sharePain,
       shareHistory: shareHistory ?? this.shareHistory,
       note: note ?? this.note,
+      noteAt: noteAt ?? this.noteAt,
+      helps: helps ?? this.helps,
+      about: about ?? this.about,
     );
   }
 }

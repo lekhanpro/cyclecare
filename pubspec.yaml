@@ -1,7 +1,7 @@
 name: cyclecare
 description: CycleCare – privacy-first menstrual health, fertility, wellness & AI companion app.
 publish_to: 'none'
-version: 2.4.0+6
+version: 3.3.0+10
 
 environment:
   # Floors match the resolved lockfile. Flutter 3.38+ is required for the
@@ -26,24 +26,12 @@ dependencies:
   path_provider: ^2.1.4
   path: ^1.9.0
 
-  # ── Backend ───────────────────────────────────────────────────────────────
-  supabase_flutter: ^2.5.6
-
-  # ── Auth ──────────────────────────────────────────────────────────────────
-  firebase_core: ^3.8.1
-  firebase_auth: ^5.4.1
-  firebase_messaging: ^15.1.5
-  google_sign_in: ^6.2.2
-
   # ── Network ───────────────────────────────────────────────────────────────
-  dio: ^5.7.0
   http: ^1.2.2
-  connectivity_plus: ^6.1.0
 
   # ── UI ────────────────────────────────────────────────────────────────────
   # The calendar, cycle ring and week strip are first-party widgets in
   # lib/widgets, so no third-party calendar or animation kit is pulled in.
-  google_fonts: ^8.1.0
   fl_chart: ^0.69.0
 
   # ── Notifications ─────────────────────────────────────────────────────────
@@ -59,40 +47,45 @@ dependencies:
   intl: ^0.19.0
   uuid: ^4.5.1
   crypto: ^3.0.6
+  # X25519, AES-GCM, HKDF and Argon2id for the encrypted store, encrypted
+  # backups and end-to-end encrypted partner sharing.
+  cryptography: ^2.7.0
+  # System file picker, for restoring a backup from a file.
+  file_picker: ^8.1.2
+  # Doctor-ready PDF report, generated on the phone.
+  pdf: ^3.11.1
   share_plus: ^10.1.4
   url_launcher: ^6.3.1
   permission_handler: ^11.3.1
-  image_picker: ^1.1.2
-  flutter_dotenv: ^5.2.1
-  video_player: 2.10.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.1
-  video_player_platform_interface: 6.9.0
 
 flutter:
   uses-material-design: true
 
-  # Liquid Glass edge lensing for floating chrome (lib/widgets/liquid_lens.dart).
-  # Runs only where ImageFilter.shader is supported (Impeller); elsewhere the
-  # glass falls back to blur + saturation.
+  # The lens behind floating glass (lib/widgets/refractive_pane.dart) and the
+  # one that moves over a tab bar (lib/widgets/liquid_lens.dart), and the glass
+  # every card and button is made of (lib/widgets/liquid_pane.dart).
   shaders:
-    - shaders/liquid_glass.frag
+    - shaders/glass_lens.frag
+    - shaders/liquid_lens.frag
+    - shaders/liquid_pane.frag
+    - shaders/room_flame.frag
+    - shaders/room_steam.frag
 
   assets:
     - assets/
-    - assets/images/
-    - assets/lottie/
-    - assets/education/
-    - assets/pets/
-    - assets/pets/films/
-    - assets/pets/films/luna/
-    - assets/pets/films/miso/
-    - assets/pets/films/maple/
-    - assets/pets/films/pip/
+    - assets/brand/cyclecare-mark-256.png
+    - assets/launcher/
+    - assets/pets/still/
+    - assets/pets/rig/
+    - assets/pets/garden/
+    - assets/room/
+    - assets/sounds/
 
   # Bundled rather than fetched at runtime. The approved design is built on
   # Fraunces and DM Sans, and google_fonts downloads a family on first use —

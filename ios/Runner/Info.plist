@@ -22,17 +22,6 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>$(GOOGLE_SIGN_IN_REVERSED_CLIENT_ID)</string>
-			</array>
-		</dict>
-	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -53,12 +42,6 @@
 	     App Review checks for. -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>CycleCare uses Face ID to unlock the app so your cycle and health data stays private on a shared or lost device.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>CycleCare uses the camera only if you choose to take a profile photo. Photos stay on your device.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>CycleCare accesses your photo library only if you choose a profile photo. Photos stay on your device.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>CycleCare saves an exported copy of your cycle data to your library only when you ask it to.</string>
 	<!-- Health data is never read or written by this build. Declared so the
 	     intent is explicit if HealthKit is added later. -->
 	<key>ITSAppUsesNonExemptEncryption</key>

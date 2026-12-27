@@ -23,13 +23,14 @@ abstract class _ArticleIdSetNotifier extends Notifier<List<String>> {
   String get storageKey;
 
   SharedPreferences? _prefs;
+  Future<void> _loaded = Future.value();
 
   @override
   List<String> build() {
     // Loaded eagerly but asynchronously. Returning an empty list first keeps
     // the library buildable on the first frame; the saved ids land a moment
     // later without a spinner flashing across the list.
-    _load();
+    _loaded = _load();
     return const [];
   }
 
@@ -55,6 +56,8 @@ abstract class _ArticleIdSetNotifier extends Notifier<List<String>> {
   bool contains(String id) => state.contains(id);
 
   Future<void> _persist(List<String> ids) async {
+    // A write before the stored ids were read would replace them.
+    await _loaded;
     final prefs = _prefs ?? await SharedPreferences.getInstance();
     _prefs = prefs;
     await prefs.setStringList(storageKey, ids);

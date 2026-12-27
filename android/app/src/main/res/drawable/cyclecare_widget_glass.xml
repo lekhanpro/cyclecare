@@ -1,37 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Liquid Glass inspired widget surface: a luminous, slightly translucent
-     panel with a 1dp light rim and a soft specular sheen along the top edge.
-     Colours switch with values-night, so this one file serves both modes. -->
+<!-- Liquid Glass for a home screen. A launcher cannot blur what is behind a
+     widget, so the pane lets some of the wallpaper through instead: a
+     translucent fill, light falling in from the upper left, a blush in the far
+     corner, a dark hair around it and a rim of light inside that. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="24dp" />
+            <corners android:radius="@dimen/widget_radius" />
             <gradient
                 android:angle="270"
                 android:centerColor="@color/widget_glass_center"
                 android:endColor="@color/widget_glass_bottom"
                 android:startColor="@color/widget_glass_top"
                 android:type="linear" />
-            <stroke
-                android:width="1dp"
-                android:color="@color/widget_glass_rim" />
         </shape>
     </item>
-    <item
-        android:height="40dp"
-        android:gravity="top|fill_horizontal"
-        android:left="1dp"
-        android:right="1dp"
-        android:top="1dp">
+    <item>
         <shape android:shape="rectangle">
-            <corners
-                android:topLeftRadius="23dp"
-                android:topRightRadius="23dp" />
+            <corners android:radius="@dimen/widget_radius" />
             <gradient
-                android:angle="270"
-                android:endColor="#00FFFFFF"
-                android:startColor="@color/widget_glass_sheen"
-                android:type="linear" />
+                android:centerX="0.95"
+                android:centerY="1.05"
+                android:endColor="@color/widget_glass_blush_end"
+                android:gradientRadius="75%p"
+                android:startColor="@color/widget_glass_blush"
+                android:type="radial" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/widget_radius" />
+            <gradient
+                android:centerX="0.1"
+                android:centerY="0"
+                android:endColor="@color/widget_glass_glow_end"
+                android:gradientRadius="70%p"
+                android:startColor="@color/widget_glass_glow"
+                android:type="radial" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/widget_radius" />
+            <stroke
+                android:width="0.75dp"
+                android:color="@color/widget_glass_edge" />
+        </shape>
+    </item>
+    <item android:bottom="0.75dp" android:left="0.75dp" android:right="0.75dp" android:top="0.75dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/widget_radius" />
+            <stroke
+                android:width="1.25dp"
+                android:color="@color/widget_glass_rim" />
         </shape>
     </item>
 </layer-list>
