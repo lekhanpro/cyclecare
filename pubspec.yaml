@@ -16,52 +16,52 @@ dependencies:
   # ── State management ──────────────────────────────────────────────────────
   # Providers are hand-written, so riverpod_annotation/riverpod_generator are
   # deliberately absent — there is no build_runner step in this project.
-  flutter_riverpod: ^2.5.1
+  flutter_riverpod: ^3.4.3
 
   # ── Navigation ────────────────────────────────────────────────────────────
-  go_router: ^14.2.7
+  go_router: ^17.5.0
 
   # ── Local storage (offline-first) ─────────────────────────────────────────
-  shared_preferences: ^2.3.2
-  path_provider: ^2.1.4
+  shared_preferences: ^2.5.6
+  path_provider: ^2.1.7
   path: ^1.9.0
 
   # ── Network ───────────────────────────────────────────────────────────────
-  http: ^1.2.2
+  http: ^1.7.0
 
   # ── UI ────────────────────────────────────────────────────────────────────
   # The calendar, cycle ring and week strip are first-party widgets in
   # lib/widgets, so no third-party calendar or animation kit is pulled in.
-  fl_chart: ^0.69.0
+  fl_chart: ^1.3.2
 
   # ── Notifications ─────────────────────────────────────────────────────────
-  flutter_local_notifications: ^18.0.1
-  timezone: ^0.9.4
-  flutter_timezone: ^5.0.1
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
 
   # ── Security ──────────────────────────────────────────────────────────────
-  local_auth: ^2.3.0
-  flutter_secure_storage: ^9.2.3
+  local_auth: ^3.0.4
+  flutter_secure_storage: ^10.3.4
 
   # ── Utilities ─────────────────────────────────────────────────────────────
-  intl: ^0.19.0
-  uuid: ^4.5.1
-  crypto: ^3.0.6
+  intl: ^0.20.3
+  uuid: ^4.7.0
+  crypto: ^3.0.8
   # X25519, AES-GCM, HKDF and Argon2id for the encrypted store, encrypted
   # backups and end-to-end encrypted partner sharing.
   cryptography: ^2.7.0
   # System file picker, for restoring a backup from a file.
-  file_picker: ^8.1.2
+  file_picker: ^11.0.3
   # Doctor-ready PDF report, generated on the phone.
-  pdf: ^3.11.1
-  share_plus: ^10.1.4
-  url_launcher: ^6.3.1
-  permission_handler: ^11.3.1
+  pdf: ^3.14.0
+  share_plus: ^12.0.2
+  url_launcher: ^6.3.3
+  permission_handler: ^13.1.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^4.0.0
+  flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.1
 
 flutter:
