@@ -81,8 +81,7 @@ class TogetherSection extends ConsumerWidget {
     // Not known yet: the way in is there, and nothing of what is kept.
     final records = hold == TogetherHold.loading
         ? const TogetherRecords()
-        :
-        ref.watch(togetherProvider).valueOrNull ?? const TogetherRecords();
+        : ref.watch(togetherProvider).valueOrNull ?? const TogetherRecords();
     final today = ref.watch(todayProvider);
     final ahead = records.comingUp(today).take(2).toList();
     final who = name.trim();

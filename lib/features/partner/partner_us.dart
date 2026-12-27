@@ -231,7 +231,9 @@ class PartnerConnectionScreen extends ConsumerWidget {
     final live = ref.watch(partnerLiveProvider).valueOrNull?.received;
     final at = source.link == null
         ? source
-        : live?.where((l) => l.id == source.link!.id).map(PartnerSource.live)
+        : live
+                  ?.where((l) => l.id == source.link!.id)
+                  .map(PartnerSource.live)
                   .firstOrNull ??
               source;
     final link = at.link;

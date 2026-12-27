@@ -20,6 +20,7 @@ abstract final class PartnerKeys {
 
   /// Connections for which it is settled what Together may show.
   static const togetherSettled = 'cc.partner.together_settled.v1';
+
   /// What two people wrote to each other in the shared space, per link. Half of
   /// it belongs to somebody else, so it is never in a backup.
   static const space = 'cc.partner.space.v1';

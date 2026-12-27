@@ -137,9 +137,7 @@ class _PlanCard extends StatelessWidget {
     if (plan.agreed) return 'Yes from both of you';
     if (plan.theirs != null) return '${startOf(who)}: ${plan.theirs!.label}';
     if (plan.fromThem) {
-      return plan.ownIdea
-          ? 'Another day, from $who'
-          : '${startOf(who)}’s idea';
+      return plan.ownIdea ? 'Another day, from $who' : '${startOf(who)}’s idea';
     }
     return null;
   }
@@ -163,7 +161,11 @@ class _PlanCard extends StatelessWidget {
     final about = stacked
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [picture, const SizedBox(height: AppSpacing.sm), words],
+            children: [
+              picture,
+              const SizedBox(height: AppSpacing.sm),
+              words,
+            ],
           )
         : Row(
             crossAxisAlignment: CrossAxisAlignment.start,

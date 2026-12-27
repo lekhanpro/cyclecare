@@ -163,8 +163,7 @@ class SpaceActions {
       _write((s) => s.answeredPlan(plan, answer));
   Future<String?> movePlan(String plan, DateTime? day) =>
       _write((s) => s.movedPlan(plan, day));
-  Future<String?> removePlan(String plan) =>
-      _write((s) => s.removedPlan(plan));
+  Future<String?> removePlan(String plan) => _write((s) => s.removedPlan(plan));
 
   /// Requests go one way: from the person who tracks to their partner.
   Future<String?> ask(HelpIdea wish) async =>

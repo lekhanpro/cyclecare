@@ -440,10 +440,7 @@ class PartnerNowCard extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(
-            height: 176,
-            child: PaperArt(offer.scene, tone: offer.tone),
-          ),
+          SizedBox(height: 176, child: PaperArt(offer.scene, tone: offer.tone)),
           // On the ground of the picture, so the card reads as one piece.
           ColoredBox(
             color: context.cardColor.withValues(
@@ -458,11 +455,8 @@ class PartnerNowCard extends StatelessWidget {
                     key: const ValueKey('partner-now-open'),
                     label: 'How to do it',
                     expand: true,
-                    onPressed: () => PartnerOfferScreen.open(
-                      context,
-                      offer,
-                      about: about,
-                    ),
+                    onPressed: () =>
+                        PartnerOfferScreen.open(context, offer, about: about),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   GlassButton(

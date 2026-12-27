@@ -159,7 +159,12 @@ class SpacePlan {
 
 /// What the writer of a half says about one plan, whoever wrote the plan.
 class PlanMark {
-  const PlanMark({this.answer, this.answerStamp = 0, this.day, this.dayStamp = 0});
+  const PlanMark({
+    this.answer,
+    this.answerStamp = 0,
+    this.day,
+    this.dayStamp = 0,
+  });
   final PlanAnswer? answer;
   final int answerStamp;
   final DateTime? day;
@@ -288,7 +293,13 @@ class SpaceHalf {
     if (plans.isNotEmpty)
       'pl': [
         for (final p in plans)
-          [p.id, p.idea, p.words, p.day == null ? '' : spaceDay(p.day!), p.stamp],
+          [
+            p.id,
+            p.idea,
+            p.words,
+            p.day == null ? '' : spaceDay(p.day!),
+            p.stamp,
+          ],
       ],
     if (marks.isNotEmpty)
       'mk': {
@@ -317,8 +328,7 @@ class SpaceHalf {
   /// Reads a half and trusts nothing in it: unknown ids, odd shapes and
   /// anything past the limits are left out, one by one.
   static SpaceHalf fromJson(Map<String, dynamic> j) {
-    int number(Object? v) =>
-        v is num && v.isFinite && v >= 0 ? v.toInt() : 0;
+    int number(Object? v) => v is num && v.isFinite && v >= 0 ? v.toInt() : 0;
     final stamp = number(j['s']);
     // Nothing in a half can be newer than the half.
     int stampOf(Object? v) => min(number(v), stamp);
@@ -370,7 +380,9 @@ class SpaceHalf {
       if (value is! Map) return;
       final r = value['r'];
       final d = value['d'];
-      final answer = r is List && r.length >= 2 ? PlanAnswer.fromId(r[0]) : null;
+      final answer = r is List && r.length >= 2
+          ? PlanAnswer.fromId(r[0])
+          : null;
       final dayStamp = d is List && d.length >= 2 ? stampOf(d[1]) : 0;
       if (answer == null && dayStamp == 0) return;
       marks[id] = PlanMark(
@@ -555,9 +567,7 @@ class SpaceState {
     }
     final heard = '${spaceRound(today)}.$moves';
     next = next.copyWith(
-      passed: {
-        for (final q in next.theirs!.skips.keys) q: passed[q] ?? heard,
-      },
+      passed: {for (final q in next.theirs!.skips.keys) q: passed[q] ?? heard},
     );
     return next.settled(today);
   }
@@ -841,9 +851,7 @@ class SpaceState {
   SpaceState replied(String ask, AskReply reply) =>
       theirs?.asks.any((a) => a.id == ask) ?? false
       ? _write(
-          mine.copyWith(
-            replies: {...mine.replies, ask: (reply, _nextStamp)},
-          ),
+          mine.copyWith(replies: {...mine.replies, ask: (reply, _nextStamp)}),
         )
       : this;
 
@@ -979,8 +987,14 @@ class PlanView {
   }
 
   List<Object?> get _facts => [
-    id, symbol, title, day == null ? null : spaceDay(day!), ownIdea, fromThem,
-    mine?.name, theirs?.name,
+    id,
+    symbol,
+    title,
+    day == null ? null : spaceDay(day!),
+    ownIdea,
+    fromThem,
+    mine?.name,
+    theirs?.name,
   ];
 }
 
@@ -1046,11 +1060,8 @@ class SpaceView {
   }) {
     final mine = state?.mine ?? const SpaceHalf();
     final theirs = state?.theirs;
-    SpaceView shut(SpaceGate gate) => SpaceView._(
-      gate: gate,
-      isOwner: isOwner,
-      picksOnly: mine.picksOnly,
-    );
+    SpaceView shut(SpaceGate gate) =>
+        SpaceView._(gate: gate, isOwner: isOwner, picksOnly: mine.picksOnly);
     if (state == null || !mine.on) return shut(SpaceGate.off);
     if (isOwner && held) return shut(SpaceGate.held);
     if (isOwner && paused) return shut(SpaceGate.paused);
@@ -1076,22 +1087,23 @@ class SpaceView {
       }
     }
     final day = calendarDay(today);
-    final plans = [
-      for (final (p, own) in _plans(state))
-        if (!_isPast(state._dayOf(p, own), day) &&
-            // Picks only is kept here too, whatever the other phone sends.
-            (own || !mine.picksOnly || p.idea != ownPlanIdea))
-          _plan(state, p, own),
-    ]..sort((a, b) {
-        // By day, plans without one last; then by id, so both phones agree.
-        final byDay = switch ((a.day, b.day)) {
-          (null, null) => 0,
-          (null, _) => 1,
-          (_, null) => -1,
-          (final x?, final y?) => x.compareTo(y),
-        };
-        return byDay != 0 ? byDay : a.id.compareTo(b.id);
-      });
+    final plans =
+        [
+          for (final (p, own) in _plans(state))
+            if (!_isPast(state._dayOf(p, own), day) &&
+                // Picks only is kept here too, whatever the other phone sends.
+                (own || !mine.picksOnly || p.idea != ownPlanIdea))
+              _plan(state, p, own),
+        ]..sort((a, b) {
+          // By day, plans without one last; then by id, so both phones agree.
+          final byDay = switch ((a.day, b.day)) {
+            (null, null) => 0,
+            (null, _) => 1,
+            (_, null) => -1,
+            (final x?, final y?) => x.compareTo(y),
+          };
+          return byDay != 0 ? byDay : a.id.compareTo(b.id);
+        });
     return SpaceView._(
       gate: SpaceGate.open,
       isOwner: isOwner,
@@ -1102,7 +1114,8 @@ class SpaceView {
       asks: isOwner
           ? [
               for (final a in mine.asks)
-                if (a.day == day) AskView(a.id, a.wish, theirs.replies[a.id]?.$1),
+                if (a.day == day)
+                  AskView(a.id, a.wish, theirs.replies[a.id]?.$1),
             ]
           : [
               for (final a in theirs.asks)
@@ -1148,11 +1161,21 @@ class SpaceView {
   }
 
   List<Object?> get _facts => [
-    gate.name, isOwner, picksOnly, lines, question?.id,
+    gate.name,
+    isOwner,
+    picksOnly,
+    lines,
+    question?.id,
     for (final (q, pick, line) in saved) ['saved', q.id, pick.label, line],
     for (final o in opened)
-      ['opened', o.question.id, o.mine.pick.label, o.mine.line,
-        o.theirs.pick.label, o.theirs.line],
+      [
+        'opened',
+        o.question.id,
+        o.mine.pick.label,
+        o.mine.line,
+        o.theirs.pick.label,
+        o.theirs.line,
+      ],
     for (final p in plans) p._facts,
     for (final a in asks) [a.id, a.wish.name, a.reply?.name],
   ];

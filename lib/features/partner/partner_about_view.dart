@@ -40,7 +40,9 @@ class AboutPane extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              name == null ? 'The small things' : 'The small things about $name',
+              name == null
+                  ? 'The small things'
+                  : 'The small things about $name',
               style: AppTextStyles.heading(
                 fontSize: 21,
                 height: 1.2,

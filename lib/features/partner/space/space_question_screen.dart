@@ -44,7 +44,10 @@ class _SpaceQuestionScreenState extends ConsumerState<SpaceQuestionScreen> {
     super.dispose();
   }
 
-  Future<void> _act(Future<String?> Function() change, {String? answered}) async {
+  Future<void> _act(
+    Future<String?> Function() change, {
+    String? answered,
+  }) async {
     setState(() => _busy = true);
     final done = await doInSpace(context, change);
     if (!mounted) return;
@@ -101,7 +104,9 @@ class _SpaceQuestionScreenState extends ConsumerState<SpaceQuestionScreen> {
           label: 'Skip',
           kind: GlassButtonKind.tonal,
           expand: true,
-          onPressed: _busy ? null : () => _act(() => _actions.skip(question.id)),
+          onPressed: _busy
+              ? null
+              : () => _act(() => _actions.skip(question.id)),
         ),
         second: GlassButton(
           key: const ValueKey('space-save'),
@@ -216,7 +221,11 @@ class _Pair extends StatelessWidget {
     return large
         ? Column(
             mainAxisSize: MainAxisSize.min,
-            children: [second, const SizedBox(height: AppSpacing.sm), first],
+            children: [
+              second,
+              const SizedBox(height: AppSpacing.sm),
+              first,
+            ],
           )
         : Row(
             children: [
@@ -263,12 +272,7 @@ class _AfterAnswer extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        _SavedCard(
-          question: q,
-          pick: pick,
-          line: line,
-          onTakeBack: onTakeBack,
-        ),
+        _SavedCard(question: q, pick: pick, line: line, onTakeBack: onTakeBack),
       ],
     );
   }

@@ -176,9 +176,7 @@ class _Open extends ConsumerWidget {
                 key: const ValueKey('space-tonight'),
                 symbol: 'candle',
                 title: 'Tonight I would like',
-                subtitle: view.asks.isEmpty
-                    ? 'For this evening only'
-                    : _wishes,
+                subtitle: view.asks.isEmpty ? 'For this evening only' : _wishes,
                 showDivider: false,
                 showChevron: true,
                 onTap: () =>

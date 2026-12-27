@@ -156,7 +156,11 @@ class TogetherLine extends StatelessWidget {
                 start: AppSpacing.xs,
                 end: AppSpacing.lg,
               ),
-              child: Icon(AppIcons.forward, size: 18, color: context.mutedColor),
+              child: Icon(
+                AppIcons.forward,
+                size: 18,
+                color: context.mutedColor,
+              ),
             ),
           ],
         ),

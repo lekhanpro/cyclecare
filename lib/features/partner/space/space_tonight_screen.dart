@@ -127,10 +127,8 @@ class SpaceAsksCard extends ConsumerWidget {
                     },
                     exclusive: true,
                     selected: ask.reply == reply,
-                    onTap: () => doInSpace(
-                      context,
-                      () => actions.reply(ask.id, reply),
-                    ),
+                    onTap: () =>
+                        doInSpace(context, () => actions.reply(ask.id, reply)),
                   ),
               ],
             ),

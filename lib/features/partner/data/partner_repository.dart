@@ -676,8 +676,7 @@ class PartnerRepository {
               {
                 if (reaction != null) 'r': reaction.name,
                 if (space != null) ...{
-                  if (reaction != null)
-                    'ra': at.toUtc().millisecondsSinceEpoch,
+                  if (reaction != null) 'ra': at.toUtc().millisecondsSinceEpoch,
                   'us': space,
                 },
               },
