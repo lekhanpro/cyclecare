@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/platform/platform_parts.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/services/notification_access.dart';
 import '../../core/services/notification_service.dart';
@@ -522,6 +523,11 @@ class _Discretion extends ConsumerWidget {
     final settings =
         ref.watch(reminderSettingsProvider).valueOrNull ??
         const ReminderSettings();
+    // An iPhone cannot keep one app's notice off the lock screen from here, only
+    // in its own settings. A choice restored from Android reads as discreet.
+    final privacy = isIphone && settings.privacy == ReminderPrivacy.hidden
+        ? ReminderPrivacy.discreet
+        : settings.privacy;
     Future<void> save(ReminderSettings next) => performReminderEdit(
       context,
       () => ref.read(reminderSettingsProvider.notifier).save(next),
@@ -542,9 +548,12 @@ class _Discretion extends ConsumerWidget {
       children: [
         SettingsChoiceRow<ReminderPrivacy>(
           label: 'On the lock screen',
-          description: settings.privacy.explanation,
-          segments: {for (final p in ReminderPrivacy.values) p: p.label},
-          value: settings.privacy,
+          description: privacy.explanation,
+          segments: {
+            for (final p in ReminderPrivacy.values)
+              if (!isIphone || p != ReminderPrivacy.hidden) p: p.label,
+          },
+          value: privacy,
           onChanged: (p) => save(settings.copyWith(privacy: p)),
         ),
         SettingsSwitchRow(

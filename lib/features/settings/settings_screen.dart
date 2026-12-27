@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/platform/platform_parts.dart';
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
@@ -216,6 +217,13 @@ enum SettingsSection {
   }
 }
 
+/// Entries whose rows are left out where the Android parts are missing.
+const Set<String> _androidOnly = {
+  'Discreet widgets',
+  'Widgets and tile',
+  'App icon and name',
+};
+
 /// Settings matching every word of [query], in page order.
 List<(SettingsSection, SettingsEntry)> searchSettings(String query) {
   final words = query.toLowerCase().split(RegExp(r'\s+'))
@@ -224,7 +232,8 @@ List<(SettingsSection, SettingsEntry)> searchSettings(String query) {
   return [
     for (final section in SettingsSection.values)
       for (final entry in section.entries)
-        if ('${entry.title} ${entry.words} ${section.title}'.toLowerCase()
+        if (hasAndroidParts || !_androidOnly.contains(entry.title))
+          if ('${entry.title} ${entry.words} ${section.title}'.toLowerCase()
             case final text when words.every(text.contains))
           (section, entry),
   ];
@@ -414,7 +423,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ],
           ),
-          _Group(
+          if (hasAndroidParts) _Group(
             title: 'On your phone',
             children: [
               for (final (symbol, title, route) in const [

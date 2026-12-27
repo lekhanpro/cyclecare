@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/platform/platform_parts.dart';
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/security_service.dart';
@@ -218,19 +219,24 @@ class _SecuritySettingsScreenState
             ListRow(
               icon: AppIcons.eyeOff,
               title: 'Hide in recent apps',
-              subtitle: on
+              subtitle: isIphone
+                  ? '${on ? 'Always on with the app lock. ' : ''}'
+                        'An iPhone does not let apps block screenshots.'
+                  : on
                   ? 'Always on with the app lock. Also blocks screenshots.'
                   : 'Also blocks screenshots',
               showDivider: false,
               trailing: AppToggle(
                 value: on || settings.privacyMode,
-                semanticLabel: 'Hide in recent apps and block screenshots',
+                semanticLabel: isIphone
+                    ? 'Hide in recent apps'
+                    : 'Hide in recent apps and block screenshots',
                 onChanged: on
                     ? null
                     : ref.read(appSettingsProvider.notifier).setPrivacy,
               ),
             ),
-            ListRow(
+            if (hasAndroidParts) ListRow(
               icon: AppIcons.widget,
               title: 'Discreet widgets',
               subtitle: on
@@ -245,8 +251,8 @@ class _SecuritySettingsScreenState
                     : ref.read(homeWidgetDiscreetProvider.notifier).setDiscreet,
               ),
             ),
-            ListRow(icon: AppIcons.widget, title: 'Widgets and tile', showDivider: false, showChevron: true, onTap: () => context.push(AppRoutes.widgets)),
-            ListRow(icon: AppIcons.sparkle, title: 'App icon and name', showDivider: false, showChevron: true, onTap: () => context.push(AppRoutes.discreet)),
+            if (hasAndroidParts) ListRow(icon: AppIcons.widget, title: 'Widgets and tile', showDivider: false, showChevron: true, onTap: () => context.push(AppRoutes.widgets)),
+            if (hasAndroidParts) ListRow(icon: AppIcons.sparkle, title: 'App icon and name', showDivider: false, showChevron: true, onTap: () => context.push(AppRoutes.discreet)),
           ],
         ),
         const SectionGap(),

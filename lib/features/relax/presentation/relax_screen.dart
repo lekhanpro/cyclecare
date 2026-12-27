@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/platform/platform_parts.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
@@ -26,6 +27,8 @@ class RelaxScreen extends ConsumerWidget {
     final controller = ref.read(relaxControllerProvider.notifier);
     final mix = state.mix;
     final unavailable = state.available == false;
+    // No player on an iPhone yet: show what does work there, and no dead tiles.
+    final silent = unavailable && isIphone;
 
     void toggle(RelaxSound sound) {
       if (!controller.toggle(sound)) {
@@ -46,7 +49,7 @@ class RelaxScreen extends ConsumerWidget {
 
     return GlassPageScaffold(
       title: 'Relax',
-      bottomBar: PrimaryButton(
+      bottomBar: silent ? null : PrimaryButton(
         key: const ValueKey('relax-play'),
         label: label,
         icon: icon,
@@ -54,6 +57,7 @@ class RelaxScreen extends ConsumerWidget {
       ),
       children: [
         _NowPlaying(state: state, onStop: controller.stop),
+        if (!silent) ...[
         const SectionGap(),
         const SectionHeader(
           title: 'Sounds',
@@ -112,6 +116,7 @@ class RelaxScreen extends ConsumerWidget {
           value: mix.timerMinutes,
           onChanged: controller.setTimer,
         ),
+        ],
         const SectionGap(large: true),
         GlassGroup(
           title: 'Also calming',
@@ -133,13 +138,15 @@ class RelaxScreen extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          'Keeps playing with the screen off. Pause or stop it from the '
-          'notification. A call or another app’s sound pauses it.',
-          textAlign: TextAlign.center,
-          style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
-        ),
+        if (!silent) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Keeps playing with the screen off. Pause or stop it from the '
+            'notification. A call or another app’s sound pauses it.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
+          ),
+        ],
       ],
     );
   }
@@ -175,7 +182,10 @@ class _NowPlaying extends StatelessWidget {
 
     final String title;
     final String line;
-    if (state.available == false) {
+    if (state.available == false && isIphone) {
+      title = 'No sounds on iPhone yet';
+      line = 'Breathing and gentle movement work here.';
+    } else if (state.available == false) {
       title = 'Sounds play on Android';
       line =
           'This version can play them on an Android phone. Breathing and '

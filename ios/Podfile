@@ -1,4 +1,5 @@
-platform :ios, '13.0'
+# file_picker needs 14. Keep in step with IPHONEOS_DEPLOYMENT_TARGET.
+platform :ios, '14.0'
 
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 

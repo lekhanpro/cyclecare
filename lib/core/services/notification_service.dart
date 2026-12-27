@@ -5,12 +5,14 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/reminders/domain/ios_notices.dart';
 import '../../features/reminders/domain/reminder.dart';
 import '../../features/reminders/domain/reminder_planner.dart';
 import '../../features/system/domain/app_look.dart';
 import '../../features/tracking/domain/cycle_models.dart';
 import '../platform/launch_route_bridge.dart';
 import '../platform/launch_routes.dart';
+import '../platform/platform_parts.dart';
 import 'notification_access.dart';
 import 'notification_actions.dart';
 
@@ -281,7 +283,9 @@ class NotificationService {
       wanted.add((
         reminder,
         [
-          for (final (index, notice) in plan.notices.indexed)
+          for (final (index, notice)
+              in (isIphone ? iosNotices(plan.notices, now) : plan.notices)
+                  .indexed)
             _request(reminder, notice, index, settings.privacy),
         ],
       ));
@@ -290,6 +294,19 @@ class NotificationService {
       // Set again with everything else, so they follow a time zone change.
       for (final notice in await _loadOneTime()) {
         wanted.add((null, [_oneTimeRequest(notice, settings.privacy)]));
+      }
+    }
+
+    if (isIphone) {
+      final fitting = iosFitting(
+        [for (final (_, requests) in wanted) ...requests],
+        repeats: (r) => r.repeat != NoticeRepeat.never,
+        when: (r) => r.when,
+      );
+      for (final (_, requests) in wanted) {
+        // The next one of each always goes in: it is what the page promises.
+        final first = requests.first;
+        requests.removeWhere((r) => r != first && !fitting.contains(r));
       }
     }
 
