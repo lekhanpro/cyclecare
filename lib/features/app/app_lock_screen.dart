@@ -8,6 +8,7 @@ import '../../core/services/security_service.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../settings/application/app_lock_controller.dart';
+import '../system/domain/app_look.dart';
 import 'erase_confirm.dart';
 import 'pin_entry.dart';
 
@@ -345,7 +346,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
                 ? 'Your PIN cannot be looked up. Unlock with this phone\'s '
                     'own screen lock to choose a new one. Your records stay.'
                 : 'Your PIN cannot be looked up. The only other way in is to '
-                    'erase CycleCare on this phone and start over.',
+                    'erase ${CurrentLook.value.appName} on this phone and start over.',
           ),
           gap,
           if (_deviceReset) ...[
@@ -377,7 +378,7 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
         ],
       _Page.newPin => [NewPinEntry(onChosen: _resetPin)],
       _Page.erase => [
-          heading('Erase CycleCare?'),
+          heading('Erase ${CurrentLook.value.appName}?'),
           smallGap,
           copy(
             'Every period, log, note and setting on this phone is deleted. '
@@ -513,14 +514,14 @@ class _CheckingSurface extends StatelessWidget {
   const _CheckingSurface();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         backgroundColor: Colors.transparent,
         body: Center(
           child: SizedBox.square(
             dimension: AppSpacing.xxl,
             child: CircularProgressIndicator(
               strokeWidth: 2.4,
-              semanticsLabel: 'Opening CycleCare',
+              semanticsLabel: 'Opening ${CurrentLook.value.appName}',
             ),
           ),
         ),

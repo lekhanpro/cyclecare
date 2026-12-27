@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cyclecare/core/services/notification_actions.dart';
 import 'package:cyclecare/core/services/notification_service.dart';
+import 'package:cyclecare/core/theme/app_theme.dart';
 import 'package:cyclecare/core/utils/calendar_day.dart';
 import 'package:cyclecare/features/birth_control/application/method_schedule_controller.dart';
 import 'package:cyclecare/features/birth_control/domain/birth_control_method.dart';
@@ -11,8 +13,12 @@ import 'package:cyclecare/features/pregnancy/application/appointments_controller
 import 'package:cyclecare/features/reminders/application/reminders_controller.dart';
 import 'package:cyclecare/features/settings/application/csv_export.dart';
 import 'package:cyclecare/features/settings/application/full_backup.dart';
+import 'package:cyclecare/features/splash/splash_screen.dart';
 import 'package:cyclecare/features/system/domain/app_look.dart';
 import 'package:cyclecare/features/system/domain/look_switch.dart';
+import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
+import 'package:cyclecare/widgets/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -354,6 +360,24 @@ void main() {
     }
   });
 
+  testWidgets('the opening screen goes by the name on the icon', (tester) async {
+    addTearDown(() => CurrentLook.value = AppLook.classic);
+    CurrentLook.value = AppLook.weather;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cycleTrackerControllerProvider.overrideWith(_NeverReady.new),
+        ],
+        child: MaterialApp(theme: AppTheme.light(const Color(0xFF793F58)), home: const SplashScreen()),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Weather'), findsOneWidget);
+    expect(find.textContaining('CycleCare'), findsNothing);
+    expect(find.textContaining('cycle'), findsNothing);
+    expect(find.byType(BrandMark), findsNothing);
+  });
+
   // What Android shows is written in Kotlin, which these tests cannot run.
   test('the sound player shows the current name and picture', () {
     final player = File(
@@ -367,4 +391,10 @@ void main() {
     ).readAsStringSync();
     expect(looks, contains('RelaxService.follow(app)'));
   });
+}
+
+/// Records that are still being read.
+class _NeverReady extends CycleTrackerController {
+  @override
+  Future<CycleTrackerState> build() => Completer<CycleTrackerState>().future;
 }

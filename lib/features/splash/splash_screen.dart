@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
+import '../system/domain/app_look.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -23,6 +24,9 @@ import '../tracking/application/cycle_tracker_controller.dart';
 // same statement said twice, so assistive technology hears it once: the mark is
 // decorative and the wordmark is the header.
 //
+// Under another name the app shows that name and picture here and nothing about
+// cycles: this is the first thing somebody beside the phone would see.
+//
 // If the records cannot be read, the router stays here. The bar then gives way
 // to a plain message and a retry, because an endless bar looks like lost data.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -35,6 +39,7 @@ class SplashScreen extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final tracker = ref.watch(cycleTrackerControllerProvider);
     final failed = tracker.hasError && !tracker.isLoading;
+    final look = CurrentLook.value;
 
     return Scaffold(
       body: PhaseBackdrop(
@@ -67,14 +72,26 @@ class SplashScreen extends ConsumerWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Reveal(child: BrandMark()),
+                          Reveal(
+                            child: look.discreet
+                                ? ClipRRect(
+                                    borderRadius: BorderRadius.circular(24),
+                                    child: Image.asset(
+                                      look.picture,
+                                      width: 96,
+                                      height: 96,
+                                      excludeFromSemantics: true,
+                                    ),
+                                  )
+                                : const BrandMark(),
+                          ),
                           const SizedBox(height: AppSpacing.xxl),
                           Reveal(
                             index: 1,
                             child: Semantics(
                               header: true,
                               child: Text(
-                                'CycleCare',
+                                look.appName,
                                 textAlign: TextAlign.center,
                                 style: text.headlineMedium?.copyWith(
                                   letterSpacing: -0.5,
@@ -83,17 +100,19 @@ class SplashScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          Reveal(
-                            index: 2,
-                            child: Text(
-                              'A private cycle tracker',
-                              textAlign: TextAlign.center,
-                              style: text.bodyMedium?.copyWith(
-                                color: context.mutedColor,
+                          if (!look.discreet) ...[
+                            const SizedBox(height: AppSpacing.sm),
+                            Reveal(
+                              index: 2,
+                              child: Text(
+                                'A private cycle tracker',
+                                textAlign: TextAlign.center,
+                                style: text.bodyMedium?.copyWith(
+                                  color: context.mutedColor,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                           const SizedBox(height: AppSpacing.huge),
                           if (failed)
                             ErrorRetryView(
@@ -136,7 +155,7 @@ class _QuietProgress extends StatelessWidget {
     final reduced = Motion.of(context).reduced;
     final accent = context.accentColor;
     final track = accent.withOpacity(context.isDark ? 0.22 : 0.14);
-    const label = 'Loading CycleCare';
+    final label = 'Loading ${CurrentLook.value.appName}';
 
     return SizedBox(
       width: AppLayout.minTouchTarget * 2,
