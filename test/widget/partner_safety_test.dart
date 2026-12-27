@@ -316,7 +316,12 @@ void main() {
     expect(key('partner-review'), findsOneWidget);
     expect(find.text('Sam sees this'), findsOneWidget);
     expect(find.text('Still right?'), findsOneWidget);
-    await tester.ensureVisible(key('partner-review-right'));
+    // In the middle, clear of the page title.
+    await Scrollable.ensureVisible(
+      tester.element(key('partner-review-right')),
+      alignment: 0.5,
+    );
+    await tester.pump();
     await tap(tester, key('partner-review-right'));
     expect(key('partner-review'), findsNothing);
     await tester.pumpWidget(const SizedBox());
