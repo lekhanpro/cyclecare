@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/storage/device_secrets.dart';
 import '../domain/partner_share_settings.dart' show LegacyPartnerKeys;
 
 /// Every key partner sharing keeps on this phone, for backup and erase.
@@ -79,7 +80,7 @@ abstract interface class PartnerStorage {
 }
 
 class DevicePartnerStorage implements PartnerStorage {
-  const DevicePartnerStorage([this._secure = const FlutterSecureStorage()]);
+  const DevicePartnerStorage([this._secure = deviceSecrets]);
   final FlutterSecureStorage _secure;
 
   @override

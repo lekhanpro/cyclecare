@@ -242,9 +242,12 @@ class _FertilityChartScreenState extends ConsumerState<FertilityChartScreen> {
       final file = File('${dir.path}${Platform.pathSeparator}$name');
       await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
       // Nothing leaves the phone unless the person picks where it goes.
-      await Share.shareXFiles([
-        XFile(file.path, mimeType: 'image/png', name: name),
-      ], subject: 'Fertility chart');
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'image/png', name: name)],
+          subject: 'Fertility chart',
+        ),
+      );
     } catch (_) {
       if (mounted) {
         showAppToast(

@@ -371,7 +371,7 @@ class PluginNotificationGateway implements NotificationGateway {
     if (_startedWith == icon) return;
 
     Future<void> start(String icon) => _plugin.initialize(
-      notificationSettings(icon),
+      settings: notificationSettings(icon),
       onDidReceiveNotificationResponse: onResponse,
       onDidReceiveBackgroundNotificationResponse: handleNotificationAction,
     );
@@ -416,11 +416,11 @@ class PluginNotificationGateway implements NotificationGateway {
   @override
   Future<void> schedule(ScheduleRequest request, {required bool exact}) =>
       _plugin.zonedSchedule(
-        request.id,
-        request.title,
-        request.body,
-        tz.TZDateTime.from(request.when, tz.local),
-        notificationDetails(
+        id: request.id,
+        title: request.title,
+        body: request.body,
+        scheduledDate: tz.TZDateTime.from(request.when, tz.local),
+        notificationDetails: notificationDetails(
           channelId: request.channelId,
           channelName: request.channelName,
           channelDescription: request.channelDescription,
@@ -434,8 +434,6 @@ class PluginNotificationGateway implements NotificationGateway {
         androidScheduleMode: exact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
         matchDateTimeComponents: switch (request.repeat) {
           NoticeRepeat.never => null,
           NoticeRepeat.daily => DateTimeComponents.time,
@@ -453,15 +451,18 @@ class PluginNotificationGateway implements NotificationGateway {
     required String channelName,
   }) async {
     await _plugin.show(
-      id,
-      title,
-      body,
-      notificationDetails(channelId: channelId, channelName: channelName),
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: notificationDetails(
+        channelId: channelId,
+        channelName: channelName,
+      ),
     );
   }
 
   @override
-  Future<void> cancel(int id) => _plugin.cancel(id);
+  Future<void> cancel(int id) => _plugin.cancel(id: id);
 
   @override
   Future<void> cancelAll() => _plugin.cancelAll();

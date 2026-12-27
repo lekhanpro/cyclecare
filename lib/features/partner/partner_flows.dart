@@ -87,11 +87,14 @@ Rect? _originOf(BuildContext context) {
   return box == null ? null : box.localToGlobal(Offset.zero) & box.size;
 }
 
-Future<void> sendPairingCode(BuildContext context, String code) => Share.share(
-  partnerInviteMessage(code),
-  subject: 'CycleCare',
-  sharePositionOrigin: _originOf(context),
-);
+Future<void> sendPairingCode(BuildContext context, String code) =>
+    SharePlus.instance.share(
+      ShareParams(
+        text: partnerInviteMessage(code),
+        subject: 'CycleCare',
+        sharePositionOrigin: _originOf(context),
+      ),
+    );
 
 /// Shows the one-off code with Copy and Send. Nothing leaves the phone until
 /// the owner taps one of them.
@@ -149,10 +152,12 @@ Future<void> showPartnerShareSheet(BuildContext context, WidgetRef ref) async {
             label: 'Send',
             icon: AppIcons.share,
             onPressed: () async {
-              final result = await Share.share(
-                partnerShareMessage(code, snapshot.expiresAt),
-                subject: 'CycleCare',
-                sharePositionOrigin: _originOf(sheet),
+              final result = await SharePlus.instance.share(
+                ShareParams(
+                  text: partnerShareMessage(code, snapshot.expiresAt),
+                  subject: 'CycleCare',
+                  sharePositionOrigin: _originOf(sheet),
+                ),
               );
               // Closing the share sheet without choosing an app sent nothing.
               if (result.status == ShareResultStatus.dismissed) return;

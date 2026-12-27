@@ -37,9 +37,13 @@ final yourYearProvider = Provider<YearStory?>((ref) {
 /// Hands the finished picture to the share sheet. Replaceable in tests.
 final yearSharerProvider = Provider<Future<void> Function(Uint8List png)>(
   (_) => (png) async {
-    await Share.shareXFiles(
-      [XFile.fromData(png, mimeType: 'image/png', name: 'my-year.png')],
-      fileNameOverrides: const ['my-year.png'],
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(png, mimeType: 'image/png', name: 'my-year.png'),
+        ],
+        fileNameOverrides: const ['my-year.png'],
+      ),
     );
   },
 );

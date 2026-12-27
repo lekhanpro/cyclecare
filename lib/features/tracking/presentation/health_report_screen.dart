@@ -30,10 +30,12 @@ import 'log_tiles.dart' show LogWrap, recordedSymbol;
 final reportSharerProvider =
     Provider<Future<void> Function(Uint8List bytes, String name, String mime)>(
       (_) => (bytes, name, mime) async {
-        await Share.shareXFiles(
-          [XFile.fromData(bytes, mimeType: mime, name: name)],
-          fileNameOverrides: [name],
-          subject: 'Cycle report',
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile.fromData(bytes, mimeType: mime, name: name)],
+            fileNameOverrides: [name],
+            subject: 'Cycle report',
+          ),
         );
       },
     );

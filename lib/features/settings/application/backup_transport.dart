@@ -15,7 +15,7 @@ class BackupTransport {
 
   /// Opens the system "save as" dialog. False when it was closed.
   Future<bool> save(Uint8List bytes, String name) async =>
-      await FilePicker.platform.saveFile(fileName: name, bytes: bytes) != null;
+      await FilePicker.saveFile(fileName: name, bytes: bytes) != null;
 
   /// Opens the share sheet. False when the person closed it.
   Future<bool> share(Uint8List bytes, String name, {Rect? origin}) async {
@@ -24,19 +24,22 @@ class BackupTransport {
     await directory.create(recursive: true);
     final file = File('${directory.path}/$name');
     await file.writeAsBytes(bytes, flush: true);
-    final result = await Share.shareXFiles(
-      [XFile(file.path, mimeType: 'application/octet-stream', name: name)],
-      fileNameOverrides: [name],
-      subject: 'CycleCare backup',
-      sharePositionOrigin: origin,
+    final result = await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile(file.path, mimeType: 'application/octet-stream', name: name),
+        ],
+        fileNameOverrides: [name],
+        subject: 'CycleCare backup',
+        sharePositionOrigin: origin,
+      ),
     );
     return result.status != ShareResultStatus.dismissed;
   }
 
   /// Lets the person choose a file. Null when they closed the dialog.
   Future<Uint8List?> pick() async {
-    final result = await FilePicker.platform.pickFiles();
-    final path = result?.files.single.path;
+    final path = (await FilePicker.pickFile())?.path;
     if (path == null) return null;
     final file = File(path);
     try {
@@ -49,7 +52,7 @@ class BackupTransport {
     } finally {
       // The picker works on a copy in our cache. It holds health records.
       try {
-        await FilePicker.platform.clearTemporaryFiles();
+        await FilePicker.clearTemporaryFiles();
       } catch (_) {
         // Removed with the cache at the latest.
       }

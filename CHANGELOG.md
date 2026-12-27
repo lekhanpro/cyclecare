@@ -6,6 +6,18 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Packages brought up to date as far as Flutter 3.41 allows.
+  Riverpod 3 and permission_handler 13 need a newer Flutter or
+  Android SDK and wait for that.
+- Secrets on the phone keep their format. flutter_secure_storage 10 would
+  convert them on the first start, and a phone that stops the app during that
+  loses the key to the records; version 11 cannot read them at all
+  (`lib/core/storage/device_secrets.dart`).
+
+### Added
+- A light and dark switch in the header of the website.
+
 ## [3.3.0] — 2026-12-27
 
 Release notes: [docs/releases/3.3.0.md](docs/releases/3.3.0.md).

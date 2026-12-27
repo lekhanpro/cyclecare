@@ -278,12 +278,12 @@ Future<void> _postAgain(
           ?.canScheduleExactNotifications() ??
       false;
   await plugin.zonedSchedule(
-    id,
-    payload.title,
-    payload.body,
+    id: id,
+    title: payload.title,
+    body: payload.body,
     // An instant, not a wall-clock time, so no time zone is needed here.
-    tz.TZDateTime.from(when, tz.UTC),
-    notificationDetails(
+    scheduledDate: tz.TZDateTime.from(when, tz.UTC),
+    notificationDetails: notificationDetails(
       channelId: payload.channelId,
       channelName: payload.channelName,
       privacy: payload.privacy,
@@ -293,7 +293,5 @@ Future<void> _postAgain(
     androidScheduleMode: exact
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle,
-    uiLocalNotificationDateInterpretation:
-        UILocalNotificationDateInterpretation.absoluteTime,
   );
 }

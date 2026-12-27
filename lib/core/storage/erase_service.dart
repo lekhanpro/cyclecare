@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../platform/home_widget_bridge.dart';
 import 'erase_hooks.dart';
+import 'device_secrets.dart';
 import 'secure_preferences.dart';
 import 'storage_registry.dart';
 import 'store_io.dart';
@@ -38,7 +39,7 @@ class EraseService {
     Future<Directory> Function()? supportDir,
     Future<Directory> Function()? cacheDir,
     this.io = const StoreIo(),
-  })  : _secure = secureStorage ?? const FlutterSecureStorage(),
+  })  : _secure = secureStorage ?? deviceSecrets,
         _cancelNotifications =
             cancelNotifications ?? FlutterLocalNotificationsPlugin().cancelAll,
         _supportDir = supportDir ?? getApplicationSupportDirectory,

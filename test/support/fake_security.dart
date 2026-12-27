@@ -18,15 +18,21 @@ class FakeAuth implements LocalAuthentication {
   bool deviceLock = true;
   bool answer = true;
   bool throws = false;
+
+  /// What the phone reports when the prompt is closed or locked out.
+  LocalAuthExceptionCode? fails;
   final List<bool> biometricOnly = [];
 
   @override
   Future<bool> authenticate({
     required String localizedReason,
     Iterable<Object> authMessages = const [],
-    AuthenticationOptions options = const AuthenticationOptions(),
+    bool biometricOnly = false,
+    bool sensitiveTransaction = true,
+    bool persistAcrossBackgrounding = false,
   }) async {
-    biometricOnly.add(options.biometricOnly);
+    this.biometricOnly.add(biometricOnly);
+    if (fails case final code?) throw LocalAuthException(code: code);
     if (throws) throw PlatformException(code: 'no_fragment_activity');
     return answer;
   }

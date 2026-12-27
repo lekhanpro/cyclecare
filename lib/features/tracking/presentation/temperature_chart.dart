@@ -159,7 +159,7 @@ class TemperatureChart extends StatelessWidget {
         ),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
-            tooltipRoundedRadius: AppRadii.compact,
+            tooltipBorderRadius: BorderRadius.circular(AppRadii.compact),
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipColor: (_) =>

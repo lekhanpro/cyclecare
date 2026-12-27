@@ -13,6 +13,14 @@ updates:
       pub-dependencies:
         patterns:
           - "*"
+    ignore:
+      # Version 11 cannot read what app versions up to 3.3 wrote and would
+      # lose people's records. See lib/core/storage/device_secrets.dart.
+      - dependency-name: "flutter_secure_storage"
+        update-types: ["version-update:semver-major"]
+      # 13 needs Android compileSdk 37.
+      - dependency-name: "permission_handler"
+        update-types: ["version-update:semver-major"]
 
   # GitHub Actions used in .github/workflows/*.yml
   - package-ecosystem: "github-actions"

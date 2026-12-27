@@ -1,5 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'device_secrets.dart';
+
 /// Holds the store's key. On Android the value is wrapped by a key that lives
 /// in the Android Keystore; on iOS it is a Keychain item that stays on this
 /// device.
@@ -10,15 +12,9 @@ abstract interface class StoreKeyVault {
 }
 
 class SecureStoreKeyVault implements StoreKeyVault {
-  const SecureStoreKeyVault([this._storage = _shared]);
+  const SecureStoreKeyVault([this._storage = deviceSecrets]);
 
   static const String storageKey = 'cc.store.key.v1';
-
-  /// The options every other secret in the app already uses. Changing them
-  /// would make existing secrets unreadable. `resetOnError` must stay off: a
-  /// passing keystore error would otherwise delete the key and every record
-  /// with it.
-  static const FlutterSecureStorage _shared = FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
 

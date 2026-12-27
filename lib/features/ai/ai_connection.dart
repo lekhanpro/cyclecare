@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../../core/providers/today_provider.dart';
 import '../../core/services/ai_service.dart';
+import '../../core/storage/device_secrets.dart';
 import '../education/domain/article_library.dart';
 import '../education/domain/article_search.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
@@ -98,7 +98,7 @@ class AIConnection {
   );
 }
 
-final aiSecureStorageProvider = Provider((ref) => const FlutterSecureStorage());
+final aiSecureStorageProvider = Provider((ref) => deviceSecrets);
 
 final aiConnectionProvider =
     AsyncNotifierProvider<AIConnectionNotifier, AIConnection>(

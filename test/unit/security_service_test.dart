@@ -5,6 +5,7 @@ import 'package:cyclecare/core/services/secret_hasher.dart';
 import 'package:cyclecare/core/services/security_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_security.dart';
@@ -160,6 +161,11 @@ void main() {
       expect(await security.canUseBiometric, isFalse);
       auth.throws = true;
       expect(await security.authenticateWithBiometric(), isFalse);
+      auth.throws = false;
+      for (final code in LocalAuthExceptionCode.values) {
+        auth.fails = code;
+        expect(await security.authenticateWithBiometric(), isFalse);
+      }
     });
 
     test('refuses a PIN that is too short, too long or not digits', () async {

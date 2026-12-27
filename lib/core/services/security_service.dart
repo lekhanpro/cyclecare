@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../storage/device_secrets.dart';
 import 'secret_hasher.dart';
 
 enum LockType { none, pin, biometric }
@@ -41,7 +42,7 @@ class SecurityService {
     LocalAuthentication? localAuth,
     PinHasher hasher = const PinHasher(),
     DateTime Function() clock = DateTime.now,
-  })  : _secureStorage = secureStorage ?? const FlutterSecureStorage(),
+  })  : _secureStorage = secureStorage ?? deviceSecrets,
         _localAuth = localAuth ?? LocalAuthentication(),
         _hasher = hasher,
         _clock = clock;
@@ -319,11 +320,12 @@ class SecurityService {
     try {
       return await _localAuth.authenticate(
         localizedReason: reason,
-        options: AuthenticationOptions(
-          biometricOnly: biometricOnly,
-          stickyAuth: true,
-        ),
+        biometricOnly: biometricOnly,
+        persistAcrossBackgrounding: true,
       );
+    } on LocalAuthException {
+      // Cancelled, timed out, locked out or not set up: not confirmed.
+      return false;
     } on PlatformException {
       return false;
     } on MissingPluginException {

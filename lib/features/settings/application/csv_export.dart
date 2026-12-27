@@ -326,11 +326,13 @@ Future<ShareResult> shareCsv(
   final directory = await getTemporaryDirectory();
   final file = File('${directory.path}${Platform.pathSeparator}$name');
   await file.writeAsBytes([0xEF, 0xBB, 0xBF, ...utf8.encode(csv)], flush: true);
-  return Share.shareXFiles(
-    [XFile(file.path, mimeType: 'text/csv', name: name)],
-    fileNameOverrides: [name],
-    subject: 'CycleCare data export',
-    sharePositionOrigin: sharePositionOrigin,
+  return SharePlus.instance.share(
+    ShareParams(
+      files: [XFile(file.path, mimeType: 'text/csv', name: name)],
+      fileNameOverrides: [name],
+      subject: 'CycleCare data export',
+      sharePositionOrigin: sharePositionOrigin,
+    ),
   );
 }
 

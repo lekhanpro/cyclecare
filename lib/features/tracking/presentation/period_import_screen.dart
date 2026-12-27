@@ -25,8 +25,7 @@ class ImportPick {
 }
 
 Future<String?> _pickText() async {
-  final picked = await FilePicker.platform.pickFiles(withData: true);
-  final bytes = picked?.files.firstOrNull?.bytes;
+  final bytes = await (await FilePicker.pickFile())?.readAsBytes();
   return bytes == null ? null : utf8.decode(bytes, allowMalformed: true);
 }
 
@@ -53,14 +52,11 @@ final importFilePickerProvider = Provider<Future<ImportPick?> Function()>((
   }
   return () async {
     // Any type: many file apps do not label a .csv or .xml as one.
-    final picked = await FilePicker.platform.pickFiles(withReadStream: true);
-    final file = picked?.files.firstOrNull;
+    final file = await FilePicker.pickFile();
     if (file == null) return null;
     final path = file.path;
     if (path != null) return ImportPick(file.name, () => File(path).openRead());
-    final stream = file.readStream;
-    if (stream == null) return null;
-    return ImportPick(file.name, () => stream);
+    return ImportPick(file.name, file.readAsByteStream);
   };
 });
 
