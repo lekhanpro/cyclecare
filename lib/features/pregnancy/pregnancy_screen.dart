@@ -15,6 +15,16 @@ import 'presentation/pregnancy_home.dart';
 export 'application/pregnancy_controller.dart';
 export 'domain/pregnancy_state.dart';
 
+/// What this page is now. Settings gives its row the same name.
+final pregnancyPageTitleProvider = Provider<String>((ref) {
+  final ended = ref.watch(postpartumProvider).valueOrNull;
+  if (ended == null ||
+      (ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false)) {
+    return 'Pregnancy';
+  }
+  return ended.birth ? 'After birth' : 'Support';
+});
+
 /// Pregnancy, the year after a birth, or the quiet page after a loss.
 class PregnancyScreen extends ConsumerWidget {
   const PregnancyScreen({super.key});
@@ -26,13 +36,7 @@ class PregnancyScreen extends ConsumerWidget {
     final active = pregnancy.valueOrNull?.isActive ?? false;
 
     return GlassPageScaffold(
-      title: active
-          ? 'Pregnancy'
-          : ended == null
-          ? 'Pregnancy'
-          : ended.birth
-          ? 'After birth'
-          : 'Support',
+      title: ref.watch(pregnancyPageTitleProvider),
       children: [
         pregnancy.when(
           skipLoadingOnReload: true,
@@ -44,7 +48,7 @@ class PregnancyScreen extends ConsumerWidget {
             onRetry: () => ref.invalidate(pregnancyProvider),
           ),
           data: (value) => value.isActive
-              ? PregnancyHome(pregnancy: value)
+              ? PregnancyHome(pregnancy: value, onItsPage: true)
               : ended == null
               ? const PregnancySetup()
               : ended.birth
