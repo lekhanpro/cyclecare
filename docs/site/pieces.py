@@ -74,7 +74,9 @@ def still(name, kind="", lazy=None):
                     continue
                 media = " and ".join(([DARK] if theme == "dark" else []) + ([TALL] if shape == "tall" else []))
                 attr = f' media="{media}"' if media else ""
-                out.append(f'<source type="image/{kind_}"{attr} srcset="{art(key)}"{" data-dark" if theme == "dark" else ""}>')
+                big = f"{shape}/{file}_2x.{ext}"
+                srcset = f'{art(key)} 1440w, {art(big)} 2160w" sizes="max(100vw, 160vh)' if big in ART["files"] else art(key)
+                out.append(f'<source type="image/{kind_}"{attr} srcset="{srcset}"{" data-dark" if theme == "dark" else ""}>')
     load = 'fetchpriority="high"' if name == "hero" else 'loading="lazy" decoding="async"'
     out.append(f'<img src="{art(f"desk/{light}.webp")}" width="1680" height="1050" alt="{alt}" {load}></picture>')
     return "".join(out)

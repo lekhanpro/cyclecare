@@ -2,7 +2,7 @@
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:88px;interpolate-size:allow-keywords;background:var(--panel)}
 body{margin:0;background:var(--panel);color:var(--ink);font:400 var(--body)/1.55 var(--text);-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0;border:0}
-ul,ol{list-style:none}a{color:inherit}img,svg{display:block;max-width:100%}img{height:auto}
+ul,ol{list-style:none}a{color:inherit}img,svg{display:block;max-width:100%}img{height:auto}[hidden]{display:none!important}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 h1,h2,.d2,.d3,.num,.hand{font-family:var(--display);font-weight:400;font-kerning:normal;text-wrap:balance}
 h1{font-size:var(--d1);line-height:.96;letter-spacing:-.045em;word-spacing:.05em}
@@ -11,6 +11,7 @@ h2,.d2{font-size:var(--d2);line-height:.98;letter-spacing:-.038em;word-spacing:.
 .num{font-size:var(--num);line-height:.92;letter-spacing:-.045em;font-variant-numeric:lining-nums tabular-nums}
 .night :is(h1,h2,.d2,.d3,.num),[data-theme=dark] :is(h1,h2,.d2,.d3,.num){font-weight:380}
 @media(max-width:700px){h1{line-height:.98;letter-spacing:-.036em}h2,.d2{line-height:1.02;letter-spacing:-.03em}}
+.night{color:var(--ink)}
 .t1{font-size:var(--t1);line-height:1.25;font-weight:600;letter-spacing:-.018em}
 .t2{font-size:var(--t2);line-height:1.45;color:var(--soft);text-wrap:pretty}
 .small{font-size:var(--small);line-height:1.5;color:var(--muted)}

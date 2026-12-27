@@ -17,7 +17,7 @@ function gardenScene() {
     const day = part(v, .22, .62), lit = dark() ? day * .72 : day; if (first) first.style.opacity = lit.toFixed(3); if (night) night.style.visibility = lit > .999 ? "hidden" : "";
     const dim = lerp(.50, 1, lit); for (const p of pals) p.style.filter = lit > .995 ? "" : `brightness(${dim.toFixed(3)}) saturate(${lerp(.8, 1, lit).toFixed(2)})`;
     copy.style.color = `rgb(${[0, 1, 2].map((i) => Math.round(lerp([246, 236, 238][i], [46, 38, 44][i], part(lit, .25, .5)))).join()})`; $(".t2", copy).style.color = "inherit";
-    if (dark()) start.style.color = ""; 
+    start.style.opacity = (1 - part(start.getBoundingClientRect().top / VH, tall ? .10 : .16, tall ? .34 : .40)).toFixed(3); 
     if (sheet) {
       const { d, k, ox, oy, s } = G; cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, G.W, G.H);
       const order = s.places.map((p, i) => [p, i]).sort((a, b) => a[0].y - b[0].y);

@@ -29,7 +29,7 @@
 .say mark{color:inherit;background:linear-gradient(#b0506f,#b0506f) 0 92%/100% 3px no-repeat;transition:background-size .5s var(--iris),opacity .4s}
 .logrow{align-self:center}.logrow ul{display:grid;gap:12px;margin-top:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,11.5rem),1fr))}
 .logrow li{display:flex;align-items:center;gap:14px;min-height:72px;padding:12px 18px 12px 12px;border-radius:22px;background:var(--sheet);font-weight:600;box-shadow:0 10px 22px -16px var(--shade),0 1px 3px var(--key)}
-.logrow img{width:48px;height:48px;flex:none}
+.logrow img{width:48px;height:48px;flex:none;position:relative}.logrow li{--in:1;position:relative;background:color-mix(in srgb,var(--sheet) calc(var(--in)*100%),var(--key))}.logrow li span{opacity:var(--in)}
 .again{margin-top:22px}
 @media(min-width:1024px){.say{grid-template-columns:minmax(0,9fr) minmax(0,5fr);gap:clamp(36px,4vw,72px)}.logrow ul{grid-template-columns:1fr 1fr}}
 @media(min-width:1024px) and (min-height:700px){[data-move] .scene-log{height:210svh}[data-move] .scene-log .stage{position:sticky;top:0;min-height:100svh;padding-block:84px 24px;align-content:center}[data-tier] .log-copy h2{font-size:min(var(--d2),9.4svh)}}

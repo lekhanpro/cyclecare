@@ -1033,7 +1033,738 @@
     "shore": -0.5355
    }
   },
-  "sill": null,
+  "sill": {
+   "desk": {
+    "frames": 60,
+    "px": [
+     1440,
+     900
+    ],
+    "steam": [
+     [
+      [
+       2331.4,
+       420.4,
+       455.0
+      ],
+      [
+       2544.4,
+       420.9,
+       456.7
+      ]
+     ],
+     [
+      [
+       2332.7,
+       420.7,
+       455.5
+      ],
+      [
+       2546.1,
+       421.3,
+       457.2
+      ]
+     ],
+     [
+      [
+       2336.8,
+       421.7,
+       457.0
+      ],
+      [
+       2551.2,
+       422.3,
+       458.8
+      ]
+     ],
+     [
+      [
+       2343.8,
+       423.3,
+       459.5
+      ],
+      [
+       2560.0,
+       424.0,
+       461.5
+      ]
+     ],
+     [
+      [
+       2354.1,
+       425.7,
+       463.2
+      ],
+      [
+       2572.8,
+       426.4,
+       465.3
+      ]
+     ],
+     [
+      [
+       2368.0,
+       428.8,
+       467.9
+      ],
+      [
+       2590.0,
+       429.6,
+       470.4
+      ]
+     ],
+     [
+      [
+       2385.7,
+       432.6,
+       473.9
+      ],
+      [
+       2612.0,
+       433.6,
+       476.8
+      ]
+     ],
+     [
+      [
+       2405.3,
+       436.8,
+       480.5
+      ],
+      [
+       2636.4,
+       438.0,
+       483.9
+      ]
+     ],
+     [
+      [
+       2425.1,
+       441.2,
+       487.3
+      ],
+      [
+       2661.0,
+       442.5,
+       491.2
+      ]
+     ],
+     [
+      [
+       2444.6,
+       445.6,
+       494.3
+      ],
+      [
+       2685.5,
+       447.1,
+       498.7
+      ]
+     ],
+     [
+      [
+       2463.1,
+       450.2,
+       501.3
+      ],
+      [
+       2709.2,
+       451.8,
+       506.3
+      ]
+     ],
+     [
+      [
+       2480.1,
+       454.8,
+       508.4
+      ],
+      [
+       2731.4,
+       456.7,
+       513.9
+      ]
+     ],
+     [
+      [
+       2494.8,
+       459.5,
+       515.4
+      ],
+      [
+       2751.4,
+       461.7,
+       521.6
+      ]
+     ],
+     [
+      [
+       2506.6,
+       464.3,
+       522.4
+      ],
+      [
+       2768.4,
+       466.7,
+       529.2
+      ]
+     ],
+     [
+      [
+       2515.0,
+       469.4,
+       529.3
+      ],
+      [
+       2781.9,
+       472.0,
+       536.7
+      ]
+     ],
+     [
+      [
+       2521.7,
+       475.6,
+       536.0
+      ],
+      [
+       2793.6,
+       478.5,
+       544.1
+      ]
+     ],
+     [
+      [
+       2526.7,
+       482.9,
+       542.6
+      ],
+      [
+       2803.7,
+       486.0,
+       551.4
+      ]
+     ],
+     [
+      [
+       2529.9,
+       490.8,
+       549.0
+      ],
+      [
+       2811.8,
+       494.2,
+       558.6
+      ]
+     ],
+     [
+      [
+       2530.7,
+       499.0,
+       555.4
+      ],
+      [
+       2817.5,
+       502.7,
+       565.6
+      ]
+     ],
+     [
+      [
+       2528.9,
+       507.0,
+       561.6
+      ],
+      [
+       2820.5,
+       511.0,
+       572.6
+      ]
+     ],
+     [
+      [
+       2524.1,
+       514.4,
+       567.7
+      ],
+      [
+       2820.3,
+       518.8,
+       579.5
+      ]
+     ],
+     [
+      [
+       2515.9,
+       521.0,
+       573.8
+      ],
+      [
+       2816.5,
+       525.7,
+       586.3
+      ]
+     ],
+     [
+      [
+       2504.0,
+       526.2,
+       579.7
+      ],
+      [
+       2808.9,
+       531.3,
+       593.0
+      ]
+     ],
+     [
+      [
+       2488.0,
+       529.8,
+       585.7
+      ],
+      [
+       2797.1,
+       535.3,
+       599.6
+      ]
+     ],
+     [
+      [
+       2467.7,
+       531.3,
+       591.5
+      ],
+      [
+       2780.6,
+       537.3,
+       606.2
+      ]
+     ],
+     [
+      [
+       2442.6,
+       530.4,
+       597.4
+      ],
+      [
+       2759.1,
+       537.0,
+       612.8
+      ]
+     ],
+     [
+      [
+       2411.6,
+       526.4,
+       603.1
+      ],
+      [
+       2731.4,
+       533.5,
+       619.2
+      ]
+     ],
+     [
+      [
+       2373.4,
+       518.4,
+       608.6
+      ],
+      [
+       2695.8,
+       526.2,
+       625.3
+      ]
+     ],
+     [
+      [
+       2328.7,
+       507.1,
+       613.9
+      ],
+      [
+       2653.2,
+       515.7,
+       631.1
+      ]
+     ],
+     [
+      [
+       2278.5,
+       493.3,
+       619.1
+      ],
+      [
+       2604.6,
+       502.7,
+       636.7
+      ]
+     ],
+     [
+      [
+       2223.7,
+       477.5,
+       624.1
+      ],
+      [
+       2551.1,
+       487.8,
+       642.1
+      ]
+     ],
+     [
+      [
+       2165.1,
+       460.4,
+       629.0
+      ],
+      [
+       2493.7,
+       471.7,
+       647.4
+      ]
+     ],
+     [
+      [
+       2103.8,
+       442.9,
+       633.9
+      ],
+      [
+       2433.2,
+       455.1,
+       652.6
+      ]
+     ],
+     [
+      [
+       2040.5,
+       425.7,
+       638.8
+      ],
+      [
+       2370.7,
+       438.9,
+       657.8
+      ]
+     ],
+     [
+      [
+       1976.2,
+       409.6,
+       643.6
+      ],
+      [
+       2307.1,
+       423.8,
+       663.1
+      ]
+     ],
+     [
+      [
+       1911.6,
+       395.2,
+       648.3
+      ],
+      [
+       2243.3,
+       410.5,
+       668.3
+      ]
+     ],
+     [
+      [
+       1847.5,
+       383.4,
+       653.0
+      ],
+      [
+       2180.1,
+       399.7,
+       673.6
+      ]
+     ],
+     [
+      [
+       1784.9,
+       374.7,
+       657.5
+      ],
+      [
+       2118.4,
+       392.2,
+       678.8
+      ]
+     ],
+     [
+      [
+       1724.6,
+       370.0,
+       661.8
+      ],
+      [
+       2058.9,
+       388.6,
+       684.1
+      ]
+     ],
+     [
+      [
+       1667.3,
+       369.7,
+       665.8
+      ],
+      [
+       2002.5,
+       389.4,
+       689.2
+      ]
+     ],
+     [
+      [
+       1612.3,
+       373.4,
+       669.4
+      ],
+      [
+       1948.4,
+       394.1,
+       694.0
+      ]
+     ],
+     [
+      [
+       1557.9,
+       379.8,
+       672.4
+      ],
+      [
+       1894.4,
+       401.4,
+       698.4
+      ]
+     ],
+     [
+      [
+       1503.9,
+       388.3,
+       674.8
+      ],
+      [
+       1840.4,
+       410.7,
+       702.3
+      ]
+     ],
+     [
+      [
+       1450.1,
+       398.6,
+       676.4
+      ],
+      [
+       1786.0,
+       421.8,
+       705.6
+      ]
+     ],
+     [
+      [
+       1396.5,
+       410.4,
+       677.3
+      ],
+      [
+       1731.1,
+       434.1,
+       708.1
+      ]
+     ],
+     [
+      [
+       1343.1,
+       423.3,
+       677.3
+      ],
+      [
+       1675.7,
+       447.4,
+       709.7
+      ]
+     ],
+     [
+      [
+       1289.8,
+       437.1,
+       676.4
+      ],
+      [
+       1619.6,
+       461.2,
+       710.5
+      ]
+     ],
+     [
+      [
+       1236.6,
+       451.4,
+       674.7
+      ],
+      [
+       1563.0,
+       475.4,
+       710.2
+      ]
+     ],
+     [
+      [
+       1183.7,
+       465.9,
+       672.1
+      ],
+      [
+       1505.7,
+       489.6,
+       709.0
+      ]
+     ],
+     [
+      [
+       1131.1,
+       480.5,
+       668.6
+      ],
+      [
+       1448.0,
+       503.7,
+       706.9
+      ]
+     ],
+     [
+      [
+       1078.8,
+       494.9,
+       664.4
+      ],
+      [
+       1390.0,
+       517.3,
+       703.8
+      ]
+     ],
+     [
+      [
+       1027.0,
+       509.0,
+       659.4
+      ],
+      [
+       1331.8,
+       530.4,
+       699.8
+      ]
+     ],
+     [
+      [
+       975.6,
+       522.4,
+       653.8
+      ],
+      [
+       1273.6,
+       542.8,
+       695.0
+      ]
+     ],
+     [
+      [
+       924.8,
+       535.1,
+       647.7
+      ],
+      [
+       1215.4,
+       554.4,
+       689.5
+      ]
+     ],
+     [
+      [
+       878.0,
+       546.1,
+       641.6
+      ],
+      [
+       1161.4,
+       564.2,
+       683.8
+      ]
+     ],
+     [
+      [
+       840.0,
+       554.4,
+       636.4
+      ],
+      [
+       1117.4,
+       571.6,
+       678.9
+      ]
+     ],
+     [
+      [
+       810.7,
+       560.4,
+       632.3
+      ],
+      [
+       1083.3,
+       576.9,
+       674.9
+      ]
+     ],
+     [
+      [
+       789.8,
+       564.4,
+       629.3
+      ],
+      [
+       1059.0,
+       580.5,
+       672.0
+      ]
+     ],
+     [
+      [
+       777.3,
+       566.6,
+       627.5
+      ],
+      [
+       1044.5,
+       582.5,
+       670.2
+      ]
+     ],
+     [
+      [
+       773.2,
+       567.4,
+       626.9
+      ],
+      [
+       1039.6,
+       583.1,
+       669.6
+      ]
+     ]
+    ],
+    "steamNote": "x, y in frame pixels, pixels per world unit at the mug"
+   }
+  },
   "stills": null,
   "paper": null,
   "phoneFrame": null,
@@ -1083,21 +1814,29 @@
   "desk/garden_first.avif": "desk-garden_first.da5f3ba0.avif",
   "desk/garden_first.webp": "desk-garden_first.0aec3ee7.webp",
   "desk/glass_day.avif": "desk-glass_day.0f07d004.avif",
-  "desk/glass_night.avif": "desk-glass_night.7e076824.avif",
-  "desk/hero_day.avif": "desk-hero_day.966e1022.avif",
-  "desk/hero_day.webp": "desk-hero_day.c7bd11cf.webp",
-  "desk/hero_night.avif": "desk-hero_night.3099fdee.avif",
-  "desk/hero_night.webp": "desk-hero_night.b0827a96.webp",
-  "desk/lake_gold.avif": "desk-lake_gold.ea652350.avif",
-  "desk/lake_gold.webp": "desk-lake_gold.48eebd39.webp",
-  "desk/lake_night.avif": "desk-lake_night.17449325.avif",
-  "desk/lake_night.webp": "desk-lake_night.8cec6f99.webp",
-  "desk/offline_off.avif": "desk-offline_off.17449325.avif",
-  "desk/offline_off.webp": "desk-offline_off.8cec6f99.webp",
-  "desk/offline_on.avif": "desk-offline_on.17449325.avif",
-  "desk/offline_on.webp": "desk-offline_on.8cec6f99.webp",
-  "desk/room_dusk.avif": "desk-room_dusk.3099fdee.avif",
-  "desk/room_dusk.webp": "desk-room_dusk.b0827a96.webp",
+  "desk/glass_night.avif": "desk-glass_night.975ef727.avif",
+  "desk/hero_day.avif": "desk-hero_day.77b35b6f.avif",
+  "desk/hero_day.webp": "desk-hero_day.f6dba29d.webp",
+  "desk/hero_night.avif": "desk-hero_night.ef969b21.avif",
+  "desk/hero_night.webp": "desk-hero_night.6bc032ac.webp",
+  "desk/lake_gold.avif": "desk-lake_gold.4c823ff1.avif",
+  "desk/lake_gold.webp": "desk-lake_gold.3e9bdd63.webp",
+  "desk/lake_gold_2x.avif": "desk-lake_gold_2x.6761e478.avif",
+  "desk/lake_gold_2x.webp": "desk-lake_gold_2x.b961b223.webp",
+  "desk/lake_night.avif": "desk-lake_night.1dcc889c.avif",
+  "desk/lake_night.webp": "desk-lake_night.098826c8.webp",
+  "desk/lake_night_2x.avif": "desk-lake_night_2x.f3128713.avif",
+  "desk/lake_night_2x.webp": "desk-lake_night_2x.15179d25.webp",
+  "desk/offline_off.avif": "desk-offline_off.3a2af49e.avif",
+  "desk/offline_off.webp": "desk-offline_off.9130f78b.webp",
+  "desk/offline_off_2x.avif": "desk-offline_off_2x.38c3303e.avif",
+  "desk/offline_off_2x.webp": "desk-offline_off_2x.27d148d6.webp",
+  "desk/offline_on.avif": "desk-offline_on.72538ad6.avif",
+  "desk/offline_on.webp": "desk-offline_on.35429c0a.webp",
+  "desk/offline_on_2x.avif": "desk-offline_on_2x.348eee7a.avif",
+  "desk/offline_on_2x.webp": "desk-offline_on_2x.1c72816e.webp",
+  "desk/room_dusk.avif": "desk-room_dusk.5caa86a9.avif",
+  "desk/room_dusk.webp": "desk-room_dusk.4e595b9c.webp",
   "desk/things_candle.avif": "desk-things_candle.37607b4f.avif",
   "desk/things_day.avif": "desk-things_day.a4e2696b.avif",
   "desk/things_gold.avif": "desk-things_gold.029914b4.avif",
@@ -1113,22 +1852,79 @@
   "miso.webp": "miso.24da0fd7.webp",
   "pip.webp": "pip.a5a38438.webp",
   "plants.webp": "plants.18ea3f64.webp",
-  "round_dusk.avif": "round_dusk.da60fdc8.avif",
-  "round_dusk.webp": "round_dusk.9d8ffd05.webp",
-  "round_first.avif": "round_first.da60fdc8.avif",
-  "round_first.webp": "round_first.9d8ffd05.webp",
-  "round_fog.avif": "round_fog.da60fdc8.avif",
-  "round_fog.webp": "round_fog.9d8ffd05.webp",
-  "round_golden.avif": "round_golden.da60fdc8.avif",
-  "round_golden.webp": "round_golden.9d8ffd05.webp",
-  "round_morning.avif": "round_morning.da60fdc8.avif",
-  "round_morning.webp": "round_morning.9d8ffd05.webp",
-  "round_night.avif": "round_night.da60fdc8.avif",
-  "round_night.webp": "round_night.9d8ffd05.webp",
-  "sill/desk/f00.avif": "sill-desk-f00.09fa379f.avif",
-  "sill/desk/f01.avif": "sill-desk-f01.987fdc5d.avif",
-  "sill/desk/f02.avif": "sill-desk-f02.c677cf8e.avif",
-  "sill/desk/f03.avif": "sill-desk-f03.a7b50067.avif",
+  "round_dusk.avif": "round_dusk.edafd835.avif",
+  "round_dusk.webp": "round_dusk.dddb0d14.webp",
+  "round_first.avif": "round_first.913f5f7c.avif",
+  "round_first.webp": "round_first.6a60a395.webp",
+  "round_fog.avif": "round_fog.12d113d2.avif",
+  "round_fog.webp": "round_fog.5e492ffe.webp",
+  "round_golden.avif": "round_golden.a60c4d8a.avif",
+  "round_golden.webp": "round_golden.ec81d712.webp",
+  "round_morning.avif": "round_morning.e57305ee.avif",
+  "round_morning.webp": "round_morning.f851963b.webp",
+  "round_night.avif": "round_night.8c160614.avif",
+  "round_night.webp": "round_night.bacd65fb.webp",
+  "sill/desk/f00.avif": "sill-desk-f00.6427e698.avif",
+  "sill/desk/f01.avif": "sill-desk-f01.21839f4e.avif",
+  "sill/desk/f02.avif": "sill-desk-f02.2f67d62e.avif",
+  "sill/desk/f03.avif": "sill-desk-f03.9d1a0055.avif",
+  "sill/desk/f04.avif": "sill-desk-f04.a20d1328.avif",
+  "sill/desk/f05.avif": "sill-desk-f05.b6b17dd3.avif",
+  "sill/desk/f06.avif": "sill-desk-f06.e5ccd3b6.avif",
+  "sill/desk/f07.avif": "sill-desk-f07.6c626b1a.avif",
+  "sill/desk/f08.avif": "sill-desk-f08.d0169058.avif",
+  "sill/desk/f09.avif": "sill-desk-f09.d9a7cf99.avif",
+  "sill/desk/f10.avif": "sill-desk-f10.96bdc6b9.avif",
+  "sill/desk/f11.avif": "sill-desk-f11.5dfe712a.avif",
+  "sill/desk/f12.avif": "sill-desk-f12.1ac14157.avif",
+  "sill/desk/f13.avif": "sill-desk-f13.fa30c32d.avif",
+  "sill/desk/f14.avif": "sill-desk-f14.41df0695.avif",
+  "sill/desk/f15.avif": "sill-desk-f15.8c62fbe4.avif",
+  "sill/desk/f16.avif": "sill-desk-f16.9f87447c.avif",
+  "sill/desk/f17.avif": "sill-desk-f17.9114ad2c.avif",
+  "sill/desk/f18.avif": "sill-desk-f18.82c6a7eb.avif",
+  "sill/desk/f19.avif": "sill-desk-f19.a1cbdb40.avif",
+  "sill/desk/f20.avif": "sill-desk-f20.38d7afd6.avif",
+  "sill/desk/f21.avif": "sill-desk-f21.12e5b19a.avif",
+  "sill/desk/f22.avif": "sill-desk-f22.e1741f16.avif",
+  "sill/desk/f23.avif": "sill-desk-f23.28058916.avif",
+  "sill/desk/f24.avif": "sill-desk-f24.42f1b2d3.avif",
+  "sill/desk/f25.avif": "sill-desk-f25.5fccf1f3.avif",
+  "sill/desk/f26.avif": "sill-desk-f26.7883ecb4.avif",
+  "sill/desk/f27.avif": "sill-desk-f27.5be1a97b.avif",
+  "sill/desk/f28.avif": "sill-desk-f28.6a467893.avif",
+  "sill/desk/f29.avif": "sill-desk-f29.7c322e94.avif",
+  "sill/desk/f30.avif": "sill-desk-f30.fdd55c63.avif",
+  "sill/desk/f31.avif": "sill-desk-f31.ad295b8a.avif",
+  "sill/desk/f32.avif": "sill-desk-f32.7b8802ca.avif",
+  "sill/desk/f33.avif": "sill-desk-f33.ab226819.avif",
+  "sill/desk/f34.avif": "sill-desk-f34.c647d145.avif",
+  "sill/desk/f35.avif": "sill-desk-f35.fdd32542.avif",
+  "sill/desk/f36.avif": "sill-desk-f36.5d71bc33.avif",
+  "sill/desk/f37.avif": "sill-desk-f37.c865b1ba.avif",
+  "sill/desk/f38.avif": "sill-desk-f38.5fee36dd.avif",
+  "sill/desk/f39.avif": "sill-desk-f39.0f3db3f8.avif",
+  "sill/desk/f40.avif": "sill-desk-f40.f627acf4.avif",
+  "sill/desk/f41.avif": "sill-desk-f41.89c9c7e1.avif",
+  "sill/desk/f42.avif": "sill-desk-f42.21675002.avif",
+  "sill/desk/f43.avif": "sill-desk-f43.47522540.avif",
+  "sill/desk/f44.avif": "sill-desk-f44.5d22546c.avif",
+  "sill/desk/f45.avif": "sill-desk-f45.12a05509.avif",
+  "sill/desk/f46.avif": "sill-desk-f46.63a64fd6.avif",
+  "sill/desk/f47.avif": "sill-desk-f47.2589fe29.avif",
+  "sill/desk/f48.avif": "sill-desk-f48.fe068386.avif",
+  "sill/desk/f49.avif": "sill-desk-f49.574e4bab.avif",
+  "sill/desk/f50.avif": "sill-desk-f50.74c465c4.avif",
+  "sill/desk/f51.avif": "sill-desk-f51.1c1f9514.avif",
+  "sill/desk/f52.avif": "sill-desk-f52.d26221ab.avif",
+  "sill/desk/f53.avif": "sill-desk-f53.e234966d.avif",
+  "sill/desk/f54.avif": "sill-desk-f54.03734731.avif",
+  "sill/desk/f55.avif": "sill-desk-f55.23626c41.avif",
+  "sill/desk/f56.avif": "sill-desk-f56.a3509586.avif",
+  "sill/desk/f57.avif": "sill-desk-f57.22acfedd.avif",
+  "sill/desk/f58.avif": "sill-desk-f58.49b87790.avif",
+  "sill/desk/f59.avif": "sill-desk-f59.82a2b6e3.avif",
+  "sill/desk/poster.avif": "sill-desk-poster.6427e698.avif",
   "sill/tall/f00.avif": "sill-tall-f00.b310b6c8.avif",
   "sill/tall/f01.avif": "sill-tall-f01.e95ee90c.avif",
   "sill/tall/f02.avif": "sill-tall-f02.5f90fdc1.avif",
@@ -1144,21 +1940,21 @@
   "tall/garden_first.avif": "tall-garden_first.97bd9f47.avif",
   "tall/garden_first.webp": "tall-garden_first.70129972.webp",
   "tall/glass_day.avif": "tall-glass_day.d4f3a471.avif",
-  "tall/glass_night.avif": "tall-glass_night.64da1f12.avif",
-  "tall/hero_day.avif": "tall-hero_day.b9ebcbf2.avif",
-  "tall/hero_day.webp": "tall-hero_day.1568ee7b.webp",
-  "tall/hero_night.avif": "tall-hero_night.227594a9.avif",
-  "tall/hero_night.webp": "tall-hero_night.c92a0916.webp",
-  "tall/lake_gold.avif": "tall-lake_gold.57c831e3.avif",
-  "tall/lake_gold.webp": "tall-lake_gold.045ff9e9.webp",
-  "tall/lake_night.avif": "tall-lake_night.a78ae227.avif",
-  "tall/lake_night.webp": "tall-lake_night.6e13bd36.webp",
-  "tall/offline_off.avif": "tall-offline_off.a78ae227.avif",
-  "tall/offline_off.webp": "tall-offline_off.6e13bd36.webp",
-  "tall/offline_on.avif": "tall-offline_on.a78ae227.avif",
-  "tall/offline_on.webp": "tall-offline_on.6e13bd36.webp",
-  "tall/room_dusk.avif": "tall-room_dusk.227594a9.avif",
-  "tall/room_dusk.webp": "tall-room_dusk.c92a0916.webp",
+  "tall/glass_night.avif": "tall-glass_night.33de636f.avif",
+  "tall/hero_day.avif": "tall-hero_day.58079a6b.avif",
+  "tall/hero_day.webp": "tall-hero_day.3669a501.webp",
+  "tall/hero_night.avif": "tall-hero_night.8002ff72.avif",
+  "tall/hero_night.webp": "tall-hero_night.0db3d8aa.webp",
+  "tall/lake_gold.avif": "tall-lake_gold.d5969038.avif",
+  "tall/lake_gold.webp": "tall-lake_gold.ab017534.webp",
+  "tall/lake_night.avif": "tall-lake_night.07b0000c.avif",
+  "tall/lake_night.webp": "tall-lake_night.f924b4d1.webp",
+  "tall/offline_off.avif": "tall-offline_off.d5a7e1cc.avif",
+  "tall/offline_off.webp": "tall-offline_off.db29832b.webp",
+  "tall/offline_on.avif": "tall-offline_on.09554e4d.avif",
+  "tall/offline_on.webp": "tall-offline_on.c2b50a71.webp",
+  "tall/room_dusk.avif": "tall-room_dusk.c2001491.avif",
+  "tall/room_dusk.webp": "tall-room_dusk.b7407c4e.webp",
   "tall/things_candle.avif": "tall-things_candle.064dc124.avif",
   "tall/things_day.avif": "tall-things_day.cfc55f8e.avif",
   "tall/things_gold.avif": "tall-things_gold.aec64aa6.avif",

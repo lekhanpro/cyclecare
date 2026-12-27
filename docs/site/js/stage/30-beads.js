@@ -57,7 +57,7 @@ function beadStage(canvas) {
     if (api.lost) return; gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const set = (P) => { gl.useProgram(P.p); gl.uniform2f(P.at("V"), W, H); gl.uniform1f(P.at("F"), 1500); gl.uniform1f(P.at("night"), night); };
     gl.disable(gl.DEPTH_TEST); set(B); gl.uniform1f(B.at("sh"), sh); gl.bindVertexArray(vb); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N28);
-    gl.enable(gl.DEPTH_TEST); set(A); gl.bindVertexArray(va); gl.drawElementsInstanced(gl.TRIANGLES, len, gl.UNSIGNED_SHORT, 0, N28);
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); set(A); gl.bindVertexArray(va); gl.drawElementsInstanced(gl.TRIANGLES, len, gl.UNSIGNED_SHORT, 0, N28); gl.disable(gl.CULL_FACE);
   };
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); api.lost = true; });
   canvas.addEventListener("webglcontextrestored", () => { setup(); api.lost = false; resize(); });
@@ -71,7 +71,7 @@ const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l
 const TONES = { p: "#D9607F", e: "#B7CFA6", f: "#6FA98B", o: "#7E69BE", l: "#DDB4C6" };
 
 function ringScene() {
-  const el = $(".scene-ring"); if (!el) return; const stage = $(".stage", el), pic = $(".ring-pic"), A = $(".ring-a"), B = $(".ring-b"), C = $(".ring-c");
+  const el = $(".scene-ring"); if (!el) return; const stage = $(".stage", el), pic = $(".ring-pic"), A = $(".ring-a"), B = $(".ring-b"), read = $(".read"), C = $(".ring-c");
   const lite = !full, tones = [...DATA.tones].map((t) => hex(TONES[t])), data = new Float32Array(N28 * STRIDE); let api = null, canvas = null, G = {}, S = { v: -1, day: 23, lift: 23 }, drawn = "", nums = null;
   if (full) {
     canvas = document.createElement("canvas"); canvas.className = "gl"; canvas.setAttribute("aria-hidden", "true"); api = beadStage(canvas);
@@ -110,7 +110,7 @@ function ringScene() {
     const to = clamp((y - G.top) / G.len), s = (S.v = S.v < 0 ? to : follow(S.v, to, dt)); let d = S.day - S.lift; if (Math.abs(d) > 14) d -= Math.sign(d) * 28; S.lift = Math.abs(d) < .01 ? S.day : S.lift + d * (1 - Math.exp(-dt / 90)); if (S.lift < .5) S.lift += 28; if (S.lift > 28.5) S.lift -= 28;
     const now = `${s.toFixed(4)}|${S.lift.toFixed(3)}|${root.dataset.theme}`;
     if (now !== drawn) {
-      drawn = now; show(A, 1 - part(s, .39, .45)); show(B, part(s, .52, .57) * (1 - part(s, .66, .70))); show(C, part(s, .78, .83));
+      drawn = now; show(A, 1 - part(s, .39, .45)); read.style.opacity = part(s, .07, .12).toFixed(3); show(B, part(s, .565, .61) * (1 - part(s, .66, .70))); show(C, part(s, .78, .83));
       if (nums) nums.style.opacity = part(s, .90, .97).toFixed(3);
       if (api) { pose(s); api.draw(data, .9, dark() ? 1 : 0); }
     }

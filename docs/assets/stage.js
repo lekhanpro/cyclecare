@@ -367,7 +367,7 @@ api.draw = (data, sh, night) => {
 if (api.lost) return; gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 const set = (P) => { gl.useProgram(P.p); gl.uniform2f(P.at("V"), W, H); gl.uniform1f(P.at("F"), 1500); gl.uniform1f(P.at("night"), night); };
 gl.disable(gl.DEPTH_TEST); set(B); gl.uniform1f(B.at("sh"), sh); gl.bindVertexArray(vb); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N28);
-gl.enable(gl.DEPTH_TEST); set(A); gl.bindVertexArray(va); gl.drawElementsInstanced(gl.TRIANGLES, len, gl.UNSIGNED_SHORT, 0, N28);
+gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); set(A); gl.bindVertexArray(va); gl.drawElementsInstanced(gl.TRIANGLES, len, gl.UNSIGNED_SHORT, 0, N28); gl.disable(gl.CULL_FACE);
 };
 canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); api.lost = true; });
 canvas.addEventListener("webglcontextrestored", () => { setup(); api.lost = false; resize(); });
@@ -379,7 +379,7 @@ const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], 
 const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 const TONES = { p: "#D9607F", e: "#B7CFA6", f: "#6FA98B", o: "#7E69BE", l: "#DDB4C6" };
 function ringScene() {
-const el = $(".scene-ring"); if (!el) return; const stage = $(".stage", el), pic = $(".ring-pic"), A = $(".ring-a"), B = $(".ring-b"), C = $(".ring-c");
+const el = $(".scene-ring"); if (!el) return; const stage = $(".stage", el), pic = $(".ring-pic"), A = $(".ring-a"), B = $(".ring-b"), read = $(".read"), C = $(".ring-c");
 const lite = !full, tones = [...DATA.tones].map((t) => hex(TONES[t])), data = new Float32Array(N28 * STRIDE); let api = null, canvas = null, G = {}, S = { v: -1, day: 23, lift: 23 }, drawn = "", nums = null;
 if (full) {
 canvas = document.createElement("canvas"); canvas.className = "gl"; canvas.setAttribute("aria-hidden", "true"); api = beadStage(canvas);
@@ -418,11 +418,34 @@ if (y > G.top + G.len + G.H || y < G.top - G.H) return false;
 const to = clamp((y - G.top) / G.len), s = (S.v = S.v < 0 ? to : follow(S.v, to, dt)); let d = S.day - S.lift; if (Math.abs(d) > 14) d -= Math.sign(d) * 28; S.lift = Math.abs(d) < .01 ? S.day : S.lift + d * (1 - Math.exp(-dt / 90)); if (S.lift < .5) S.lift += 28; if (S.lift > 28.5) S.lift -= 28;
 const now = `${s.toFixed(4)}|${S.lift.toFixed(3)}|${root.dataset.theme}`;
 if (now !== drawn) {
-drawn = now; show(A, 1 - part(s, .39, .45)); show(B, part(s, .52, .57) * (1 - part(s, .66, .70))); show(C, part(s, .78, .83));
+drawn = now; show(A, 1 - part(s, .39, .45)); read.style.opacity = part(s, .07, .12).toFixed(3); show(B, part(s, .565, .61) * (1 - part(s, .66, .70))); show(C, part(s, .78, .83));
 if (nums) nums.style.opacity = part(s, .90, .97).toFixed(3);
 if (api) { pose(s); api.draw(data, .9, dark() ? 1 : 0); }
 }
 return S.v !== to || S.lift !== S.day;
+} });
+}
+function wordScene() {
+const el = $(".scene-log"); if (!el) return; const stage = $(".stage", el); let G = {}, v = -1, bits = [];
+const measure = () => {
+const say = $(".say:not([hidden])", el), pinned = getComputedStyle(stage).position === "sticky"; v = -1;
+bits = $$("li[data-w]", say).map((li) => { const im = $("img", li), mk = $(`mark[data-w="${li.dataset.w}"]`, say); return { li, im, mk }; });
+for (const b of bits) { b.li.style.cssText = ""; b.im.style.cssText = ""; b.mk.style.cssText = ""; }
+for (const b of bits) { const a = b.mk.getBoundingClientRect(), c = b.im.getBoundingClientRect(); b.dx = a.left + a.width / 2 - c.left - c.width / 2; b.dy = a.top + a.height / 2 - c.top - c.height / 2; }
+const top = topOf(el), at = topOf(say); G = pinned ? { from: top + VH * .04, to: top + el.offsetHeight - VH * 1.12 } : { from: at - VH * .62, to: at - VH * .06 };
+};
+listeners.push(measure); addEventListener("cc:say", () => { measure(); G.now = performance.now(); wake(); });
+scenes.push({ frame(y, dt, now) {
+if (!bits.length) return false; let to = part(y, G.from, G.to), auto = false;
+if (G.now) { const t = part(now - G.now, 0, 2400); auto = t < 1; to = Math.max(t, 0); if (!auto && y >= G.to) G.now = 0; if (!auto) to = 1; }
+if (v === to && !auto) return false; v = v < 0 ? to : follow(v, to, dt, 70); const n = bits.length, step = .84 / n;
+bits.forEach((b, i) => {
+const ink = part(v, i * step, i * step + .10), t = io(part(v, i * step + .07, i * step + .07 + .28)), k = 1 - t, lift = Math.sin(t * Math.PI);
+b.mk.style.backgroundSize = `${ink * 100}% 3px`; b.mk.style.opacity = lerp(1, .5, t);
+b.im.style.transform = t >= 1 ? "" : `translate(${b.dx * k}px,${b.dy * k - lift * 90}px) scale(${lerp(.55, 1, t) + lift * .35}) rotate(${lift * -9}deg)`; b.im.style.opacity = part(t, 0, .10);
+b.li.style.setProperty("--in", part(t, .82, 1).toFixed(3)); b.li.style.zIndex = t > 0 && t < 1 ? 3 : "";
+});
+return v !== to || auto;
 } });
 }
 function sillScene() {
@@ -475,7 +498,7 @@ if (now === drawn) return v !== to; drawn = now;
 const day = part(v, .22, .62), lit = dark() ? day * .72 : day; if (first) first.style.opacity = lit.toFixed(3); if (night) night.style.visibility = lit > .999 ? "hidden" : "";
 const dim = lerp(.50, 1, lit); for (const p of pals) p.style.filter = lit > .995 ? "" : `brightness(${dim.toFixed(3)}) saturate(${lerp(.8, 1, lit).toFixed(2)})`;
 copy.style.color = `rgb(${[0, 1, 2].map((i) => Math.round(lerp([246, 236, 238][i], [46, 38, 44][i], part(lit, .25, .5)))).join()})`; $(".t2", copy).style.color = "inherit";
-if (dark()) start.style.color = ""; 
+start.style.opacity = (1 - part(start.getBoundingClientRect().top / VH, tall ? .10 : .16, tall ? .34 : .40)).toFixed(3); 
 if (sheet) {
 const { d, k, ox, oy, s } = G; cx.setTransform(d, 0, 0, d, 0, 0); cx.clearRect(0, 0, G.W, G.H);
 const order = s.places.map((p, i) => [p, i]).sort((a, b) => a[0].y - b[0].y);
@@ -494,11 +517,11 @@ const theme = { t: dark() ? 1 : 0, to: dark() ? 1 : 0 };
 addEventListener("cc:theme", () => { theme.to = dark() ? 1 : 0; room.ask(room.set([0, 1, 2, 3])); if (!glOn) theme.t = theme.to; stir(); });
 const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
 if (matchMedia("(hover: hover) and (pointer: fine)").matches) addEventListener("pointermove", (e) => { ptr.tx = e.clientX / innerWidth * 2 - 1; ptr.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
-function phoneAt(s) {
-const a = M.rooms[room.shape].anchors.phone, z0 = SILL, c = Math.cos(.0873), n = Math.sin(.0873), at = (u, w) => { const y = a.y - .04 * a.scale + n * w * a.scale, k = s.F / Math.max(.05, y - s.cam[1]); return [s.X0 + (a.x + u * a.scale - s.cam[0]) * k, s.Y0 - (z0 + c * w * a.scale - s.cam[2]) * k]; };
+function phoneAt(s, up = 0) {
+const b = M.rooms[room.shape].anchors.phone, a = { ...b, y: b.y - 3.4 * up * up, x: b.x + .3 * up }, z0 = SILL - 2.6 * up * up + .22 * Math.sin(Math.min(1, up * 2.2) * Math.PI) * (1 - up), c = Math.cos(.0873), n = Math.sin(.0873), at = (u, w) => { const y = a.y - .04 * a.scale + n * w * a.scale, k = s.F / Math.max(.05, y - s.cam[1]); return [s.X0 + (a.x + u * a.scale - s.cam[0]) * k, s.Y0 - (z0 + c * w * a.scale - s.cam[2]) * k]; };
 return [at(-.42, 1.8), at(.42, 1.8), at(.42, 0), at(-.42, 0)];
 }
-const putPhone = (el, s) => { const a = M.rooms[room.shape].anchors.phone; if (!el) return; const away = a.y - s.cam[1] < 1.1; el.style.visibility = away ? "hidden" : ""; if (!away) onto(el, phoneAt(s)); };
+const putPhone = (el, s, up = 0) => { const a = M.rooms[room.shape].anchors.phone; if (!el) return; const away = up >= 1 || a.y - 3.4 * up * up - s.cam[1] < .9; el.style.visibility = away ? "hidden" : ""; if (!away) onto(el, phoneAt(s, up)); };
 let owner = null, clock = 0, came = 0;
 function shoot(stage, s, dt, now) {
 if (!glOn || room.lost || slow.off) { stage.classList.remove("live"); return false; }
@@ -523,7 +546,7 @@ const drift = part(p, .30, .94); cam[1] += drift * .12; cam[0] -= drift * .03;
 ptr.x = follow(ptr.x, ptr.tx, dt, 220); ptr.y = follow(ptr.y, ptr.ty, dt, 220);
 s.cam = [0, 1, 2].map((i) => lerp(H.cam[i], cam[i], t)); s.cam[0] += ptr.x * .10 * (1 - t * .6); s.cam[2] -= ptr.y * .05 * (1 - t * .6);
 const tip = part(p, .955, 1); if (tip) { const k = s.F / (-1.2 - s.cam[1]); s.Y0 += (VH - (s.Y0 - (-1.93 - s.cam[2]) * k)) * tip; }
-s.soft = 2.1 * t;
+s.soft = 2.1 * t; s.light = [...s.light]; s.light[3] *= 1 - .42 * t; s.light[4] *= 1 - .3 * t;
 if (beadFrom < 23 && born) { const q = part(now - born, 500, 1400); s.bead = lerp(20, 23, back(q, 1.1)); if (q >= 1) beadFrom = 23; } else s.bead = 23;
 putPhone(ph, s); const lit = lerp(1, .93, T); ph.style.filter = lit < .999 ? `brightness(${lit.toFixed(3)})` : "";
 const need = room.set([theme.t > .5 ? 3 : 0]); room.ask(need);
@@ -532,7 +555,7 @@ if (!live) { const k0 = H.F / (A.y - H.cam[1]), k1 = s.F / (A.y - s.cam[1]), z =
 lamp.style.visibility = p > .05 ? "hidden" : "";
 G.caps.forEach((c, i) => {
 if (i) { const mid = (c.top + c.h / 2 - y) / VH, q = tall ? 1 - part((c.top - y) / VH, .10, .42) : 1 - part(mid, .56, .84); const e = q * q * (3 - 2 * q); screens[i - 1].style.clipPath = e >= 1 ? "none" : `circle(${(e * 118).toFixed(2)}% at ${from[i - 1].join(" ")})`; screens[i - 1].style.visibility = e <= 0 ? "hidden" : ""; }
-if (tall) { const a = 1 - part((c.top - y) / VH, .10, .22), b = i === 2 ? 1 : part((c.top + c.h - y) / VH, .30, .44); c.in.style.opacity = (a * b).toFixed(3); } else c.in.style.opacity = "";
+const a = 1 - part((c.top - y) / VH, .06, tall ? .22 : .30), b = i === 2 ? 1 : part((c.top + c.h - y) / VH, tall ? .30 : .34, tall ? .44 : .56); c.in.style.opacity = (a * b).toFixed(3);
 });
 const breathe = live && present(now) && p < .999; // steam at rest is drawn at half rate
 return moving || theme.t !== theme.to || beadFrom < 23 && !!born || ptr.x !== ptr.tx || ptr.y !== ptr.ty || breathe;
@@ -541,7 +564,8 @@ return moving || theme.t !== theme.to || beadFrom < 23 && !!born || ptr.x !== pt
 function lakeScene() {
 const el = $(".scene-lake"), stage = $(".stage", el), words = $(".stages .week", el), two = $(".two", el), ph = $(".sill-ph", stage), lake = $(".st-lake", stage), dusk = $(".st-dusk", stage);
 let G = {}, S = { v: -1, lamp: 0, wick: 0 };
-const measure = () => { const top = topOf(el), a = topOf(words) - top, b = a + words.offsetHeight; G = { top, len: el.offsetHeight - VH, home: HOME(), f0: VH * .22, f1: a - VH * .92, d1: a - VH * .2, r0: b - VH * .38, r1: b + VH * .62 }; S.v = -1; };
+const say = $(".two-copy", el);
+const measure = () => { const top = topOf(el), a = topOf(words) - top, b = a + words.offsetHeight; G = { top, len: el.offsetHeight - VH, home: HOME(), say: topOf(say) - top, f0: VH * .22, f1: a - VH * .92, d1: a - VH * .2, r0: b - VH * .38, r1: b + VH * .62 }; S.v = -1; };
 listeners.push(measure);
 scenes.push({ frame(y, dt, now) {
 if (glOn && y > G.top - VH * 2.5 && y < G.top + G.len) room.ask(room.set(dark() ? [3] : [0, 1, 2]));
@@ -550,9 +574,9 @@ const to = clamp(y - G.top, 0, G.len), v = (S.v = S.v < 0 ? to : Math.abs(S.v - 
 const f = part(v, G.f0, G.f1), r = part(v, G.r0, G.r1), diag = Math.hypot(VW, VH) / 2, d = H.F * GLASS / (1.06 * diag), g = walk(f), far = part(v, G.f1, G.d1), out = 1 - (1 - far) ** 3;
 const end = { cam: [0, -d * lerp(1, .82, out), .10], X0: VW / 2, Y0: VH / 2 };
 const h = night ? 3 : r > 0 ? lerp(1, 2, part(r, .05, .8)) : f, s = shot(H, h);
-let only = false;
+let only = false; say.style.opacity = (1 - part((G.say - y + G.top) / VH, .30, tall ? .5 : .46)).toFixed(3);
 if (r <= 0) {
-s.cam = [0, lerp(-DIST, -d, g), lerp(CAMZ, .10, g)]; s.X0 = lerp(H.X0, end.X0, g); s.Y0 = lerp(H.Y0, end.Y0, g);
+s.cam = [0, lerp(-DIST, -d, g), lerp(CAMZ, .10, g)]; s.X0 = lerp(H.X0, end.X0, g); s.Y0 = lerp(H.Y0 - (tall ? VH * .13 : 0), end.Y0, g);
 if (f >= 1) { s.cam = end.cam; only = true; }
 const rim = GLASS * s.F / -s.cam[1] / diag; s.lens = Math.sin(Math.PI * part(rim, .72, 1.12)); s.soft = 1.6 * part(g, .1, .7);
 } else { // the lake closes like an iris into the round window, and the room is there around it
@@ -564,7 +588,7 @@ if (!night) { const base = r > 0 ? 0 : s.light[3]; s.light = [...s.light]; s.lig
 s.only = only; if (only && !s.iris) s.cam = end.cam;
 const need = room.set(night ? [3] : r > 0 ? [1, 2] : f > 0 ? [0, 1] : [0]); let live = false;
 if (glOn && room.got(need)) live = shoot(stage, s, dt, now); else if (owner === stage) stage.classList.remove("live");
-if (ph) { const hide = only || (r > 0 && r < .55); ph.style.opacity = hide ? 0 : r > 0 ? part(r, .55, .9) : 1 - part(f, .30, .45); if (!hide) putPhone(ph, s); }
+if (ph) { const hide = only || (r > 0 && r < .55); putPhone(ph, s, hide ? 1 : r > 0 ? 1 - io(part(r, .5, .92)) : part(f, .05, .34)); }
 if (!live) { // no 3D: the still of the lake opens and closes as a circle over the room
 dusk.style.opacity = 1; const k = r > 0 ? 1 - io(r) : g, R = lerp(GLASS * H.F / DIST, diag * 1.1, k), x = lerp(H.cx, VW / 2, k), yy = lerp(H.cy, VH / 2, k); lake.style.clipPath = `circle(${R}px at ${x}px ${yy}px)`; lake.style.zIndex = 1;
 }
@@ -580,17 +604,17 @@ if (glOn && y > G.top - VH * 2.5) room.ask(room.set([3]));
 if (y < G.top - VH || y > G.top + G.len + VH) return false;
 const s = shot(G.home, 3), t = now - S.at, half = t < 180; // one window, then the other
 S.cot = S.to ? (half ? .5 : 1) : half ? .5 : 0; if (!S.at) S.cot = 1;
-ptr.x = follow(ptr.x, ptr.tx, dt, 220); const p = clamp((y - G.top) / G.len);
+ptr.x = follow(ptr.x, ptr.tx, dt, 220); const p = clamp((y - G.top) / G.len); if (tall) s.Y0 += VH * .08; // the list needs the wall
 s.cam = [(tall ? .12 : -.45) + ptr.x * .06, lerp(-DIST, -DIST + .5, p), CAMZ]; s.cottage = S.cot;
 let live = false; if (glOn && room.got(room.set([3]))) live = shoot(stage, s, dt, now); else if (owner === stage) stage.classList.remove("live");
-putPhone(ph, s);
+putPhone(ph, s, tall ? 1 : 0);
 return half || ptr.x !== ptr.tx || (live && present(now));
 } });
 }
 slow.scale = 1;
 listeners.push(() => room.size());
 if (glOn || !full) root.classList.add("staged");
-todayScene(); ringScene(); lakeScene(); sillScene(); offlineScene(); gardenScene();
+todayScene(); ringScene(); wordScene(); lakeScene(); sillScene(); offlineScene(); gardenScene();
 let wide = innerWidth, high = innerHeight;
 addEventListener("resize", () => { if (innerWidth !== wide || Math.abs(innerHeight - high) > 120 || matchMedia("(pointer: fine)").matches) { wide = innerWidth; high = innerHeight; resize(); } });
 let lastH = 0; new ResizeObserver(() => { const h = document.body.offsetHeight; if (h !== lastH) { lastH = h; resize(); } }).observe(document.body);
@@ -598,5 +622,5 @@ function pump() { if (room.upload()) wake(); }
 scenes.push({ frame: () => { pump(); return waiting.length > 0; } });
 if (glOn) { room.ask(room.set([dark() ? 3 : 0])); setTimeout(() => (window.requestIdleCallback || setTimeout)(() => room.ask(room.set(dark() ? [3, 4] : [0, 1, 2, 3]))), 2500); }
 document.fonts.ready.then(resize); resize();
-window.ccStage = { stats, room, slow, wake, resize };
+window.ccStage = { stats, room, slow, wake, resize, light };
 })();

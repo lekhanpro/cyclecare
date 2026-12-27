@@ -6,14 +6,19 @@ weight, facts that disagree with the app, and internal files in docs/ that
 GitHub Pages would publish.
 """
 import fnmatch
+import gzip
+import hashlib
 import html.parser
+import json
 import pathlib
 import re
 import sys
 
 import build
+import legal
 
 DOCS = build.OUT
+SRC = build.SRC
 REPO = DOCS.parent
 problems = []
 files = build.build()
@@ -44,8 +49,6 @@ class Page(html.parser.HTMLParser):
             self.loads.append(a["src"])
         if "srcset" in a:
             self.loads += [c.split()[0] for c in a["srcset"].split(",")]
-        if tag == "img" and not a.get("alt"):
-            problems.append("an image has no alt text")
         self.skip += tag in ("script", "style")
 
     def handle_endtag(self, tag):
@@ -71,7 +74,8 @@ def resolve(url):
 # Claims the project cannot support, and links visitors cannot open.
 BANNED = [r"most accurate", r"clinically (proven|tested)", r"doctor.approved", r"medically reviewed",
           r"safe days", r"military.grade", r"HIPAA", r"\b\d(\.\d)? stars?\b", r"trusted by",
-          r"never leaves? your (phone|device)", r"—", r"no trackers"]
+          r"never leaves? your (phone|device)", r"—", r"no trackers", r"\bdetects\b", r"confirms ovulation",
+          r"end-to-end", r"brings? you closer", r"\bseamless", r"\beffortless", r"\bempower", r"\belevate", r"\bjourney", r"coming soon", r"waiting list", r"Google Play badge"]
 OUTSIDE = ("https://supabase.com/privacy", "https://docs.github.com/", build.CFG["playUrl"] or "-", build.CFG["apkUrl"] or "-")
 for path, page in pages.items():
     text = " ".join(" ".join(page.text).split())
@@ -99,14 +103,110 @@ for path, page in pages.items():
             problems.append(f"{path}: broken anchor {url}")
 
 size = lambda *names: sum((DOCS / n).stat().st_size for n in names)
-fonts = [p for p in published if p.endswith(".woff2")]
-if size("assets/site.js") > 15_000:
-    problems.append("site.js is over 15 KB")
-if size("index.html", "assets/site.css", "assets/site.js", *fonts) > 200_000:
-    problems.append("the home page without images is over 200 KB")
+KB = 1000
+
+
+def limit(what, bytes_, kb):
+    if bytes_ > kb * KB:
+        problems.append(f"{what} is {bytes_ // KB} KB, the limit is {kb} KB")
+
+
+# Weight. The first view is what a phone needs before anything moves.
+limit("index.html", size("index.html"), 90)
+limit("index.html, as sent", len(gzip.compress(files["index.html"])), 26)
+limit("site.css", size("assets/site.css"), 60)
+limit("site.js", size("assets/site.js"), 17)
+limit("stage.js", size("assets/stage.js"), 64)
 for p in published:
-    if p.startswith("assets/shots/") and size(p) > 90_000:
-        problems.append(f"{p}: over 90 KB")
+    if p.startswith("assets/shots/"):
+        limit(p, size(p), 90)
+art = {k: "assets/art/" + v for k, v in build.ART["files"].items()}
+for key, p in art.items():
+    if not (DOCS / p).exists():
+        problems.append(f"{p}: in art.json but not there")
+        continue
+    name = key.split("/")[-1]
+    kb = 26 if key.startswith("sill/") else 125 if name.startswith(("garden_first", "bed_", "hero_", "room_", "lake_", "offline_")) else 220 if name.startswith("plants") else 92
+    limit(p, size(p), kb)
+limit("docs/assets/art", size(*art.values()), 7500)
+for shape, kb in (("desk", 1100), ("tall", 560)):
+    limit(f"the film along the sill, {shape}", size(*(p for k, p in art.items() if k.startswith(f"sill/{shape}/"))), kb)
+first = ["index.html", "assets/site.css", "assets/site.js", "assets/tier.js", "assets/cyclecare-icon.svg", "assets/shots/today-light-540.avif",
+         *(p for p in published if p.endswith(".woff2")), art.get("tall/hero_day.avif", "index.html")]
+limit("the first view on a phone", size(*first), 330)
+
+# Nothing may come from another host, in any file a page can load.
+home = files["index.html"].decode()
+for path in published:
+    if path.endswith((".css", ".js", ".html", ".svg")):
+        text = (DOCS / path).read_text()
+        for m in re.finditer(r"""(?:src|srcset|url\(|import\s*\(?|fetch\()\s*=?\s*["'(]?\s*(https?:)?//[^\s"')]+""", text):
+            problems.append(f"{path}: loads from another host: {m[0][:60]}")
+        if path.endswith((".css", ".js")) and re.search(r"backdrop-filter:\s*url|localStorage\.setItem\(\s*[\"'](?!theme|motion)|document\.cookie", text):
+            problems.append(f"{path}: a forbidden effect, stored value or cookie")
+CSP = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"
+for path in pages:
+    if CSP not in files[path].decode():
+        problems.append(f"{path}: the content security policy was changed")
+if set(re.findall(r'store\("(\w+)"', files["assets/site.js"].decode())) - {"theme", "motion"}:
+    problems.append("site.js stores something other than the theme and the motion setting")
+
+# The main button is honest: one state, from site.json.
+state = build.CFG["state"]
+if build.CFG["apks"] and state == "none":
+    problems.append("site.json lists apks but no apkUrl")
+if state == "apk" and not all({"name", "url", "size", "sha256"} <= set(a) for a in build.CFG["apks"] or [{}]):
+    problems.append("site.json: every apk needs name, url, size and sha256")
+for path in pages:
+    body = files[path].decode()
+    for label in re.findall(r"<(?:a|button)\b[^>]*>(.*?)</(?:a|button)>", body, re.S):
+        label = " ".join(re.sub(r"<[^>]+>", " ", label).split())
+        if state == "none" and re.match(r"(get|download|install)\b", label, re.I):
+            problems.append(f"{path}: '{label}' promises a download that does not exist")
+    if re.search(r"aggregateRating|\"review\"|FAQPage", body):
+        problems.append(f"{path}: structured data claims a rating, a review or an FAQ")
+    if state == "none" and re.search(r"downloadUrl|installUrl", body):
+        problems.append(f"{path}: structured data points at a download")
+    if not build.CFG["partnerLive"] and path in ("index.html", "partner/index.html"):
+        words = " ".join(" ".join(pages[path].text).split())
+        if "one-off code" not in words or "not encrypted" not in words:
+            problems.append(f"{path}: must say that a one-off code is not encrypted")
+        if re.search(r"live sharing|updates? (itself )?(live|automatically|in real time)|their own dashboard", words, re.I):
+            problems.append(f"{path}: promises live partner updates")
+
+# Pictures, and the form without motion.
+for path in pages:
+    for tag in re.findall(r"<img\b[^>]*>", files[path].decode()):
+        if not all(re.search(rf"\b{a}=", tag) for a in ("width", "height", "alt")):
+            problems.append(f"{path}: a picture without width, height or alt: {tag[:90]}")
+    if files[path].decode().count("<h1") != 1:
+        problems.append(f"{path}: needs exactly one h1")
+if home.count("data-scene=") < 7:
+    problems.append("index.html: a scene is missing")
+for scene in ("scene-today", "scene-ring", "scene-lake", "scene-sill", "scene-offline", "scene-garden"):
+    if scene not in home:
+        problems.append(f"index.html: {scene} is missing")
+if build.ART["manifest"].get("standin") is not False:
+    print("Note: the art still contains stand-ins (manifest.json says standin)")
+
+# What the app itself wrote.
+demo = json.loads((SRC / "demo/demo.json").read_text())
+if len(demo["ring"]) != 28:
+    problems.append("demo.json: the ring needs 28 days")
+for f, digest in demo.get("sources", {}).items():
+    p = REPO / f
+    if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != digest:
+        problems.append(f"demo.json is older than {f}. Run docs/site/demo/demo_export_test.dart again")
+pub = re.search(r"^version: (\d+\.\d+)", (REPO / "pubspec.yaml").read_text(), re.M)[1]
+if build.CFG["version"] != pub:
+    problems.append(f"site.json says version {build.CFG['version']}, the app is {pub}")
+
+# Legal text only changes on purpose.
+now = {(n, legal.fingerprint(b)) for n in legal.PAGES for b in legal.blocks(n)}
+for line in (SRC / "legal.sums").read_text().splitlines():
+    name, digest, words = line.split(" ", 2)
+    if (name, digest) not in now:
+        problems.append(f"{name}: legal text changed: '{words}'. If that is on purpose, run legal.py")
 
 # Facts that can be read from the app.
 lib = "\n".join(p.read_text() for p in (REPO / "lib/features/education").rglob("*.dart"))
@@ -115,7 +215,7 @@ if build.CFG["articles"] > articles:
     problems.append(f"the page says {build.CFG['articles']} articles, the app has {articles}")
 if build.CFG["articles"] != articles:
     print(f"Note: the app has {articles} articles, the page says {build.CFG['articles']}")
-titles = re.search(r'<ul class="titles">(.*?)</ul>', files["index.html"].decode(), re.S)[1]
+titles = re.search(r'<ul class="titles">(.*?)</ul>', files["how-estimates-work/index.html"].decode(), re.S)[1]
 for t in re.findall(r"<li>(.*?)</li>", titles):
     if t not in lib:
         problems.append(f"article title not in the app: {t}")

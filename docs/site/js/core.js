@@ -71,11 +71,12 @@
     const at = y + 40; let tone = "panel";
     for (const m of marks) if (at >= m.top && at < m.end) tone = m.tone;
     const night = tone.includes("night"), room = tone.startsWith("room") || tone === "garden";
-    bar.dataset.on = room ? "room" : "panel"; bar.classList.toggle("night", night);
-    bar.classList.toggle("away", down > 600 && !document.body.classList.contains("near"));
+    // It has no ground only over the very first view. Later, words pass below it, so it is painted.
+    bar.dataset.on = room && y < 40 ? "room" : "panel"; bar.classList.toggle("night", night);
+    bar.classList.toggle("away", down > (room ? 60 : 600));
     if (down === 0) bar.classList.remove("away");
     if (rail) { const p = clamp(y / full); rail.style.setProperty("--p", p); const d = String(Math.min(28, 1 + Math.floor(p * 28))); if (num.textContent !== d) num.textContent = d; }
-    if (y < 80) bar.classList.remove("away");
+    if (y < 40) bar.classList.remove("away");
   }
   if (tones.length) {
     addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
