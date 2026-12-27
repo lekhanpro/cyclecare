@@ -131,11 +131,18 @@ class ThingShelf extends StatelessWidget {
 
   Widget _fitted(RoomItem item, RoomLight light, double wide) {
     final size = roomThingSize(item);
-    return RoomThingView(
-      item: item,
-      light: light,
-      scale: math.min(1, math.min(wide / size.width, (high - 6) / size.height)),
-      alive: false,
+    final scale = math.min(
+      1.0,
+      math.min(wide / size.width, (high - 6) / size.height),
+    );
+    return Transform.translate(
+      offset: Offset(roomThingLean(item) * scale, 0),
+      child: RoomThingView(
+        item: item,
+        light: light,
+        scale: scale,
+        alive: false,
+      ),
     );
   }
 }

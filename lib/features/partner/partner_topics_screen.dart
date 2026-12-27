@@ -23,7 +23,6 @@ import 'room/room_art.dart';
 import 'room/room_light.dart';
 import 'room/room_page.dart';
 import 'room/room_parts.dart';
-import 'room/room_picture.dart';
 import 'room/room_things.dart';
 
 // "Good to know": the partner's Learn tab, and one subject of it.
@@ -192,11 +191,12 @@ class _BookShelf extends StatelessWidget {
   final List<PartnerTopic> books;
   final RoomLight light;
 
-  static const _heights = [
-    [178.0, 162.0, 172.0],
-    [158.0, 176.0, 164.0],
-    [166.0, 178.0],
-    [176.0, 164.0],
+  /// No two of one size.
+  static const _shares = [
+    [1.0, .92, .96],
+    [.90, .99, .93],
+    [.94, 1.0],
+    [.99, .93],
   ];
 
   @override
@@ -237,8 +237,7 @@ class _BookShelf extends StatelessWidget {
                       child: _Book(
                         topic: topic,
                         light: light,
-                        width: cell - 7,
-                        height: _heights[row][i],
+                        size: _Book.sizeOf(cell, _shares[row][i]),
                       ),
                     ),
                   if (plant && row.isOdd) spare,
@@ -254,15 +253,17 @@ class _BookShelf extends StatelessWidget {
 }
 
 class _Book extends StatelessWidget {
-  const _Book({
-    required this.topic,
-    required this.light,
-    required this.width,
-    required this.height,
-  });
+  const _Book({required this.topic, required this.light, required this.size});
   final PartnerTopic topic;
   final RoomLight light;
-  final double width, height;
+  final Size size;
+
+  /// As rendered, or as large as [cell] lets it be, times [share].
+  static Size sizeOf(double cell, double share) {
+    const whole = Size(126, 181);
+    final scale = math.min(1.0, (cell - 5) / whole.width) * share;
+    return whole * scale;
+  }
 
   @override
   Widget build(BuildContext context) => SpringPressable(
@@ -275,27 +276,45 @@ class _Book extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       heightFactor: 1,
       child: SizedBox(
-        width: width,
-        height: height,
+        width: size.width,
+        height: size.height,
         child: Stack(
+          clipBehavior: Clip.none,
           fit: StackFit.expand,
           children: [
             ValueListenableBuilder(
               valueListenable: RoomArt.now,
-              builder: (context, art, _) => RoomPicture(
-                file: art.things['book_${topic.id}']?.files.of(light),
-                size: Size(width, height),
-                orElse: (context) => CustomPaint(
-                  painter: _BookPainter(topic.tone.seed, light.dark),
-                ),
-              ),
+              builder: (context, art, _) {
+                final item = RoomItem(
+                  'book_${topic.id}',
+                  topic.title,
+                  ArtScene.book,
+                  topic.tone,
+                );
+                final thing = art.things[item.id];
+                return thing == null
+                    ? CustomPaint(
+                        painter: _BookPainter(topic.tone.seed, light.dark),
+                      )
+                    : OverflowBox(
+                        maxWidth: double.infinity,
+                        maxHeight: double.infinity,
+                        alignment: Alignment.bottomCenter,
+                        child: RoomThingView(
+                          item: item,
+                          light: light,
+                          scale: size.height / thing.size.height,
+                        ),
+                      );
+              },
             ),
+            // On the label, clear of the ribbon.
             Padding(
               padding: EdgeInsets.fromLTRB(
-                width * .21,
-                height * .10,
-                width * .10,
-                height * .09,
+                size.width * .215,
+                size.height * .125,
+                size.width * .115,
+                size.height * .095,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,11 +323,11 @@ class _Book extends StatelessWidget {
                     topic.title,
                     maxLines: 4,
                     style: AppTextStyles.body(
-                      fontSize: 14.5,
+                      fontSize: 14,
                       height: 1.14,
                       letterSpacing: -.2,
                       fontWeight: FontWeight.w600,
-                    ).copyWith(color: const Color(0xFF332D31)),
+                    ).copyWith(color: const Color(0xFF2B2226)),
                   ),
                   Expanded(
                     child: Align(

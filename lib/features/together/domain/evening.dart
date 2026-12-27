@@ -65,39 +65,16 @@ class EveningDealer {
   List<EveningCard> deal(EveningLength length, EveningFeel feel) {
     final hand = <EveningCard>[];
     for (final kind in shape(length, feel)) {
-      hand.add(_pick(kind, feel, hand)!);
+      hand.add(_pick(kind, feel, hand));
     }
     return hand;
   }
 
-  /// Another card for the place of [hand]`[at]`, of another kind where that
-  /// does not put two of a kind side by side. Null when there is none left.
-  EveningCard? instead(List<EveningCard> hand, int at, EveningFeel feel) {
-    final now = hand[at].kind;
-    final beside = {
-      if (at > 0) hand[at - 1].kind,
-      if (at < hand.length - 1) hand[at + 1].kind,
-    };
-    final order = [
-      for (final kind in EveningKind.values)
-        if (kind != now && kind != EveningKind.hands && !beside.contains(kind))
-          kind,
-      now,
-      EveningKind.talk,
-    ];
-    for (final kind in order) {
-      final card = _pick(kind, feel, hand, repeats: false);
-      if (card != null) return card;
-    }
-    return null;
-  }
-
-  EveningCard? _pick(
+  EveningCard _pick(
     EveningKind kind,
     EveningFeel feel,
-    List<EveningCard> hand, {
-    bool repeats = true,
-  }) {
+    List<EveningCard> hand,
+  ) {
     final held = {for (final card in hand) card.id};
     final pool = [
       for (final card in cards)
@@ -108,8 +85,7 @@ class EveningDealer {
             EveningCard(card.id, EveningKind.talk, card.text, {feel}),
     ].where((card) => !held.contains(card.id)).toList();
     var fresh = pool.where((card) => !dealt.contains(card.id)).toList();
-    if (fresh.isEmpty && repeats) fresh = pool;
-    if (fresh.isEmpty) return null;
+    if (fresh.isEmpty) fresh = pool;
     final card = fresh[random.nextInt(fresh.length)];
     dealt.add(card.id);
     return card;

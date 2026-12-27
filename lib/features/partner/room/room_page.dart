@@ -52,7 +52,7 @@ class RoomSurface extends ConsumerStatefulWidget {
   final Widget Function(BuildContext context, RoomLight light) builder;
 
   /// Fixed for a place that is always at one time of day. Null follows the hour.
-  final RoomLight Function(Brightness appearance)? light;
+  final RoomLight Function(RoomLight hour)? light;
 
   /// Whose wall it is, in the manifest.
   final String room;
@@ -74,9 +74,8 @@ class _RoomSurfaceState extends ConsumerState<RoomSurface> {
     final appearance =
         context.dependOnInheritedWidgetOfExactType<RoomScope>()?.appearance ??
         here;
-    final light =
-        widget.light?.call(appearance) ??
-        RoomLight.of(ref.watch(roomHourProvider), appearance);
+    final hour = RoomLight.of(ref.watch(roomHourProvider), appearance);
+    final light = widget.light?.call(hour) ?? hour;
     final seed = ref.watch(
       appSettingsSyncProvider.select((s) => s.palette.seed),
     );

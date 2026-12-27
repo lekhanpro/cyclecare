@@ -32,6 +32,12 @@ class RoomFiles {
     return name == null ? null : '${RoomArt.folder}$name';
   }
 
+  /// One file by its own name, for a thing with more states than lights.
+  String? named(String name) => switch (_byLight[name]) {
+    final file? => '${RoomArt.folder}$file',
+    null => null,
+  };
+
   static const _near = {
     RoomLight.day: RoomLight.golden,
     RoomLight.golden: RoomLight.day,

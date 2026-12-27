@@ -10,6 +10,9 @@ import shutil
 import sys
 from pathlib import Path
 
+import numpy as np
+from PIL import Image
+
 LIGHTS = ('day', 'golden', 'dusk', 'night')
 src, out = Path(sys.argv[1]), Path(__file__).resolve().parents[2] / 'assets/room'
 art = json.loads((src / 'manifest.json').read_text())
@@ -43,8 +46,30 @@ for group in keep:
 for old in out.glob('*.webp'):
     if old.name not in wanted:
         old.unlink()
+
+
+def smooth(src, out):
+    """A shadow arrives with 16 steps of alpha, which show as rings on a wall.
+    Blur the steps away and keep all 256."""
+    alpha = np.asarray(Image.open(src).convert('RGBA'))[..., 3].astype(float)
+    reach = np.arange(-18, 19)
+    bell = np.exp(-(reach / 7.0) ** 2 / 2)
+    for axis in (0, 1):
+        alpha = np.apply_along_axis(np.convolve, axis, alpha, bell / bell.sum(), 'same')
+    # It ends inside its picture, never at the edge of it.
+    h, w = alpha.shape
+    y, x = np.mgrid[0:h, 0:w]
+    alpha *= np.clip(np.minimum.reduce([x, y, w - 1 - x, h - 1 - y]) / 12, 0, 1)
+    done = alpha.round().astype(np.uint8)
+    image = Image.fromarray(np.dstack([np.zeros((h, w, 3), np.uint8), done]))
+    image.save(out, 'WEBP', lossless=True, quality=100, method=6)
+
+
 for f in wanted:
-    shutil.copyfile(src / f, out / f)
+    if f.endswith('_shadow.webp'):
+        smooth(src / f, out / f)
+    else:
+        shutil.copyfile(src / f, out / f)
 (out / 'manifest.json').write_text(json.dumps(keep, separators=(',', ':')) + '\n')
 total = sum(f.stat().st_size for f in out.iterdir())
 print(', '.join(keep['rooms']) or 'no rooms', '|', len(keep['objects']), 'objects |', f'{total / 1e6:.2f} MB')

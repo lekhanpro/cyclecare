@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -18,6 +20,24 @@ class RoomClock {
 
   bool _ticking = false;
 
+  /// Whether somebody was here a moment ago. False once the room begins to doze.
+  /// What lives in the room and has a clock of its own rests with it. Runs on a
+  /// timer, so that it also ends where nothing in the room moves.
+  ValueListenable<bool> get awake => _awake;
+  final ValueNotifier<bool> _awake = ValueNotifier(true);
+  Timer? _doze;
+  DateTime? _until;
+
+  void _stir(double seconds) {
+    final now = DateTime.now();
+    final until = now.add(Duration(milliseconds: (seconds * 1000).round()));
+    if (_doze != null && (_until?.isAfter(until) ?? false)) return;
+    _until = until;
+    _doze?.cancel();
+    _doze = Timer(until.difference(now), () => _awake.value = false);
+    _awake.value = true;
+  }
+
   /// Whether a ticker runs. False at rest, whatever is on the page.
   bool get ticking => _ticking;
 
@@ -28,6 +48,7 @@ class RoomClock {
 
   /// Somebody touched the room, or it has just opened.
   void poke([double seconds = RoomWake.afterTouch]) {
+    _stir(seconds);
     wake.poke(seconds);
     _start?.call();
   }
@@ -107,7 +128,9 @@ class _RoomLifeState extends State<RoomLife>
     _covered = !(ModalRoute.isCurrentOf(context) ?? true);
     if (!_opened) {
       _opened = true;
-      _clock.wake.poke(RoomWake.afterOpen);
+      _clock
+        .._stir(RoomWake.afterOpen)
+        ..wake.poke(RoomWake.afterOpen);
     }
     _follow();
   }
@@ -150,6 +173,8 @@ class _RoomLifeState extends State<RoomLife>
     widget.inSight?.removeListener(_follow);
     _clock._start = null;
     _ticker.dispose();
+    _clock._doze?.cancel();
+    _clock._awake.dispose();
     _clock.frame.dispose();
     super.dispose();
   }
@@ -160,7 +185,7 @@ class _RoomLifeState extends State<RoomLife>
     child: Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) {
-        if (!_still) _clock.poke();
+        _still ? _clock._stir(RoomWake.afterTouch) : _clock.poke();
       },
       child: widget.child,
     ),

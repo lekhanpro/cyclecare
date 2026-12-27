@@ -277,9 +277,10 @@ class TogetherTable extends ConsumerWidget {
   final VoidCallback? onBack;
   final Widget? trailing;
 
-  /// Dusk, or night in the dark appearance.
-  static RoomLight light(Brightness appearance) =>
-      appearance == Brightness.dark ? RoomLight.night : RoomLight.dusk;
+  /// It is evening at the table at any hour: dusk, or night after nightfall and in
+  /// the dark appearance.
+  static RoomLight light(RoomLight hour) =>
+      hour == RoomLight.night ? RoomLight.night : RoomLight.dusk;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

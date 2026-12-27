@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../together/together.dart' show TogetherPaths, togetherOpenProvider;
+import '../tracking/application/cycle_tracker_controller.dart';
 import 'application/partner_live_controller.dart';
 import 'application/partner_start.dart';
 import 'data/partner_inbox_repository.dart';
@@ -57,6 +58,18 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
     super.dispose();
   }
 
+  Future<void> _start() async {
+    var onboarded = false;
+    try {
+      final own = await ref.read(cycleTrackerControllerProvider.future);
+      onboarded = own.preferences.onboardingCompleted;
+    } catch (_) {
+      // Unreadable is not evidence of a phone without tracking.
+      onboarded = true;
+    }
+    await startAsPartnerIfNothingElse(onboarded: onboarded);
+  }
+
   void _pasted(String text) {
     // Called a frame after the paste, when the screen may have gone.
     if (!mounted) return;
@@ -88,7 +101,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
     setState(() => _opening = true);
     try {
       final id = await PartnerInboxRepository().receive(code);
-      await setPartnerStart(partner: true);
+      await _start();
       if (mounted) widget.onJoined?.call('local:$id');
     } on ShareCodeException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -111,7 +124,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
       ref.read(partnerLiveProvider.notifier).clearError();
       return;
     }
-    await setPartnerStart(partner: true);
+    await _start();
     if (mounted) widget.onJoined?.call('live:${link.id}');
   }
 

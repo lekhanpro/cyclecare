@@ -203,11 +203,11 @@ class RoomView extends StatelessWidget {
                 ),
               ),
             ),
-            if (light == RoomLight.dusk)
+            if (light != RoomLight.night)
               Positioned.fill(
                 child: IgnorePointer(
                   child: CustomPaint(
-                    painter: RoomVeil(words == null ? null : frame, k),
+                    painter: RoomVeil(light, words == null ? null : frame, k),
                   ),
                 ),
               ),
@@ -413,7 +413,8 @@ class _CurtainState extends State<_Curtain>
 /// Dusk is as bright as white words. A little less light on the wall, more behind
 /// the title, and a deeper sky behind words in the window.
 class RoomVeil extends CustomPainter {
-  const RoomVeil(this.frame, this.scale);
+  const RoomVeil(this.light, this.frame, this.scale);
+  final RoomLight light;
 
   /// Null without words in the window.
   final RoomFrame? frame;
@@ -425,6 +426,29 @@ class RoomVeil extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final box = Offset.zero & size;
+    if (light != RoomLight.dusk) {
+      // By day the words are dark: a little more light on the curtain behind the
+      // title. It is gone before the window.
+      final top = Rect.fromLTWH(0, 0, size.width, 150 * scale);
+      final pale = light == RoomLight.day
+          ? const Color(0xFFFFF3E2)
+          : const Color(0xFFFFD9B8);
+      canvas.drawRect(
+        top,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              pale.withValues(alpha: .46),
+              pale.withValues(alpha: .42),
+              pale.withValues(alpha: 0),
+            ],
+            stops: const [0, .56, 1],
+          ).createShader(top),
+      );
+      return;
+    }
     final window = frame;
     final glass = window == null
         ? null
@@ -466,7 +490,8 @@ class RoomVeil extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(RoomVeil old) => old.frame != frame || old.scale != scale;
+  bool shouldRepaint(RoomVeil old) =>
+      old.light != light || old.frame != frame || old.scale != scale;
 }
 
 class _Foot extends StatelessWidget {
