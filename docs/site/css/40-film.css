@@ -12,6 +12,7 @@
 @media(min-width:1024px){.hero-copy{grid-column:1/span 9}}
 @media(max-aspect-ratio:95/100){.hero{align-content:start;padding-top:max(104px,13svh)}.p-hero{width:65.5svh;left:53.7vw;top:73.8svh}.hero .state{display:none}}
 @media(max-aspect-ratio:95/100) and (max-height:739px){.p-hero{width:54.5svh;top:79.6svh}}
+@media(min-aspect-ratio:95/100) and (max-width:1023px){.hero .t2{max-width:17em}}
 .filmroll{overflow-x:clip}
 @media(max-aspect-ratio:95/100){html:not([data-film]) .p-hero{position:static;translate:none;width:min(100%,60svh);margin:26px auto 0;order:2}}
 [data-gl=on] .poster{visibility:hidden}

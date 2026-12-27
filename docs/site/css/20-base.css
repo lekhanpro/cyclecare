@@ -16,7 +16,7 @@ h2,.d2{font-size:var(--d2);line-height:.98;letter-spacing:-.038em;word-spacing:.
 @media(max-width:700px){h1{line-height:.98;letter-spacing:-.038em}h2,.d2{line-height:1.02;letter-spacing:-.03em}}
 .t1{font-size:var(--t1);line-height:1.25;font-weight:600;letter-spacing:-.018em}
 .t2{font-size:var(--t2);line-height:1.45;color:var(--soft);text-wrap:pretty}
-.small{font-size:var(--small);line-height:1.5;color:var(--muted)}
+.small{font-size:var(--small);line-height:1.5;color:var(--muted);text-wrap:pretty}
 .week{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:var(--gap);padding-inline:var(--side)}
 .week>*{grid-column:1/-1}
 .block{padding-block:calc(var(--beat)*.66)}.deep>.block{padding-block:var(--beat)}

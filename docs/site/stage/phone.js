@@ -47,7 +47,7 @@ export function glassPetals(ph) {
         float edge=max(smoothstep(.72,1.,abs(vU)),smoothstep(.86,1.,vT)); float thick=mix(.35,1.25,1.-abs(vU))*(1.-.55*vT)+edge*.5;
         vec3 a=refract(V,N,1./1.118), b=refract(V,N,1./1.125), c=refract(V,N,1./1.132); vec3 s=vec3(seen(vW,a).r,seen(vW,b).g,seen(vW,c).b);
         vec3 ab=(1.-vTint)*vec3(1.55); vec3 col=s*exp(-ab*(.55+thick*(.65+.9*(1.-cs))));
-        col+=vTint*vTint*mix(.10,.17,uNight)*pow(1.-cs*.8,1.5); vec3 rf=studio(reflect(V,N)); col=mix(col,rf*mix(vec3(1.),vTint,.35),F*.85); col+=rf*.028;
+        col+=vTint*vTint*mix(.10,.36,uNight)*pow(1.-cs*.8,1.5); vec3 rf=studio(reflect(V,N)); col=mix(col,rf*mix(vec3(1.),vTint,.35),F*.85); col+=rf*.028;
         float vein=.5+.5*sin(vU*34.+sin(vT*7.+vSeed*20.)*1.2); col*=mix(1.,.965,vein*smoothstep(.1,.5,vT)); col+=vec3(1.,.97,.98)*edge*.13*smoothstep(.2,.9,cs);
         gl_FragColor=vec4(col,uAlpha);
         #include <tonemapping_fragment>

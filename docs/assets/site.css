@@ -35,7 +35,7 @@ h2,.d2{font-size:var(--d2);line-height:.98;letter-spacing:-.038em;word-spacing:.
 @media(max-width:700px){h1{line-height:.98;letter-spacing:-.038em}h2,.d2{line-height:1.02;letter-spacing:-.03em}}
 .t1{font-size:var(--t1);line-height:1.25;font-weight:600;letter-spacing:-.018em}
 .t2{font-size:var(--t2);line-height:1.45;color:var(--soft);text-wrap:pretty}
-.small{font-size:var(--small);line-height:1.5;color:var(--muted)}
+.small{font-size:var(--small);line-height:1.5;color:var(--muted);text-wrap:pretty}
 .week{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:var(--gap);padding-inline:var(--side)}
 .week>*{grid-column:1/-1}
 .block{padding-block:calc(var(--beat)*.66)}.deep>.block{padding-block:var(--beat)}
@@ -145,6 +145,7 @@ br.m{display:none}@media(max-width:700px){br.m{display:inline}br.d{display:none}
 @media(min-width:1024px){.hero-copy{grid-column:1/span 9}}
 @media(max-aspect-ratio:95/100){.hero{align-content:start;padding-top:max(104px,13svh)}.p-hero{width:65.5svh;left:53.7vw;top:73.8svh}.hero .state{display:none}}
 @media(max-aspect-ratio:95/100) and (max-height:739px){.p-hero{width:54.5svh;top:79.6svh}}
+@media(min-aspect-ratio:95/100) and (max-width:1023px){.hero .t2{max-width:17em}}
 .filmroll{overflow-x:clip}
 @media(max-aspect-ratio:95/100){html:not([data-film]) .p-hero{position:static;translate:none;width:min(100%,60svh);margin:26px auto 0;order:2}}
 [data-gl=on] .poster{visibility:hidden}
@@ -203,7 +204,7 @@ br.m{display:none}@media(max-width:700px){br.m{display:inline}br.d{display:none}
 .pick input:checked+span{background:var(--sheet);color:var(--plum);box-shadow:0 5px 14px -6px var(--shade),inset 0 1px 0 rgb(255 255 255/.5)}.pick input:focus-visible+span{outline:3px solid var(--focus);outline-offset:3px}
 .range{margin-top:clamp(28px,3.6vw,56px)}.range .num{display:block;margin-left:-.03em}
 .days-row{display:flex;gap:min(.6vw,8px);margin-top:clamp(22px,2.6vw,40px);padding-bottom:8px}
-.days-row i{--far:0;flex:1;aspect-ratio:1;max-width:84px;border-radius:50%;position:relative;display:grid;place-items:center;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;font-size:clamp(.6875rem,1.15vw,1.0625rem);color:var(--muted);background:var(--key);box-shadow:inset 0 0 0 1px var(--line)}
+.days-row i{--far:0;flex:1;min-width:0;aspect-ratio:1;max-width:84px;border-radius:50%;position:relative;display:grid;place-items:center;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums;font-size:clamp(.6875rem,1.15vw,1.0625rem);color:var(--muted);background:var(--key);box-shadow:inset 0 0 0 1px var(--line)}
 .days-row i::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 26%,rgb(255 255 255/.9),transparent 32%),radial-gradient(circle at 50% 74%,rgb(255 255 255/.4),transparent 46%),color-mix(in srgb,var(--period),transparent 46%);box-shadow:inset 0 -6px 10px -5px rgb(90 30 52/.4),0 8px 12px -7px var(--shade);scale:0;transition:scale .52s var(--spring) calc(var(--far)*34ms)}
 .days-row i.on{color:#3a2230}.days-row i.on::before{scale:1}.days-row i[data-m]::before{background:radial-gradient(circle at 34% 26%,rgb(255 255 255/.85),transparent 30%),radial-gradient(circle at 50% 60%,var(--period),color-mix(in srgb,var(--period),#6a2743 22%))}
 [data-theme=dark] .days-row i.on:not([data-m]){color:#fff3f6}[data-theme=dark] .days-row i[data-m]{color:#2c1520}.days-row span{position:relative}
@@ -211,6 +212,7 @@ br.m{display:none}@media(max-width:700px){br.m{display:inline}br.d{display:none}
 .trend{display:grid;gap:36px;margin-top:var(--beat);align-items:center}
 @media(min-width:1024px){.trend{grid-template-columns:6fr 7fr;gap:calc(var(--gap)*3)}}
 .crop{width:100%;height:auto;border-radius:calc(var(--r) - 12px)}.trendcard{padding:12px;rotate:-1.6deg;max-width:600px}
+@media(max-width:360px){.days-row{gap:1px}.days-row i{font-size:.625rem;letter-spacing:-.03em}}
 .log .stage{padding-block:var(--beat)}.log-copy .t2{max-width:33em}
 .says{margin-top:clamp(28px,3.4vw,56px)}
 .say{display:grid;gap:26px;position:relative}
