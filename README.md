@@ -1,253 +1,262 @@
 <div align="center">
 
-<img src="assets/brand/cyclecare-wordmark.png" alt="CycleCare" width="360">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/hero-dark.webp">
+  <img src=".github/readme/hero-light.webp" width="100%" alt="CycleCare. The period tracker that minds its own business. Encrypted on your phone. No account, no ads, nothing to buy.">
+</picture>
 
-### Your cycle, your way.
+<br><br>
 
-A private, offline-first period, fertility and wellbeing tracker for Android, built with Flutter.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/badges-dark.svg">
+  <img src=".github/readme/badges-light.svg" alt="Version 3.3.0, Android 7.0 or later, Flutter 3.41.6, 2,850 tests passed, MIT license">
+</picture>
 
-[![Latest release](https://img.shields.io/github/v/release/lekhanpro/cyclecare?label=release&color=7A3E5A)](https://github.com/lekhanpro/cyclecare/releases/latest)
-[![CI](https://github.com/lekhanpro/cyclecare/actions/workflows/ci.yml/badge.svg)](https://github.com/lekhanpro/cyclecare/actions/workflows/ci.yml)
-[![Build & Release](https://github.com/lekhanpro/cyclecare/actions/workflows/build-release.yml/badge.svg)](https://github.com/lekhanpro/cyclecare/actions/workflows/build-release.yml)
-[![Flutter](https://img.shields.io/badge/Flutter-3.41.6-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
-[![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)](#install)
-[![License: MIT](https://img.shields.io/badge/License-MIT-9B7FE8)](LICENSE)
-
-[**Download for Android**](https://github.com/lekhanpro/cyclecare/releases/latest) ·
-[Release notes](docs/releases/3.3.0.md) ·
-[Website](https://cyclecare.lekhanhr.online) ·
-[Changelog](CHANGELOG.md) ·
-[Report a bug](https://github.com/lekhanpro/cyclecare/issues/new/choose)
-
-<br>
-
-<img src="docs/screenshots/home.png" width="200" alt="Today: cycle dial with the next-period estimate as a range">&nbsp;
-<img src="docs/screenshots/calendar.png" width="200" alt="Calendar with recorded periods and estimated fertile days">&nbsp;
-<img src="docs/screenshots/log.png" width="200" alt="Daily log with category bar">&nbsp;
-<img src="docs/screenshots/insights.png" width="200" alt="Insights with cycle statistics">
+[**Website**](https://cyclecare.lekhanhr.online) &nbsp;·&nbsp;
+[**Get the app**](#get-the-app) &nbsp;·&nbsp;
+[**Features**](#what-it-does) &nbsp;·&nbsp;
+[**Privacy**](#what-stays-private) &nbsp;·&nbsp;
+[**Build it**](#build-it-yourself) &nbsp;·&nbsp;
+[**Changelog**](CHANGELOG.md)
 
 </div>
 
-## Contents
+CycleCare is a period, fertility and wellbeing tracker for Android. It works without internet and without an account,
+keeps every record encrypted on the phone, and is honest about what it cannot know: the next period is a range of
+dates, never a promise.
 
-- [Why CycleCare](#why-cyclecare)
-- [Features](#features)
-- [Privacy](#privacy)
-- [How estimates work](#how-estimates-work)
-- [Screenshots](#screenshots)
-- [Install](#install)
-- [Build from source](#build-from-source)
-- [Architecture](#architecture)
-- [Documentation](#documentation)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
-
-## Why CycleCare
-
-- **Your records stay on your phone, encrypted.** Tracking works offline with
-  no account. Nothing is sent unless you turn on a feature that needs it.
-- **Estimates are shown as estimates.** The next period is a date range, never
-  a single "guaranteed" day, and it updates every day.
-- **Sharing is your decision.** Your partner gets their own dashboard from a
-  short code, sees only what you choose, and you can stop at any time.
-- **Sources you can check.** Every article cites the guidance it is based on.
-
-## Features
-
-### Tracking
-- Today shows where you are and what is next. Flow, symptoms and mood are one
-  tap, with undo. The full log saves itself and can be searched.
-- Tap or drag days on the calendar to record a period, now or years back.
-- Mood, symptoms, pain, bleeding detail, discharge, sleep, water, weight,
-  temperature, tests, intimacy, medication, notes and your own tags. Hide what
-  you do not use; hidden never means deleted.
-- Journal, CSV export and import, and a PDF or plain-text report for your
-  clinician. Sensitive fields stay out unless you add them.
-
-### Estimates and insights
-- A probability for every day, from a model that allows for periods you did
-  not log, learns your own variation and keeps updating while a period is late.
-- Ovulation from LH tests and temperature when you add them.
-- Findings in plain words with their counts, symptom timing, pain and what
-  helped, and how close past estimates came.
-- Estimates pause in pregnancy and after it, fertile days are hidden with
-  hormonal contraception, and predictions can be switched off.
-
-### Partner sharing
-- Send an eight-character code, approve the person, and they get a separate
-  dashboard: Today, Calendar, Learn and Us.
-- Phase, period estimate and support ideas are suggested; everything else is
-  off until you choose it. Intimacy, tests, medication and private notes cannot
-  be shared.
-- Updates are encrypted on your phone before they are sent. Pause removes them
-  from the server.
-- Live sharing needs a [configured server](docs/partner/connection-setup.md).
-  Without one, the app offers a one-off snapshot code.
-
-### Every stage
-- Track periods, try to conceive, follow a pregnancy, recover after a birth or
-  a loss, or understand perimenopause.
-- Week guide, appointments, movement notes, contraction timer and warning
-  signs in pregnancy. Contraception schedules and reminders.
-- Help numbers by country, one tap away.
-
-### Companion and care
-- Four clay characters live in a garden that grows a plant for each day you
-  record. No levels, no streaks, no nagging. Hide it and nothing else changes.
-- Guided breathing, comfort ideas and 48 offline articles with sources.
-- An assistant that answers from the library, or from an AI provider you
-  connect with your own key.
-
-### Design and Android
-- Liquid Glass with automatic quality levels, spring motion, eight palettes,
-  light and dark, large text, reduced motion and reduced transparency.
-- Home-screen widgets, shortcuts, discreet reminders with Taken and Snooze,
-  and app lock with PIN or fingerprint.
-
-## Privacy
-
-| Data | Where it lives |
-| --- | --- |
-| Periods, logs, notes, settings | On your phone, encrypted (AES-256-GCM, key in Android's secure storage). |
-| Backups | A file you save yourself, with an optional passphrase. Android cloud backup is off. |
-| App-lock PIN | Salted Argon2id hash in secure storage. |
-| Partner sharing | Only the categories you choose, encrypted before they are sent. |
-| Assistant | The library helper is offline. A remote provider is used only with your own key. |
-| Widget and scheduled reminders | The text they show, unencrypted in private storage. Discreet mode removes cycle details. |
-
-There are no accounts, no ads and no analytics. Versions before 3.0 contained
-Google Analytics. See [SECURITY.md](SECURITY.md) to report a vulnerability.
-
-## How estimates work
-
-The model holds many possible cycle lengths and spreads and lets your own
-records decide between them. An interval may also hide a period that was not
-logged. Lengths already ruled out by today are removed, so an estimate is never
-in the past. The range is the shortest run of days holding 80% of the chance.
-
-On simulated people the average error is 3.49 days, against 4.10 for version
-2.4, and 80% of starts fall inside the 80% range. It is slightly worse than 2.4
-for people whose cycle length keeps drifting. These are simulations, not
-clinical accuracy. Method and results:
-[prediction evaluation](docs/prediction-evaluation.md).
+- **It says "about".** Estimates come with a range that gets wider when your cycles vary, and stops when a date would make no sense.
+- **It fits your life.** First periods, everyday cycles, trying for a baby, pregnancy, after a birth or a loss, perimenopause.
+- **It leaves you alone.** No streaks, no levels, no nagging. The garden never wilts.
+- **It asks before it shares.** A partner sees only what you switch on, and is never told that a period is late.
 
 > [!IMPORTANT]
-> CycleCare is for tracking and education. It is not a contraceptive, does
-> not confirm ovulation and does not diagnose any condition. Talk to a
-> clinician about anything that worries you.
+> CycleCare is for tracking and education. It is not birth control, does not confirm ovulation and does not diagnose
+> anything. Talk to a clinician about anything that worries you.
 
-## Screenshots
+## What it does
 
-Actual Flutter renders with fictional records, captured by the screenshot test
-suite. Dark and 200% text versions of every screen are in
-[docs/screenshots](docs/screenshots).
+### Every day
 
-| Today | Partner | Journal | Cycle review |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/home-dark.png" width="190" alt="Today in dark mode"> | <img src="docs/screenshots/partner.png" width="190" alt="Partner sharing hub"> | <img src="docs/screenshots/journal.png" width="190" alt="Journal timeline"> | <img src="docs/screenshots/cycle-review.png" width="190" alt="Cycle review with pattern checks"> |
-| **Learn** | **Self-care** | **Pregnancy** | **Settings** |
-| <img src="docs/screenshots/education.png" width="190" alt="Article library"> | <img src="docs/screenshots/self-care.png" width="190" alt="Paced breathing"> | <img src="docs/screenshots/pregnancy.png" width="190" alt="Pregnancy mode"> | <img src="docs/screenshots/settings-dark.png" width="190" alt="Settings in dark mode"> |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/everyday-dark.webp">
+  <img src=".github/readme/everyday-light.webp" width="100%" alt="Four screens: Today with the cycle ring, the log with picture answers, a sentence turned into a log, and the calendar">
+</picture>
 
-## Install
+- **Today** answers one question first: where you are, and what is next.
+- **Log** has 12 kinds of record and 214 answers, each with its own picture. It saves by itself, with undo.
+- **Say it in your own words.** "Bad cramps, sad, slept 6 hours" becomes a log to check, read on the phone.
+- **Calendar** keeps recorded days solid and estimated days dotted. Tap or draw across days to put a period right.
 
-1. Download the CycleCare 3.3.0 APK from the
-   [latest release](https://github.com/lekhanpro/cyclecare/releases/latest).
-2. Optionally check it against `SHA256SUMS.txt` from the same release:
-   `sha256sum -c SHA256SUMS.txt`.
-3. Open the file on your phone and allow installs from your browser or file
-   manager when Android asks.
+### Insights and health
 
-Requires Android 7.0 (API 24) or later. The release notes say which key an
-APK is signed with: only builds with the CycleCare release key install over an
-earlier version. Make a backup first.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/insights-dark.webp">
+  <img src=".github/readme/insights-light.webp" width="100%" alt="Four screens: Insights with a finding in words, links between symptoms, a report for an appointment, and a pain map of the body">
+</picture>
 
-## Build from source
+- **One finding in plain words** comes first, then cycle lengths, symptom timing, temperature and patterns.
+- **How close estimates came:** the app checks itself against your own past cycles.
+- **A report for your appointment,** as a PDF or text. You choose what goes in.
+- **Pain map, medicines, period products with a timer, contraception and Health Connect.**
+- **Bring your history** from Clue, Flo, Apple Health, Samsung Health or a CSV file. You see it before it is added, and can undo it.
 
-Requires Flutter 3.41.6 (Dart 3.11.4), Java 17 and the Android SDK.
+### Every stage of life
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/stages-dark.webp">
+  <img src=".github/readme/stages-light.webp" width="100%" alt="Four screens: trying to conceive, week 24 of a pregnancy, after a birth, and perimenopause">
+</picture>
+
+- **Trying for a baby:** fertile days, ovulation tests, a fertility chart, and calm help while you wait.
+- **Pregnancy:** a week guide, visits, movements, a contraction timer and warning signs one tap away.
+- **After a birth or a loss** the app changes at once. After a loss, everything about a baby is gone.
+- **Perimenopause and first periods** have their own pages and words.
+
+### Care
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/care-dark.webp">
+  <img src=".github/readme/care-light.webp" width="100%" alt="Four screens: the garden, relaxing sounds, a breathing exercise with Luna the rabbit, and an article">
+</picture>
+
+- **Seven sounds to mix,** with a sleep timer, that play with the screen off.
+- **Breathing, six short courses, and 48 articles** that all name their sources.
+- **Luna, Miso, Maple and Pip** look after a garden that grows a plant for each day you record. Or hide them.
+
+### For two
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/two-dark.webp">
+  <img src=".github/readme/two-light.webp" width="100%" alt="Four screens: choosing what to share, the partner's room with a window over a lake, Together, and a question card">
+</picture>
+
+- **You choose each thing.** Notes, sex, tests, weight and medicines have no switch, so they cannot be shared.
+- **A one-off code** shows a partner today's chosen facts for 7 days. No server needed.
+- **Your partner gets their own app:** a small 3D room whose light follows the clock, with practical ways to help.
+- **Together** holds cards, games and quiet things to do on one phone.
+
+### Your phone, your look
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/yours-dark.webp">
+  <img src=".github/readme/yours-light.webp" width="100%" alt="The Today screen in five of the eight colours: rose, lavender, ocean, mint and peach">
+</picture>
+
+- **Liquid glass** that bends what is behind it, in eight colours, light and dark. Simpler glass for older phones.
+- **Six widgets,** a quick settings tile, and reminders with Done and Snooze.
+- **App lock** with a PIN or fingerprint, and a secret icon: Calendar, Notes, Weather or Moon.
+- **Large text, reduced motion and reduced transparency** follow your phone's settings.
+
+## How it works out a date
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/range-dark.webp">
+  <img src=".github/readme/range-light.webp" width="100%" alt="Next period for three made-up people. Cycles that hardly vary: 4 days wide. Vary a bit: 6 days. Vary a lot: 13 days.">
+</picture>
+
+Every coming day gets a chance. The range is the shortest run of days that should hold four in five period starts.
+Your own cycles teach it, it allows for a period you forgot to log, and each day that passes is ruled out, so an
+estimate is never in the past. Ovulation tests and temperature count for more than the calendar.
+
+On computer-made people the average error is 3.49 days, against 4.10 in version 2.4. It is slightly worse than 2.4 for
+people whose cycle length keeps drifting. These are simulations, not a claim about real accuracy. See the
+[method and all results](docs/prediction-evaluation.md).
+
+## What stays private
+
+| | Where it lives |
+| --- | --- |
+| **Periods, logs, notes, settings** | On your phone, encrypted with AES-256-GCM. The key is held by Android's secure storage. |
+| **Backup** | One file you save yourself. With a passphrase, nobody can open it without that passphrase. Android's cloud backup is off. |
+| **PIN** | Kept only as a salted Argon2id hash. |
+| **One-off partner code** | Holds only what you chose. It is not encrypted, so send it like a postcard: to one person. |
+| **Live partner updates** | Encrypted on your phone before they are sent. The server cannot read them. |
+| **AI assistant** | Off until you add your own key. Your questions go to that provider. If you also switch on sharing records, so do recent estimates, flow, moods, symptoms, pain and sleep. |
+| **Widgets and planned reminders** | The words they show are stored readable on the phone. Discreet mode removes cycle details. |
+
+There are no accounts, no ads and no analytics. Versions before 3.0 contained Google Analytics, although this README
+said they did not. Found a hole? [SECURITY.md](SECURITY.md) says how to report it.
+
+## Get the app
+
+1. Download the APK from the [latest release](https://github.com/lekhanpro/cyclecare/releases/latest). The `arm64`
+   file fits nearly every phone from the last eight years.
+2. If you like, check it with `sha256sum -c SHA256SUMS.txt`.
+3. Open the file and allow the install when Android asks. It needs Android 7.0 or later.
+
+**Where 3.3 stands**
+
+| | |
+| --- | --- |
+| Ready | Everything above on one phone, tested by 2,850 automated tests and on an Android 16 emulator |
+| A test build | 3.3.0 is signed with a test key. It installs as "CycleCare Preview", beside any older CycleCare |
+| Needs a server | Live updates between two phones. Built and tested, and hidden until a [partner server](docs/partner/connection-setup.md) is set up |
+| Not done yet | A run on a real phone, a clinician reading the health texts, and an outside review of the partner encryption |
+
+## Build it yourself
+
+You need Flutter 3.41.6, Java 17 and the Android SDK.
 
 ```sh
 git clone https://github.com/lekhanpro/cyclecare.git
 cd cyclecare
 flutter pub get --enforce-lockfile
-flutter run -P cyclecareRun=true # The app's icons are aliases, which Flutter cannot start by itself.
+flutter run -P cyclecareRun=true   # the app's icons are aliases, which Flutter cannot start by itself
 ```
 
-Checks that CI runs on every pull request:
+No `.env` file and no backend account are needed. Never commit signing keys or service credentials.
+
+<details>
+<summary><b>Tests and checks</b></summary>
+
+<br>
 
 ```sh
 flutter analyze lib test --no-pub --no-fatal-infos --no-fatal-warnings
 flutter test --no-pub
-flutter test --no-pub --dart-define=SHOTS=true test/shots/release_screens_shots_test.dart
-npm ci --prefix test/backend/partner-db && node test/backend/partner-db/validate.mjs
+flutter test --no-pub --dart-define=SHOTS=true test/shots/release_screens_shots_test.dart   # draws the screens
+npm ci --prefix test/backend/partner-db && node test/backend/partner-db/validate.mjs        # partner database rules
 ```
 
-The screenshot suite writes to `build/shots/` and is skipped in ordinary test
-runs. No `.env` file or backend account is needed for local tracking. Never
-commit service credentials or signing keys.
+Screens are written to `build/shots/`. Picture tests are skipped in an ordinary run.
 
-**Releases.** Pushing a `vX.Y.Z` tag that matches `pubspec.yaml` runs
-[Build & Release](.github/workflows/build-release.yml): analysis, tests, layout
-checks, a signed APK and app bundle, signature verification and checksums,
-then a GitHub release using `docs/releases/X.Y.Z.md` as notes.
+</details>
 
-## Architecture
+<details>
+<summary><b>Making a release</b></summary>
+
+<br>
+
+Push a tag `vX.Y.Z` that matches `pubspec.yaml`. [Build & Release](.github/workflows/build-release.yml) tests the code,
+builds a signed APK and app bundle, checks the signature and publishes them with checksums. The notes come from
+`docs/releases/X.Y.Z.md`.
+
+</details>
+
+## How it is built
 
 ```mermaid
 flowchart LR
-  UI["Screens<br/>lib/features/*/presentation"] --> APP["Controllers<br/>Riverpod providers"]
-  APP --> DOMAIN["Domain<br/>models, validation, prediction, analytics"]
-  APP --> STORE["Encrypted storage<br/>AES-256-GCM files, key in secure storage"]
-  APP -. opt-in .-> PARTNER["Partner sharing<br/>encrypted updates"]
-  APP -. opt-in .-> AI["Assistant provider<br/>user-configured"]
-  UI --> KIT["Design system<br/>lib/core/theme, lib/widgets"]
+  UI["Screens"] --> STATE["Controllers<br/>Riverpod"]
+  STATE --> RULES["Rules<br/>estimates, patterns, safety"]
+  STATE --> STORE["Encrypted store<br/>on the phone"]
+  STORE --> KEY["Key in Android's<br/>secure storage"]
+  STATE -. only if chosen .-> PARTNER["Partner server"]
+  STATE -. only if chosen .-> AI["Your AI provider"]
+  STATE --> NATIVE["Kotlin<br/>widgets, sounds, Health Connect"]
 ```
 
-| Path | Contents |
+| Path | What is in it |
 | --- | --- |
-| `lib/features/` | One folder per feature (`tracking`, `partner`, `education`, `pregnancy`, ...), split into `domain`, `application` and `presentation` |
-| `lib/core/` | Router, theme tokens, Liquid Glass materials, icons, platform bridges and services |
-| `lib/widgets/` | Shared components: glass panels, page scaffold, buttons, chips, sheets |
-| `supabase/migrations/` | Partner-sync schema and row-level security |
-| `test/` | Unit, widget and opt-in screenshot tests |
-| `tool/` | Icon-font and brand asset generators, device seeding |
+| `lib/features/` | One folder for each feature, such as `tracking`, `partner`, `pregnancy` and `together` |
+| `lib/core/` | Storage, routes, theme, reminders and links to Android |
+| `lib/widgets/` | Glass, buttons, sheets and the tab bar |
+| `android/app/src/main/kotlin/` | Widgets, the sound engine, the secret icon and Health Connect |
+| `supabase/migrations/` | The partner server: tables, access rules and clean-up |
+| `docs/site/` | Source of the [website](https://cyclecare.lekhanhr.online) |
+| `test/` | 271 test files, from single rules to whole journeys |
 
-Stack: Flutter, Riverpod, go_router, SharedPreferences, flutter_secure_storage,
-flutter_local_notifications, fl_chart and cryptography.
+> [!WARNING]
+> Do not move `flutter_secure_storage` to version 11, or let version 10 convert old keys. Either can lock people out of
+> their own records. [device_secrets.dart](lib/core/storage/device_secrets.dart) explains why, and a test guards it.
 
-## Documentation
+<details>
+<summary><b>More to read</b></summary>
 
-| Document | What it covers |
+<br>
+
+| | |
 | --- | --- |
-| [DESIGN.md](DESIGN.md) | Liquid Glass design system, tokens, icons and motion |
-| [Redesign plan](redesign/IMPLEMENTATION_PLAN.md) and [screen inventory](redesign/SCREEN_INVENTORY.md) | Scope every UI change must cover |
-| [Prediction evaluation](docs/prediction-evaluation.md) | Estimator method, metrics and replacement criteria |
-| [Article sources](docs/research/article-sources.md) | Bibliography behind the article library |
-| [Partner setup](docs/partner/connection-setup.md) | Configuring the Supabase backend for live sharing |
-| [Release verification](docs/release-verification.md) | What each release was checked against |
-| [Release notes](docs/releases) | Notes for every published version |
+| [DESIGN.md](DESIGN.md) | The glass design system, type, icons and motion |
+| [Prediction evaluation](docs/prediction-evaluation.md) | How estimates are made and measured |
+| [Article sources](docs/research/article-sources.md) | What the articles are based on |
+| [Partner setup](docs/partner/connection-setup.md) | Running the partner server |
+| [Release notes](docs/releases) | Every published version |
+| [Third-party notices](THIRD_PARTY_NOTICES.md) | Other people's work in the app and on the website |
 
-## Roadmap
+</details>
 
-- Test glass, smoothness, reminders and fingerprint unlock on physical phones.
-- Clinician review of the health text, and an outside review of the partner
-  encryption.
-- Health Connect, more languages and a Wear OS tile.
-- iOS release.
+## What is next
 
-Ideas and bug reports are welcome in
-[issues](https://github.com/lekhanpro/cyclecare/issues).
+- A run on real phones: glass, reminders, fingerprint and battery.
+- A clinician reading the health texts, and an outside review of the encryption.
+- A closed test on Google Play.
+- Later: more languages, a Wear OS tile and an iPhone version.
 
-## Contributing
+Ideas and bug reports are welcome in [issues](https://github.com/lekhanpro/cyclecare/issues). Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) before a pull request. This project follows a [code of conduct](CODE_OF_CONDUCT.md).
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. UI
-changes must follow [DESIGN.md](DESIGN.md) and keep every existing screen
-element. This project follows a [code of conduct](CODE_OF_CONDUCT.md).
-Report security issues privately as described in [SECURITY.md](SECURITY.md).
+<div align="center">
+<br>
 
-## License
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/end-dark.webp">
+  <img src=".github/readme/end-light.webp" width="100%" alt="A garden of pink flowers under a glass dome">
+</picture>
 
-[MIT](LICENSE). Icons are from [Lucide](https://lucide.dev) (ISC, see
-[tool/icons/LUCIDE_LICENSE](tool/icons/LUCIDE_LICENSE)). Bundled fonts keep
-their SIL Open Font Licenses. Reference material under `redesign/references`
-belongs to its original owners and is not shipped in the app.
+**Know your cycle. Keep it yours.**
+
+[MIT license](LICENSE) &nbsp;·&nbsp; Icons from [Lucide](https://lucide.dev) &nbsp;·&nbsp; Fonts under the SIL Open Font License &nbsp;·&nbsp; Screenshots show made-up people
+
+</div>
