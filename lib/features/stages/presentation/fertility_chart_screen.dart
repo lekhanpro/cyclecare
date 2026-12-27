@@ -16,6 +16,7 @@ import '../../../core/utils/units.dart';
 import '../../../widgets/swipe_pages.dart';
 import '../../../widgets/widgets.dart';
 import '../../pregnancy/presentation/care_widgets.dart';
+import '../../system/domain/app_look.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
 import '../../tracking/application/log_preferences_controller.dart';
@@ -238,7 +239,7 @@ class _FertilityChartScreenState extends ConsumerState<FertilityChartScreen> {
       if (bytes == null) throw StateError('No picture');
       final dir = await getTemporaryDirectory();
       final name =
-          'cyclecare-chart-${DateFormat('yyyy-MM-dd').format(cycle.start)}.png';
+          '${CurrentLook.value.fileName}-chart-${DateFormat('yyyy-MM-dd').format(cycle.start)}.png';
       final file = File('${dir.path}${Platform.pathSeparator}$name');
       await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
       // Nothing leaves the phone unless the person picks where it goes.

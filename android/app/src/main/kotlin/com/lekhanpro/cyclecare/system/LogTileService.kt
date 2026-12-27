@@ -29,20 +29,12 @@ class LogTileService : TileService() {
         tile.contentDescription = label
         tile.icon = Icon.createWithResource(
             this,
-            if (plain) plainIcon(look) else R.drawable.ic_tile_log,
+            if (plain) look.statusIcon else R.drawable.ic_tile_log,
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = ""
         // A button, not a switch: it is never "on".
         tile.state = Tile.STATE_INACTIVE
         tile.updateTile()
-    }
-
-    private fun plainIcon(look: Look): Int = when (look) {
-        Look.Calendar -> R.drawable.ic_stat_calendar
-        Look.Notes -> R.drawable.ic_stat_notes
-        Look.Weather -> R.drawable.ic_stat_weather
-        Look.Moon -> R.drawable.ic_stat_moon
-        else -> R.drawable.ic_stat_cyclecare
     }
 
     override fun onClick() {
