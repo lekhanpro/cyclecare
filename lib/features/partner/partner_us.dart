@@ -23,6 +23,9 @@ import 'partner_about_editor.dart';
 import 'partner_about_view.dart';
 import 'partner_end_dialog.dart';
 import 'partner_kit.dart';
+import 'room/room_door.dart';
+import 'room/room_page.dart';
+import 'room/room_parts.dart';
 import 'safety/sharing_safely_screen.dart';
 import 'space/space_section.dart';
 
@@ -33,10 +36,19 @@ import 'space/space_section.dart';
 class PartnerSource {
   const PartnerSource.live(PartnerLink this.link) : local = null;
   const PartnerSource.local(LocalPartnerUpdate this.local) : link = null;
+
+  /// Nobody yet: the dashboard of somebody without a code.
+  const PartnerSource.none() : link = null, local = null;
   final PartnerLink? link;
   final LocalPartnerUpdate? local;
 
-  String get id => link != null ? 'live:${link!.id}' : 'local:${local!.id}';
+  bool get isNone => link == null && local == null;
+
+  String get id => link != null
+      ? 'live:${link!.id}'
+      : local != null
+      ? 'local:${local!.id}'
+      : noCodeDashboard;
 
   /// The newest update as it is, also when it has run out. For its name and age.
   PartnerSnapshot? get snapshot => link?.snapshot ?? local?.latest;
@@ -59,21 +71,15 @@ class PartnerSource {
 class PartnerUsTab extends ConsumerWidget {
   const PartnerUsTab({
     super.key,
-    required this.title,
     required this.source,
     required this.sources,
     required this.today,
-    required this.onSelect,
-    required this.onEnterCode,
-    required this.onSavedChanged,
+    required this.onConnection,
   });
-  final String title;
   final PartnerSource source;
   final List<PartnerSource> sources;
   final DateTime today;
-  final ValueChanged<String> onSelect;
-  final VoidCallback onEnterCode;
-  final Future<void> Function() onSavedChanged;
+  final VoidCallback onConnection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -87,65 +93,64 @@ class PartnerUsTab extends ConsumerWidget {
     final shared = current?.about ?? const <AboutLine, String>{};
     // Without a dashboard's name, none: a one-off that ran out says no more.
     final name = current?.ownerName;
-    return GlassPageScaffold(
-      title: title,
-      children: [
-        TogetherSection(name: name ?? ''),
-        const SectionGap(large: true),
-        // Each connection, also while it is quiet: the space says the same
-        // sentence for every kind of silence.
-        for (final s in sources)
-          if (s.link case final link? when !link.isPairing) ...[
-            SpaceSection(
-              key: ValueKey('partner-space-${link.id}'),
-              linkId: link.id,
-              name: s.current(now, today)?.ownerName ?? '',
-            ),
-            const SectionGap(large: true),
-          ],
-        // Without an update everything about the link goes, so that a pause, a
-        // hold and a stop leave the same page.
-        if (link != null &&
-            link.isActive &&
-            current != null &&
-            link.reactionsAllowed) ...[
-          _SendThought(link: link),
-          const SectionGap(large: true),
-        ],
-        if (!pairing) ...[
-          AboutPane(
-            name: name,
-            shared: shared,
-            own: own,
-            onWrite: () => _write(context, ref, own, shared),
+    Widget wall(Widget child, {double gap = AppSpacing.xxl}) =>
+        Padding(padding: EdgeInsets.fromLTRB(16, gap, 16, 0), child: child);
+    return RoomSurface(
+      room: 'us',
+      light: TogetherTable.light,
+      builder: (context, _) => RoomScroll(
+        roomHeight: 420,
+        builder: (context, scroll) => [
+          TogetherTable(
+            title: name == null ? 'You two' : 'You and $name',
+            scroll: scroll,
           ),
-          const SectionGap(large: true),
-        ],
-        PartnerGroup(
-          children: [
-            ListRow(
-              key: const ValueKey('partner-connection'),
-              symbol: 'connect_code',
-              title: 'Connection',
-              subtitle: 'Codes, reminder, safety number, disconnect',
-              showDivider: false,
-              showChevron: true,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PartnerConnectionScreen(
-                    source: source,
-                    sources: sources,
-                    today: today,
-                    onSelect: onSelect,
-                    onEnterCode: onEnterCode,
-                    onSavedChanged: onSavedChanged,
-                  ),
+          TogetherSection(name: name ?? ''),
+          // Each connection, also while it is quiet: the space says the same
+          // sentence for every kind of silence.
+          for (final s in sources)
+            if (s.link case final link? when !link.isPairing)
+              wall(
+                SpaceSection(
+                  key: ValueKey('partner-space-${link.id}'),
+                  linkId: link.id,
+                  name: s.current(now, today)?.ownerName ?? '',
                 ),
+                gap: 32,
+              ),
+          // Without an update everything about the link goes, so that a pause, a
+          // hold and a stop leave the same page.
+          if (link != null &&
+              link.isActive &&
+              current != null &&
+              link.reactionsAllowed)
+            wall(_SendThought(link: link)),
+          if (!pairing)
+            wall(
+              AboutPane(
+                name: name,
+                shared: shared,
+                own: own,
+                onWrite: () => _write(context, ref, own, shared),
               ),
             ),
-          ],
-        ),
-      ],
+          wall(
+            PartnerGroup(
+              children: [
+                ListRow(
+                  key: const ValueKey('partner-us-connection'),
+                  symbol: 'connect_code',
+                  title: 'Connection',
+                  subtitle: 'Codes, a reminder, sharing safely',
+                  showDivider: false,
+                  showChevron: true,
+                  onTap: onConnection,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -249,115 +254,188 @@ class PartnerConnectionScreen extends ConsumerWidget {
     final shared = current == null
         ? const <PartnerCategory>[]
         : _shared(current);
-    return GlassPageScaffold(
-      title: 'Connection',
-      children: [
-        if (sources.length > 1) ...[
-          PartnerGroup(
-            title: 'Dashboards',
-            children: [
-              for (final s in sources)
-                ListRow(
-                  symbol: s.link != null ? 'partner' : null,
-                  icon: AppIcons.clock,
-                  // Without an update no name either, whatever ended it.
-                  title: s.link == null
-                      ? s.name
-                      : s.current(DateTime.now(), today)?.ownerName ??
-                            'Your partner',
-                  subtitle: s.link != null ? 'By code' : 'Snapshot',
-                  showDivider: false,
-                  selected: s.id == source.id,
-                  onTap: () {
-                    onSelect(s.id);
-                    Navigator.of(context).pop();
-                  },
+    final who = current?.ownerName ?? 'Your partner';
+    Widget wall(Widget child, {double gap = AppSpacing.xl}) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, gap, 16, 0),
+          child: SizedBox(width: double.infinity, child: child),
+        ),
+      ),
+    );
+    return RoomSurface(
+      builder: (context, _) => Scaffold(
+        backgroundColor: Colors.transparent,
+        body: RoomScroll(
+          builder: (context, _) => [
+            const RoomTopBar(title: 'Connection'),
+            const SizedBox(height: AppSpacing.md),
+            if (roomIsRoomy(context)) const RoomDoor(height: 190, rail: true),
+            wall(
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RoomHeading(
+                      link?.isPairing ?? false
+                          ? 'Waiting for approval'
+                          : at.isNone
+                          ? 'Have a partner code?'
+                          : current == null
+                          ? 'No update right now'
+                          : '$who shares these',
+                    ),
+                    if (at.isNone)
+                      const RoomText.muted(
+                        'It opens what they share with you.',
+                      ),
+                    if (current != null) ...[
+                      const SizedBox(height: 2),
+                      RoomText.muted(
+                        link == null
+                            ? 'From a snapshot, '
+                                  '${partnerWhen(current.createdAt, DateTime.now())}. '
+                                  'It does not update.'
+                            : 'Updated '
+                                  '${partnerWhen(link.updatedAt ?? current.createdAt, DateTime.now())}. '
+                                  '$who chooses, and can change it any time.',
+                      ),
+                    ],
+                  ],
                 ),
-            ],
-          ),
-          const SectionGap(),
-        ],
-        if (shared.isNotEmpty) ...[
-          const SectionHeader(title: 'Shared with you now'),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              for (final c in shared)
-                PartnerWord(symbol: partnerCategorySymbol(c), text: _label(c)),
-            ],
-          ),
-          const SectionGap(large: true),
-        ],
-        if (active) ...[const _ReminderGroup(), const SectionGap()],
-        PartnerGroup(
-          title: 'Codes',
-          children: [
-            if (active && link!.safetyNumber != null)
-              ListRow(
-                icon: AppIcons.shield,
-                title: 'Safety number',
-                subtitle: groupedSafetyNumber(link.safetyNumber!),
-                showDivider: false,
               ),
-            ListRow(
-              key: const ValueKey('partner-another-code'),
-              symbol: 'connect_code',
-              title: 'Enter another code',
-              showDivider: false,
-              showChevron: true,
-              onTap: () {
-                Navigator.of(context).pop();
-                onEnterCode();
-              },
+              gap: 28,
             ),
-            ListRow(
-              key: const ValueKey('partner-disconnect'),
-              icon: link == null ? AppIcons.trash : AppIcons.linkOff,
-              title: link == null ? 'Delete this snapshot' : 'Disconnect',
-              danger: true,
-              showDivider: false,
-              onTap: () => _remove(context, ref, at),
+            if (shared.isNotEmpty)
+              wall(
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final c in shared)
+                      PartnerWord(
+                        symbol: partnerCategorySymbol(c),
+                        text: _label(c),
+                      ),
+                  ],
+                ),
+                gap: AppSpacing.lg,
+              ),
+            // Whatever dates there are, so that a row that goes says nothing.
+            if (active) wall(const _ReminderGroup(), gap: AppSpacing.xxl),
+            if (sources.length > 1)
+              wall(
+                PartnerGroup(
+                  title: 'Whose page?',
+                  children: [
+                    for (final s in sources)
+                      ListRow(
+                        symbol: s.link != null ? 'partner' : null,
+                        icon: AppIcons.clock,
+                        // Without an update no name either, whatever ended it.
+                        title: s.link == null
+                            ? s.name
+                            : s.current(DateTime.now(), today)?.ownerName ??
+                                  'Your partner',
+                        subtitle: s.link != null ? 'By code' : 'Snapshot',
+                        showDivider: false,
+                        selected: s.id == source.id,
+                        onTap: () {
+                          onSelect(s.id);
+                          Navigator.of(context).pop();
+                        },
+                      ),
+                  ],
+                ),
+                gap: AppSpacing.xxl,
+              ),
+            wall(
+              PartnerGroup(
+                title: 'Codes',
+                children: [
+                  if (active && link!.safetyNumber != null)
+                    ListRow(
+                      icon: AppIcons.shield,
+                      title: 'Safety number',
+                      subtitle:
+                          '${groupedSafetyNumber(link.safetyNumber!)}. '
+                          'Read it out. It should match.',
+                      showDivider: false,
+                    ),
+                  ListRow(
+                    key: const ValueKey('partner-another-code'),
+                    symbol: 'connect_code',
+                    title: at.isNone ? 'Enter a code' : 'Enter another code',
+                    showDivider: false,
+                    showChevron: true,
+                    onTap: () {
+                      Navigator.of(context).pop();
+                      onEnterCode();
+                    },
+                  ),
+                ],
+              ),
+              gap: AppSpacing.xxl,
             ),
+            wall(const SharingSafelyRow()),
+            wall(
+              PartnerGroup(
+                children: [
+                  ListRow(
+                    key: const ValueKey('partner-own-cycle'),
+                    symbol: 'goal_track_cycle',
+                    title: onboarded
+                        ? 'Switch to my cycle'
+                        : 'Track my own cycle too',
+                    subtitle: 'This page stays',
+                    showDivider: false,
+                    showChevron: true,
+                    onTap: () => _ownCycle(context, onboarded: onboarded),
+                  ),
+                  if (onboarded)
+                    ListRow(
+                      symbol: 'partner',
+                      title: 'Share mine with my partner',
+                      showDivider: false,
+                      showChevron: true,
+                      onTap: () => context.push(AppRoutes.partner),
+                    ),
+                ],
+              ),
+            ),
+            if (!at.isNone)
+              wall(
+                PartnerGroup(
+                  children: [
+                    ListRow(
+                      key: const ValueKey('partner-disconnect'),
+                      icon: link == null ? AppIcons.trash : AppIcons.linkOff,
+                      title: link == null
+                          ? 'Delete this snapshot'
+                          : 'Disconnect',
+                      danger: true,
+                      showDivider: false,
+                      onTap: () => _remove(context, ref, at),
+                    ),
+                  ],
+                ),
+              ),
+            if (!at.isNone)
+              wall(
+                RoomText.muted(
+                  link == null
+                      ? 'This snapshot is kept on this phone only.'
+                      : 'Your partner decides what is here and can change it at '
+                            'any time. A copy of the last update stays on this '
+                            'phone until the next one replaces it.',
+                  size: 14,
+                ),
+              ),
           ],
         ),
-        const SectionGap(),
-        const SharingSafelyRow(),
-        const SectionGap(),
-        PartnerGroup(
-          title: 'Your own cycle',
-          children: [
-            ListRow(
-              key: const ValueKey('partner-own-cycle'),
-              symbol: 'goal_track_cycle',
-              title: onboarded
-                  ? 'Switch to my cycle'
-                  : 'Track my own cycle too',
-              subtitle: 'This dashboard stays',
-              showDivider: false,
-              showChevron: true,
-              onTap: () => _ownCycle(context, onboarded: onboarded),
-            ),
-            if (onboarded)
-              ListRow(
-                symbol: 'partner',
-                title: 'Share mine with my partner',
-                showDivider: false,
-                showChevron: true,
-                onTap: () => context.push(AppRoutes.partner),
-              ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        PartnerText.muted(
-          link == null
-              ? 'This snapshot is kept on this phone only.'
-              : 'Your partner decides what is here and can change it at any '
-                    'time. A copy of the last update stays on this phone until '
-                    'the next one replaces it.',
-          size: 13,
-        ),
-      ],
+      ),
     );
   }
 

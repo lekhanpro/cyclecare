@@ -12,6 +12,7 @@ import 'application/partner_share_settings_controller.dart';
 import 'domain/partner_code.dart';
 import 'domain/partner_share_code.dart';
 import 'partner_kit.dart';
+import 'partner_today.dart';
 import 'partner_view.dart';
 
 export 'application/partner_policy.dart' show ownerSnapshotProvider;
@@ -27,16 +28,29 @@ class PartnerPreviewScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(partnerShareSettingsProvider).valueOrNull;
     final snapshot = ref.watch(ownerSnapshotProvider);
-    return GlassPageScaffold(
-      title: 'What they see',
-      children: [
-        if (settings == null)
-          const SkeletonListRows()
-        else if (snapshot == null)
-          const PartnerNoUpdate()
-        else
-          PartnerTodayView(snapshot: snapshot, today: ref.watch(todayProvider)),
-      ],
+    if (snapshot == null) {
+      return GlassPageScaffold(
+        title: 'What they see',
+        children: [
+          if (settings == null)
+            const SkeletonListRows()
+          else
+            const PartnerNoUpdate(),
+        ],
+      );
+    }
+    // The page itself, and under it what they find in their calendar: nothing that
+    // is sent may be missing from a page with this name.
+    final today = ref.watch(todayProvider);
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: PartnerTodayRoom(
+        news: PartnerNews.update,
+        snapshot: snapshot.asOf(today),
+        live: true,
+        onBack: () => Navigator.of(context).maybePop(),
+        alsoShared: PartnerMiniPreview.lines(snapshot, today),
+      ),
     );
   }
 }

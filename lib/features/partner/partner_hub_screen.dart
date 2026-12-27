@@ -12,6 +12,7 @@ import '../../widgets/widgets.dart';
 import '../together/together.dart' show TogetherPaths, togetherOpenProvider;
 import 'application/partner_live_controller.dart';
 import 'application/partner_policy.dart';
+import 'application/partner_providers.dart';
 import 'application/partner_share_settings_controller.dart';
 import 'domain/partner_code.dart';
 import 'domain/partner_link.dart';
@@ -70,6 +71,13 @@ class PartnerHubScreen extends ConsumerWidget {
     final connected = sharing.where((l) => l.isActive).toList();
     final pairing = sharing.where((l) => l.isPairing).toList();
     final held = ref.watch(partnerHeldProvider);
+    final received =
+        live.received.isNotEmpty ||
+        (ref.watch(partnerHasSnapshotProvider).valueOrNull ?? false);
+    Future<void> openReceived() async {
+      await context.push(AppRoutes.partnerDashboard);
+      if (context.mounted) ref.invalidate(partnerHasSnapshotProvider);
+    }
 
     return RefreshIndicator(
       onRefresh: controller.refresh,
@@ -118,6 +126,8 @@ class PartnerHubScreen extends ConsumerWidget {
           if (sharing.isEmpty) ...[
             _Doors(
               live: live,
+              received: received,
+              onReceived: openReceived,
               onShare: () => live.available
                   ? _choose(context, PartnerChoosePurpose.createCode)
                   : _sendSnapshot(context, ref, chosen: false),
@@ -157,12 +167,10 @@ class PartnerHubScreen extends ConsumerWidget {
                 ListRow(
                   key: const ValueKey('partner-open-receiver'),
                   symbol: 'connect_code',
-                  title: live.received.isEmpty
-                      ? 'I have a code'
-                      : 'Shared with you',
+                  title: received ? 'Shared with you' : 'I have a code',
                   showDivider: false,
                   showChevron: true,
-                  onTap: () => context.push(AppRoutes.partnerDashboard),
+                  onTap: openReceived,
                 ),
               ],
             ),
@@ -198,8 +206,17 @@ class PartnerHubScreen extends ConsumerWidget {
 
 /// Two equal ways in, for somebody with nobody linked.
 class _Doors extends StatelessWidget {
-  const _Doors({required this.live, required this.onShare});
+  const _Doors({
+    required this.live,
+    required this.received,
+    required this.onReceived,
+    required this.onShare,
+  });
   final PartnerLiveState live;
+
+  /// Something from a partner is here already: a connection or a snapshot.
+  final bool received;
+  final VoidCallback onReceived;
   final VoidCallback onShare;
 
   @override
@@ -229,11 +246,11 @@ class _Doors extends StatelessWidget {
           ),
           PictureCard(
             key: const ValueKey('partner-open-receiver'),
-            title: live.received.isEmpty ? 'I have a code' : 'Shared with you',
-            eyebrow: live.received.isEmpty ? 'From your partner' : 'Open it',
+            title: received ? 'Shared with you' : 'I have a code',
+            eyebrow: received ? 'Open it' : 'From your partner',
             symbol: 'connect_code',
             tone: AppTone.violet,
-            onTap: () => context.push(AppRoutes.partnerDashboard),
+            onTap: onReceived,
           ),
         ],
       ),

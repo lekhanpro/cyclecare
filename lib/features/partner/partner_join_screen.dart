@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../together/together.dart' show TogetherPaths, togetherOpenProvider;
+import '../tracking/application/cycle_tracker_controller.dart';
 import 'application/partner_live_controller.dart';
 import 'application/partner_start.dart';
 import 'data/partner_inbox_repository.dart';
@@ -14,19 +15,29 @@ import 'domain/partner_share_code.dart';
 import 'domain/partner_share_settings.dart';
 import 'partner_end_dialog.dart' show TogetherLine;
 import 'partner_kit.dart';
+import 'room/room_door.dart';
+import 'room/room_page.dart';
 
 /// "I have a partner code": an optional first name, eight boxes, connect.
 ///
 /// Asks nothing about a cycle. A long one-off code can be pasted into the same
 /// boxes, alone or with the whole message around it.
 class PartnerJoinScreen extends ConsumerStatefulWidget {
-  const PartnerJoinScreen({super.key, this.onJoined, this.onBack});
+  const PartnerJoinScreen({
+    super.key,
+    this.onJoined,
+    this.onBack,
+    this.onLookAround,
+  });
 
   /// For the first page of the partner app, which has nothing beneath it.
   final VoidCallback? onBack;
 
   /// Called with the source to open: `live:<id>` or `local:<id>`.
   final ValueChanged<String>? onJoined;
+
+  /// Opens the dashboard without a code. Null where it is open already.
+  final VoidCallback? onLookAround;
 
   @override
   ConsumerState<PartnerJoinScreen> createState() => _PartnerJoinScreenState();
@@ -45,6 +56,18 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
     _code.dispose();
     _long.dispose();
     super.dispose();
+  }
+
+  Future<void> _start() async {
+    var onboarded = false;
+    try {
+      final own = await ref.read(cycleTrackerControllerProvider.future);
+      onboarded = own.preferences.onboardingCompleted;
+    } catch (_) {
+      // Unreadable is not evidence of a phone without tracking.
+      onboarded = true;
+    }
+    await startAsPartnerIfNothingElse(onboarded: onboarded);
   }
 
   void _pasted(String text) {
@@ -78,7 +101,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
     setState(() => _opening = true);
     try {
       final id = await PartnerInboxRepository().receive(code);
-      await setPartnerStart(partner: true);
+      await _start();
       if (mounted) widget.onJoined?.call('local:$id');
     } on ShareCodeException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -101,7 +124,7 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
       ref.read(partnerLiveProvider.notifier).clearError();
       return;
     }
-    await setPartnerStart(partner: true);
+    await _start();
     if (mounted) widget.onJoined?.call('live:${link.id}');
   }
 
@@ -110,124 +133,142 @@ class _PartnerJoinScreenState extends ConsumerState<PartnerJoinScreen> {
     final live = ref.watch(partnerLiveProvider).valueOrNull;
     final busy = _opening || (live?.busy ?? false);
     final available = live?.available ?? false;
-    return GlassPageScaffold(
-      title: 'Connect',
-      onBack: widget.onBack,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'Enter your partner’s code',
-            style: AppTextStyles.heading(
-              fontSize: 28,
-            ).copyWith(color: context.inkColor),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        PartnerText.muted(
-          available
-              ? 'Ask them to open Partner in CycleCare and send you a code.'
-              : 'Ask them to send you a snapshot from Partner in CycleCare, '
-                    'then paste their message here.',
-          size: 15,
-        ),
-        const SizedBox(height: AppSpacing.xxl),
-        if (available) ...[
-          PartnerCodeBoxes(
-            controller: _code,
-            enabled: !busy,
-            onPasted: _pasted,
-            onChanged: () => setState(() => _error = null),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton.icon(
-              key: const ValueKey('partner-paste'),
-              onPressed: busy ? null : _paste,
-              icon: const Icon(AppIcons.paste, size: 18),
-              label: const Text('Paste'),
+    return RoomSurface(
+      builder: (context, light) => GlassPageScaffold(
+        title: 'Come in',
+        onBack: widget.onBack,
+        children: [
+          if (roomIsRoomy(context)) ...[
+            const RoomDoor(height: 218),
+            const SizedBox(height: AppSpacing.xl),
+          ],
+          Semantics(
+            header: true,
+            child: Text(
+              'Enter your partner’s code',
+              style: AppTextStyles.heading(
+                fontSize: 28,
+              ).copyWith(color: context.inkColor),
             ),
           ),
-          _errorText(context),
-          const SizedBox(height: AppSpacing.md),
-          TextField(
-            key: const ValueKey('partner-join-name'),
-            controller: _name,
-            enabled: !busy,
-            maxLength: PartnerShareSettings.maxNameLength,
-            textCapitalization: TextCapitalization.words,
-            autofillHints: const [AutofillHints.givenName],
-            decoration: const InputDecoration(
-              labelText: 'Your first name (optional)',
-              helperText: 'So they know it is you.',
-              helperMaxLines: 3,
-              counterText: '',
+          const SizedBox(height: AppSpacing.sm),
+          PartnerText.muted(
+            available
+                ? 'Ask them to open Partner in CycleCare and send you a code.'
+                : 'Ask them to send you a snapshot from Partner in CycleCare, '
+                      'then paste their message here.',
+            size: 15,
+          ),
+          const SizedBox(height: AppSpacing.xxl),
+          if (available) ...[
+            PartnerCodeBoxes(
+              controller: _code,
+              enabled: !busy,
+              onPasted: _pasted,
+              onChanged: () => setState(() => _error = null),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(
-            key: const ValueKey('partner-connect'),
-            label: 'Connect',
-            loading: busy,
-            onPressed: _code.text.length == pairingCodeLength ? _connect : null,
-          ),
-        ] else ...[
-          TextField(
-            key: const ValueKey('partner-long-code'),
-            controller: _long,
-            enabled: !busy,
-            minLines: 3,
-            maxLines: 5,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: InputDecoration(
-              labelText: 'Their message',
-              suffixIcon: IconButton(
-                tooltip: 'Paste',
-                icon: const Icon(AppIcons.paste),
-                onPressed: () async {
-                  final data = await Clipboard.getData(Clipboard.kTextPlain);
-                  if (data?.text != null) _long.text = data!.text!;
-                },
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton.icon(
+                key: const ValueKey('partner-paste'),
+                onPressed: busy ? null : _paste,
+                icon: const Icon(AppIcons.paste, size: 18),
+                label: const Text('Paste'),
               ),
             ),
-          ),
-          _errorText(context),
+            _errorText(context),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              key: const ValueKey('partner-join-name'),
+              controller: _name,
+              enabled: !busy,
+              maxLength: PartnerShareSettings.maxNameLength,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.givenName],
+              decoration: const InputDecoration(
+                labelText: 'Your first name (optional)',
+                helperText: 'So they know it is you.',
+                helperMaxLines: 3,
+                counterText: '',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            PrimaryButton(
+              key: const ValueKey('partner-connect'),
+              label: 'Connect',
+              loading: busy,
+              onPressed: _code.text.length == pairingCodeLength
+                  ? _connect
+                  : null,
+            ),
+          ] else ...[
+            TextField(
+              key: const ValueKey('partner-long-code'),
+              controller: _long,
+              enabled: !busy,
+              minLines: 3,
+              maxLines: 5,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: InputDecoration(
+                labelText: 'Their message',
+                suffixIcon: IconButton(
+                  tooltip: 'Paste',
+                  icon: const Icon(AppIcons.paste),
+                  onPressed: () async {
+                    final data = await Clipboard.getData(Clipboard.kTextPlain);
+                    if (data?.text != null) _long.text = data!.text!;
+                  },
+                ),
+              ),
+            ),
+            _errorText(context),
+            const SizedBox(height: AppSpacing.xl),
+            PrimaryButton(
+              key: const ValueKey('partner-open-long'),
+              label: 'Open',
+              loading: busy,
+              onPressed: () {
+                final found = findPartnerCode(_long.text);
+                if (found?.kind == PartnerCodeKind.live) {
+                  setState(
+                    () => _error =
+                        'This version of CycleCare cannot connect live. Ask for '
+                        'a snapshot instead.',
+                  );
+                } else {
+                  _pasted(_long.text);
+                }
+              },
+            ),
+          ],
+          if (widget.onLookAround != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            GlassButton(
+              key: const ValueKey('partner-look-around'),
+              label: 'Just look around',
+              kind: GlassButtonKind.quiet,
+              expand: true,
+              onPressed: widget.onLookAround,
+            ),
+          ],
+          if (ref.watch(togetherOpenProvider)) ...[
+            const SectionGap(large: true),
+            TogetherLine(
+              key: const ValueKey('partner-join-together'),
+              title: 'No code yet?',
+              text: 'Time for two works on one phone. No code needed.',
+              onTap: () => context.push(TogetherPaths.home),
+            ),
+          ],
           const SizedBox(height: AppSpacing.xl),
-          PrimaryButton(
-            key: const ValueKey('partner-open-long'),
-            label: 'Open',
-            loading: busy,
-            onPressed: () {
-              final found = findPartnerCode(_long.text);
-              if (found?.kind == PartnerCodeKind.live) {
-                setState(
-                  () => _error =
-                      'This version of CycleCare cannot connect live. Ask for '
-                      'a snapshot instead.',
-                );
-              } else {
-                _pasted(_long.text);
-              }
-            },
+          const PartnerText.muted(
+            'You only see what your partner chooses. It is theirs: please do not '
+            'pass it on or use it against them.',
+            size: 13,
           ),
         ],
-        if (ref.watch(togetherOpenProvider)) ...[
-          const SectionGap(large: true),
-          TogetherLine(
-            key: const ValueKey('partner-join-together'),
-            title: 'No code yet?',
-            text: 'Time for two works on one phone. No code needed.',
-            onTap: () => context.push(TogetherPaths.home),
-          ),
-        ],
-        const SizedBox(height: AppSpacing.xl),
-        const PartnerText.muted(
-          'You only see what your partner chooses. It is theirs: please do not '
-          'pass it on or use it against them.',
-          size: 13,
-        ),
-      ],
+      ),
     );
   }
 

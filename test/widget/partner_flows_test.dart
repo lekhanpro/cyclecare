@@ -12,6 +12,7 @@ import 'package:cyclecare/features/partner/domain/partner_share_settings.dart';
 import 'package:cyclecare/features/partner/partner_hub_screen.dart';
 import 'package:cyclecare/features/partner/partner_join_screen.dart';
 import 'package:cyclecare/features/partner/partner_shell.dart';
+import 'package:cyclecare/features/partner/partner_today.dart';
 import 'package:cyclecare/features/partner/partner_view.dart';
 import 'package:cyclecare/features/tracking/domain/life_stage.dart';
 import 'package:cyclecare/widgets/widgets.dart';
@@ -240,20 +241,21 @@ void main() {
     size(tester);
     final now = DateTime.now();
     DateTime day(int n) => DateTime(now.year, now.month, now.day + n);
-    Future<void> show(PartnerSnapshot snapshot) => tester.pumpWidget(
-      PartnerTestApp(
-        key: UniqueKey(),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: PartnerTodayView(
+    Future<void> show(PartnerSnapshot snapshot) async {
+      await tester.pumpWidget(
+        PartnerTestApp(
+          key: UniqueKey(),
+          home: Scaffold(
+            body: PartnerTodayRoom(
+              news: PartnerNews.update,
               snapshot: snapshot,
-              today: day(0),
-              onDay: (_) {},
+              onCalendar: (_) {},
             ),
           ),
         ),
-      ),
-    );
+      );
+      await settle(tester);
+    }
 
     await show(
       PartnerSnapshot(
@@ -266,18 +268,12 @@ void main() {
         supportTip: 'x',
       ),
     );
-    expect(find.byType(WeekStrip), findsOneWidget);
-    // One of their own picks is the largest line, the other is right under it.
-    double sizeOf(Finder text) =>
-        tester.widget<Text>(text).style!.fontSize!;
-    expect(
-      sizeOf(key('partner-now')),
-      greaterThan(sizeOf(find.text('Luteal phase'))),
-    );
-    expect(find.text('Your partner chose this'), findsOneWidget);
-    expect(find.text('Also helps'), findsOneWidget);
-    expect(find.text('General ideas'), findsOneWidget);
+    // Their own picks first, on the sill.
+    expect(key('room-heat'), findsOneWidget);
+    expect(key('room-rest'), findsOneWidget);
+    expect(find.text('Next period'), findsOneWidget);
 
+    // The day alone, and no dates.
     await show(
       PartnerSnapshot(
         createdAt: now,
@@ -286,16 +282,11 @@ void main() {
         cycleDay: 20,
       ),
     );
-    expect(find.text('A general idea for today'), findsOneWidget);
-    for (final absent in [
-      'Your partner chose this',
-      'Also helps',
-      'General ideas',
-      'Next period',
-    ]) {
+    expect(find.text('Day 20'), findsOneWidget);
+    for (final absent in ['Next period', 'No estimate right now']) {
       expect(find.text(absent), findsNothing, reason: absent);
     }
-    expect(find.byType(WeekStrip), findsNothing);
+    expect(find.textContaining('uteal'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -376,7 +367,8 @@ void main() {
       (await SharedPreferences.getInstance()).getBool(
         PartnerKeys.startAsPartner,
       ),
-      isTrue,
+      isNull,
+      reason: 'this phone tracks a cycle, and still opens on it',
     );
 
     // The answer appears without touching anything.
@@ -399,13 +391,13 @@ void main() {
       ),
     );
     await syncNow(tester);
-    expect(find.text('Luteal phase'), findsOneWidget);
+    expect(find.text('Day 20'), findsWidgets);
     expect(find.text('Tired'), findsOneWidget);
     expect(find.text('Pizza tonight?'), findsOneWidget);
-    expect(key('partner-now'), findsOneWidget);
+    expect(key('room-words'), findsOneWidget);
 
     await tap(tester, key('partner-tab-calendar'));
-    expect(find.text('No dates here'), findsOneWidget);
+    expect(key('partner-calendar-day'), findsOneWidget);
     await tap(tester, key('partner-tab-learn'));
     expect(key('partner-article-cramps'), findsOneWidget);
     await tap(tester, key('partner-tab-us'));
@@ -414,7 +406,7 @@ void main() {
     expect(asha.links.single.reaction?.label, 'Thinking of you');
 
     // What is not shared is not mentioned.
-    await tap(tester, key('partner-connection'));
+    await tap(tester, key('partner-us-connection'));
     expect(find.text('Mood'), findsOneWidget);
     expect(find.text('Pain level'), findsNothing);
     expect(find.text('Period estimate'), findsNothing);
@@ -493,8 +485,8 @@ void main() {
     );
     await settle(tester);
     await tap(tester, key('partner-paste'));
-    expect(find.text('Luteal phase'), findsOneWidget);
-    expect(find.textContaining('one-off and does not update'), findsOneWidget);
+    expect(find.text('Day 20'), findsWidgets);
+    expect(find.textContaining('From a snapshot'), findsWidgets);
     expect(server.calls, isEmpty);
   });
 

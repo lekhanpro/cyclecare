@@ -206,6 +206,12 @@ void main() {
       prefs: ShotSeed.empty(),
       height: 5000,
     );
+    // Further along the row than it is wide.
+    await tester.dragUntilVisible(
+      find.byKey(const ValueKey('tool-medicines')),
+      find.byKey(const ValueKey('tool-partner')),
+      const Offset(-120, 0),
+    );
     await _tap(tester, find.byKey(const ValueKey('tool-medicines')));
     expect(find.text('What do you take?'), findsOneWidget);
     await _finish(tester);

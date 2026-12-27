@@ -94,14 +94,15 @@ void main() {
       expect(find.text('Time for two'), findsOneWidget);
       expect(find.text('You two'), findsOneWidget);
       expect(find.text('Cards for two'), findsOneWidget);
-      expect(find.text('Our plans'), findsOneWidget);
-      expect(find.text('Coming up'), findsNothing);
+      expect(find.text('Coming up'), findsOneWidget);
+      expect(find.text('Pick a day'), findsOneWidget);
+      expect(find.text('Kept'), findsOneWidget);
       await tester.tap(_key('go-time'));
       await tester.pumpAndSettle();
-      expect(find.text('How long have you got?'), findsOneWidget);
+      expect(_key('deal'), findsOneWidget);
     });
 
-    testWidgets('names the other person and the next two days', (tester) async {
+    testWidgets('names the other person and the next day', (tester) async {
       await open(
         tester,
         TogetherPaths.home,
@@ -121,8 +122,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('You and Sam'), findsOneWidget);
       expect(find.text('Coming up'), findsOneWidget);
-      expect(find.text('Thu 7 January, in 12 days'), findsOneWidget);
-      expect(find.text('Day 2'), findsNothing);
+      expect(find.textContaining('Day 0. '), findsOneWidget);
+      expect(find.textContaining('Day 1'), findsNothing);
     });
 
     testWidgets('is not there in first period mode', (tester) async {
@@ -158,6 +159,9 @@ void main() {
         SharedPreferences.setMockInitialValues({
           'cc.partner.start_as_partner': true,
         });
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 844);
+        addTearDown(tester.view.reset);
         final container = ProviderContainer();
         addTearDown(container.dispose);
         await container.read(cycleTrackerControllerProvider.future);
@@ -193,20 +197,23 @@ void main() {
       await tap(tester, 'deal');
       for (var card = 1; card <= 3; card++) {
         expect(find.bySemanticsLabel('Card $card of 3'), findsOneWidget);
-        expect(find.text('Finish'), findsOneWidget);
-        expect(find.text('Skip'), findsOneWidget);
+        // Once for each of the two, the far one upside down.
+        expect(find.text('Finish'), findsNWidgets(2));
+        expect(find.text('Skip'), findsNWidgets(2));
         // They weigh the same.
         expect(tester.getSize(_key('skip')), tester.getSize(_key('next')));
         await tap(tester, 'next');
       }
       expect(find.text('Keep a line about tonight'), findsOneWidget);
       await tap(tester, 'done');
-      expect(find.text('Our plans'), findsOneWidget);
+      expect(_key('go-time'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(TogetherStore.storageKey), isNull);
     });
 
-    testWidgets('Skip changes the card and not the place', (tester) async {
+    testWidgets('Skip is the same step as Next, from either side', (
+      tester,
+    ) async {
       await open(tester, TogetherPaths.time);
       await tap(tester, 'feel-talk');
       await tap(tester, 'deal');
@@ -215,7 +222,23 @@ void main() {
       final first = words();
       await tap(tester, 'skip');
       expect(words(), isNot(first));
-      expect(find.bySemanticsLabel('Card 1 of 4'), findsOneWidget);
+      expect(find.bySemanticsLabel('Card 2 of 4'), findsOneWidget);
+      // Both hands at once are one step.
+      await tester.tap(_key('next'));
+      await tester.tap(_key('far-next'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Card 3 of 4'), findsOneWidget);
+      // The other person's side does the same.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 450)),
+      );
+      await tap(tester, 'far-skip');
+      expect(find.bySemanticsLabel('Card 4 of 4'), findsOneWidget);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 450)),
+      );
+      await tap(tester, 'far-finish');
+      expect(_key('done'), findsOneWidget);
     });
 
     testWidgets('Finish ends at once and asks nothing', (tester) async {
@@ -543,7 +566,8 @@ void main() {
         pointer: 1,
       );
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('And the other thumb'), findsWidgets);
+      expect(find.text('Light it together'), findsOneWidget);
+      expect(find.textContaining('other thumb'), findsNothing);
       final two = await tester.startGesture(
         tester.getCenter(_key('circle-1')),
         pointer: 2,
@@ -554,7 +578,7 @@ void main() {
       expect(felt, isNotEmpty);
       await two.up();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Put it back when you like'), findsWidgets);
+      expect(find.text('Light it together'), findsOneWidget);
       // It waits for as long as they like.
       await tester.pump(const Duration(minutes: 5));
       expect(find.text('That was a minute.'), findsNothing);
@@ -582,7 +606,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await tester.tap(_key('hands-free'));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Put it back when you like'), findsNothing);
+      expect(find.text('Light it together'), findsWidgets);
       await tester.pumpAndSettle();
     });
   });

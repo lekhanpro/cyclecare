@@ -1,5 +1,7 @@
 // Every way into the partner pages and Together, through the app's own router:
 // a tap opens the right page, and back returns to where it began.
+import 'dart:async';
+
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/theme/cyclecare_theme.dart';
 import 'package:cyclecare/features/partner/application/partner_about_notes.dart';
@@ -9,6 +11,8 @@ import 'package:cyclecare/features/partner/data/partner_repository.dart';
 import 'package:cyclecare/features/partner/data/partner_storage.dart';
 import 'package:cyclecare/features/partner/domain/partner_about.dart';
 import 'package:cyclecare/features/partner/domain/partner_help.dart';
+import 'package:cyclecare/features/partner/data/partner_inbox_repository.dart';
+import 'package:cyclecare/features/partner/domain/partner_offers.dart';
 import 'package:cyclecare/features/partner/domain/partner_share_code.dart';
 import 'package:cyclecare/features/partner/domain/partner_topics.dart';
 import 'package:cyclecare/features/partner/partner_hub_screen.dart';
@@ -25,6 +29,7 @@ import 'package:cyclecare/features/stages/application/first_period_controller.da
 import 'package:cyclecare/features/together/application/together_controller.dart';
 import 'package:cyclecare/features/together/data/together_store.dart';
 import 'package:cyclecare/features/together/domain/together_records.dart';
+import 'package:cyclecare/features/together/presentation/time_for_two_screen.dart';
 import 'package:cyclecare/features/together/presentation/together_section.dart';
 import 'package:cyclecare/features/together/together.dart' show TogetherPaths;
 import 'package:cyclecare/features/tracking/application/cycle_tracker_controller.dart';
@@ -217,16 +222,18 @@ void main() {
     await join(tester, storage);
     await open(tester, AppRoutes.partnerDashboard, storage: storage);
 
-    expect(find.text('Asha chose this'), findsOneWidget);
-    expect(find.text('What would help'), findsNothing);
-    await tap(tester, key('partner-now-open'));
+    // Their own picks stand on the sill.
+    expect(key('room-rest'), findsOneWidget);
+    await tap(tester, key('room-heat'));
     expect(find.byType(PartnerOfferScreen), findsOneWidget);
-    expect(find.text('Start by asking'), findsOneWidget);
+    expect(find.text('Ask first'), findsOneWidget);
     await back(tester);
 
     await tap(tester, key('partner-more-help'));
     expect(find.byType(PartnerHelpScreen), findsOneWidget);
-    expect(find.byType(PartnerOfferCard), findsNWidgets(12));
+    for (final offer in partnerOffers) {
+      expect(key('partner-offer-${offer.id}'), findsOneWidget);
+    }
     expect(find.text('When pain needs help'), findsOneWidget);
     await tap(tester, key('partner-offer-rub'));
     expect(find.text('Give a gentle rub'), findsWidgets);
@@ -290,13 +297,22 @@ void main() {
       top(find.byType(TogetherSection)),
       lessThan(top(find.byType(SpaceSection))),
     );
-    expect(top(find.byType(SpaceSection)), lessThan(top(key('partner-react-proud'))));
-    expect(top(key('partner-react-proud')), lessThan(top(key('partner-about-write'))));
-    expect(top(key('partner-about-write')), lessThan(top(key('partner-connection'))));
+    expect(
+      top(find.byType(SpaceSection)),
+      lessThan(top(key('partner-react-proud'))),
+    );
+    expect(
+      top(key('partner-react-proud')),
+      lessThan(top(key('partner-about-write'))),
+    );
+    expect(
+      top(key('partner-about-write')),
+      lessThan(top(key('partner-us-connection'))),
+    );
     expect(find.text('Strong tea'), findsOneWidget);
 
     await tap(tester, key('together-go-time'));
-    expect(find.text('How long have you got?'), findsOneWidget);
+    expect(find.byType(TimeForTwoScreen), findsOneWidget);
     await back(tester);
 
     // Their own notes, beside what is shared.
@@ -307,7 +323,7 @@ void main() {
     expect(find.text('Paddington'), findsOneWidget);
     expect(find.text('You wrote these down'), findsOneWidget);
 
-    await tap(tester, key('partner-connection'));
+    await tap(tester, key('partner-us-connection'));
     expect(find.byType(PartnerConnectionScreen), findsOneWidget);
     expect(find.text('Safety number'), findsOneWidget);
     expect(key('partner-reminder'), findsOneWidget);
@@ -321,24 +337,51 @@ void main() {
 
     // Ended on the other side: the space stays in place, and says nothing.
     await tester.runAsync(() => asha.unlink(asha.links.single.id));
-    await tester.runAsync(
-      () => container.read(partnerLiveProvider.notifier).refresh(),
+    // It waits for work begun in the test's own time, so both have to run.
+    var refreshed = false;
+    unawaited(
+      container
+          .read(partnerLiveProvider.notifier)
+          .refresh()
+          .then((_) => refreshed = true),
     );
+    for (var i = 0; i < 100 && !refreshed; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(refreshed, isTrue);
     await settle(tester);
     expect(find.byType(SpaceSection, skipOffstage: false), findsOneWidget);
     expect(find.text('Strong tea'), findsNothing);
     expect(find.text('Paddington'), findsOneWidget);
 
-    await tap(tester, key('partner-connection'));
+    await tap(tester, key('partner-us-connection'));
     await tap(tester, key('partner-disconnect'));
     expect(
-      find.text('What you wrote to each other here is deleted from this phone.'),
+      find.text(
+        'What you wrote to each other here is deleted from this phone.',
+      ),
       findsOneWidget,
     );
     expect(key('partner-end-clear'), findsNothing, reason: 'nothing is kept');
     await tap(tester, key('partner-end-confirm'));
     expect(find.byType(PartnerJoinScreen), findsOneWidget);
     expect(await container.read(partnerAboutNotesProvider.future), isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('a kept snapshot has a way back for somebody who tracks', (
+    tester,
+  ) async {
+    await PartnerInboxRepository().receive(encodeShareCode(update()));
+    await open(tester, AppRoutes.partner, withServer: false);
+    await settle(tester);
+    expect(find.text('Shared with you'), findsOneWidget);
+    expect(find.text('I have a code'), findsNothing);
+    await tap(tester, key('partner-open-receiver'));
+    expect(find.byType(PartnerShell), findsOneWidget);
     await close(tester);
   });
 
@@ -360,6 +403,112 @@ void main() {
     expect(find.byType(PartnerJoinScreen), findsOneWidget);
     expect(container.read(togetherHoldProvider), TogetherHold.none);
     await close(tester);
+  });
+
+  testWidgets('a code does not change where somebody who tracks starts', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final code = encodeShareCode(
+      PartnerSnapshot(
+        createdAt: now,
+        expiresAt: now.add(const Duration(days: 7)),
+        ownerName: 'Asha',
+        cycleDay: 12,
+      ),
+    );
+    for (final (onboarded, start) in [
+      (true, HomeScreen),
+      (false, PartnerShell),
+    ]) {
+      SharedPreferences.setMockInitialValues({});
+      await open(
+        tester,
+        AppRoutes.partnerDashboard,
+        withServer: false,
+        onboarded: onboarded,
+        size: const Size(400, 3000),
+      );
+      await tester.enterText(key('partner-long-code'), code);
+      await tap(tester, key('partner-open-long'));
+      expect(key('partner-tab-today'), findsOneWidget);
+      await close(tester);
+
+      // The next start, from the very first page.
+      await open(
+        tester,
+        AppRoutes.splash,
+        withServer: false,
+        onboarded: onboarded,
+        size: const Size(400, 3000),
+      );
+      expect(find.byType(start), findsOneWidget, reason: '$onboarded');
+      // The dashboard still has it.
+      await close(tester);
+    }
+
+    // Whoever asks to look around gets that, tracking or not.
+    SharedPreferences.setMockInitialValues({});
+    await open(tester, AppRoutes.partnerDashboard, withServer: false);
+    await tap(tester, key('partner-look-around'));
+    await close(tester);
+    await open(tester, AppRoutes.splash, withServer: false);
+    expect(find.byType(PartnerShell), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('"Just look around" is a whole dashboard, and is remembered', (
+    tester,
+  ) async {
+    for (final withServer in [false, true]) {
+      SharedPreferences.setMockInitialValues({});
+      await open(tester, AppRoutes.partnerDashboard, withServer: withServer);
+      expect(find.byType(PartnerJoinScreen), findsOneWidget);
+      await tap(tester, key('partner-look-around'));
+      await close(tester);
+
+      // The next start opens Today, without asking for a code again.
+      final container = await open(
+        tester,
+        AppRoutes.partnerDashboard,
+        withServer: withServer,
+        onboarded: false,
+      );
+      expect(find.byType(PartnerShell), findsOneWidget);
+      expect(find.byType(PartnerJoinScreen), findsNothing);
+      for (final part in [
+        'room-words',
+        'partner-more-help',
+        'partner-open-together',
+        'partner-read',
+        'partner-enter-code',
+      ]) {
+        expect(key(part), findsOneWidget, reason: part);
+      }
+      await tap(tester, key('partner-more-help'));
+      expect(find.byType(PartnerHelpScreen), findsOneWidget);
+      await back(tester);
+      await tap(tester, key('partner-tab-calendar'));
+      expect(find.text('What they share stands here'), findsOneWidget);
+      await tap(tester, key('partner-tab-learn'));
+      expect(key('partner-topic-cramps'), findsOneWidget);
+      await tap(tester, key('partner-tab-us'));
+      expect(find.byType(TogetherSection), findsOneWidget);
+      expect(key('partner-about-write'), findsOneWidget);
+
+      await tap(tester, key('partner-us-connection'));
+      expect(key('partner-disconnect'), findsNothing);
+      expect(key('partner-own-cycle'), findsOneWidget);
+      await tap(tester, key('partner-another-code'));
+      expect(find.byType(PartnerJoinScreen), findsOneWidget);
+      expect(key('partner-look-around'), findsNothing);
+      await back(tester);
+      expect(container.read(togetherHoldProvider), TogetherHold.none);
+      await tap(tester, key('partner-tab-today'));
+      await tap(tester, key('partner-enter-code'));
+      expect(find.byType(PartnerJoinScreen), findsOneWidget);
+      await close(tester);
+    }
   });
 
   testWidgets('the tracking person: from the hub, Home and Care', (
@@ -407,16 +556,17 @@ void main() {
 
   testWidgets('Care leads to Together', (tester) async {
     SharedPreferences.setMockInitialValues({
-      'cc.companion.v2':
-          '{"visibility":"${CompanionVisibility.hide.name}"}',
+      'cc.companion.v2': '{"visibility":"${CompanionVisibility.hide.name}"}',
     });
     await care(tester);
     await tester.dragUntilVisible(
       key('care-together'),
-      find.descendant(
-        of: find.byType(PetScreen),
-        matching: find.byType(Scrollable),
-      ).first,
+      find
+          .descendant(
+            of: find.byType(PetScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
       const Offset(0, -300),
     );
     await tap(tester, key('care-together'));
@@ -569,10 +719,9 @@ void main() {
         container.read(appRouterProvider).go(AppRoutes.partnerDashboard);
         await settle(tester);
         await tap(tester, key('partner-tab-us'));
-        await tap(tester, key('partner-connection'));
+        await tap(tester, key('partner-us-connection'));
         await tap(tester, key('partner-disconnect'));
-        bool on() =>
-            tester.widget<SwitchRow>(key('partner-end-clear')).value;
+        bool on() => tester.widget<SwitchRow>(key('partner-end-clear')).value;
         expect(on(), isTrue, reason: 'switched on');
         if (!clear) await tap(tester, key('partner-end-clear'));
         await tap(tester, key('partner-end-confirm'));
@@ -583,8 +732,12 @@ void main() {
         );
         // The id of the one that is gone is forgotten as well.
         final prefs = await SharedPreferences.getInstance();
-        final left =
-            container.read(partnerLiveProvider).requireValue.links.single.id;
+        final left = container
+            .read(partnerLiveProvider)
+            .requireValue
+            .links
+            .single
+            .id;
         expect(prefs.getString(PartnerKeys.togetherSettled), '["$left"]');
         await close(tester);
 
@@ -592,8 +745,9 @@ void main() {
         final own = await owner(tester);
         await const TogetherStore().save(const TogetherRecords());
         container = await open(tester, AppRoutes.partner, storage: own);
-        expect(container.read(togetherHoldProvider), TogetherHold.none);
+        container.read(togetherHoldProvider);
         await settle(tester);
+        expect(container.read(togetherHoldProvider), TogetherHold.none);
         await tester.runAsync(
           () => container.read(togetherProvider.notifier).restore(_kept),
         );
@@ -633,7 +787,7 @@ void main() {
         textScale: 2,
         dark: dark,
       );
-      for (final opener in ['partner-now-open', 'partner-more-help']) {
+      for (final opener in ['room-heat', 'partner-more-help']) {
         await tap(tester, key(opener));
         expect(tester.takeException(), isNull, reason: opener);
         await back(tester);
@@ -652,7 +806,7 @@ void main() {
       }
       await tap(tester, key('partner-tab-us'));
       expect(tester.takeException(), isNull);
-      await tap(tester, key('partner-connection'));
+      await tap(tester, key('partner-us-connection'));
       expect(tester.takeException(), isNull);
       await tap(tester, key('partner-disconnect'));
       expect(tester.takeException(), isNull);

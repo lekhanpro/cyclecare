@@ -97,7 +97,9 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const PartnerTestApp(
-        home: Scaffold(body: SpaceSection(linkId: 'x', name: 'Sam')),
+        home: Scaffold(
+          body: SpaceSection(linkId: 'x', name: 'Sam'),
+        ),
       ),
     );
     await settle(tester);
@@ -109,7 +111,9 @@ void main() {
     expect(key('space-section'), findsNothing);
   });
 
-  testWidgets('off at first; looking at it does not turn it on', (tester) async {
+  testWidgets('off at first; looking at it does not turn it on', (
+    tester,
+  ) async {
     await pair(tester, on: false);
     await show(tester, owner);
     expect(key('space-question'), findsNothing);
@@ -161,10 +165,7 @@ void main() {
     final question = shown(tester).question!;
     await tap(tester, key('space-question'));
     // Skip is there from the start; Save needs a pick.
-    expect(
-      tester.widget<GlassButton>(key('space-skip')).onPressed,
-      isNotNull,
-    );
+    expect(tester.widget<GlassButton>(key('space-skip')).onPressed, isNotNull);
     expect(tester.widget<GlassButton>(key('space-save')).onPressed, isNull);
     await tap(tester, key('space-pick-${question.picks[1]}'));
     await tap(tester, key('space-save'));
@@ -223,7 +224,10 @@ void main() {
 
     await tap(tester, key('space-add-plan'));
     await tap(tester, key('space-idea-$ownPlanIdea'));
-    expect(tester.widget<GlassButton>(key('space-save-plan')).onPressed, isNull);
+    expect(
+      tester.widget<GlassButton>(key('space-save-plan')).onPressed,
+      isNull,
+    );
     await tester.enterText(key('space-plan-words'), 'Fix the bike');
     await tester.pump();
     await tap(tester, key('space-save-plan'));

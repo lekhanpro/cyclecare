@@ -116,7 +116,11 @@ void main() {
       expect(asha.view.gate, SpaceGate.closed);
       expect(asha.state.needsSending(_start), isTrue);
       sam.take(asha.send());
-      expect(sam.view.gate, SpaceGate.off, reason: 'neither turns the other on');
+      expect(
+        sam.view.gate,
+        SpaceGate.off,
+        reason: 'neither turns the other on',
+      );
       sam.edit((s) => s.turnedOn());
       expect(sam.view.gate, SpaceGate.open);
       asha.take(sam.send());
@@ -126,7 +130,14 @@ void main() {
     test('every cause on the other side looks the same', () {
       open();
       sam.edit((s) => s.plannedNew('walk', '', null));
-      asha.edit((s) => s.answered(asha.view.question!.id, asha.view.question!.picks.first, '', _start));
+      asha.edit(
+        (s) => s.answered(
+          asha.view.question!.id,
+          asha.view.question!.picks.first,
+          '',
+          _start,
+        ),
+      );
       sync();
       SpaceView at({bool reachable = true}) => SpaceView.of(
         sam.state,
@@ -146,27 +157,30 @@ void main() {
       expect(paused.gate, SpaceGate.closed);
     });
 
-    test('the owner is told of their own pause and hold, and nothing shows', () {
-      open();
-      asha.edit((s) => s.plannedNew('walk', '', null));
-      for (final (paused, held, gate) in [
-        (true, false, SpaceGate.paused),
-        (false, true, SpaceGate.held),
-        (true, true, SpaceGate.held),
-      ]) {
-        final view = SpaceView.of(
-          asha.state,
-          linkId: _link,
-          isOwner: true,
-          today: _start,
-          reachable: true,
-          paused: paused,
-          held: held,
-        );
-        expect(view.gate, gate);
-        expect(view.plans, isEmpty);
-      }
-    });
+    test(
+      'the owner is told of their own pause and hold, and nothing shows',
+      () {
+        open();
+        asha.edit((s) => s.plannedNew('walk', '', null));
+        for (final (paused, held, gate) in [
+          (true, false, SpaceGate.paused),
+          (false, true, SpaceGate.held),
+          (true, true, SpaceGate.held),
+        ]) {
+          final view = SpaceView.of(
+            asha.state,
+            linkId: _link,
+            isOwner: true,
+            today: _start,
+            reachable: true,
+            paused: paused,
+            held: held,
+          );
+          expect(view.gate, gate);
+          expect(view.plans, isEmpty);
+        }
+      },
+    );
 
     test('off takes everything off both phones', () {
       open();
@@ -179,7 +193,10 @@ void main() {
       asha.edit((s) => s.turnedOff());
       expect(jsonEncode(asha.state.toJson()), isNot(matches('ashaline|sam')));
       sync();
-      expect(jsonEncode(sam.state.toJson()), isNot(matches('asha|samline|samplan')));
+      expect(
+        jsonEncode(sam.state.toJson()),
+        isNot(matches('asha|samline|samplan')),
+      );
       // On again is a fresh start.
       asha.edit((s) => s.turnedOn());
       sync();
@@ -330,7 +347,14 @@ void main() {
       expect(sam.view.question!.id, isNot(second));
       // Hearing of it once more does not bring it up again.
       final after = sam.view;
-      asha.edit((s) => s.answered(asha.view.question!.id, asha.view.question!.picks[0], '', _start));
+      asha.edit(
+        (s) => s.answered(
+          asha.view.question!.id,
+          asha.view.question!.picks[0],
+          '',
+          _start,
+        ),
+      );
       sam.take(asha.send());
       expect(sam.view, after);
     });
@@ -380,8 +404,9 @@ void main() {
       // counter.
       final text = sam.view.describe().replaceAll(RegExp('"[a-z0-9]{8}"'), '');
       expect(
-        RegExp(r'\d{3,}').allMatches(text.replaceAll('2027-01-09', '')
-            .replaceAll(RegExp(r'q\d{3}'), '')),
+        RegExp(r'\d{3,}').allMatches(
+          text.replaceAll('2027-01-09', '').replaceAll(RegExp(r'q\d{3}'), ''),
+        ),
         isEmpty,
       );
     });
@@ -479,7 +504,10 @@ void main() {
         asha.edit((s) => s.plannedNew('walk', '', null));
         sam.edit((s) => s.plannedNew('film', '', null));
         sync();
-        expect(asha.view.plans.map((p) => p.title), isNot(contains('zebra crossing')));
+        expect(
+          asha.view.plans.map((p) => p.title),
+          isNot(contains('zebra crossing')),
+        );
         expect(shared(asha), shared(sam));
       });
     }
@@ -589,7 +617,11 @@ void main() {
       open();
       expect(asha.state.needsSending(asha.today), isFalse);
       later(20);
-      expect(asha.state.needsSending(asha.today), isFalse, reason: 'nothing in it');
+      expect(
+        asha.state.needsSending(asha.today),
+        isFalse,
+        reason: 'nothing in it',
+      );
       asha.edit((s) => s.plannedNew('walk', '', null));
       sync();
       later(14);
@@ -617,12 +649,20 @@ void main() {
           ['good2', 'unknown', 'x', '', 1],
           for (var i = 0; i < 60; i++) ['p$i', 'walk', '', '', 1],
         ],
-        'mk': {'good1': {'r': ['maybe', 1]}, 'x y': {}, 'z': 4},
+        'mk': {
+          'good1': {
+            'r': ['maybe', 1],
+          },
+          'x y': {},
+          'z': 4,
+        },
         'rq': [
           ['r1', 'kiss', '2026-12-28', 1],
           ['r2', 'hug', 'today', 1],
         ],
-        'rp': {'r1': ['sure', 1]},
+        'rp': {
+          'r1': ['sure', 1],
+        },
         'rm': 'all',
       });
       expect(half.answers.single.line, startsWith('abc xxx'));
@@ -642,35 +682,78 @@ void main() {
         0 => null,
         1 => random.nextInt(1 << 30) - 5,
         2 => random.nextDouble() * 1e300,
-        3 => ['q001', 'walk', 'on_it', '2026-12-28', '\uD800'][random.nextInt(5)],
+        3 => [
+          'q001',
+          'walk',
+          'on_it',
+          '2026-12-28',
+          '\uD800',
+        ][random.nextInt(5)],
         4 => random.nextBool(),
         5 => [for (var i = 0; i < random.nextInt(6); i++) noise(depth + 1)],
-        _ => {for (var i = 0; i < random.nextInt(5); i++) 'k$i': noise(depth + 1)},
+        _ => {
+          for (var i = 0; i < random.nextInt(5); i++) 'k$i': noise(depth + 1),
+        },
       };
       open();
       for (var i = 0; i < 3000; i++) {
         final half = {
-          for (final k in ['v', 'mv', 'b', 'on', 'e', 's', 'po', 'an', 'sk', 'pl', 'mk', 'rq', 'rp', 'rm'])
+          for (final k in [
+            'v',
+            'mv',
+            'b',
+            'on',
+            'e',
+            's',
+            'po',
+            'an',
+            'sk',
+            'pl',
+            'mk',
+            'rq',
+            'rp',
+            'rm',
+          ])
             k: random.nextInt(3) == 0
                 ? noise(0)
-                : [noise(0), {'r001': noise(1), 'p1': noise(1)}, 5][random.nextInt(3)],
+                : [
+                    noise(0),
+                    {'r001': noise(1), 'p1': noise(1)},
+                    5,
+                  ][random.nextInt(3)],
         };
         sam.state.receive(half, _start).settled(_start);
-        SpaceView.of(sam.state.receive({...half, 'on': 1, 's': 9999 + i, 'mv': 1}, _start),
-            linkId: _link, isOwner: false, today: _start, reachable: true);
+        SpaceView.of(
+          sam.state.receive({...half, 'on': 1, 's': 9999 + i, 'mv': 1}, _start),
+          linkId: _link,
+          isOwner: false,
+          today: _start,
+          reachable: true,
+        );
       }
     });
 
     test('a number far ahead is refused', () {
       open();
       final before = sam.view;
-      sam.take({...asha.state.mine.toJson(), 'pl': [['p1', 'walk', '', '', 1]], 's': 1 << 40});
+      sam.take({
+        ...asha.state.mine.toJson(),
+        'pl': [
+          ['p1', 'walk', '', '', 1],
+        ],
+        's': 1 << 40,
+      });
       expect(sam.view, before);
     });
 
     test('a half for a later reader says so, and its new keys are kept', () {
       open();
-      final half = {...asha.state.mine.toJson(), 's': 99, 'mv': 2, 'zz': 'later'};
+      final half = {
+        ...asha.state.mine.toJson(),
+        's': 99,
+        'mv': 2,
+        'zz': 'later',
+      };
       sam.take(half.cast());
       expect(sam.view.gate, SpaceGate.update);
       sam.restart();
@@ -727,7 +810,11 @@ void _scramble(
 }) {
   DateTime? day() => random.nextInt(3) == 0
       ? null
-      : DateTime(asha.today.year, asha.today.month, asha.today.day + random.nextInt(9));
+      : DateTime(
+          asha.today.year,
+          asha.today.month,
+          asha.today.day + random.nextInt(9),
+        );
   for (var i = 0; i < steps; i++) {
     final p = random.nextBool() ? asha : sam;
     final view = p.view;
@@ -755,7 +842,10 @@ void _scramble(
           case 9 when p.isOwner:
             return s.askedFor(HelpIdea.values[random.nextInt(10)], p.today);
           case 10 when !p.isOwner && view.asks.isNotEmpty:
-            return s.replied(view.asks.first.id, AskReply.values[random.nextInt(2)]);
+            return s.replied(
+              view.asks.first.id,
+              AskReply.values[random.nextInt(2)],
+            );
           default:
             return s;
         }

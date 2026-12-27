@@ -6,6 +6,18 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.3.0] — 2026-12-27
+
+Release notes: [docs/releases/3.3.0.md](docs/releases/3.3.0.md).
+
+### Added
+- The partner pages as a rendered room with light by the hour
+  (`lib/features/partner/room`), and "Just look around" without a code.
+
+### Fixed
+- Opening a partner's code no longer changes the start screen of a person who
+  tracks.
+
 ## [3.2.0] — 2026-12-27
 
 Release notes: [docs/releases/3.2.0.md](docs/releases/3.2.0.md).

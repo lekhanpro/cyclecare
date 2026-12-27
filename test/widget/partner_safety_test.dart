@@ -2,6 +2,8 @@
 // before sharing, no partner page for first period mode or under 18, and
 // "Sharing safely".
 
+import 'dart:convert';
+
 import 'package:cyclecare/core/router/app_router.dart';
 import 'package:cyclecare/core/services/security_service.dart';
 import 'package:cyclecare/features/health/application/help_region_controller.dart';
@@ -20,7 +22,9 @@ import 'package:cyclecare/features/partner/safety/sharing_safely_screen.dart';
 import 'package:cyclecare/features/settings/application/app_lock_controller.dart';
 import 'package:cyclecare/features/stages/application/first_period_controller.dart';
 import 'package:cyclecare/features/tracking/domain/life_stage.dart';
+import 'package:cyclecare/features/pet/pet_models.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,7 +62,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     server = FakePartnerServer();
-    security = SecurityService(localAuth: FakeAuth(), hasher: const FastHasher());
+    security = SecurityService(
+      localAuth: FakeAuth(),
+      hasher: const FastHasher(),
+    );
   });
 
   PartnerRepository phone(MemoryPartnerStorage storage) => PartnerRepository(
@@ -128,7 +135,10 @@ void main() {
           securityServiceProvider.overrideWithValue(security),
           ...overrides,
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: RepaintBoundary(
+          key: const ValueKey('whole-app'),
+          child: MaterialApp.router(routerConfig: router),
+        ),
       ),
     );
     await settle(tester);
@@ -143,8 +153,8 @@ void main() {
       for (final text in tester.widgetList<Text>(find.byType(Text))) {
         words.add(
           (text.data ?? text.textSpan!.toPlainText())
-              // Every pair of phones has its own safety number.
-              .replaceAll(RegExp(r'\d{3} \d{3}'), 'number'),
+          // Every pair of phones has its own safety number.
+          .replaceAll(RegExp(r'\d{3} \d{3}'), 'number'),
         );
       }
       for (final icon in tester.widgetList<Icon>(find.byType(Icon))) {
@@ -152,6 +162,7 @@ void main() {
       }
     }
     // And the page behind "Connection".
+    await tap(tester, key('partner-tab-today'));
     await tap(tester, key('partner-connection'));
     for (final text in tester.widgetList<Text>(find.byType(Text))) {
       words.add(
@@ -164,10 +175,42 @@ void main() {
     return words;
   }
 
+  /// Every tab and the page about the connection, as they are drawn.
+  Future<List<int>> draw(WidgetTester tester) async {
+    final prints = <int>[];
+    Future<void> print() async {
+      final box = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('whole-app')),
+      );
+      final bytes = await tester.runAsync(() async {
+        final image = await box.toImage();
+        final data = await image.toByteData();
+        image.dispose();
+        return data!.buffer.asUint8List();
+      });
+      prints.add(Object.hashAll(bytes!));
+    }
+
+    for (final tab in ['calendar', 'learn', 'us', 'today']) {
+      await tap(tester, key('partner-tab-$tab'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await print();
+    }
+    return prints;
+  }
+
   testWidgets('4. paused, held, stopped, expired and offline are one page', (
     tester,
   ) async {
+    // The companion looks where it likes, the same on every page. Without it only
+    // the page itself can differ.
+    SharedPreferences.setMockInitialValues({
+      'cc.companion.v2': jsonEncode(
+        const CompanionState(visibility: CompanionVisibility.hide).toJson(),
+      ),
+    });
     final pages = <String, List<String>>{};
+    final pictures = <String, List<int>>{};
     for (final state in ['paused', 'held', 'stopped', 'expired', 'offline']) {
       server = FakePartnerServer();
       final (asha, _, storage) = await link(
@@ -187,13 +230,17 @@ void main() {
       );
       if (state == 'offline') server.offline = true;
       await show(tester, const PartnerShell(), storage: storage);
+      pictures[state] = await draw(tester);
       pages[state] = await read(tester);
       await tester.pumpWidget(const SizedBox());
     }
     expect(pages['paused'], contains('No update right now'));
     for (final MapEntry(key: state, value: page) in pages.entries) {
       expect(page, pages['paused'], reason: state);
+      // Not only the words: every pixel.
+      expect(pictures[state], pictures['paused'], reason: state);
     }
+    expect(pictures['paused']!.toSet(), hasLength(4), reason: 'it did draw');
     expect(
       pages['paused']!.join(' ').toLowerCase(),
       isNot(matches(r'paused|stopped|ended|waiting|not connected|\d\d:\d\d')),
@@ -239,7 +286,11 @@ void main() {
   testWidgets('the app lock is asked before a code, an approval and more, and '
       'never before less', (tester) async {
     await security.setPin('4826');
-    await show(tester, const PartnerHubScreen(), storage: MemoryPartnerStorage());
+    await show(
+      tester,
+      const PartnerHubScreen(),
+      storage: MemoryPartnerStorage(),
+    );
     await tap(tester, key('partner-start'));
     await tap(tester, key('partner-choose-done'));
     expect(find.text('Enter your PIN'), findsOneWidget);
@@ -309,7 +360,14 @@ void main() {
     expect(key('partner-review'), findsOneWidget);
     expect(find.text('Sam sees this'), findsOneWidget);
     expect(find.text('Still right?'), findsOneWidget);
-    await tap(tester, key('partner-review-right'));
+    // In the middle, clear of the page title.
+    await Scrollable.ensureVisible(
+      tester.element(key('partner-review-right')),
+      alignment: 0.5,
+    );
+    await tester.pump();
+    await tester.tap(key('partner-review-right'));
+    await settle(tester);
     expect(key('partner-review'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
@@ -355,7 +413,7 @@ void main() {
         await show(tester, page, storage: storage);
         if (page is PartnerShell) {
           await tap(tester, key('partner-tab-us'));
-          await tap(tester, key('partner-connection'));
+          await tap(tester, key('partner-us-connection'));
         }
         await tap(tester, key('partner-safety'));
         expect(find.byType(SharingSafelyScreen), findsOneWidget);
@@ -365,7 +423,9 @@ void main() {
       }
     });
 
-    testWidgets('keeps nothing: not the visit, not the country', (tester) async {
+    testWidgets('keeps nothing: not the visit, not the country', (
+      tester,
+    ) async {
       final opened = <Uri>[];
       final prefs = await SharedPreferences.getInstance();
       await show(

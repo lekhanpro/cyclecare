@@ -10,55 +10,58 @@ import '../support/partner_app.dart';
 Finder key(String value) => find.byKey(ValueKey(value));
 
 void main() {
-  testWidgets('"About me" is switched on by writing a line, and off by emptying '
-      'them', (tester) async {
-    tester.view.physicalSize = const Size(400, 3600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    var settings = const PartnerShareSettings();
-    await tester.pumpWidget(
-      PartnerTestApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: StatefulBuilder(
-              builder: (context, setState) => PartnerShareToggles(
-                settings: settings,
-                onChanged: (next) => setState(() => settings = next),
-                note: const SizedBox.shrink(),
+  testWidgets(
+    '"About me" is switched on by writing a line, and off by emptying '
+    'them',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 3600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var settings = const PartnerShareSettings();
+      await tester.pumpWidget(
+        PartnerTestApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) => PartnerShareToggles(
+                  settings: settings,
+                  onChanged: (next) => setState(() => settings = next),
+                  note: const SizedBox.shrink(),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(key('partner-edit-about'), findsNothing);
+      );
+      await tester.pumpAndSettle();
+      expect(key('partner-edit-about'), findsNothing);
 
-    // Leaving, or saving nothing, shares nothing.
-    await tester.tap(key('partner-choose-about'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AboutEditorScreen), findsOneWidget);
-    await tester.tap(key('partner-about-save'));
-    await tester.pumpAndSettle();
-    expect(settings.categories, isEmpty);
+      // Leaving, or saving nothing, shares nothing.
+      await tester.tap(key('partner-choose-about'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AboutEditorScreen), findsOneWidget);
+      await tester.tap(key('partner-about-save'));
+      await tester.pumpAndSettle();
+      expect(settings.categories, isEmpty);
 
-    await tester.tap(key('partner-choose-about'));
-    await tester.pumpAndSettle();
-    await tester.enterText(key('partner-about-film'), ' Paddington ');
-    await tester.tap(key('partner-about-save'));
-    await tester.pumpAndSettle();
-    expect(settings.about, {AboutLine.film: 'Paddington'});
-    expect(settings.categories, {PartnerCategory.about});
+      await tester.tap(key('partner-choose-about'));
+      await tester.pumpAndSettle();
+      await tester.enterText(key('partner-about-film'), ' Paddington ');
+      await tester.tap(key('partner-about-save'));
+      await tester.pumpAndSettle();
+      expect(settings.about, {AboutLine.film: 'Paddington'});
+      expect(settings.categories, {PartnerCategory.about});
 
-    await tester.tap(key('partner-edit-about'));
-    await tester.pumpAndSettle();
-    expect(find.text('Paddington'), findsOneWidget);
-    await tester.enterText(key('partner-about-film'), '');
-    await tester.tap(key('partner-about-save'));
-    await tester.pumpAndSettle();
-    expect(settings.about, isEmpty);
-    expect(settings.categories, isEmpty);
-  });
+      await tester.tap(key('partner-edit-about'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paddington'), findsOneWidget);
+      await tester.enterText(key('partner-about-film'), '');
+      await tester.tap(key('partner-about-save'));
+      await tester.pumpAndSettle();
+      expect(settings.about, isEmpty);
+      expect(settings.categories, isEmpty);
+    },
+  );
 
   testWidgets('the editor fits 320 px at 200% text and asks nothing already '
       'known', (tester) async {

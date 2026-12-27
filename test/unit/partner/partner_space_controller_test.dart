@@ -82,50 +82,60 @@ void main() {
     expect(partner.view()!.plans, hasLength(2));
   }
 
-  test('off until both choose it, and until then nothing about it is sent',
-      () async {
-    id = await pairPhones(owner, partner);
-    expect(owner.view()!.gate, SpaceGate.off);
-    expect(partner.view()!.gate, SpaceGate.off);
-    final before = await partner.read(id, PartnerMessageKind.snapshot);
-    expect(before.keys, isNot(contains('us')));
+  test(
+    'off until both choose it, and until then nothing about it is sent',
+    () async {
+      id = await pairPhones(owner, partner);
+      expect(owner.view()!.gate, SpaceGate.off);
+      expect(partner.view()!.gate, SpaceGate.off);
+      final before = await partner.read(id, PartnerMessageKind.snapshot);
+      expect(before.keys, isNot(contains('us')));
 
-    // The partner alone: kept on this phone, because the owner's app may be an
-    // older one that would take it for a new phrase.
-    await partner.act().turnOn();
-    await syncBoth(owner, partner);
-    expect(server.count('react'), 0);
-    expect(partner.view()!.gate, SpaceGate.closed);
-    expect(await partner.act().addPlan('walk'), isNotNull, reason: 'closed');
+      // The partner alone: kept on this phone, because the owner's app may be an
+      // older one that would take it for a new phrase.
+      await partner.act().turnOn();
+      await syncBoth(owner, partner);
+      expect(server.count('react'), 0);
+      expect(partner.view()!.gate, SpaceGate.closed);
+      expect(await partner.act().addPlan('walk'), isNotNull, reason: 'closed');
 
-    await owner.act().turnOn();
-    await syncBoth(owner, partner);
-    expect(owner.view()!.gate, SpaceGate.open);
-    expect(partner.view()!.gate, SpaceGate.open);
-  });
+      await owner.act().turnOn();
+      await syncBoth(owner, partner);
+      expect(owner.view()!.gate, SpaceGate.open);
+      expect(partner.view()!.gate, SpaceGate.open);
+    },
+  );
 
-  test('answers, plans, requests and replies cross, unreadable on the way',
-      () async {
-    await pairAndOpen();
-    await fill();
-    await owner.act().ask(HelpIdea.rest);
-    await syncBoth(owner, partner);
-    final ask = partner.view()!.asks.single;
-    expect(ask.wish, HelpIdea.rest);
-    await partner.act().reply(ask.id, AskReply.onIt);
-    final plan = partner.view()!.plans.firstWhere((p) => !p.ownIdea);
-    await partner.act().removePlan(plan.id);
-    await syncBoth(owner, partner);
-    expect(owner.view()!.asks.single.reply, AskReply.onIt);
-    expect(owner.view()!.plans.single.title, 'partnerplan');
-    for (final word in ['ownerline', 'partnerline', 'ownerplan', 'on_it', 'rest"']) {
-      expect(server.everything, isNot(contains(word)));
-    }
-    // Asking is one way.
-    expect(await partner.act().ask(HelpIdea.hug), isNull);
-    await syncBoth(owner, partner);
-    expect(owner.view()!.asks, hasLength(1));
-  });
+  test(
+    'answers, plans, requests and replies cross, unreadable on the way',
+    () async {
+      await pairAndOpen();
+      await fill();
+      await owner.act().ask(HelpIdea.rest);
+      await syncBoth(owner, partner);
+      final ask = partner.view()!.asks.single;
+      expect(ask.wish, HelpIdea.rest);
+      await partner.act().reply(ask.id, AskReply.onIt);
+      final plan = partner.view()!.plans.firstWhere((p) => !p.ownIdea);
+      await partner.act().removePlan(plan.id);
+      await syncBoth(owner, partner);
+      expect(owner.view()!.asks.single.reply, AskReply.onIt);
+      expect(owner.view()!.plans.single.title, 'partnerplan');
+      for (final word in [
+        'ownerline',
+        'partnerline',
+        'ownerplan',
+        'on_it',
+        'rest"',
+      ]) {
+        expect(server.everything, isNot(contains(word)));
+      }
+      // Asking is one way.
+      expect(await partner.act().ask(HelpIdea.hug), isNull);
+      await syncBoth(owner, partner);
+      expect(owner.view()!.asks, hasLength(1));
+    },
+  );
 
   test('two quiet phones stay quiet', () async {
     await pairAndOpen();
@@ -141,15 +151,17 @@ void main() {
     expect(owner.view()!.opened, hasLength(1));
   });
 
-  test('size says nothing: a line more is the same length on the server',
-      () async {
-    await pairAndOpen();
-    Object length(String key) => (server.links[id]![key] as String).length;
-    final (one, two) = (length('ciphertext'), length('reaction'));
-    expect(one, two);
-    await fill();
-    expect((length('ciphertext'), length('reaction')), (one, two));
-  });
+  test(
+    'size says nothing: a line more is the same length on the server',
+    () async {
+      await pairAndOpen();
+      Object length(String key) => (server.links[id]![key] as String).length;
+      final (one, two) = (length('ciphertext'), length('reaction'));
+      expect(one, two);
+      await fill();
+      expect((length('ciphertext'), length('reaction')), (one, two));
+    },
+  );
 
   group('sharing about the cycle and the space', () {
     test('neither needs the other: with nothing chosen the space still works, '
@@ -207,61 +219,62 @@ void main() {
       expect(partner.view()!.opened, hasLength(1));
     });
 
-    test('first period mode or an age under 18 closes it on either phone',
-        () async {
-      await pairAndOpen();
-      await partner.act().addPlan('walk');
-      partner.container.read(phoneClosed.notifier).state =
-          PartnerClosed.under18;
-      final replies = server.count('react');
-      await syncBoth(owner, partner);
-      expect(partner.view(id), isNull);
-      expect(await partner.act(id).addPlan('film'), isNotNull);
-      expect(server.count('react'), replies);
+    test(
+      'first period mode or an age under 18 closes it on either phone',
+      () async {
+        await pairAndOpen();
+        await partner.act().addPlan('walk');
+        partner.container.read(phoneClosed.notifier).state =
+            PartnerClosed.under18;
+        final replies = server.count('react');
+        await syncBoth(owner, partner);
+        expect(partner.view(id), isNull);
+        expect(await partner.act(id).addPlan('film'), isNotNull);
+        expect(server.count('react'), replies);
 
-      owner.container.read(phoneClosed.notifier).state =
-          PartnerClosed.firstPeriods;
-      await owner.live.sync();
-      expect(owner.view(id), isNull);
-      expect(server.links[id]!['ciphertext'], isNull);
-    });
+        owner.container.read(phoneClosed.notifier).state =
+            PartnerClosed.firstPeriods;
+        await owner.live.sync();
+        expect(owner.view(id), isNull);
+        expect(server.links[id]!['ciphertext'], isNull);
+      },
+    );
 
-    test('it is in no code and no preview, with everything switched on',
-        () async {
-      await pairAndOpen(share: {...PartnerCategory.values});
-      await owner.settings.agree(
-        PartnerShareSettings(
-          categories: PartnerCategory.values.toSet(),
-          note: 'hello',
-          helps: const {HelpIdea.hug},
-        ),
-        stage: owner.container.read(testPolicyProvider)!,
-      );
-      await fill();
-      final code = owner.container.read(ownerSnapshotProvider)!;
-      final settings = owner.container
-          .read(partnerShareSettingsProvider)
-          .requireValue;
-      final preview = owner.container.read(partnerPreviewProvider(settings))!;
-      for (final snapshot in [code, preview, partner.link.snapshot!]) {
-        expect(snapshot.toJson().keys, isNot(contains('us')));
-        expect(snapshot.toJson().keys, isNot(contains('rx')));
-        final payload = encodeShareCode(snapshot).split('-')[1];
-        final text = utf8.decode(
-          base64Url.decode(base64Url.normalize(payload)),
-          allowMalformed: true,
+    test(
+      'it is in no code and no preview, with everything switched on',
+      () async {
+        await pairAndOpen(share: {...PartnerCategory.values});
+        await owner.settings.agree(
+          PartnerShareSettings(
+            categories: PartnerCategory.values.toSet(),
+            note: 'hello',
+            helps: const {HelpIdea.hug},
+          ),
+          stage: owner.container.read(testPolicyProvider)!,
         );
-        expect(text, isNot(matches('ownerline|partnerline|ownerplan|"us"')));
-      }
-    });
+        await fill();
+        final code = owner.container.read(ownerSnapshotProvider)!;
+        final settings = owner.container
+            .read(partnerShareSettingsProvider)
+            .requireValue;
+        final preview = owner.container.read(partnerPreviewProvider(settings))!;
+        for (final snapshot in [code, preview, partner.link.snapshot!]) {
+          expect(snapshot.toJson().keys, isNot(contains('us')));
+          expect(snapshot.toJson().keys, isNot(contains('rx')));
+          final payload = encodeShareCode(snapshot).split('-')[1];
+          final text = utf8.decode(
+            base64Url.decode(base64Url.normalize(payload)),
+            allowMalformed: true,
+          );
+          expect(text, isNot(matches('ownerline|partnerline|ownerplan|"us"')));
+        }
+      },
+    );
 
     test('a full space never holds up an update', () async {
       await pairAndOpen();
       for (var i = 0; i < SpaceLimits.plans; i++) {
-        expect(
-          await owner.act().addPlan(ownPlanIdea, words: '本' * 60),
-          isNull,
-        );
+        expect(await owner.act().addPlan(ownPlanIdea, words: '本' * 60), isNull);
       }
       await owner.live.sync();
       final repository = owner.container.read(partnerRepositoryProvider);
@@ -314,10 +327,9 @@ void main() {
       expect(server.links[id]!['reactions_allowed'], isTrue);
       expect(partner.link.reactionsAllowed, isFalse);
       expect(
-        await partner.container.read(partnerRepositoryProvider).react(
-          id,
-          PartnerReaction.dinner,
-        ),
+        await partner.container
+            .read(partnerRepositoryProvider)
+            .react(id, PartnerReaction.dinner),
         isFalse,
       );
       await partner.act().addPlan('walk');
@@ -342,46 +354,48 @@ void main() {
       partner = await partner.restarted();
       partner.later(const Duration(hours: 1));
       expect(
-        await partner.container.read(partnerRepositoryProvider).react(
-          id,
-          PartnerReaction.proud,
-        ),
+        await partner.container
+            .read(partnerRepositoryProvider)
+            .react(id, PartnerReaction.proud),
         isFalse,
       );
       partner.later(const Duration(days: 1));
       expect(
-        await partner.container.read(partnerRepositoryProvider).react(
-          id,
-          PartnerReaction.proud,
-        ),
+        await partner.container
+            .read(partnerRepositoryProvider)
+            .react(id, PartnerReaction.proud),
         isTrue,
       );
     });
   });
 
   group('older versions', () {
-    test('3.1 on the partner’s side reads the update and ignores the rest',
-        () async {
-      await pairAndOpen(share: {PartnerCategory.mood, PartnerCategory.name});
-      await fill();
-      final message = await partner.read(id, PartnerMessageKind.snapshot);
-      expect(message, contains('us'));
-      final old = _read31(message);
-      expect(old['mood'], 'Calm');
-      expect(old['ownerName'], 'Asha');
-    });
+    test(
+      '3.1 on the partner’s side reads the update and ignores the rest',
+      () async {
+        await pairAndOpen(share: {PartnerCategory.mood, PartnerCategory.name});
+        await fill();
+        final message = await partner.read(id, PartnerMessageKind.snapshot);
+        expect(message, contains('us'));
+        final old = _read31(message);
+        expect(old['mood'], 'Calm');
+        expect(old['ownerName'], 'Asha');
+      },
+    );
 
-    test('3.1 on the owner’s side reads the phrase and ignores the rest',
-        () async {
-      await pairAndOpen();
-      await partner.live.react(id, PartnerReaction.dinner);
-      await partner.act().addPlan('walk');
-      await partner.live.sync();
-      final message = await owner.read(id, PartnerMessageKind.reaction);
-      expect(message, contains('us'));
-      // What 3.1 does with it: PartnerReaction.fromId(message['r']).
-      expect(message['r'], 'dinner');
-    });
+    test(
+      '3.1 on the owner’s side reads the phrase and ignores the rest',
+      () async {
+        await pairAndOpen();
+        await partner.live.react(id, PartnerReaction.dinner);
+        await partner.act().addPlan('walk');
+        await partner.live.sync();
+        final message = await owner.read(id, PartnerMessageKind.reaction);
+        expect(message, contains('us'));
+        // What 3.1 does with it: PartnerReaction.fromId(message['r']).
+        expect(message['r'], 'dinner');
+      },
+    );
 
     test('a server without migration 005: phrases work, the space stays '
         'closed and is tried again after a day', () async {
@@ -394,10 +408,9 @@ void main() {
       expect(owner.view()!.gate, SpaceGate.closed);
       expect(server.links[id]!['reaction'], isNull);
       expect(
-        await partner.container.read(partnerRepositoryProvider).react(
-          id,
-          PartnerReaction.proud,
-        ),
+        await partner.container
+            .read(partnerRepositoryProvider)
+            .react(id, PartnerReaction.proud),
         isTrue,
       );
       await owner.live.sync();
@@ -422,57 +435,60 @@ void main() {
       await partner.live.sync();
       server.shortReplies = true;
       await partner.act().turnOn();
-      expect(
-        (await partner.live.react(id, PartnerReaction.help)).name,
-        'sent',
-      );
+      expect((await partner.live.react(id, PartnerReaction.help)).name, 'sent');
       await owner.live.sync();
       expect(owner.link.reaction, PartnerReaction.help);
     });
 
-    test('after an update from 3.1 the message it had opened is read again',
-        () async {
-      await pairAndOpen();
-      await fill();
-      for (final phone in [owner, partner]) {
-        // As 3.1 left it: the number is known, the space was never seen.
-        final links = jsonDecode(phone.storage.values[PartnerKeys.links]!) as List;
-        for (final l in links) {
-          (l as Map).remove('rv');
+    test(
+      'after an update from 3.1 the message it had opened is read again',
+      () async {
+        await pairAndOpen();
+        await fill();
+        for (final phone in [owner, partner]) {
+          // As 3.1 left it: the number is known, the space was never seen.
+          final links =
+              jsonDecode(phone.storage.values[PartnerKeys.links]!) as List;
+          for (final l in links) {
+            (l as Map).remove('rv');
+          }
+          phone.storage.values[PartnerKeys.links] = jsonEncode(links);
+          final spaces =
+              jsonDecode(phone.storage.values[PartnerKeys.space]!) as Map;
+          (spaces[id] as Map).remove('theirs');
+          phone.storage.values[PartnerKeys.space] = jsonEncode(spaces);
         }
-        phone.storage.values[PartnerKeys.links] = jsonEncode(links);
-        final spaces = jsonDecode(phone.storage.values[PartnerKeys.space]!) as Map;
-        (spaces[id] as Map).remove('theirs');
-        phone.storage.values[PartnerKeys.space] = jsonEncode(spaces);
-      }
-      owner = await owner.restarted();
-      partner = await partner.restarted();
-      expect(owner.view()!.gate, SpaceGate.closed);
-      final sent = server.count('publish') + server.count('react');
-      await syncBoth(owner, partner);
-      expect(owner.view()!.opened, hasLength(1));
-      expect(partner.view()!.opened, hasLength(1));
-      expect(server.count('publish') + server.count('react'), sent);
-    });
+        owner = await owner.restarted();
+        partner = await partner.restarted();
+        expect(owner.view()!.gate, SpaceGate.closed);
+        final sent = server.count('publish') + server.count('react');
+        await syncBoth(owner, partner);
+        expect(owner.view()!.opened, hasLength(1));
+        expect(partner.view()!.opened, hasLength(1));
+        expect(server.count('publish') + server.count('react'), sent);
+      },
+    );
   });
 
   group('a crash', () {
-    test('between saving the space and saving the number loses nothing',
-        () async {
-      final frail = _CrashingStorage();
-      partner = SpacePhone(server, storage: frail);
-      await partner.start();
-      await pairAndOpen();
-      await owner.act().addPlan(ownPlanIdea, words: 'ownerplan');
-      await owner.live.sync();
-      frail.failOn = PartnerKeys.links;
-      await partner.live.sync();
-      frail.failOn = null;
-      partner = await partner.restarted();
-      expect(partner.view()!.plans.single.title, 'ownerplan');
-      await partner.live.sync();
-      expect(partner.view()!.plans, hasLength(1));
-    });
+    test(
+      'between saving the space and saving the number loses nothing',
+      () async {
+        final frail = _CrashingStorage();
+        partner = SpacePhone(server, storage: frail);
+        await partner.start();
+        await pairAndOpen();
+        await owner.act().addPlan(ownPlanIdea, words: 'ownerplan');
+        await owner.live.sync();
+        frail.failOn = PartnerKeys.links;
+        await partner.live.sync();
+        frail.failOn = null;
+        partner = await partner.restarted();
+        expect(partner.view()!.plans.single.title, 'ownerplan');
+        await partner.live.sync();
+        expect(partner.view()!.plans, hasLength(1));
+      },
+    );
 
     test('before the space is saved leaves the number for next time', () async {
       final frail = _CrashingStorage();
@@ -517,18 +533,23 @@ void main() {
       expect(owner.view()!.plans, hasLength(1));
     });
 
-    test('links that cannot be read are no reason to clear the spaces',
-        () async {
-      await pairAndOpen();
-      await fill();
-      final links = owner.storage.values[PartnerKeys.links]!;
-      owner.storage.values[PartnerKeys.links] = '{broken';
-      await owner.restarted();
-      expect(owner.storage.values[PartnerKeys.space], contains('partnerline'));
-      owner.storage.values[PartnerKeys.links] = links;
-      final again = await owner.restarted();
-      expect(again.view(id)!.opened, hasLength(1));
-    });
+    test(
+      'links that cannot be read are no reason to clear the spaces',
+      () async {
+        await pairAndOpen();
+        await fill();
+        final links = owner.storage.values[PartnerKeys.links]!;
+        owner.storage.values[PartnerKeys.links] = '{broken';
+        await owner.restarted();
+        expect(
+          owner.storage.values[PartnerKeys.space],
+          contains('partnerline'),
+        );
+        owner.storage.values[PartnerKeys.links] = links;
+        final again = await owner.restarted();
+        expect(again.view(id)!.opened, hasLength(1));
+      },
+    );
   });
 
   group('the end', () {
@@ -548,9 +569,7 @@ void main() {
         await fill();
         final (by, other) = byOwner ? (owner, partner) : (partner, owner);
         server.offline = offline;
-        byOwner
-            ? await by.live.stopSharing()
-            : await by.live.disconnect(id);
+        byOwner ? await by.live.stopSharing() : await by.live.disconnect(id);
         expectNoWords(by);
         expect(by.view(id), isNull);
         server.offline = false;
@@ -575,15 +594,17 @@ void main() {
       expect(await partner.act(id).addPlan('walk'), isNotNull);
     });
 
-    test('a link that ran out is gone from the server, and so are the words',
-        () async {
-      await pairAndOpen();
-      await fill();
-      server.links.remove(id);
-      await syncBoth(owner, partner);
-      expectNoWords(owner);
-      expectNoWords(partner);
-    });
+    test(
+      'a link that ran out is gone from the server, and so are the words',
+      () async {
+        await pairAndOpen();
+        await fill();
+        server.links.remove(id);
+        await syncBoth(owner, partner);
+        expectNoWords(owner);
+        expectNoWords(partner);
+      },
+    );
 
     test('deleting the records ends it like stopping', () async {
       await pairAndOpen();
@@ -595,10 +616,7 @@ void main() {
     test('erase leaves nothing here, and nothing readable there', () async {
       await pairAndOpen();
       await fill();
-      await erasePartnerData(
-        repository: owner.open(),
-        storage: owner.storage,
-      );
+      await erasePartnerData(repository: owner.open(), storage: owner.storage);
       expect(owner.storage.values, isEmpty);
       expect(server.links, isEmpty);
       expect(await owner.container.read(partnerSpacesProvider.future), isEmpty);
@@ -657,7 +675,9 @@ Map<String, Object?> _read31(Map<String, dynamic> j) {
     'cycleDay': read<num>('cd')?.toInt(),
     'nextPeriod': d('np'),
     'mood': read<String>('m'),
-    'symptoms': j['s'] is List ? [...(j['s'] as List).whereType<String>()] : null,
+    'symptoms': j['s'] is List
+        ? [...(j['s'] as List).whereType<String>()]
+        : null,
     'painLevel': read<num>('p')?.toInt(),
     'note': read<String>('no'),
     'day': d('d'),
