@@ -82,38 +82,22 @@ class WebBackupCard extends ConsumerWidget {
     final status = ref.watch(backupStatusProvider).valueOrNull;
     if (status == null || !status.due) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InfoBanner(
-              symbol: 'backup',
-              title: status.lastAt == null
-                  ? 'Your records are only in this browser'
-                  : 'Time for a new backup',
-              message:
-                  'If website data is cleared, they are gone. A backup file '
-                  'brings them back.',
-            ),
-            const SizedBox(height: AppSpacing.md),
-            PrimaryButton(
-              label: 'Save a backup',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const DataBackupScreen(),
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () async {
-                await ref.read(fullBackupServiceProvider).snoozeReminder();
-                ref.invalidate(backupStatusProvider);
-              },
-              child: const Text('In a few days'),
-            ),
-          ],
+      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
+      child: InfoBanner(
+        symbol: 'backup',
+        title: status.lastAt == null
+            ? 'Your records are only in this browser'
+            : 'Time for a new backup',
+        message: 'If website data is cleared, a backup file brings them back.',
+        actionLabel: 'Save a backup',
+        onAction: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const DataBackupScreen()),
         ),
+        // Comes back in a few days.
+        onDismiss: () async {
+          await ref.read(fullBackupServiceProvider).snoozeReminder();
+          ref.invalidate(backupStatusProvider);
+        },
       ),
     );
   }

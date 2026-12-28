@@ -16,7 +16,17 @@ class LookAroundFrame extends StatelessWidget {
     if (records == null || !records.lookingAround) return child;
     final accent = context.accent;
     return Column(
+      // Drawn after the app, though it stands above it: pages hide everything
+      // drawn before them from screen readers.
+      verticalDirection: VerticalDirection.up,
       children: [
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: child,
+          ),
+        ),
         Material(
           color: accent.surface,
           child: SafeArea(
@@ -36,18 +46,14 @@ class LookAroundFrame extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: records.host.reload,
-                    child: Text('Leave', style: TextStyle(color: accent.onSurface)),
+                    child: Text(
+                      'Leave',
+                      style: TextStyle(color: accent.onSurface),
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-        ),
-        Expanded(
-          child: MediaQuery.removePadding(
-            context: context,
-            removeTop: true,
-            child: child,
           ),
         ),
       ],

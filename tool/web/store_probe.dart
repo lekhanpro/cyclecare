@@ -7,6 +7,7 @@ import 'dart:js_interop_unsafe';
 
 import 'package:cyclecare/core/services/secret_hasher.dart';
 import 'package:cyclecare/core/storage/device_secrets.dart';
+import 'package:cyclecare/core/storage/encrypted_preferences_store.dart';
 import 'package:cyclecare/core/storage/web/open_web_host.dart';
 import 'package:cyclecare/core/storage/web/web_records.dart';
 import 'package:cyclecare/core/storage/web/web_vault.dart';
@@ -80,9 +81,9 @@ Future<Object?> _run(String what, Map<String, Object?> args) async {
       await records.vault.unprotect();
       return true;
     case 'openWithoutDamaged':
-      return '${(await records.store.openWithoutDamaged()).runtimeType}';
+      return await records.store.openWithoutDamaged() is StoreOpened;
     case 'startFresh':
-      return '${(await records.startFresh()).runtimeType}';
+      return await records.startFresh() is StoreOpened;
     case 'healed':
       return records.store.healed;
     case 'erase':

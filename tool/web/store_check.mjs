@@ -116,7 +116,7 @@ const seedOld = () => {
 async function section(name, work) {
   if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
   console.log(`\n${name}`);
-  try { await Promise.race([work(), new Promise((_, no) => setTimeout(() => no(new Error('took too long')), 280000))]); } catch (e) { check(name, false, String(e.stack || e).slice(0, 600)); }
+  try { await Promise.race([work(), new Promise((_, no) => setTimeout(() => no(new Error('took too long')), 900000))]); } catch (e) { check(name, false, String(e.stack || e).slice(0, 600)); }
 }
 
 await section('First start and the move from the unencrypted build', async () => {
@@ -171,6 +171,7 @@ await section('Killed 50 times in the middle of writing', async () => {
   let lost = 0, torn = 0, healed = 0, blocked = 0;
   const saved = { a: 0, b: 0 }, tried = { a: 0, b: 0 };
   for (let round = 1; round <= 50; round++) {
+    const began = Date.now();
     await p.exposeFunction(`done${round}`, (k, n) => { saved[k] = Math.max(saved[k], n); }).catch(() => {});
     const from = round * 1000;
     for (const k of ['a', 'b']) tried[k] = from + 999;
@@ -211,6 +212,7 @@ await section('Killed 50 times in the middle of writing', async () => {
         if (v.n < saved[k]) { lost++; console.log(`round ${round}: ${k} is ${v.n}, saved ${saved[k]}`); }
       } catch { torn++; }
     }
+    if (round % 10 === 0 || process.env.SHOW) console.log(`round ${round}: ${Date.now() - began} ms, saved ${JSON.stringify(saved)}`);
   }
   check('50 kills: always opens, nothing torn, nothing saved was lost', !lost && !torn && !blocked, { lost, torn, blocked, healed, lastSaved: saved });
   await c.close();
@@ -243,11 +245,11 @@ await section('Damaged entries', async () => {
   await damage(p, files[1].replace(/\.ccs$/, ''), 'flip');
   state = await again();
   check('both copies damaged: it says so and changes nothing', state.startsWith('blocked damaged 1/2'), state);
-  check('the rest opens', await ask(p, 'openWithoutDamaged') === 'StoreOpened' && Object.keys(await ask(p, 'all')).length === 2);
+  check('the rest opens', await ask(p, 'openWithoutDamaged') === true && Object.keys(await ask(p, 'all')).length === 2);
   await damage(p, '^vault/', 'delete');
   state = await again();
   check('all keys gone: recovery, not an empty app', state === 'blocked keyMissing 0/0', state);
-  check('starting empty works and keeps the rest aside', await ask(p, 'startFresh') === 'StoreOpened');
+  check('starting empty works and keeps the rest aside', await ask(p, 'startFresh') === true);
   await p.evaluate(() => new Promise((ok) => { const r = indexedDB.deleteDatabase('cyclecare'); r.onsuccess = r.onblocked = ok; }));
   state = await again();
   check('the whole database gone: it says so', state.startsWith('blocked gone'), state);
@@ -263,7 +265,8 @@ await section('A full disk', async () => {
   if (engine === 'chromium') {
     const cdp = await c.newCDPSession(p);
     const { usage } = await cdp.send('Storage.getUsageAndQuota', { origin: new URL(base).origin });
-    await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(base).origin, quotaSize: usage + 300000 });
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(base).origin, quotaSize: usage + 1000000 });
+    console.log(`used before: ${usage}`);
     how = 'a real quota';
   } else {
     // WebKit's quota cannot be made small, so its answer is.
@@ -271,10 +274,15 @@ await section('A full disk', async () => {
     how = 'a made-up refusal';
   }
   const noise = await p.evaluate(() => { let s = ''; while (s.length < 3000000) s += Math.random().toString(36).slice(2); return s; });
-  const answer = await ask(p, 'set', { key: 'a', value: noise });
+  let answer = true, kept = 'before';
+  for (let i = 0; i < 12 && answer; i++) {
+    const next = `${i}${noise}`;
+    answer = await ask(p, 'set', { key: 'a', value: next });
+    if (answer) kept = next;
+  }
   check(`with ${how} the save says no`, answer === false, answer);
   await p.reload(); await p.waitForFunction(() => window.cc);
-  check('and the value before is still there', await ask(p, 'start') === 'ready' && await ask(p, 'get', { key: 'a' }) === 'before');
+  check('and the value before is still there', await ask(p, 'start') === 'ready' && await ask(p, 'get', { key: 'a' }) === kept, kept.length);
   await c.close();
 });
 

@@ -61,7 +61,7 @@ async function open(context, page) {
   });
   return p;
 }
-const words = (p) => p.evaluate(() => [...document.querySelectorAll('flt-semantics, flt-semantics input')].map((e) => e.getAttribute('aria-label') || [...e.childNodes].filter((n) => n.nodeType === 3 || n.tagName === 'SPAN').map((n) => n.textContent).join(' ')).filter(Boolean).join('\n'));
+const words = (p) => p.evaluate(() => [...document.querySelectorAll('flt-semantics, flt-semantics input')].map((e) => e.getAttribute('aria-label') || [...e.childNodes].filter((n) => n.nodeType === 3 || /^(SPAN|H\d)$/.test(n.tagName)).map((n) => n.textContent).join(' ')).filter(Boolean).join('\n'));
 async function sees(p, text, timeout = 25000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
@@ -73,10 +73,9 @@ async function sees(p, text, timeout = 25000) {
 async function press(p, label) {
   if (!await sees(p, label)) throw new Error(`not on the page: ${label}\n${(await words(p)).slice(0, 600)}`);
   const spot = await p.evaluate((label) => {
-    const all = [...document.querySelectorAll('flt-semantics')].filter((e) => ((e.getAttribute('aria-label') || '') + ' ' + [...e.childNodes].filter((n) => n.nodeType === 3 || n.tagName === 'SPAN').map((n) => n.textContent).join(' ')).trim().split('\n')[0] === label);
+    const all = [...document.querySelectorAll('flt-semantics')].filter((e) => ((e.getAttribute('aria-label') || '') + ' ' + [...e.childNodes].filter((n) => n.nodeType === 3 || /^(SPAN|H\d)$/.test(n.tagName)).map((n) => n.textContent).join(' ')).trim().split('\n')[0] === label);
     const e = all.find((e) => e.getAttribute('role') === 'button') || all[0];
     if (!e) return null;
-    e.scrollIntoView({ block: 'center' });
     const r = e.getBoundingClientRect();
     return [r.x + r.width / 2, r.y + r.height / 2];
   }, label);
@@ -94,6 +93,13 @@ async function fill(p, index, text) {
   await sleep(200);
 }
 const picture = (p, name) => p.screenshot({ path: path.join(shots, `${engine}-${name}.png`) });
+// Moves the page until something with this label is on it.
+async function reach(p, label) {
+  for (let i = 0; i < 14; i++) {
+    if ((await words(p)).includes(label)) return;
+    await p.mouse.move(195, 500); await p.mouse.wheel(0, 350); await sleep(500);
+  }
+}
 const go = async (p, route) => { await p.evaluate((r) => { location.hash = '#' + r; }, route); await sleep(900); };
 
 const everything = (p) => p.evaluate(async () => {
@@ -148,9 +154,11 @@ await part('Update from the unencrypted build', async (now) => {
   check('and the records are there at the next start', await sees(p, 'Calendar'));
 
   await go(p, '/settings');
-  await press(p, 'Privacy and lock').catch(async () => { await p.mouse.wheel(0, 500); await sleep(500); await press(p, 'Privacy and lock'); });
+  await reach(p, 'Privacy and lock');
+  await press(p, 'Privacy and lock');
   check('the lock page says what each lock does', await sees(p, 'The PIN stops someone who picks up your phone.'));
   await picture(p, 'lock-page');
+  await reach(p, 'Passphrase');
   await press(p, 'Passphrase');
   await sees(p, 'Lock my records');
   await fill(p, 0, 'purple tram sings');
@@ -176,15 +184,16 @@ await part('Update from the unencrypted build', async (now) => {
   await second.close();
 
   await go(p, '/settings');
-  await press(p, 'Your data').catch(async () => { await p.mouse.wheel(0, 500); await sleep(500); await press(p, 'Your data'); });
+  await reach(p, 'Your data');
+  await press(p, 'Your data');
   check('the browser\'s answer is shown', await sees(p, 'your records'));
   await picture(p, 'your-data');
-  for (let i = 0; i < 6 && !(await words(p)).includes('Erase everything'); i++) { await p.mouse.move(195, 500); await p.mouse.wheel(0, 500); await sleep(400); }
-  await p.mouse.move(195, 500); await p.mouse.wheel(0, 2000); await sleep(600);
+  await reach(p, 'Erase everything');
   await press(p, 'Erase everything');
   await sees(p, 'This cannot be undone.');
-  await p.mouse.move(195, 500); await p.mouse.wheel(0, 2000); await sleep(600);
+  await reach(p, 'Type ERASE to confirm');
   await fill(p, 0, 'ERASE');
+  await reach(p, 'Erase everything');
   await press(p, 'Erase everything');
   check('after erasing it starts over', await sees(p, 'Before you start', 30000));
   const gone = await everything(p);
