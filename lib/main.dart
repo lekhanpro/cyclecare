@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/platform/app_restart.dart';
 import 'core/platform/launch_route_bridge.dart';
+import 'core/platform/reader_fields.dart';
 import 'core/platform/system_appearance_sync.dart';
 import 'core/platform/web_frame.dart';
 import 'core/platform/web_releases.dart';
@@ -30,6 +31,7 @@ import 'features/system/application/look_controller.dart';
 Future<void> main() async {
   startWebFrame();
   WidgetsFlutterBinding.ensureInitialized();
+  watchReaderFields();
 
   // Portrait only. Not awaited: it is on its way to Android long before the
   // records are open, and the first frame waits for those.

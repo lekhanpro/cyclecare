@@ -4,7 +4,7 @@ name: Web tryout
 # WebKit, the engine of Safari. Keeps a report with pictures. Publishes nothing.
 on:
   push:
-    branches: ['cc/web-try', 'cc/web-all']
+    branches: ['cc/web-all']
 
 permissions:
   contents: read

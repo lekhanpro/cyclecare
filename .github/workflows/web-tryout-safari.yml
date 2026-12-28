@@ -1,11 +1,10 @@
 name: Web tryout, Safari pictures
 
 # Asks the real Safari of an iPhone simulator how it hands see-through pictures
-# to the drawing engine. Runs only when the probe changes.
+# to the drawing engine. Walks through the app there too.
 on:
   push:
-    branches: ['cc/web-try']
-    paths: ['tool/web/tryout/safari/**', '.github/workflows/web-tryout-safari.yml']
+    branches: ['cc/web-all']
 
 permissions:
   contents: read

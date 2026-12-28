@@ -8,6 +8,7 @@
   const errors = [];
   addEventListener('webglcontextlost', () => errors.push('webglcontextlost at ' + Math.round(performance.now())), true);
   addEventListener('webglcontextrestored', () => errors.push('webglcontextrestored at ' + Math.round(performance.now())), true);
+  addEventListener('securitypolicyviolation', (e) => errors.push(`policy: ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber} ${e.sample}`));
   const get = HTMLCanvasElement.prototype.getContext; const kinds = [];
   HTMLCanvasElement.prototype.getContext = function (k, ...r) { const c = get.call(this, k, ...r); kinds.push(`${k} ${this.width}x${this.height} ${c ? 'yes' : 'no'}`); return c; };
   if (window.OffscreenCanvas) { const g = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (k, ...r) { const c = g.call(this, k, ...r); kinds.push(`offscreen ${k} ${this.width}x${this.height} ${c ? 'yes' : 'no'}`); return c; }; }

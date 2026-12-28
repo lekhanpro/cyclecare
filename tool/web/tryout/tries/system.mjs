@@ -208,6 +208,33 @@ export default [
     },
   },
   {
+    name: 'a full disk', ids: ['system1', 'daily12'],
+    run: async (t, open) => {
+      const a = await open({ seed: typical() });
+      t.about('daily12').step('The browser has no room: log Headache');
+      await a.page.evaluate(() => {
+        window.__full = true;
+        for (const what of ['put', 'add']) { const real = IDBObjectStore.prototype[what]; IDBObjectStore.prototype[what] = function (...x) { if (window.__full) throw new DOMException('full', 'QuotaExceededError'); return real.apply(this, x); }; }
+      });
+      await openLog(a); await a.press('Headache', { ...btn, top: 200 }); await sleep(1500);
+      await t.sees(a, 'the page says that it was not saved', /This was not saved/);
+      await t.shot(a, 'said');
+      const close = await a.waitFor('Close the log', btn); await a.tapAt(close.x + close.w / 2, close.y + close.h / 2); await a.settle(900);
+      await tab(a, 'Calendar'); await a.settle(500);
+      t.ok('on every page', await a.has(/This was not saved/), await a.screenText());
+      await t.shot(a, 'calendar');
+      await a.press('Try again', { ...btn, stay: true }); await sleep(1500);
+      t.ok('it says that it still does not work', await a.has(/It still does not work/), await a.screenText());
+      t.about('system1').step('Room again: Try again');
+      await a.page.evaluate(() => { window.__full = false; });
+      await a.press('Try again', { ...btn, stay: true }); await sleep(2000);
+      t.ok('the message goes', !(await a.has(/This was not saved/)), await a.screenText());
+      await a.page.reload(); await a.semantics(); await a.settle(1500);
+      const r = await records(a);
+      t.ok('and after a restart Headache is there', r.day(iso(today()))?.symptoms.includes('Headache'), JSON.stringify(r.day(iso(today()))?.symptoms));
+    },
+  },
+  {
     name: 'erase everything', ids: ['system12', 'partner40'],
     run: async (t, open) => {
       const a = await open({ seed: typical({ extra: (logs) => { logs[1].notes = 'Zanzibar trip'; } }) });
@@ -392,6 +419,31 @@ export default [
       none('system8', 'no screenshot blocking', /screenshots/i);
       none('system5', 'no Android fingerprint row', /Face or fingerprint/);
       none('system56', 'no Android permissions are named', /exact alarm|permission_handler|Android settings/i);
+    },
+  },
+  {
+    name: 'typing with a screen reader, away and back', ids: ['system45', 'care33'],
+    run: async (t, open) => {
+      const v = await open({ seed: typical(), reader: true });
+      // What VoiceOver does: it moves the page's focus and clicks, without a finger.
+      const act = (label, tag) => v.page.evaluate(([label, tag]) => {
+        const all = [...document.querySelectorAll('flt-semantics-host [id^="flt-semantic-node"], flt-semantics-host input, flt-semantics-host textarea')];
+        const e = all.find((x) => (tag ? /INPUT|TEXTAREA/.test(x.tagName) : new RegExp(label).test((x.getAttribute('aria-label') ?? '') || x.textContent)));
+        if (!e) return `no ${label}`; e.focus(); e.click(); return `${document.activeElement?.tagName}`;
+      }, [label, tag]);
+      t.step('Open the assistant, go to the box, type, go to another button, come back, type again');
+      await act('^Ask the CycleCare'); await v.settle(1200);
+      for (const w of ['first words', 'second words', 'third words']) {
+        const on = await act('box', true); await sleep(700);
+        await v.page.keyboard.press('ControlOrMeta+A'); await v.page.keyboard.type(w, { delay: 40 }); await sleep(500);
+        const got = await v.page.evaluate(() => [...document.querySelectorAll('flt-semantics-host input, flt-semantics-host textarea')].map((e) => e.value).join('|'));
+        t.ok(`"${w}" is in the box`, got.includes(w), `${on}: ${got}`);
+        const send = (await v.all('Send', btn))[0];
+        t.ok('and the app knows it: Send can be pressed', send?.disabled !== 'true', JSON.stringify(send));
+        await act('^Get help$'); await sleep(900);
+        if (await v.has(/^Close/)) { await act('^Close'); await sleep(900); }
+      }
+      await t.shot(v, 'box');
     },
   },
   {
