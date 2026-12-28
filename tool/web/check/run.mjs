@@ -317,7 +317,7 @@ if (wants('sound')) {
     } });
     const loud = () => app.page.evaluate(() => { const d = new Float32Array(32768); window.__ear.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length); });
     
-    await app.press(/^Care/); await app.press(/^Relax/);
+    await app.press(/^Relax/);
     await app.shot(shot('relax'));
     await app.press(/^Rain\./); await app.press(/^Waves\./);
     await app.press('Play');
@@ -374,7 +374,7 @@ if (wants('sound')) {
       const make = AudioContext.prototype.createGain;
       BaseAudioContext.prototype.createGain = function () { window.__c = this; return make.call(this); };
     } });
-     await app.press(/^Care/); await app.press(/^Relax/);
+     await app.press(/^Relax/);
     await app.press(/^Soft hum\./); await app.press(/^15 min/); await app.press('Play'); await app.wait('Pause');
     await app.wait(/The sleep timer ended/, 25000);
     const curve = await app.page.evaluate(() => window.__curve);

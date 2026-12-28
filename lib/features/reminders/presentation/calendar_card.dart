@@ -74,10 +74,14 @@ class CalendarCard extends ConsumerWidget {
               ).copyWith(color: context.inkColor),
             )
           else ...[
-            PrimaryButton(
-              label: 'Put my reminders in Calendar',
-              icon: AppIcons.calendar,
-              onPressed: () => _open(context),
+            // On its own for screen readers, or the whole card is the button.
+            Semantics(
+              container: true,
+              child: PrimaryButton(
+                label: 'Put my reminders in Calendar',
+                icon: AppIcons.calendar,
+                onPressed: () => _open(context),
+              ),
             ),
             if (made != null && !outdated)
               Padding(

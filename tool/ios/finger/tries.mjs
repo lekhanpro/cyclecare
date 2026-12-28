@@ -47,8 +47,12 @@ const find = async (want) => (await nodes()).filter((n) => (want instanceof RegE
 const see = (want, ms = 15000) => until(() => find(want), ms, String(want));
 const size = () => ear.run(() => ({ w: innerWidth, h: innerHeight }));
 const press = async (want) => {
-  let n = await see(want);
   const { w, h } = await size();
+  for (let i = 0; i < 14 && !(await find(want)); i++) {
+    if (i) await phone.swipe(w / 2, top + h * 0.7, w / 2, top + h * 0.3, { hold: 0.1 });
+    await sleep(i ? 600 : 1500);
+  }
+  let n = await see(want);
   for (let i = 0; i < 12 && (n.y + n.h / 2 < 80 || n.y + n.h / 2 > h - 90); i++) {
     const by = Math.max(-300, Math.min(300, n.y + n.h / 2 - h / 2)), was = n.y;
     await phone.swipe(w / 2, top + h / 2 + by / 2, w / 2, top + h / 2 - by / 2, { hold: 0.2 });
@@ -242,7 +246,7 @@ await checks.run('the keyboard does not cover the field', async () => {
 });
 await checks.run('Relax goes on behind another app', async () => {
   await again();
-  await press(/^Care/); await press(/^Relax/);
+  await press(/^Relax/);
   await press(/^Rain\./); await press('Play');
   await see('Pause');
   await sleep(2000);
