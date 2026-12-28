@@ -24,7 +24,7 @@ export async function tab(a, name) {
 export async function home(a) {
   for (let i = 0; i < 8; i++) {
     const t = (await a.tree()).filter((n) => n.seen);
-    if (t.some((n) => /Tab 1 of 4/.test(n.label))) { await tab(a, 'Today'); await top(a); return; }
+    if (t.some((n) => /Tab 1 of 4/.test(n.label)) && !t.some((n) => n.label === 'Back')) { await tab(a, 'Today'); await top(a); return; }
     if (await a.has('Open my dashboard')) { await a.press('Open my dashboard', { role: 'button' }); await a.settle(700); continue; }
     await a.back();
   }
@@ -77,7 +77,7 @@ export async function shelf(a, want, y, { role = 'button', max = 12 } = {}) {
 /** Presses something on a shelf under a heading. */
 export async function onShelf(a, heading, want, o = {}) {
   const h = await a.bring(heading, { bottom: a.height * 0.45, top: Math.min(100, a.height * 0.15), ...o.heading });
-  const row = (await a.tree()).filter((n) => n.role === 'button' && n.y > h.y - 4 && n.h > 40 && n.label !== h.label).sort((p, q) => p.y - q.y)[0];
+  const row = (await a.tree()).filter((n) => n.role === 'button' && n.y > h.y - 4 && n.h > 40 && n.label !== h.label && !/^See all/.test(n.label)).sort((p, q) => p.y - q.y)[0];
   const n = await shelf(a, want, row.y + row.h / 2);
   await a.tapAt(Math.max(8, Math.min(a.width - 8, n.x + n.w / 2)), n.y + n.h / 2);
   await a.settle(600);

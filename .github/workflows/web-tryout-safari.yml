@@ -27,13 +27,16 @@ jobs:
           id=$(xcrun simctl list devices available | grep -E '^ +iPhone 17 Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$id" || true
           xcrun simctl bootstatus "$id" -b > /dev/null
-          node tool/web/tryout/safari/serve.mjs build/web-app/app 8940 room/today_glass_day.webp room/today_glass_dusk.webp room/today_glass_golden.webp room/today_glass_night.webp  &
+          node tool/web/tryout/safari/serve.mjs build/web-app/app 8940 "$id" safari room/today_glass_day.webp room/today_glass_dusk.webp room/today_glass_golden.webp room/today_glass_night.webp & one=$!
           sleep 3
           xcrun simctl openurl "$id" http://localhost:8940/
-          wait %1 || { xcrun simctl openurl "$id" http://localhost:8940/; sleep 60; }
-          xcrun simctl io "$id" screenshot safari-pictures.png
+          wait $one || true
+          node tool/web/tryout/safari/serve.mjs build/web-app/app 8941 "$id" safari & two=$!
+          sleep 3
+          xcrun simctl openurl "$id" http://localhost:8941/app/
+          wait $two || xcrun simctl io "$id" screenshot safari/stuck.png
       - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: safari-pictures
-          path: safari-pictures.*
+          path: safari

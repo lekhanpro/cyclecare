@@ -285,6 +285,7 @@ export default [
       await a.press(/Easier periods/, btn); await a.settle(700);
       await a.press(/^Stop for now/, btn); await a.settle(700);
       t.ok('Stop for now keeps the place', /Your place is kept/.test(await a.text()), await a.screenText());
+      await sleep(7000);
       if (await a.has(/^Start again/, btn)) { await a.press(/^Start again/, btn); await a.settle(600); t.ok('Start again can be undone', await a.has(/Undo/), await a.screenText()); }
       t.about('care14').step('Fact or myth: answer, then all cards');
       await home(a); await tool(a, 'Courses');
@@ -373,7 +374,7 @@ export default [
       await a.press(/^Copy/, btn).catch(() => {}); await a.settle(300);
       const clip = await a.clipboard(); t.ok('an answer can be copied', clip === null || clip.length > 40, clip);
       const ask = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(250); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); return a.text(); };
-      const n = await ask('Wxyz blorft quux');
+      const n = await ask('Wxyz blorft quux'); await t.shot(a, 'nothing');
       t.ok('it says when the library has nothing', /The library has nothing on that/.test(n), n.slice(-900));
       t.about('care34');
       const u = await ask('I have chest pain and cannot breathe');

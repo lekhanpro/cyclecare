@@ -85,7 +85,7 @@ export default [
       await cards('after one glass');
       await t.sees(a, 'a message with Undo comes up', 'Undo');
       await a.press(starts('Water'), { role: 'button' });
-      await cards('after two'); await a.bring(/500 (ml|milli)/i); await cards('after scrolling');
+      await cards('after two'); await a.bring(/500 (ml|milli)/i); await cards('after scrolling'); await top(a); t.ok('the week strip is on today after a long scroll', (await a.all(/, selected, today/)).some((n) => n.seen), (await a.tree()).filter((n) => /20\d\d/.test(n.label)).map((n) => n.label).join(' | ')); await a.bring(/500 (ml|milli)/i);
       t.ok('two glasses make 500 ml', await a.has(/500 (ml|milli)/i), await a.text());
       await t.shot(a, 'water');
       await a.press(/500 (ml|milli)/i, {});
@@ -362,7 +362,7 @@ export default [
       const order = () => a.tree().then((x) => x.filter((n) => n.role === 'switch' && n.w > 0).sort((p, q) => p.y - q.y).map((n) => n.label.split('\n')[0]).join(','));
       const before = await order();
       const handle = (await a.tree()).filter((n) => /Move|Drag|Reorder/i.test(n.label) && Math.abs(n.y - from.y) < 40)[0];
-      const hx = handle ? handle.x + handle.w / 2 : 36;
+      const hx = 44; void handle;
       await a.finger([[hx, from.y + from.h / 2], [hx, to.y + 4]], { hold: 80, step: 5, pace: 16, rest: 300 });
       await a.settle(700);
       const after = await order();
@@ -452,7 +452,9 @@ export default [
       await t.sees(a, 'the panel is about cycle day 2', /Cycle day 2\b/);
       t.ok('Period day is on', (await a.all(/^Period day/, { role: 'switch' }))[0]?.checked === 'true', await a.dump());
       const e = expected().steady;
-      await a.press(day(date(e.next)), { role: 'button', top: 130, bottom: 440 });
+      // The month after next is under the panel: pull the months up first.
+      await a.scroll(300, { y: 420 }); await a.settle(500);
+      await a.press(day(date(e.next)), { role: 'button', stay: true });
       await t.sees(a, 'an estimated day says a rounded chance', /\d+ ?%|percent/);
       await t.shot(a, 'estimated-day');
       const w = await a.waitFor(day(today()));

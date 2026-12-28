@@ -380,7 +380,7 @@ export default [
       await a.press(/^Foods to avoid/, btn); await a.settle(700);
       await a.type(/Search foods|For example/, 'brie'); await a.settle(500);
       const f = await a.text();
-      t.ok('brie has advice and a reason', /brie/i.test(f) && /listeria|soft|mould/i.test(f), f);
+      t.ok('brie has advice and a reason', /1 food/.test(f) && /listeria/i.test(f), f);
       await t.shot(a, 'food');
       await home(a);
       t.about('stages35').step('Hospital bag: tick one, add my own');
@@ -450,7 +450,7 @@ export default [
       await t.shot(a, 'feeds');
       const side = (await a.all(/^(Left|Right|Bottle|Start.*[Ll]eft)/, btn)).find((n) => n.w > 0);
       if (t.ok('a feed can be started', side, await a.dump())) { await a.press(side.label, btn); await a.settle(600); await t.sees(a, 'the timer runs', /Stop/); await a.press(/Stop$|^Stop/, btn); await a.settle(600); }
-      await a.press(/^Wet/, btn); await a.settle(500);
+      await a.press(/^(Add a wet nappy|Wet)/, btn); await a.settle(500);
       t.ok('a wet nappy is counted', /1/.test((await a.all(/[Ww]et/)).map((n) => n.label).join(' ')), (await a.all(/[Ww]et/)).map((n) => n.label).join(' | '));
       await a.press(/^(Start a check|Check again)/, btn); await a.settle(600);
       const worse = (await a.all(/Worse or worrying/, btn)).concat(await a.all(/Worse/, btn))[0];

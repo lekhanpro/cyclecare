@@ -1,11 +1,12 @@
 <!DOCTYPE html><meta charset="utf-8"><title>pictures</title><body style="font:16px sans-serif"><pre id="o">working</pre>
-<script src="/app/canvaskit/canvaskit.js"></script><script>
+<script>
 // Does this browser hand see-through pictures to the drawing engine the way
 // Flutter expects? Compares both ways Flutter has with the browser's own drawing.
 (async () => {
   const out = { agent: navigator.userAgent, imageDecoder: 'ImageDecoder' in window, files: {} };
   try {
-    const ck = await CanvasKitInit({ locateFile: (f) => '/app/canvaskit/' + f });
+    const { default: init } = await import('/app/canvaskit/canvaskit.js');
+    const ck = await init({ locateFile: (f) => '/app/canvaskit/' + f });
     for (const file of FILES) {
       const url = '/app/assets/assets/' + file, blob = await (await fetch(url)).blob();
       const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode();
@@ -29,7 +30,7 @@
         r[name] = { worst, offPercent: +(100 * off / want.length).toFixed(2) };
       }
     }
-  } catch (e) { out.error = String(e && e.stack || e); }
+  } catch (e) { out.error = String(e) + ' ' + (e && e.stack); }
   document.getElementById('o').textContent = JSON.stringify(out, null, 1);
   await fetch('/report', { method: 'POST', body: JSON.stringify(out) });
 })();

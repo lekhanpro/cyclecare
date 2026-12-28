@@ -27,7 +27,7 @@ const shared = (a) => a.page.evaluate(() => window.__shared.map((s) => ({ ...s, 
 
 export default [
   {
-    name: 'insights with a year', ids: ['health1', 'health2', 'health3', 'health4', 'health5', 'health6', 'health7', 'health8', 'health9', 'health10'], limit: 420000,
+    name: 'insights with a year', ids: ['health1', 'daily1', 'health2', 'health3', 'health4', 'health5', 'health6', 'health7', 'health8', 'health9', 'health10'], limit: 420000,
     run: async (t, open) => {
       const a = await open({ seed: year() });
       await tab(a, 'Insights');
@@ -48,7 +48,10 @@ export default [
       await a.press(/^See all cycles/, btn); await a.settle(900);
       t.ok('All cycles lists more than six', ((await read(a)).match(/ – /g) ?? []).length > 6, await a.text());
       await t.shot(a, 'all-cycles');
-      await a.back();
+      t.about('daily1').step('Tap the open tab');
+      await tab(a, 'Insights'); await a.settle(700);
+      t.ok('tapping the open tab closes the page on top of it', !(await a.has('All cycles', { role: 'heading' })) && await a.has('Cycles', btn), await a.screenText());
+      t.about('health3');
       const jump = async (name) => { await top(a); const row = await a.waitFor('Cycles', btn); const { shelf } = await import('../person.mjs'); const n = await shelf(a, name, row.y + row.h / 2); await a.tapAt(n.x + n.w / 2, n.y + n.h / 2); await a.settle(1200); return a.text(); };
       for (const [id, name, want] of [
         ['health4', 'Trend', [/How regular they are/, /\d+ to \d+ days/]],
@@ -92,9 +95,8 @@ export default [
       const before = /Estimated (.+?)\. Cycle/.exec(await a.text())?.[1];
       await openLog(a); await category(a, 'Tests');
       const o = await a.bring(/^Ovulation test/, { top: 180 }).catch(() => null);
-      const pos = (await a.all('Positive', btn)).filter((n) => n.w > 0).sort((p, q) => p.y - q.y).pop();
-      t.step('Ovulation test: Positive');
-      await a.press('Positive', { ...btn, nth: (await a.all('Positive', btn)).length - 1, top: 180 });
+            t.step('Ovulation test: Positive');
+      { const h = await a.bring(/^Ovulation test/, { top: 180, bottom: 500 }); const pos = (await a.all('Positive', btn)).filter((n) => n.y > h.y).sort((p, q) => p.y - q.y)[0]; await a.tapAt(pos.x + pos.w / 2, pos.y + pos.h / 2); await a.settle(600); }
       await t.shot(a, 'positive');
       await closeLog(a);
       await tab(a, 'Calendar'); await a.settle(600);
@@ -103,7 +105,7 @@ export default [
       await tab(a, 'Today');
       const after = /Estimated (.+?)\. Cycle/.exec(await a.text())?.[1];
       t.about('daily35').ok('the period estimate follows', before !== after, `${before} then ${after}`);
-      void o; void pos;
+      void o;
     },
   },
   {
@@ -341,7 +343,7 @@ export default [
       await home(a); await tool(a, 'Health');
       t.about('health26').step('Premenstrual check-in');
       await onShelf(a, 'Keep a record', 'Premenstrual check-in'); await a.settle(800);
-      const opts = (await a.all(/^(Quite a bit|A little|Somewhat|Moderately|Extremely|Not at all)/, btn)).filter((n) => n.w > 0);
+      const opts = (await a.all(/^[0-4], /, btn)).filter((n) => n.w > 0);
       const rows = await a.text();
       t.ok('answers go from Not at all to Extremely', /Not at all/.test(rows) && /Extremely/.test(rows), rows);
       await t.shot(a, 'check-in');
@@ -398,7 +400,7 @@ export default [
       t.about('health31').step('Period care: a tampon, then I changed it, soaked');
       await tool(a, 'Period care'); await a.settle(600);
       await a.press('Tampon', btn);
-      await a.press(/Start$/, btn); await a.settle(900);
+      await a.press(/^Start/, btn); await a.settle(900);
       t.ok('the time counts from now', /Just changed|min/.test(await a.text()), await a.text());
       t.ok('it says when it has to be out and names the signs of toxic shock', /out by|toxic shock/i.test(await read(a)), await a.text());
       await top(a); await t.shot(a, 'timer');

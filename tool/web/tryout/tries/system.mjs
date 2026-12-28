@@ -215,9 +215,9 @@ export default [
       const e = await read(a, 4);
       t.about('system12').ok('it lists what goes and says that files stay', /All of this goes/.test(e) && /cannot be undone/.test(e) && /Backup files you saved/.test(e), e);
       await t.shot(a, 'erase');
-      const f = (await a.field());
+      await a.bring(/Type ERASE/); const f = (await a.field());
       t.ok('the button waits for the word', (await a.all('Erase everything', btn)).pop()?.disabled === 'true', await a.dump());
-      await a.press(f.label, { role: 'field' }); await sleep(300); await a.page.keyboard.type('ERASE'); await a.settle(500);
+      await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(500); await a.page.keyboard.type('ERASE'); await a.settle(500);
       const go = (await a.all('Erase everything', btn)).pop();
       await a.press('Erase everything', { ...btn, nth: (await a.all('Erase everything', btn)).length - 1 }); void go;
       await sleep(6000); await a.settle(1500);

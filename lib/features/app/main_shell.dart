@@ -61,7 +61,14 @@ class MainShell extends ConsumerWidget {
               child: CycleNavigationBar(
                 selectedIndex: shell.currentIndex,
                 onDestinationSelected: (index) {
-                  if (shell.currentIndex != index) Haptics.scrub();
+                  if (shell.currentIndex != index) {
+                    Haptics.scrub();
+                  } else {
+                    // The router only knows its own pages. "Hospital bag" or
+                    // "All cycles" lie on top of them and stayed.
+                    shell.route.branches[index].navigatorKey.currentState
+                        ?.popUntil((route) => route.isFirst);
+                  }
                   shell.goBranch(
                     index,
                     initialLocation: index == shell.currentIndex,

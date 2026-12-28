@@ -15,7 +15,7 @@ const read = async (a, max = 20) => {
 };
 const each = (t, text, words, what = 'the page has') => { for (const w of words) t.ok(`${what} ${w}`, w instanceof RegExp ? w.test(text) : text.includes(w), text.slice(0, 3000)); };
 const last = async (a, want) => { const n = (await a.all(want, btn)).filter((x) => x.seen).pop(); if (!n) throw new Error(`not in view: ${want}`); await a.tapAt(n.x + n.w / 2, n.y + n.h / 2); await a.settle(600); };
-const pressIf = async (a, want, o = {}) => { if (await a.has(want, btn)) { await a.press(want, { ...btn, ...o }); await a.settle(500); return true; } return false; };
+const pressIf = async (a, want, o = {}) => { if (!o.far && !(await a.has(want, btn))) return false; try { await a.press(want, { ...btn, ...o }); } catch { return false; } await a.settle(500); return true; };
 
 /** Ava makes a snapshot code with [more] switched on. Returns the message. */
 async function snapshot(t, a, more = []) {
@@ -88,7 +88,7 @@ export default [
       t.ok('no space for two and no thoughts without a live link', !/Send a thought/.test(us), us.slice(0, 1800));
       await top(b); await t.shot(b, 'partner-us');
       t.about('partner24').step('The small things: write one down');
-      const wrote = await pressIf(b, /Write something down/);
+      const wrote = await pressIf(b, /Write something down/, { far: true });
       if (t.ok('there is a place for them', wrote, us.slice(0, 1500))) { await b.settle(500); const f = (await b.field()); if (f) { await b.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await b.page.keyboard.type('Tomato soup'); await b.settle(300); await b.press('Save', btn); await b.settle(900); } t.ok('it stands on the page', /Tomato soup/.test(await read(b)), await b.text()); }
       t.about('partner17').step('Connection');
       await b.press(/^Connection/, btn);
