@@ -13,6 +13,7 @@ import 'device_secrets.dart';
 import 'secure_preferences.dart';
 import 'storage_registry.dart';
 import 'store_io.dart';
+import 'web/web_records.dart';
 
 /// What erasing could not finish. Empty lists mean everything is gone.
 class EraseReport {
@@ -131,4 +132,30 @@ class EraseService {
   }
 }
 
-final eraseServiceProvider = Provider<EraseService>((_) => EraseService());
+/// The same for the web version, where everything is in the browser's storage.
+class WebEraseService extends EraseService {
+  WebEraseService(this.records);
+
+  final WebRecords records;
+
+  @override
+  Future<EraseReport> eraseEverything() async {
+    if (records.lookingAround) {
+      records.host.reload();
+      return const EraseReport();
+    }
+    final notReached = await EraseHooks.runAll();
+    // The app starts again after this and opens a new, empty store.
+    final left = await records.erase();
+    return EraseReport(notReached: notReached, leftOnPhone: left);
+  }
+
+  /// [WebRecords.start] does this.
+  @override
+  Future<void> finishInterrupted() async {}
+}
+
+final eraseServiceProvider = Provider<EraseService>((_) {
+  final web = WebRecords.instance;
+  return web == null ? EraseService() : WebEraseService(web);
+});

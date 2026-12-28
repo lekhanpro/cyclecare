@@ -22,6 +22,8 @@ bool get webVibrates =>
 bool get webIsApple =>
     web.window.navigator.vendor.startsWith('Apple');
 
+String get webUserAgent => web.window.navigator.userAgent;
+
 /// Opened from the home screen, without the bars of a browser.
 bool get webIsStandalone =>
     web.window.matchMedia('(display-mode: standalone)').matches ||

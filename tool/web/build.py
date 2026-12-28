@@ -30,7 +30,7 @@ BUILT = ROOT / 'build' / 'web'
 
 # In bytes. `start` is what a phone loads before the first picture, packed the
 # way GitHub Pages sends it. `device` is what stays on the phone afterwards.
-BUDGET = {'start': 6_600_000, 'device': 31_000_000, 'download': 14_500_000}
+BUDGET = {'start': 6_600_000, 'device': 31_000_000, 'download': 16_500_000}
 
 # Written by Flutter, loaded by nobody here.
 UNUSED = [
@@ -40,7 +40,7 @@ UNUSED = [
     'assets/AssetManifest.bin',  # The web reads AssetManifest.bin.json.
     'assets/packages/flutter_local_notifications_web/**',  # Its service worker. Ours is sw.js.
     'assets/assets/sounds/*.ogg',  # iPhones before iOS 18.4 cannot play them: sounds/*.mp3.
-    'assets/assets/launcher/**',  # Pictures of icons only Android can switch to.
+    'assets/assets/launcher/[!c]*.png', 'assets/assets/launcher/calendar.png',  # Icons only Android can switch to.
     'launch/launch.json',
 ]
 

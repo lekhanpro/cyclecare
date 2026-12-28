@@ -292,12 +292,19 @@ class SecurityService {
 
   /// Asks the phone to confirm its owner, so a forgotten PIN can be replaced
   /// with [resetPin] straight after.
-  Future<bool> confirmDeviceOwner() async {
-    if (!await allowsDeviceReset) return false;
-    final confirmed = await _authenticate(
-      reason: 'Confirm it is you to set a new ${CurrentLook.value.appName} PIN',
-      biometricOnly: false,
-    );
+  ///
+  /// [proof] asks something stronger instead: in a browser, the passphrase
+  /// the records are encrypted with.
+  Future<bool> confirmDeviceOwner({Future<bool> Function()? proof}) async {
+    if (proof == null && !await allowsDeviceReset) return false;
+    final confirmed = proof != null
+        ? await proof()
+        : await _authenticate(
+            reason:
+                'Confirm it is you to set a new ${CurrentLook.value.appName} '
+                'PIN',
+            biometricOnly: false,
+          );
     _deviceOwnerConfirmedAt = confirmed ? _clock() : null;
     return confirmed;
   }

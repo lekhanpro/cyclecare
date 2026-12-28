@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../settings/presentation/web_keeping.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
@@ -252,6 +253,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
         ),
         const SizedBox(height: AppSpacing.sm),
         HomeWeek(data: data, day: _day, bleed: gutter, quiet: quiet),
+        const WebBackupCard(),
         if (pregnant || afterBirth) ...[
           _BackToToday(day: _day, today: data.today),
           _insight(pregnant: pregnant),

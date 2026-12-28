@@ -1,12 +1,10 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
-import 'package:cryptography/cryptography.dart';
-import 'package:cryptography/dart.dart';
+
+import 'apart.dart';
 
 /// One preference: its full key, the shared_preferences type name, the value.
 typedef StoreEntry = ({String key, String type, Object value});
@@ -41,7 +39,7 @@ class StoreCipher {
   static const int _flagGzip = 1;
   static final Uint8List _magic = ascii.encode('CCS1');
 
-  /// Above this, sealing moves off the UI isolate.
+  /// Above this, sealing moves off the UI isolate, where there is one.
   static const int isolateThreshold = 48 * 1024;
 
   final Uint8List _encryptionKey;
@@ -76,7 +74,7 @@ class StoreCipher {
     final name = fileName(entry.key);
     final value = entry.value;
     if (value is String && value.length > isolateThreshold) {
-      return Isolate.run(() => _seal(key, name, entry));
+      return runApart(() => _seal(key, name, entry));
     }
     return _seal(key, name, entry);
   }
@@ -84,7 +82,7 @@ class StoreCipher {
   Future<StoreEntry> open(String name, Uint8List bytes) {
     final key = _encryptionKey;
     if (bytes.length > isolateThreshold) {
-      return Isolate.run(() => _open(key, name, bytes));
+      return runApart(() => _open(key, name, bytes));
     }
     return _open(key, name, bytes);
   }
@@ -101,17 +99,17 @@ class StoreCipher {
     final header = Uint8List(_headerLength)
       ..setAll(0, _magic)
       ..[4] = compress ? _flagGzip : 0;
-    final box = await DartAesGcm.with256bits().encrypt(
-      compress ? gzip.encode(plain) : plain,
-      secretKey: SecretKey(key),
-      nonce: randomBytes(_nonceLength),
-      aad: [...header, ...ascii.encode(name)],
+    final nonce = randomBytes(_nonceLength);
+    final sealed = await aesSeal(
+      key,
+      nonce,
+      compress ? await gzipPack(plain) : plain,
+      [...header, ...ascii.encode(name)],
     );
     return (BytesBuilder(copy: false)
           ..add(header)
-          ..add(box.nonce)
-          ..add(box.cipherText)
-          ..add(box.mac.bytes))
+          ..add(nonce)
+          ..add(sealed))
         .toBytes();
   }
 
@@ -127,21 +125,18 @@ class StoreCipher {
       if (bytes[i] != _magic[i]) throw const StoreDamaged();
     }
     const bodyStart = _headerLength + _nonceLength;
-    final bodyEnd = bytes.length - _tagLength;
     try {
-      final clear = await DartAesGcm.with256bits().decrypt(
-        SecretBox(
-          Uint8List.sublistView(bytes, bodyStart, bodyEnd),
-          nonce: Uint8List.sublistView(bytes, _headerLength, bodyStart),
-          mac: Mac(Uint8List.sublistView(bytes, bodyEnd)),
-        ),
-        secretKey: SecretKey(key),
-        aad: [
+      final clear = await aesOpen(
+        key,
+        Uint8List.sublistView(bytes, _headerLength, bodyStart),
+        Uint8List.sublistView(bytes, bodyStart),
+        [
           ...Uint8List.sublistView(bytes, 0, _headerLength),
           ...ascii.encode(name),
         ],
       );
-      final plain = bytes[4] & _flagGzip != 0 ? gzip.decode(clear) : clear;
+      final plain =
+          bytes[4] & _flagGzip != 0 ? await gzipUnpack(clear) : clear;
       final decoded = jsonDecode(utf8.decode(plain)) as Map<String, Object?>;
       final type = decoded['t']! as String;
       return (

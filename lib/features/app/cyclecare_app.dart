@@ -10,6 +10,7 @@ import '../../widgets/refractive_pane.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'app_lock_screen.dart';
 import 'web_notices.dart';
+import 'web/look_around_frame.dart';
 import '../health_connect/application/health_connect_controller.dart';
 import '../reminders/application/reminders_controller.dart';
 import '../tour/feature_tour.dart';
@@ -106,7 +107,7 @@ class CycleCareApp extends ConsumerWidget {
           bottom: false,
           child: SizedBox.expand(
             key: const ValueKey('app-safe-viewport'),
-            child: app,
+            child: LookAroundFrame(child: app),
           ),
         );
       },

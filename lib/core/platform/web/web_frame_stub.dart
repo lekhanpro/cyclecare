@@ -9,6 +9,9 @@ set webCanGoBack(bool Function() value) {}
 /// Whether this browser can tap the finger.
 bool get webVibrates => true;
 
+/// How this browser describes itself.
+String get webUserAgent => '';
+
 /// Keeps the look chosen in the app for the picture shown while it starts.
 void rememberWebLook(String mode) {}
 
