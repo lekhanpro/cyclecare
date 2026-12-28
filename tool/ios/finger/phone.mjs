@@ -16,6 +16,10 @@ const PROBE_JS = `(function () {
   var page = Math.random().toString(36).slice(2), n = 0;
   var send = function (what) { return fetch('/probe/out', { method: 'POST', body: JSON.stringify(Object.assign({ page: page, standalone: navigator.standalone === true }, what)) }).catch(function () {}); };
   window.__report = function (n, value, error) { send({ n: n, value: value, error: error }); };
+  var Plain = window.AudioContext, make = document.createElement.bind(document);
+  window.__sound = {};
+  if (Plain) window.AudioContext = function (o) { var c = new Plain(o); window.__sound.context = c; return c; };
+  document.createElement = function (n) { var e = make.apply(null, arguments); if (String(n).toLowerCase() === 'audio') window.__sound.element = e; return e; };
   addEventListener('error', function (e) { send({ problem: String(e.message || (e.target && e.target.src)) }); }, true);
   addEventListener('unhandledrejection', function (e) { send({ problem: 'rejection ' + e.reason }); });
   document.addEventListener('securitypolicyviolation', function (e) { send({ problem: 'policy ' + e.effectiveDirective + ' ' + e.blockedURI }); });

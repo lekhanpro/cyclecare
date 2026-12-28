@@ -43,6 +43,8 @@ enum InstallBrowser {
   }
 }
 
+final _address = Uri.parse('https://cyclecare.lekhanhr.online/app/');
+
 enum _Button { page, more, share, menu, add }
 
 /// Three drawn steps from a browser tab to the home screen.
@@ -131,8 +133,8 @@ class _InsideApp extends StatelessWidget {
     title: 'Open this page in Safari first',
     message:
         'You are looking at it inside another app, which cannot add it to '
-        'your home screen. Open Safari and go to '
-        'cyclecare.lekhanhr.online/app',
+        'your home screen. Open Safari and '
+        'go to cyclecare.lekhanhr.online/app',
   );
 }
 
@@ -299,7 +301,7 @@ class _AddressBar extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'cyclecare.lekhanhr.online',
+              _address.host,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,

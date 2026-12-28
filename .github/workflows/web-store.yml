@@ -64,7 +64,9 @@ jobs:
           npm init -y > /dev/null && npm install playwright@1.66.1
           npx playwright install --with-deps ${{ matrix.browser }}
       - name: The store alone
-        run: PLAYWRIGHT="$RUNNER_TEMP/pw" node tool/web/store_check.mjs ${{ matrix.browser }} out/probe shots/store-${{ matrix.browser }}.json
+        run: |
+          mkdir -p /tmp/small && sudo mount -t tmpfs -o size=220m,mode=777 tmpfs /tmp/small
+          SMALL_DISK=/tmp/small PLAYWRIGHT="$RUNNER_TEMP/pw" node tool/web/store_check.mjs ${{ matrix.browser }} out/probe shots/store-${{ matrix.browser }}.json
       - name: The whole app
         if: always()
         run: PLAYWRIGHT="$RUNNER_TEMP/pw" node tool/web/app_check.mjs ${{ matrix.browser }} out/old out/app shots

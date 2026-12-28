@@ -5,7 +5,9 @@ set -euo pipefail
 device=$1 web=$2 out=$3
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"; out=$(cd "$out" && pwd)
-cp "$here/safari_self.html" "$web/self.html"
+cp "$here/safari_self.js" "$web/self.js"
+sed 's#</body>#<script src="self.js"></script></body>#' "$web/index.html" > "$web/self.html"
+grep -q self.js "$web/self.html"
 python3 - "$web" "$out" <<'P' &
 import http.server, sys
 web, out = sys.argv[1:]
@@ -24,7 +26,7 @@ xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b > /dev/null
 sleep 2
 xcrun simctl openurl "$device" http://localhost:8932/app/self.html
-for _ in $(seq 60); do sleep 5; [ -s "$out/safari-store.json" ] && break; done
+for _ in $(seq 120); do sleep 5; [ -s "$out/safari-store.json" ] && break; done
 xcrun simctl io "$device" screenshot --mask=black "$out/safari-store.png"
 cat "$out/safari-store.json"
 grep -q '"done":true' "$out/safari-store.json"

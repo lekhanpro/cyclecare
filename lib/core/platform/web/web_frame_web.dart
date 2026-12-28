@@ -9,8 +9,8 @@ import 'package:web/web.dart' as web;
 
 import 'web_history.dart';
 
-const _hostsKey = 'cyclecare.hosts';
-const _lookKey = 'cyclecare.look';
+const _hostsKey = 'cc-web-hosts';
+const _lookKey = 'cc-web-look';
 
 bool Function() _canGoBack = () => false;
 

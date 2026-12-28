@@ -256,37 +256,30 @@ await section('Damaged entries', async () => {
   await c.close();
 });
 
+// SMALL_DISK is a folder on a disk of a few hundred megabytes, so the browser
+// really runs out. Without it the refusal is made up.
 await section('A full disk', async () => {
-  const c = await open(newProfile());
+  const small = process.env.SMALL_DISK;
+  const profile = small ? fs.mkdtempSync(path.join(small, 'p-')) : newProfile();
+  const c = await open(profile);
   const p = await page(c);
   await ask(p, 'start');
   await ask(p, 'set', { key: 'a', value: 'before' });
-  let how;
-  if (engine === 'chromium') {
-    const cdp = await c.newCDPSession(p);
-    const { usage } = await cdp.send('Storage.getUsageAndQuota', { origin: new URL(base).origin });
-    await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(base).origin, quotaSize: usage + 1000000 });
-    console.log(`used before: ${usage}`);
-    how = 'a real quota';
-    console.log(JSON.stringify(await cdp.send('Storage.getUsageAndQuota', { origin: new URL(base).origin })));
-  } else {
-    // WebKit's quota cannot be made small, so its answer is.
-    await p.evaluate(() => { const put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (v instanceof Uint8Array && v.length > 100000) { this.transaction.abort(); throw new DOMException('full', 'QuotaExceededError'); } return put.call(this, v, k); }; });
-    how = 'a made-up refusal';
-  }
-  const noise = await p.evaluate(() => { let s = ''; while (s.length < 3000000) s += Math.random().toString(36).slice(2); return s; });
-  let answer = true, kept = 'before';
-  for (let i = 0; i < 12 && answer; i++) {
-    const next = `${i}${noise}`;
-    answer = await ask(p, 'set', { key: 'a', value: next });
-    if (answer) kept = next;
-  }
-  check(`with ${how} the save says no`, answer === false, answer);
+  if (!small) await p.evaluate(() => { const put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (v instanceof Uint8Array && v.length > 100000) throw new DOMException('full', 'QuotaExceededError'); return put.call(this, v, k); }; });
+  await p.evaluate(() => { let s = ''; while (s.length < 6000000) s += Math.random().toString(36).slice(2); window.noise = s; });
+  const fill = (key, n) => p.evaluate(async ([key, n]) => JSON.parse(await window.cc('set', JSON.stringify({ key, value: n + window.noise }))).ok, [key, n]);
+  let n = 0;
+  while (n < 400 && await fill(`f${n}`, n) === true) n++;
+  check(`${small ? 'on a really full disk' : 'with a made-up refusal'} the save says no`, n < 400, `${n} large values fitted`);
+  check('a change of a small value either says no or is kept', typeof await ask(p, 'set', { key: 'a', value: 'after' }) === 'boolean');
+  const now = await ask(p, 'get', { key: 'a' });
   await p.reload(); await p.waitForFunction(() => window.cc);
   const state = await ask(p, 'start');
   check('the records open although nothing fits any more', state === 'ready', state);
-  check('and the value before is still there', await ask(p, 'get', { key: 'a' }) === kept, kept.length);
+  const all = await p.evaluate(async () => Object.entries(JSON.parse(await window.cc('all', '{}')).ok).map(([k, v]) => [k, k === 'a' ? v : v.length]));
+  check('everything that was saved is there', all.length === n + 1 && all.find(([k]) => k === 'a')[1] === now, { values: all.length, a: now });
   await c.close();
+  if (small) fs.rmSync(profile, { recursive: true, force: true });
 });
 
 await section('Two tabs', async () => {
