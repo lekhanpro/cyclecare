@@ -11,6 +11,12 @@ import { launch, open, makeRelease, Checks, must, sleep } from './lib.mjs';
 const [engine = 'chromium', built = 'build/web-app', out = 'build/web-check', ...only] = process.argv.slice(2);
 const checks = new Checks(out);
 const browser = await launch(engine);
+// The same if something hangs: twelve minutes, then it ends.
+setTimeout(() => {
+  console.log('out of time');
+  browser.close().catch(() => {}).finally(() => process.exit(2));
+  setTimeout(() => process.exit(2), 5000);
+}, 12 * 60 * 1000).unref();
 const wants = (section) => !only.length || only.includes(section);
 const shot = (name) => path.join(out, `${name}.png`);
 const listOf = (folder) => JSON.parse(fs.readFileSync(path.join(folder, 'app/files.json')));
@@ -311,7 +317,7 @@ if (wants('sound')) {
     } });
     const loud = () => app.page.evaluate(() => { const d = new Float32Array(32768); window.__ear.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length); });
     
-    await app.press('Relax');
+    await app.press(/^Care/); await app.press(/^Relax/);
     await app.shot(shot('relax'));
     await app.press(/^Rain\./); await app.press(/^Waves\./);
     await app.press('Play');
@@ -368,7 +374,7 @@ if (wants('sound')) {
       const make = AudioContext.prototype.createGain;
       BaseAudioContext.prototype.createGain = function () { window.__c = this; return make.call(this); };
     } });
-     await app.press('Relax');
+     await app.press(/^Care/); await app.press(/^Relax/);
     await app.press(/^Soft hum\./); await app.press(/^15 min/); await app.press('Play'); await app.wait('Pause');
     await app.wait(/The sleep timer ended/, 25000);
     const curve = await app.page.evaluate(() => window.__curve);
@@ -425,5 +431,8 @@ if (wants('calendar')) {
   await site.close();
 }
 
-await browser.close();
+// A check that failed may have left its server open. Nothing may keep this
+// process, and with it a lock on the browser, alive.
+await Promise.race([browser.close().catch(() => {}), sleep(5000)]);
 checks.done();
+process.exit();

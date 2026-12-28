@@ -9,6 +9,7 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../core/utils/calendar_day.dart';
 import '../../widgets/widgets.dart';
 import '../pregnancy/presentation/care_widgets.dart';
+import '../reminders/domain/open_only.dart';
 import 'application/birth_control_controller.dart';
 import 'application/method_schedule_controller.dart';
 import 'domain/birth_control_method.dart';
@@ -495,9 +496,10 @@ class _ScheduleCard extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: SwitchRow(
                 title: 'Remind me',
-                description:
-                    'At 9 in the morning. The message does not name '
-                    'your method.',
+                description: reminderWords(
+                  'At 9 in the morning. The message does not name '
+                  'your method.',
+                ),
                 value: schedule.remind,
                 showDivider: false,
                 onChanged: (value) => _remind(context, ref, schedule, value),

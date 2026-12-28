@@ -29,7 +29,8 @@
   var look = get('cyclecare.look');
   if (look === 'light' || look === 'dark') root.dataset.look = look;
   var dark = look === 'dark' || (look !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.getElementById('flutterweb-theme').content = dark ? '#1C1118' : '#FBEFF4';
+  var bar = document.getElementById('flutterweb-theme');
+  bar.content = dark ? '#1C1118' : '#FBEFF4';
 
   // ── The page is an app, not a document ───────────────────────────────────
   // Flutter writes its own viewport line, without the one word that lets the
@@ -37,6 +38,8 @@
   function cover() {
     var meta = document.querySelector('meta[name=viewport]');
     if (meta && meta.content.indexOf('viewport-fit') < 0) meta.content += ', viewport-fit=cover';
+    // It also takes this line away on pages that say nothing about the bar.
+    if (!document.getElementById('flutterweb-theme')) document.head.appendChild(bar);
   }
   new MutationObserver(cover).observe(document.head, { childList: true });
   ['gesturestart', 'gesturechange', 'dblclick'].forEach(function (name) {

@@ -150,8 +150,11 @@ class RelaxScreen extends ConsumerWidget {
         if (!silent) ...[
           const SizedBox(height: AppSpacing.lg),
           Text(
-            'Keeps playing with the screen off. Pause or stop it from the '
-            'notification. A call or another app’s sound pauses it.',
+            isWebApp
+                ? 'Goes on when you lock the phone or open another app. A call '
+                      'pauses it. Closing CycleCare stops it.'
+                : 'Keeps playing with the screen off. Pause or stop it from the '
+                      'notification. A call or another app’s sound pauses it.',
             textAlign: TextAlign.center,
             style: AppTextStyles.footnote.copyWith(color: context.mutedColor),
           ),

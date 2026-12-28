@@ -80,7 +80,7 @@ enum SettingsSection {
   reminders('Reminders', 'reminders', [
     (title: 'Period and cycle reminders', words: 'notifications alerts late'),
     (title: 'Pill and medicine reminders', words: 'dose contraception'),
-    (title: 'On the lock screen', words: 'discreet hidden notification text'),
+    (title: 'On the lock screen', words: 'discreet hidden notification text calendar'),
     (title: 'Quiet hours', words: 'night sleep silent'),
   ]),
   appearance('Appearance and units', 'appearance', [

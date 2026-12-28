@@ -7,7 +7,7 @@ import '../../../widgets/widgets.dart';
 /// Where a person finds "Add to Home Screen" on an iPhone or iPad. The words
 /// are those of the browsers, December 2026.
 enum InstallBrowser {
-  /// iOS 27: the Page Menu button left in the address bar.
+  /// iOS 27: the Page Menu button, three lines, left in the address bar.
   safari,
 
   /// iOS 26: the More button, three dots.
@@ -66,7 +66,7 @@ class InstallGuide extends StatelessWidget {
     final (button, first, help) = switch (where) {
       InstallBrowser.safari => (
         _Button.page,
-        'Tap the page button beside the address, then Share.',
+        'Tap the three lines beside the address, then Share.',
         'If you see a Share button instead, tap that.',
       ),
       InstallBrowser.safariMore => (
@@ -284,7 +284,9 @@ class _AddressBar extends StatelessWidget {
         child: CustomPaint(painter: _GlyphPainter(button, ink)),
       ),
     );
-    final bar = Container(
+    // On iOS 26 the dots stand in a circle of their own.
+    final apart = button == _Button.more;
+    final address = Container(
       height: 52,
       decoration: BoxDecoration(
         color: _sheet(context),
@@ -307,10 +309,28 @@ class _AddressBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          if (button != _Button.page) pressed else const SizedBox(width: 14),
+          if (button != _Button.page && !apart)
+            pressed
+          else
+            const SizedBox(width: 14),
         ],
       ),
     );
+    final bar = !apart
+        ? address
+        : Row(
+            children: [
+              Expanded(child: address),
+              const SizedBox(width: 8),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _sheet(context),
+                  shape: BoxShape.circle,
+                ),
+                child: pressed,
+              ),
+            ],
+          );
     final lines = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
@@ -366,10 +386,10 @@ class _GlyphPainter extends CustomPainter {
         RRect.fromRectAndRadius(rect, const Radius.circular(3.5));
     switch (sign) {
       case _Button.page:
-        // A page with lines of text under it.
-        canvas.drawRRect(box(const Rect.fromLTRB(-9, -9, 9, 3)), line);
-        stroke(-9, 7.5, 9, 7.5);
-        stroke(-9, 11.5, 3, 11.5);
+        // Lines of text, the last one shorter.
+        stroke(-9, -6, 9, -6);
+        stroke(-9, 0, 9, 0);
+        stroke(-9, 6, 2, 6);
       case _Button.more:
         for (final x in const [-7.0, 0.0, 7.0]) {
           canvas.drawCircle(Offset(x, 0), 2, Paint()..color = ink);
