@@ -1,0 +1,75 @@
+name: Web store
+
+# Proves the encrypted store of the web version in real browsers: WebKit, the
+# engine of Safari, and Chromium. Nothing is published.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['cc/web-store']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-store-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  builds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --no-pub test/unit/storage
+      - name: The app, the store alone, and the last unencrypted build
+        run: |
+          build() { flutter build web --release --no-pub --no-web-resources-cdn --base-href /app/ "$@"; }
+          build -o "$PWD/out/app"
+          build -t tool/web/store_probe.dart -o "$PWD/out/probe"
+          git worktree add ../old adab618
+          cd ../old
+          flutter pub get --enforce-lockfile
+          build -t lib/main_shots.dart -o "$GITHUB_WORKSPACE/out/old"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: builds
+          path: out
+          retention-days: 3
+
+  browsers:
+    needs: builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chromium]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: builds
+          path: out
+      - run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y > /dev/null && npm install playwright@1.66.1
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: The store alone
+        run: PLAYWRIGHT="$RUNNER_TEMP/pw" node tool/web/store_check.mjs ${{ matrix.browser }} out/probe shots/store-${{ matrix.browser }}.json
+      - name: The whole app
+        if: always()
+        run: PLAYWRIGHT="$RUNNER_TEMP/pw" node tool/web/app_check.mjs ${{ matrix.browser }} out/old out/app shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: store-${{ matrix.browser }}
+          path: shots
+          if-no-files-found: warn
