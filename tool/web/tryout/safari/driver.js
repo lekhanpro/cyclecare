@@ -67,7 +67,9 @@
       await go(/^Partner$/); await shot('09-partner');
       await go(/^Together\./); await wait(2500); await shot('10-together');
       await scroll(500); await shot('11-together-lower');
-      await go(/^Guess me/); await shot('12-guess');
+      await go(/^Guess me/); await shot('12-guess'); await go(/^Back$/); await go(/^Back$/); await go(/^Back$/);
+      await go(/^Settings$/); await shot('13-you'); await go(/Backup$/); await shot('14-backup'); await go(/^Back$/); await go(/^Back$/);
+      await go(/^Ask the CycleCare assistant$/); await shot('15-assistant');
     } catch (e) { errors.push('walk: ' + e); }
     await tell('/done', { agent: navigator.userAgent, size: [innerWidth, innerHeight], errors: errors.slice(0, 60).concat(errors.slice(-60)), count: errors.length, kinds: kinds.slice(0, 40), missed });
   });
