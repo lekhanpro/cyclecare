@@ -2,11 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/platform/hand_out.dart';
 import '../../system/domain/app_look.dart';
 import 'full_backup.dart';
 
@@ -14,12 +16,16 @@ import 'full_backup.dart';
 class BackupTransport {
   const BackupTransport();
 
+  static const _mime = 'application/octet-stream';
+
   /// Opens the system "save as" dialog. False when it was closed.
-  Future<bool> save(Uint8List bytes, String name) async =>
-      await FilePicker.saveFile(fileName: name, bytes: bytes) != null;
+  Future<bool> save(Uint8List bytes, String name) async => kIsWeb
+      ? HandOut.file(bytes, name: name, mime: _mime)
+      : await FilePicker.saveFile(fileName: name, bytes: bytes) != null;
 
   /// Opens the share sheet. False when the person closed it.
   Future<bool> share(Uint8List bytes, String name, {Rect? origin}) async {
+    if (kIsWeb) return HandOut.file(bytes, name: name, mime: _mime);
     await deleteLeftovers();
     final directory = await _shareDir();
     await directory.create(recursive: true);
@@ -28,7 +34,7 @@ class BackupTransport {
     final result = await SharePlus.instance.share(
       ShareParams(
         files: [
-          XFile(file.path, mimeType: 'application/octet-stream', name: name),
+          XFile(file.path, mimeType: _mime, name: name),
         ],
         fileNameOverrides: [name],
         subject: '${CurrentLook.value.appName} backup',
@@ -40,6 +46,8 @@ class BackupTransport {
 
   /// Lets the person choose a file. Null when they closed the dialog.
   Future<Uint8List?> pick() async {
+    // A browser hands over the contents, never a place on the phone.
+    if (kIsWeb) return (await FilePicker.pickFile())?.readAsBytes();
     final path = (await FilePicker.pickFile())?.path;
     if (path == null) return null;
     final file = File(path);
@@ -66,6 +74,7 @@ class BackupTransport {
   /// Deletes files handed to the share sheet earlier. They cannot go right
   /// after sharing: the receiving app may still be reading them.
   static Future<void> deleteLeftovers() async {
+    if (kIsWeb) return;
     try {
       final directory = await _shareDir();
       if (directory.existsSync()) await directory.delete(recursive: true);

@@ -57,6 +57,8 @@ dependencies:
   # Doctor-ready PDF report, generated on the phone.
   pdf: ^3.11.1
   share_plus: ^13.3.1
+  # Only the browser build uses it. Already there through share_plus.
+  web: ^1.1.1
   url_launcher: ^6.3.1
   # 13 needs Android compileSdk 37, which this Gradle setup does not support.
   permission_handler: ^12.0.3

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/platform/hand_out.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
@@ -237,9 +239,17 @@ class _FertilityChartScreenState extends ConsumerState<FertilityChartScreen> {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       if (bytes == null) throw StateError('No picture');
-      final dir = await getTemporaryDirectory();
       final name =
           '${CurrentLook.value.fileName}-chart-${DateFormat('yyyy-MM-dd').format(cycle.start)}.png';
+      if (kIsWeb) {
+        await HandOut.file(
+          bytes.buffer.asUint8List(),
+          name: name,
+          mime: 'image/png',
+        );
+        return;
+      }
+      final dir = await getTemporaryDirectory();
       final file = File('${dir.path}${Platform.pathSeparator}$name');
       await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
       // Nothing leaves the phone unless the person picks where it goes.

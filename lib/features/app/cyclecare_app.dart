@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/platform/hand_out.dart';
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
@@ -26,6 +27,7 @@ class CycleCareApp extends ConsumerWidget {
     ref.watch(remindersControllerProvider);
     ref.watch(healthConnectLifecycleProvider);
     final router = ref.watch(appRouterProvider);
+    HandOut.navigator = router.routerDelegate.navigatorKey;
     final settingsState = ref.watch(appSettingsProvider);
     final settings = settingsState.settings;
     final trackerState = ref.watch(cycleTrackerControllerProvider);

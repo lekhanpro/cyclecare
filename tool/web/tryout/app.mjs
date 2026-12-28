@@ -1,0 +1,302 @@
+// Opens the built web app in a real browser and lets a script press and read
+// it the way a person would: through what Flutter tells screen readers.
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+
+const require = createRequire(
+  process.env.PLAYWRIGHT_FROM ?? path.join(process.cwd(), 'package.json'),
+);
+const playwright = require('playwright-core');
+
+const TYPES = {
+  '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
+  '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png',
+  '.webp': 'image/webp', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.ttf': 'font/ttf', '.otf': 'font/otf', '.frag': 'text/plain',
+  '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
+};
+
+/** Serves [root] under /app/, as GitHub Pages will. */
+export async function serve(root, port = 0) {
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/') { res.writeHead(302, { location: '/app/' }); return res.end(); }
+    if (!p.startsWith('/app/')) { res.writeHead(404); return res.end(); }
+    p = p.slice(5) || 'index.html';
+    const file = path.join(root, p);
+    if (!file.startsWith(root) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404); return res.end('not found');
+    }
+    res.writeHead(200, {
+      'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream',
+      'cache-control': 'no-cache',
+    });
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((ok) => server.listen(port, '127.0.0.1', ok));
+  return { url: `http://localhost:${server.address().port}/app/`, close: () => server.close() };
+}
+
+export async function launch(name = 'chromium') {
+  const type = playwright[name];
+  const args = name === 'chromium'
+    ? (process.env.GPU
+        ? [`--use-angle=${process.env.GPU}`, '--enable-gpu', '--ignore-gpu-blocklist']
+        : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+    : [];
+  return type.launch({
+    executablePath: name === 'chromium' ? process.env.CHROMIUM : undefined,
+    args,
+  });
+}
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** One person with one browser. */
+export class App {
+  constructor(page, context, log) {
+    this.page = page;
+    this.context = context;
+    this.errors = log;
+  }
+
+  static async open(browser, url, {
+    seed = {}, width = 390, height = 844, dark = false, reducedMotion = false,
+    textScale = 1, wait = true, hash = '', semantics = true, storageState, name = browser.browserType().name(),
+    clock, share = false,
+  } = {}) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      deviceScaleFactor: +(process.env.DPR ?? 2),
+      isMobile: true,
+      hasTouch: true,
+      colorScheme: dark ? 'dark' : 'light',
+      reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
+      locale: 'en-GB',
+      acceptDownloads: true,
+      storageState,
+      userAgent: name === 'webkit'
+        ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1'
+        : undefined,
+    });
+    if (name === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const page = await context.newPage();
+    const log = [];
+    const note = (kind, text) => log.push({ kind, text: String(text).slice(0, 1500), at: Date.now() });
+    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') note(m.type(), m.text()); });
+    page.on('pageerror', (e) => note('pageerror', e.stack ?? e));
+    page.on('requestfailed', (r) => note('requestfailed', `${r.url()} ${r.failure()?.errorText}`));
+    page.on('response', (r) => { if (r.status() >= 400) note('http', `${r.status()} ${r.url()}`); });
+    const origin = new URL(url).origin;
+    page.on('request', (r) => {
+      const u = r.url();
+      if (!u.startsWith(origin) && !u.startsWith('blob:') && !u.startsWith('data:')) note('outside', u);
+    });
+    await page.addInitScript(({ seed, textScale, share }) => {
+      if (!sessionStorage.getItem('tryout-seeded')) {
+        sessionStorage.setItem('tryout-seeded', '1');
+        for (const [k, v] of Object.entries(seed)) localStorage.setItem('flutter.' + k, JSON.stringify(v));
+      }
+      if (textScale !== 1) {
+        const set = () => document.documentElement && (document.documentElement.style.fontSize = `${16 * textScale}px`);
+        set(); document.addEventListener('DOMContentLoaded', set);
+      }
+      window.__opened = [];
+      window.open = (u) => { window.__opened.push(String(u)); return { closed: false, focus() {}, close() {}, opener: null }; };
+      window.__shared = [];
+      if (share) {
+        navigator.canShare = () => true;
+        navigator.share = async (d) => {
+          const files = [];
+          for (const f of d.files ?? []) files.push({ name: f.name, type: f.type, size: f.size, bytes: Array.from(new Uint8Array(await f.arrayBuffer())) });
+          window.__shared.push({ title: d.title, text: d.text, url: d.url, files });
+        };
+      } else {
+        try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch {}
+      }
+      const vib = []; window.__vibrations = vib;
+      if ('vibrate' in navigator) navigator.vibrate = (x) => { vib.push(x); return true; };
+    }, { seed, textScale, share });
+    if (clock) await page.clock.install({ time: clock });
+    const app = new App(page, context, log);
+    app.url = url; app.browserName = name; app.width = width; app.height = height;
+    await page.goto(url + hash);
+    if (semantics) await app.semantics();
+    if (wait) await app.settle(1500);
+    return app;
+  }
+
+  /** Turns on what Flutter tells screen readers. */
+  async semantics(timeout = 90000) {
+    await this.page.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout });
+    await this.page.evaluate(() => document.querySelector('flt-semantics-placeholder').click());
+    await this.page.waitForSelector('flt-semantics', { state: 'attached', timeout });
+  }
+
+  /** Waits until what is on the page has stopped changing. */
+  async settle(ms = 350, max = 6000) {
+    const start = Date.now();
+    let last = '', since = Date.now();
+    while (Date.now() - start < max) {
+      const now = await this.page.evaluate(() => {
+        const h = document.querySelector('flt-semantics-host');
+        return h ? h.innerHTML.length + '|' + h.querySelectorAll('*').length : '';
+      }).catch(() => '');
+      if (now !== last) { last = now; since = Date.now(); }
+      if (Date.now() - since >= ms) return;
+      await sleep(60);
+    }
+  }
+
+  /** Everything on the page: what it is, what it says, where it is. */
+  async tree() {
+    return this.page.evaluate(() => {
+      const out = [];
+      const W = innerWidth, H = innerHeight;
+      for (const e of document.querySelectorAll('flt-semantics-host flt-semantics, flt-semantics-host flt-semantics input, flt-semantics-host flt-semantics textarea')) {
+        const input = e.matches('input,textarea') ? e : null;
+        const own = [...e.childNodes].filter((n) => n.nodeType === 3 || (n.nodeType === 1 && n.tagName !== 'FLT-SEMANTICS' && n.tagName !== 'FLT-SEMANTICS-CONTAINER' && n.tagName !== 'INPUT' && n.tagName !== 'TEXTAREA')).map((n) => n.textContent).join(' ').trim();
+        const label = (e.getAttribute('aria-label') ?? '') || own;
+        const role = input ? 'field' : e.getAttribute('role') ?? (e.hasAttribute('flt-tappable') ? 'tap' : '');
+        const extra = {};
+        for (const a of ['aria-checked', 'aria-selected', 'aria-expanded', 'aria-disabled', 'aria-valuenow', 'aria-valuetext', 'aria-current', 'aria-pressed']) if (e.hasAttribute(a)) extra[a.slice(5)] = e.getAttribute(a);
+        if (input) extra.value = e.value;
+        const r = e.getBoundingClientRect();
+        if (!label && !role && !input) continue;
+        out.push({ role, label, ...extra, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), seen: r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H && r.right > 0 && r.left < W, id: e.id });
+      }
+      return out;
+    });
+  }
+
+  async dump(all = false) {
+    const t = await this.tree();
+    return t.filter((n) => all || n.seen).map((n) => {
+      const { role, label, x, y, w, h, seen, id, ...rest } = n;
+      return `${role || '-'} "${label.replace(/\n/g, ' / ')}"${Object.keys(rest).length ? ' ' + JSON.stringify(rest) : ''} @${x},${y} ${w}x${h}`;
+    }).join('\n');
+  }
+
+  async text() { return (await this.tree()).map((n) => n.label).filter(Boolean).join('\n'); }
+  async screenText() { return (await this.tree()).filter((n) => n.seen).map((n) => n.label).filter(Boolean).join('\n'); }
+
+  static match(want) {
+    if (want instanceof RegExp) return (s) => want.test(s);
+    if (typeof want === 'function') return want;
+    return (s) => s === want || s.split('\n')[0] === want;
+  }
+
+  async all(want, { role } = {}) {
+    const m = App.match(want);
+    return (await this.tree()).filter((n) => m(n.label) && (!role || n.role === role));
+  }
+
+  async has(want, o) { return (await this.all(want, o)).length > 0; }
+
+  async waitFor(want, { timeout = 8000, role, gone = false } = {}) {
+    const end = Date.now() + timeout;
+    for (;;) {
+      const found = await this.all(want, { role });
+      if (gone ? !found.length : found.length) return found[0];
+      if (Date.now() > end) throw new Error(`${gone ? 'still there' : 'not found'}: ${want}${role ? ` (${role})` : ''}`);
+      await sleep(80);
+    }
+  }
+
+  /** Turns the wheel inside the page. */
+  async wheel(dy, { x = this.width / 2, y = this.height * 0.55, dx = 0 } = {}) {
+    await this.page.mouse.move(x, y);
+    await this.page.mouse.wheel(dx, dy);
+    await sleep(60);
+  }
+
+  /** Scrolls until [want] can be pressed: whole and clear of the bars. */
+  async bring(want, { role, nth = 0, max = 60, dir = 1, y, top = 100, bottom, x } = {}) {
+    const low = bottom ?? this.height - 110;
+    let turned = false, still = 0, before = '';
+    for (let i = 0; i < max; i++) {
+      const found = (await this.all(want, { role })).filter((n) => n.w > 0);
+      const n = found[nth];
+      if (n) {
+        const mid = n.y + n.h / 2;
+        if (mid > top && mid < low && (n.h > low - top || (n.y > top - 60 && n.y + n.h < this.height))) return n;
+        const by = Math.max(-420, Math.min(420, mid - (top + low) / 2));
+        const old = n.y;
+        await this.wheel(by, { y, x });
+        await this.settle(150, 1200);
+        const again = (await this.all(want, { role })).filter((m) => m.w > 0)[nth];
+        if (again && Math.abs(again.y - old) < 2) return again; // the page ends here
+        continue;
+      }
+      const now = await this.page.evaluate(() => document.querySelector('flt-semantics-host')?.innerText ?? '');
+      still = now === before ? still + 1 : 0; before = now;
+      if (still >= 2) { if (turned) break; turned = true; dir = -dir; still = 0; }
+      await this.wheel(dir * this.height * 0.45, { y, x });
+      await this.settle(120, 1200);
+    }
+    throw new Error(`not found after scrolling: ${want}${role ? ` (${role})` : ''}`);
+  }
+
+  async press(want, o = {}) {
+    const n = o.stay ? await this.waitFor(want, o) : await this.bring(want, o);
+    await this.tapAt(o.at?.[0] !== undefined ? n.x + o.at[0] : n.x + n.w / 2, o.at?.[1] !== undefined ? n.y + o.at[1] : n.y + n.h / 2);
+    await this.settle(o.settle ?? 300);
+    return n;
+  }
+
+  async tapAt(x, y) { await this.page.touchscreen.tap(x, y); }
+
+  /** A finger that goes down, along [points] and up. */
+  async drag(points, { hold = 0, step = 12, up = true } = {}) {
+    // Playwright has no touch drag for every engine; Flutter treats a pressed
+    // mouse of this size the same way.
+    const [a, ...rest] = points;
+    await this.page.mouse.move(...a);
+    await this.page.mouse.down();
+    if (hold) await sleep(hold);
+    let [px, py] = a;
+    for (const [x, y] of rest) {
+      const n = Math.max(1, Math.round(Math.hypot(x - px, y - py) / step));
+      for (let i = 1; i <= n; i++) { await this.page.mouse.move(px + ((x - px) * i) / n, py + ((y - py) * i) / n); await sleep(12); }
+      [px, py] = [x, y];
+    }
+    if (up) await this.page.mouse.up();
+  }
+
+  async type(want, text, o = {}) {
+    const n = await this.bring(want, { role: 'field', ...o });
+    await this.tapAt(n.x + n.w / 2, n.y + n.h / 2);
+    await sleep(250);
+    if (o.clear) { await this.page.keyboard.press('ControlOrMeta+A'); await this.page.keyboard.press('Backspace'); }
+    await this.page.keyboard.type(text, { delay: 8 });
+    await this.settle(250);
+  }
+
+  /** Goes to an address inside the app, as a link would. */
+  async go(route) {
+    await this.page.evaluate((r) => { location.hash = '#' + r; }, route);
+    await this.settle(600);
+  }
+
+  async back() {
+    const t = (await this.tree()).filter((n) => n.seen && /^(Back|Close|Done)$/.test(n.label.split('\n')[0]) && n.role === 'button');
+    if (!t.length) throw new Error('no way back on this page');
+    await this.tapAt(t[t.length - 1].x + t[t.length - 1].w / 2, t[t.length - 1].y + t[t.length - 1].h / 2);
+    await this.settle(500);
+  }
+
+  async stored() {
+    return this.page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('flutter.')).map(([k, v]) => [k.slice(8), JSON.parse(v)])));
+  }
+
+  async picture(file) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    await this.page.screenshot({ path: file, type: 'jpeg', quality: 72, scale: 'css' });
+    return file;
+  }
+
+  async close() { await this.context.close(); }
+}
