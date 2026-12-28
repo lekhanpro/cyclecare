@@ -73,8 +73,10 @@ async function sees(p, text, timeout = 25000) {
 async function press(p, label) {
   if (!await sees(p, label)) throw new Error(`not on the page: ${label}\n${(await words(p)).slice(0, 600)}`);
   const spot = await p.evaluate((label) => {
-    const all = [...document.querySelectorAll('flt-semantics')].filter((e) => ((e.getAttribute('aria-label') || '') + ' ' + [...e.childNodes].filter((n) => n.nodeType === 3 || /^(SPAN|H\d)$/.test(n.tagName)).map((n) => n.textContent).join(' ')).trim().split('\n')[0] === label);
-    const e = all.find((e) => e.getAttribute('role') === 'button') || all[0];
+    const said = (e) => ((e.getAttribute('aria-label') || '') + ' ' + [...e.childNodes].filter((n) => n.nodeType === 3 || /^(SPAN|H\d)$/.test(n.tagName)).map((n) => n.textContent).join(' ')).trim();
+    const rows = [...document.querySelectorAll('flt-semantics')];
+    const buttons = (test) => rows.filter((e) => test(said(e))).sort((a, b) => (b.getAttribute('role') === 'button') - (a.getAttribute('role') === 'button'));
+    const e = buttons((t) => t.split('\n')[0] === label)[0] || buttons((t) => t.startsWith(label))[0];
     if (!e) return null;
     const r = e.getBoundingClientRect();
     return [r.x + r.width / 2, r.y + r.height / 2];
@@ -96,7 +98,13 @@ const picture = (p, name) => p.screenshot({ path: path.join(shots, `${engine}-${
 // Moves the page until something with this label is on it.
 async function reach(p, label) {
   for (let i = 0; i < 14; i++) {
-    if ((await words(p)).includes(label)) return;
+    // Clear of the bars at the top and the bottom.
+    const there = await p.evaluate((label) => [...document.querySelectorAll('flt-semantics')].some((e) => {
+      const t = (e.getAttribute('aria-label') || '') + [...e.childNodes].filter((n) => n.nodeType === 3 || /^(SPAN|H\d)$/.test(n.tagName)).map((n) => n.textContent).join(' ');
+      const r = e.getBoundingClientRect();
+      return t.trim().startsWith(label) && r.height > 0 && r.top > 90 && r.bottom < innerHeight - 30;
+    }), label);
+    if (there) return;
     await p.mouse.move(195, 500); await p.mouse.wheel(0, 350); await sleep(500);
   }
 }
