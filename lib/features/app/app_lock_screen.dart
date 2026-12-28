@@ -114,7 +114,8 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
     }
     if (!mounted) return;
     // In a browser the passphrase or passkey was asked for a moment ago.
-    if (!_enabled || (WebRecords.instance?.takeJustUnlocked() ?? false)) {
+    final unlocked = WebRecords.instance?.takeJustUnlocked() ?? false;
+    if (!_enabled || unlocked) {
       _open();
       return;
     }

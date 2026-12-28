@@ -87,6 +87,9 @@ the code" was read, not run. **Nothing here was tried on a real iPhone.**
 
 ## The web version, tried
 
+This is how it was before the work on `cc/web-store`. Records in the browser are encrypted since then, and records are not kept in
+a tab on an iPhone: see [web-storage.md](web-storage.md).
+
 `flutter build web --release` works without changes. It was opened in Safari on the simulator (first screen) and in Chromium with
 made-up records (Today, Log, You): it looks right in both.
 

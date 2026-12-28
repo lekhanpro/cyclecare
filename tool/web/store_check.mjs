@@ -271,13 +271,12 @@ await section('A full disk', async () => {
   let n = 0;
   while (n < 400 && await fill(`f${n}`, n) === true) n++;
   check(`${small ? 'on a really full disk' : 'with a made-up refusal'} the save says no`, n < 400, `${n} large values fitted`);
-  check('a change of a small value either says no or is kept', typeof await ask(p, 'set', { key: 'a', value: 'after' }) === 'boolean');
-  const now = await ask(p, 'get', { key: 'a' });
+  const now = await ask(p, 'set', { key: 'a', value: 'after' }) ? 'after' : 'before';
   await p.reload(); await p.waitForFunction(() => window.cc);
   const state = await ask(p, 'start');
   check('the records open although nothing fits any more', state === 'ready', state);
   const all = await p.evaluate(async () => Object.entries(JSON.parse(await window.cc('all', '{}')).ok).map(([k, v]) => [k, k === 'a' ? v : v.length]));
-  check('everything that was saved is there', all.length === n + 1 && all.find(([k]) => k === 'a')[1] === now, { values: all.length, a: now });
+  check('everything that was said to be saved is there, nothing else changed', all.length === n + 1 && all.find(([k]) => k === 'a')[1] === now, { values: all.length, a: now });
   await c.close();
   if (small) fs.rmSync(profile, { recursive: true, force: true });
 });
