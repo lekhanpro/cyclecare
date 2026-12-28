@@ -9,6 +9,7 @@ import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../together/together.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
+import '../reminders/domain/open_only.dart';
 import 'application/partner_about_notes.dart';
 import 'application/partner_live_controller.dart';
 import 'application/partner_reminder.dart';
@@ -598,9 +599,10 @@ class _ReminderGroup extends ConsumerWidget {
           key: const ValueKey('partner-reminder'),
           symbol: 'period_coming',
           title: 'Before the estimated period',
-          description:
-              'Set on this phone. It says only that you asked for a reminder, '
-              'and needs an update from the last two weeks.',
+          description: reminderWords(
+            'Set on this phone. It says only that you asked for a reminder, '
+            'and needs an update from the last two weeks.',
+          ),
           value: settings.enabled,
           showDivider: false,
           onChanged: (on) => save(settings.copyWith(enabled: on)),
