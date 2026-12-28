@@ -227,6 +227,7 @@ await part('Update from the unencrypted build', async (now) => {
   await picture(p, 'before-you-start');
   await press(p, 'Start');
   check('the welcome page follows', await sees(p, 'Welcome to CycleCare'));
+  console.log(`note errors nobody caught: ${JSON.stringify([...new Set(p.log.filter((l) => l.startsWith('uncaught')))])}`);
   await c.close();
 });
 
