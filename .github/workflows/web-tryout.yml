@@ -1,0 +1,73 @@
+name: Web tryout
+
+# Builds the web version and tries every feature of it in Chromium and in
+# WebKit, the engine of Safari. Keeps a report with pictures. Publishes nothing.
+on:
+  push:
+    branches: ['cc/web-try', 'cc/web-all']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-tryout-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+      - run: flutter pub get --enforce-lockfile
+      - name: Build
+        run: |
+          if [ -x tool/web/build.sh ]; then tool/web/build.sh
+          else flutter build web --release --no-pub --no-web-resources-cdn --base-href /app/; fi
+      - id: plan
+        run: echo "plan=$(jq -c . tool/web/tryout/plan.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: build/web
+          include-hidden-files: true
+          retention-days: 3
+
+  tryout:
+    name: ${{ matrix.browser }} ${{ matrix.part }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.build.outputs.plan) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: build/web
+      - name: Tools
+        run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm i --silent playwright-core@1.66.1
+      - name: Try it out
+        env:
+          PLAYWRIGHT_FROM: /tmp/pw/
+          HOME: /root
+        run: node tool/web/tryout/run.mjs --browser=${{ matrix.browser }} --part=${{ matrix.part }} --out=tryout
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tryout-${{ matrix.browser }}-${{ matrix.part }}
+          path: tryout
+          retention-days: 14
+          if-no-files-found: warn
