@@ -84,6 +84,7 @@ export default [
       await a.press(starts('Water'), { role: 'button' });
       await cards('after one glass');
       await t.sees(a, 'a message with Undo comes up', 'Undo');
+      await a.waitFor('Undo', { gone: true, timeout: 30000 });
       await a.press(starts('Water'), { role: 'button' });
       await cards('after two'); await a.bring(/500 (ml|milli)/i); await cards('after scrolling'); await top(a); t.ok('the week strip is on today after a long scroll', (await a.all(/, selected, today/)).some((n) => n.seen), (await a.tree()).filter((n) => /20\d\d/.test(n.label)).map((n) => n.label).join(' | ')); await a.bring(/500 (ml|milli)/i);
       t.ok('two glasses make 500 ml', await a.has(/500 (ml|milli)/i), await a.text());
@@ -218,7 +219,7 @@ export default [
             if (on) { await a.tapAt(m.x + m.w / 2, m.y + Math.min(m.h / 2, 30)); await sleep(90);
               let x = (await a.tree()).find((q) => q.id === m.id);
               for (let k = 0; k < 4 && x?.current === 'true'; k++) { await a.tapAt(x.x + x.w / 2, x.y + Math.min(x.h / 2, 30)); await sleep(90); x = (await a.tree()).find((q) => q.id === m.id); }
-              if (m.label === 'No pain') { await a.press('Clear Pain level', { role: 'button', stay: true }).catch(() => failed.push('No pain cannot be cleared')); x = null; }
+              if (m.label === 'No pain') { await a.press(/^Clear Pain/, { role: 'button' }).catch(() => failed.push('No pain cannot be cleared')); x = null; }
               if (x?.current === 'true') failed.push(`${m.label} (stays on)`);
             }
             const other = (await a.tree()).find((q) => q.role === 'button' && /^(Close|Not now|Cancel)$/.test(q.label) && q.seen);
@@ -373,7 +374,6 @@ export default [
       t.ok('Movement is no longer in the log', !(await cats()).includes('Movement') && !(await a.has('Yoga')), (await cats()).join(', '));
       t.about('daily18').step('Search for "poo", "LH" and "sex drive"');
       if (!(await a.has('Close the log'))) await openLog(a);
-      await top(a);
       await a.press('Search what you can log', { role: 'button', stay: true });
       const look = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(200); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type(w); await a.settle(500); return a.text(); };
       const poo = await look('poo'); t.ok('"poo" finds digestion', /Constipation|Diarrhea|Digestive/.test(poo), poo);
@@ -528,7 +528,7 @@ export default [
       t.ok('a run that ended before today has its last day as the end', made?.endDate === iso(add(one, 1)), JSON.stringify(r.periods.slice(0, 4)));
       t.about('daily24').step('Period details of a recorded period: leave it out');
       await home(a); await tab(a, 'Calendar');
-      await a.press(day(w), { role: 'button', top: 130, bottom: 440 });
+      await a.scroll(-200, { y: 300 }); await a.settle(500); await a.press(day(w), { role: 'button', stay: true });
       await a.press(/^Period details/, { role: 'button' });
       await a.settle(600);
       await t.shot(a, 'details');

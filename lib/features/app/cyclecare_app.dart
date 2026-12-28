@@ -95,7 +95,9 @@ class CycleCareApp extends ConsumerWidget {
             ),
           ),
         );
-        if (media != null && media.disableAnimations != reduced) {
+        // Always there: with it only sometimes, switching motion built everything
+        // below anew and threw the open settings page away.
+        if (media != null) {
           app = MediaQuery(
             data: media.copyWith(disableAnimations: reduced),
             child: app,

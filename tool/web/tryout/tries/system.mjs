@@ -215,12 +215,12 @@ export default [
       const e = await read(a, 4);
       t.about('system12').ok('it lists what goes and says that files stay', /All of this goes/.test(e) && /cannot be undone/.test(e) && /Backup files you saved/.test(e), e);
       await t.shot(a, 'erase');
-      await a.bring(/Type ERASE/); const f = (await a.field());
+      const f = (await a.field());
       t.ok('the button waits for the word', (await a.all('Erase everything', btn)).pop()?.disabled === 'true', await a.dump());
-      await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(500); await a.page.keyboard.type('ERASE'); await a.settle(500);
+      await a.type(/Type ERASE/, 'ERASE'); t.step(`the box holds: ${await a.page.evaluate(() => document.activeElement?.value)}`);
       const go = (await a.all('Erase everything', btn)).pop();
       await a.press('Erase everything', { ...btn, nth: (await a.all('Erase everything', btn)).length - 1 }); void go;
-      await sleep(6000); await a.settle(1500);
+      await sleep(9000); await a.settle(1500);
       await begin(a);
       await t.sees(a, 'the app starts as new', /Welcome to CycleCare/, { timeout: 15000 });
       const left = await kept(a);

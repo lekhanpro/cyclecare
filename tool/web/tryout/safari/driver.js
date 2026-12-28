@@ -6,6 +6,11 @@
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const tell = (path, body) => fetch(path, { method: 'POST', body: JSON.stringify(body) }).then((r) => r.text());
   const errors = [];
+  addEventListener('webglcontextlost', () => errors.push('webglcontextlost at ' + Math.round(performance.now())), true);
+  addEventListener('webglcontextrestored', () => errors.push('webglcontextrestored at ' + Math.round(performance.now())), true);
+  const get = HTMLCanvasElement.prototype.getContext; const kinds = [];
+  HTMLCanvasElement.prototype.getContext = function (k, ...r) { const c = get.call(this, k, ...r); kinds.push(`${k} ${this.width}x${this.height} ${c ? 'yes' : 'no'}`); return c; };
+  if (window.OffscreenCanvas) { const g = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (k, ...r) { const c = g.call(this, k, ...r); kinds.push(`offscreen ${k} ${this.width}x${this.height} ${c ? 'yes' : 'no'}`); return c; }; }
   addEventListener('error', (e) => errors.push(String(e.message)));
   addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
   const log = console.error; console.error = (...a) => { errors.push(a.map(String).join(' ')); log(...a); };
@@ -41,7 +46,7 @@
   const scroll = async (by) => { await finger([[innerWidth / 2 + 20, innerHeight / 2 + by / 2], [innerWidth / 2 + 20, innerHeight / 2 - by / 2]]); await wait(700); };
   const missed = [];
   const go = async (re) => { if (!(await press(re))) missed.push(String(re)); };
-  const shot = (name) => tell('/shot', { name });
+  const shot = (name) => (errors.push(`-- ${name} at ${Math.round(performance.now())}`), 0) || tell('/shot', { name });
   addEventListener('load', async () => {
     try {
       for (let i = 0; i < 90 && !document.querySelector('flt-semantics-host [id^="flt-semantic-node"]'); i++) {
@@ -64,6 +69,6 @@
       await scroll(500); await shot('11-together-lower');
       await go(/^Guess me/); await shot('12-guess');
     } catch (e) { errors.push('walk: ' + e); }
-    await tell('/done', { agent: navigator.userAgent, size: [innerWidth, innerHeight], errors, missed });
+    await tell('/done', { agent: navigator.userAgent, size: [innerWidth, innerHeight], errors: errors.slice(0, 60).concat(errors.slice(-60)), count: errors.length, kinds: kinds.slice(0, 40), missed });
   });
 })();

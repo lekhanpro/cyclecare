@@ -538,6 +538,10 @@ class _LogNumberFieldState extends State<LogNumberField> {
   final _focus = FocusNode();
   String? _error;
 
+  /// The number this box handed on last. It comes back a frame later, when
+  /// more may have been typed already.
+  num? _sent;
+
   LogNumberSpec get _spec => LogNumberSpec(widget.field, widget.units);
   num? get _stored => widget.field.binding.read(widget.log) as num?;
   String get _written {
@@ -552,7 +556,9 @@ class _LogNumberFieldState extends State<LogNumberField> {
         old.field.binding.read(old.log) != _stored || old.units != widget.units;
     // What is being typed is never rewritten under the cursor: "36." and
     // "36.50" already mean the value that is stored.
-    if (!changed || (_error == null && _parse(_controller.text) == _stored)) {
+    if (!changed ||
+        (_error != null && _sent != null && _sent == _stored) ||
+        (_error == null && _parse(_controller.text) == _stored)) {
       return;
     }
     _controller.text = _written;
@@ -582,7 +588,9 @@ class _LogNumberFieldState extends State<LogNumberField> {
         : null;
     setState(() => _error = error);
     // A number outside the range stays in the box as typed, and is not saved.
-    if (error == null) widget.onEdit([LogEdit.set(field, value)]);
+    if (error != null) return;
+    _sent = value;
+    widget.onEdit([LogEdit.set(field, value)]);
   }
 
   void _step(int direction) {

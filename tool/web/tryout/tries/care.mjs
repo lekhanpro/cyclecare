@@ -137,6 +137,7 @@ export default [
       if (t.ok('it can be put in one of the places', place, await a.dump())) { await a.press(place.label, btn); await a.settle(700); if (await a.has('Done', btn)) await a.press('Done', { ...btn, stay: true }); }
       await t.shot(a, 'placed');
       await home(a);
+      await tab(a, 'Care');
       t.about('care27').step('Your garden: swipe to an earlier bed, tap a plant, list');
       await a.press('Your garden', btn); await a.settle(1200);
       t.step('With a screen reader the list comes first; tap Garden'); await a.press(/^Garden/, btn); await a.settle(1200);
@@ -373,7 +374,7 @@ export default [
       await t.shot(a, 'answer');
       await a.press(/^Copy/, btn).catch(() => {}); await a.settle(300);
       const clip = await a.clipboard(); t.ok('an answer can be copied', clip === null || clip.length > 40, clip);
-      const ask = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(250); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); return a.text(); };
+      const ask = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(600); await a.page.keyboard.type(w); await a.settle(250); t.step(`typed: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); return a.text(); };
       const n = await ask('Wxyz blorft quux'); await t.shot(a, 'nothing');
       t.ok('it says when the library has nothing', /The library has nothing on that/.test(n), n.slice(-900));
       t.about('care34');
