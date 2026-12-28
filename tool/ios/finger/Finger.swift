@@ -37,7 +37,13 @@ final class Finger: XCTestCase {
       .withOffset(CGVector(dx: (x as? Double) ?? 0, dy: (y as? Double) ?? 0))
   }
 
+  /// XCTest ends the whole test when it looks into an app that is not there.
+  func runs(_ what: [String: Any]) -> Bool {
+    what["app"] == nil || app(what).state == .runningForeground
+  }
+
   func elements(_ what: [String: Any]) -> [XCUIElement] {
+    if !runs(what) { return [] }
     let words = what["label"] as? String ?? ""
     let test = (what["exact"] as? Bool ?? false)
       ? NSPredicate(format: "label ==[c] %@ OR identifier == %@", words, words)
@@ -75,9 +81,9 @@ final class Finger: XCTestCase {
       }
       return ["found": found.map(frame)]
     case "tree":
-      return ["tree": app(what).debugDescription]
+      return ["tree": runs(what) ? app(what).debugDescription : "not in front"]
     case "type":
-      app(what).typeText(what["text"] as? String ?? "")
+      if runs(what) { app(what).typeText(what["text"] as? String ?? "") }
     case "picture":
       let png = XCUIScreen.main.screenshot().pngRepresentation
       do { try png.write(to: URL(fileURLWithPath: what["file"] as! String)) } catch {

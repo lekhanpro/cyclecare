@@ -53,13 +53,15 @@ const press = async (want) => {
     await sleep(i ? 600 : 1500);
   }
   let n = await see(want);
-  for (let i = 0; i < 12 && (n.y + n.h / 2 < 80 || n.y + n.h / 2 > h - 90); i++) {
+  for (let i = 0; i < 12 && (n.y + n.h / 2 < 80 || n.y + n.h / 2 > h - 190); i++) {
     const by = Math.max(-300, Math.min(300, n.y + n.h / 2 - h / 2)), was = n.y;
     await phone.swipe(w / 2, top + h / 2 + by / 2, w / 2, top + h / 2 - by / 2, { hold: 0.2 });
     await sleep(500);
     n = await see(want);
     if (Math.abs(n.y - was) < 2) break;
   }
+  await sleep(500);
+  n = (await find(want)) ?? n;
   await phone.tap(n.x + n.w / 2, top + n.y + n.h / 2);
   await sleep(700);
   return n;

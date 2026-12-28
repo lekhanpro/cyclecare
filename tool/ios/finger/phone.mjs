@@ -91,6 +91,11 @@ export class Phone {
     simctl('bootstatus', this.id, '-b');
     simctl('ui', this.id, 'appearance', dark ? 'dark' : 'light');
     simctl('status_bar', this.id, 'override', '--time', '9:41', '--batteryLevel', '100', '--batteryState', 'charged', '--cellularBars', '4', '--wifiBars', '3');
+    await this.reach();
+  }
+
+  /// Starts the hand, or another one if it died.
+  async reach() {
     fs.rmSync(ORDERS, { recursive: true, force: true });
     fs.mkdirSync(ORDERS, { recursive: true });
     this.n = 0;
@@ -100,6 +105,7 @@ export class Phone {
   }
 
   async do(order, ms = 90000) {
+    if (this.hand?.exitCode != null) await this.reach();
     const n = this.n++;
     fs.writeFileSync(`${ORDERS}/${n}.part`, JSON.stringify(order));
     fs.renameSync(`${ORDERS}/${n}.part`, `${ORDERS}/${n}.json`);

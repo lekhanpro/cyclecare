@@ -120,7 +120,7 @@ export class App {
       await sleep(i ? 500 : 1500);
     }
     let node = await this.wait(want);
-    for (let i = 0; i < 25 && (node.y + node.h / 2 < 90 || node.y + node.h / 2 > this.height - 100); i++) {
+    for (let i = 0; i < 25 && (node.y + node.h / 2 < 90 || node.y + node.h / 2 > this.height - 190); i++) {
       const by = Math.max(-380, Math.min(380, node.y + node.h / 2 - this.height / 2));
       const before = node.y;
       await this.drag(this.width / 2, this.height / 2 + by / 2, this.width / 2, this.height / 2 - by / 2);
@@ -128,6 +128,8 @@ export class App {
       node = await this.wait(want);
       if (Math.abs(node.y - before) < 2) break;
     }
+    await sleep(400);
+    node = (await this.find(want)) ?? node; // Where it came to rest.
     await this.page.touchscreen.tap(node.x + node.w / 2, node.y + node.h / 2);
     await sleep(500);
     return node;
