@@ -1,1 +1,1 @@
-{ "browser": ["webkit", "chromium"], "part": ["daily"] }
+{ "browser": ["webkit", "chromium"], "part": ["daily", "stages", "health"] }

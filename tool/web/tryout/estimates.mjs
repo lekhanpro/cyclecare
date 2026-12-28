@@ -21,4 +21,4 @@ export const people = {
   stoppedPill: () => from(15, [28, 28, 28, 28, 28], { more: { 'cc.life.hormones_from': iso(ago(200)), 'cc.life.hormones_until': iso(ago(16)) } }),
 };
 function iso(d) { return log(d).date; }
-if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify({ today: iso(today()), people: Object.fromEntries(Object.entries(people).map(([k, f]) => [k, f()])) }));
+if (process.argv[1]?.endsWith('estimates.mjs') && process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify({ today: iso(today()), people: Object.fromEntries(Object.entries(people).map(([k, f]) => [k, f()])) }));

@@ -110,6 +110,13 @@ export class App {
       }
       window.__opened = [];
       window.open = (u) => { window.__opened.push(String(u)); return { closed: false, focus() {}, close() {}, opener: null }; };
+      window.__copied = null;
+      if (navigator.clipboard) {
+        const write = navigator.clipboard.writeText?.bind(navigator.clipboard);
+        navigator.clipboard.writeText = async (x) => { window.__copied = x; try { await write?.(x); } catch {} };
+        const read = navigator.clipboard.readText?.bind(navigator.clipboard);
+        navigator.clipboard.readText = async () => window.__copied ?? (await read?.());
+      }
       window.__shared = [];
       if (share) {
         navigator.canShare = () => true;
@@ -326,6 +333,12 @@ export class App {
     await this.tapAt(t[t.length - 1].x + t[t.length - 1].w / 2, t[t.length - 1].y + t[t.length - 1].h / 2);
     await this.settle(500);
   }
+
+  /** Addresses the app has asked the browser or the phone to open. */
+  async opened() { return this.page.evaluate(() => window.__opened); }
+
+  /** What was copied, or null where the browser does not let a script look. */
+  async clipboard() { return this.page.evaluate(() => window.__copied ?? navigator.clipboard?.readText?.().catch(() => null) ?? null).catch(() => null); }
 
   async stored() {
     return this.page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('flutter.')).map(([k, v]) => [k.slice(8), JSON.parse(v)])));
