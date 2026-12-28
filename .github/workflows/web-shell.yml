@@ -1,0 +1,104 @@
+name: Web app shell
+
+# Builds the web app and tries it in WebKit, Chromium and on iPhone simulators.
+# Publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['cc/web-shell']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-shell-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+      - run: flutter pub get --enforce-lockfile
+      - run: python3 tool/web/build.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-app
+          path: build/web-app
+          retention-days: 7
+
+  browsers:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [webkit, chromium]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: web-app, path: build/web-app }
+      - uses: actions/setup-node@v7
+        with: { node-version: '24', package-manager-cache: false }
+      - run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm i playwright-core@1.66.1
+          npx playwright-core install --with-deps ${{ matrix.engine }}
+          echo "PLAYWRIGHT_FROM=$RUNNER_TEMP/pw/package.json" >> "$GITHUB_ENV"
+      - run: node tool/web/check/run.mjs ${{ matrix.engine }} build/web-app shots
+      - name: The calendar files, read by strict parsers
+        if: always()
+        run: |
+          pip install --quiet icalendar vobject
+          python3 tool/web/check/calendar.py shots/*.ics
+      - run: rm -rf shots/next shots/broken shots/half
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.engine }}
+          path: shots
+
+  iphone:
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: xcode-27, name: ios27-18pro-light, device: 'iPhone 18 Pro', look: light }
+          - { runner: xcode-27, name: ios27-se-dark, device: 'iPhone SE (3rd generation)', look: dark }
+          - { runner: macos-26, name: ios26-17-light, device: 'iPhone 17', look: light }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: web-app, path: build/web-app }
+      - uses: actions/setup-node@v7
+        with: { node-version: '24', package-manager-cache: false }
+      - run: which xcodegen || brew install --quiet xcodegen
+      - run: cd tool/ios/finger && xcodegen generate
+      - name: Try it out
+        run: |
+          xcrun simctl list runtimes; xcrun simctl list devicetypes | grep iPhone | tail -20
+          name='${{ matrix.device }}'
+          runtime=$(xcrun simctl list runtimes ios -j | jq -r --arg n "$name" '[.runtimes[] | select(.isAvailable and (.supportedDeviceTypes | any(.name == $n)))] | last | .identifier')
+          type=$(xcrun simctl list devicetypes -j | jq -r --arg n "$name" '.devicetypes[] | select(.name == $n) | .identifier')
+          id=$(xcrun simctl create Try "$type" "$runtime")
+          # The screen of the newest ones, for tool/web/make_launch.py
+          for d in 'iPhone 18 Pro' 'iPhone 18 Pro Max' 'iPhone Duo'; do plutil -p "/Library/Developer/CoreSimulator/Profiles/DeviceTypes/$d.simdevicetype/Contents/Resources/capabilities.plist" 2>/dev/null | grep -iE 'screen|width|height|scale' | head -12; done || true
+          node tool/ios/finger/tries.mjs "$id" build/web-app shots ${{ matrix.look }}
+      - if: always()
+        run: rm -rf shots/site shots/next; cp /tmp/cyclecare-finger.log shots/ || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iphone-${{ matrix.name }}
+          path: shots

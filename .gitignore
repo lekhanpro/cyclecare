@@ -108,3 +108,8 @@ CYCLECARE_RESEARCH_REPORT.pdf
 CYCLECARE_RESEARCH_REPORT.tex
 Dots_Complete_Guide.pdf
 supabase/.temp/
+
+# The web checks and the simulator's hand
+/build/web-check/
+tool/ios/finger/Finger.xcodeproj/
+tool/ios/finger/Info.plist

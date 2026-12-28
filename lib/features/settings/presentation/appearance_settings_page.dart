@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_settings_provider.dart';
+import '../../../core/platform/web_frame.dart';
 import '../../../core/services/haptics.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/units.dart';
@@ -75,7 +76,8 @@ class AppearanceSettingsPage extends ConsumerWidget {
               value: settings.reduceTransparency,
               onChanged: (v) => save(() => notifier.setReduceTransparency(v)),
             ),
-            SettingsSwitchRow(
+            // An iPhone does not let a website vibrate.
+            if (webVibrates) SettingsSwitchRow(
               icon: AppIcons.vibrate,
               title: 'Haptics',
               subtitle: 'Small vibrations when you tap',

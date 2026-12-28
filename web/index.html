@@ -1,64 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="CycleCare - Privacy-first menstrual cycle tracking">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="CycleCare">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <!-- What this page may load and talk to. flutter_bootstrap.js adds the rule
+       for `connect-src` before anything else runs; docs/web-app.md says why it
+       is split. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'nonce-cyclecare'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; connect-src 'self' data: blob: https:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
+  <meta name="cyclecare-build" content="">
   <title>CycleCare</title>
+  <meta name="description" content="A private period and cycle diary that stays on your phone.">
+  <meta name="theme-color" id="flutterweb-theme" content="#FBEFF4">
+  <meta name="color-scheme" content="light dark">
   <link rel="manifest" href="manifest.json">
-  <script>
-    var serviceWorkerVersion = null;
-    var scriptLoaded = false;
-    function loadMainDartJs() {
-      if (scriptLoaded) return;
-      scriptLoaded = true;
-      var scriptTag = document.createElement('script');
-      scriptTag.src = 'main.dart.js';
-      scriptTag.type = 'application/javascript';
-      document.body.append(scriptTag);
-    }
+  <link rel="icon" type="image/png" href="favicon.png">
 
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', function () {
-        var serviceWorkerUrl = 'flutter_service_worker.js?v=' + serviceWorkerVersion;
-        navigator.serviceWorker.register(serviceWorkerUrl).then(function(reg) {
-          function waitForActivation(serviceWorker) {
-            serviceWorker.addEventListener('statechange', function() {
-              if (serviceWorker.state == 'activated') loadMainDartJs();
-            });
-          }
-          if (!reg.active && (reg.installing || reg.waiting)) {
-            waitForActivation(reg.installing ?? reg.waiting);
-          } else if (!reg.active.scriptURL.endsWith(serviceWorkerVersion)) {
-            reg.update();
-            waitForActivation(reg.installing);
-          } else {
-            loadMainDartJs();
-          }
-        });
-        setTimeout(loadMainDartJs, 4000);
-      });
-    } else {
-      loadMainDartJs();
+  <!-- On the home screen of an iPhone -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CycleCare">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <!-- LAUNCH IMAGES: tool/web/build.py writes the links here -->
+
+  <style nonce="cyclecare">
+    html { --paper: #FBEFF4; --ring: #E86F91; --heart: #D9577D; --ink: #2A1F27; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-look=light]) { --paper: #1C1118; --ring: #F27A9A; --heart: #FF9DB8; --ink: #F6EAF0; }
     }
-  </script>
+    html[data-look=dark] { --paper: #1C1118; --ring: #F27A9A; --heart: #FF9DB8; --ink: #F6EAF0; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+      background: var(--paper); color: var(--ink);
+      -webkit-text-size-adjust: 100%; -webkit-touch-callout: none;
+    }
+    #start {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; padding: 32px; text-align: center; font: 17px/1.45 -apple-system, system-ui, sans-serif;
+      -webkit-user-select: none; user-select: none;
+    }
+    #start svg { width: 112px; height: 112px; }
+    #start p { margin: 0; max-width: 20em; }
+    #start button {
+      font: inherit; font-weight: 600; min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px;
+      background: #793F58; color: #fff;
+    }
+    #start a { color: inherit; }
+    #start [hidden] { display: none; }
+  </style>
 </head>
 <body>
-  <style>
-    body { background-color: #fce4ec; }
-    .loading { display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; }
-    .loading h1 { color: #e91e63; font-family: sans-serif; }
-    .loading p { color: #666; font-family: sans-serif; }
-  </style>
-  <div class="loading">
-    <h1>CycleCare</h1>
-    <p>Loading...</p>
+  <div id="start">
+    <svg viewBox="50 60 412 392" fill="none" aria-hidden="true">
+      <path d="M400.168 346.086A170 170 0 1 1 400.168 165.914" stroke="var(--ring)" stroke-width="54" stroke-linecap="round"/>
+      <circle cx="426" cy="256" r="27" fill="var(--ring)"/>
+      <path transform="translate(256 254) scale(1.18) translate(-256 -254)" fill="var(--heart)" d="M256 324C214 292 176 262 176 226C176 200 196 184 218 184C236 184 250 196 256 210C262 196 276 184 294 184C316 184 336 200 336 226C336 262 298 292 256 324Z"/>
+    </svg>
+    <p id="start-words" role="status" hidden></p>
+    <button id="start-again" hidden>Try again</button>
+    <noscript><p>CycleCare needs JavaScript. It is the app itself, running on your phone.</p></noscript>
   </div>
+  <script src="flutter_bootstrap.js"></script>
 </body>
 </html>

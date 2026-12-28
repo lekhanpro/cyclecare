@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/platform/app_restart.dart';
 import 'core/platform/launch_route_bridge.dart';
 import 'core/platform/system_appearance_sync.dart';
+import 'core/platform/web_frame.dart';
+import 'core/platform/web_releases.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/security_service.dart';
 import 'core/storage/encrypted_preferences_store.dart';
@@ -26,6 +28,7 @@ import 'features/settings/application/full_backup_service.dart';
 import 'features/system/application/look_controller.dart';
 
 Future<void> main() async {
+  startWebFrame();
   WidgetsFlutterBinding.ensureInitialized();
 
   // Portrait only. Not awaited: it is on its way to Android long before the
@@ -92,18 +95,26 @@ Future<void> main() async {
 void _runOnWeb(WebHost host) {
   final records = WebRecords(host)..install();
   runApp(
-    AppRestart(
-      builder: (_) => WebStart(
-        records: records,
-        settle: ({required brandNew}) async {
-          if (brandNew) await _forgetOldPin();
-          await _settleStorage();
-          await loadCurrentLook();
-        },
-        app: (_) => const ProviderScope(
-          child: SystemAppearanceSync(child: CycleCareApp()),
+    WebFrame(
+      child: AppRestart(
+        builder: (_) => WebStart(
+          records: records,
+          settle: ({required brandNew}) async {
+            if (brandNew) await _forgetOldPin();
+            await _settleStorage();
+            await loadCurrentLook();
+          },
+          app: (_) => const ProviderScope(
+            child: SystemAppearanceSync(child: CycleCareApp()),
+          ),
         ),
       ),
+    ),
+  );
+  // After the first picture: it brings the whole app onto the device once.
+  unawaited(
+    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
+      (_) => WebReleases.instance.start(),
     ),
   );
   unawaited(_initLocalNotifications());

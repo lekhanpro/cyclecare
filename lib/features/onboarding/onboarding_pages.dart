@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/platform/platform_parts.dart';
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/services/notification_service.dart';
@@ -839,7 +840,10 @@ class RemindersPage extends ConsumerWidget {
     final (:period, :pill, :checkIn) = reminders;
     return OnboardingPage(
       title: 'Shall we remind you?',
-      subtitle: 'Choose any. Times can be changed later.',
+      subtitle: canNotifyWhenClosed
+          ? 'Choose any. Times can be changed later.'
+          : 'They show while CycleCare is open. To hear them at other times, '
+                'put them in your calendar later, under Reminders.',
       children: [
         ChoiceGrid(
           children: [
@@ -912,8 +916,12 @@ class _PrivacyChoices extends ConsumerWidget {
         ChoiceGrid(
           children: [
             PictureChoice(
-              title: 'Discreet notifications',
-              subtitle: 'They say “You have a reminder.” and nothing more.',
+              title: canNotifyWhenClosed
+                  ? 'Discreet notifications'
+                  : 'Discreet reminders',
+              subtitle: canNotifyWhenClosed
+                  ? 'They say “You have a reminder.” and nothing more.'
+                  : 'In your calendar they say “Reminder” and nothing more.',
               symbol: 'prefer_not_to_say',
               exclusive: false,
               selected: discreet,
