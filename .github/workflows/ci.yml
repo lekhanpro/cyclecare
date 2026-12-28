@@ -176,7 +176,7 @@ jobs:
 
       - name: Build release APK and AAB (debug-signed, no key.properties)
         run: |
-          flutter build apk --release --no-pub
+          flutter build apk --release --no-pub --target-platform android-arm,android-arm64
           flutter build appbundle --release --no-pub
 
       - name: Verify manifest, permissions, 16 KB alignment and size

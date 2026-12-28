@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../self_care/domain/gentle_positions.dart';
-import '../../self_care/presentation/comfort_cards.dart' show SourceLinks;
+import '../../self_care/presentation/comfort_cards.dart'
+    show SourceLinks, positionsSuitProvider;
 import '../data/together_sources.dart';
 import 'together_kit.dart';
 
 /// Warm hands, a hot water bottle, and stretching side by side. Every one of
 /// them starts with a question, and "not today" is an answer.
-class WarmthScreen extends StatelessWidget {
+class WarmthScreen extends ConsumerWidget {
   const WarmthScreen({super.key});
 
   static const _ideas = [
@@ -50,7 +52,7 @@ class WarmthScreen extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => GlassPageScaffold(
+  Widget build(BuildContext context, WidgetRef ref) => GlassPageScaffold(
     title: 'Massage and warmth',
     children: [
       const PictureHeader(
@@ -78,14 +80,16 @@ class WarmthScreen extends StatelessWidget {
         _Steps(symbol: symbol, title: title, steps: steps),
         const SizedBox(height: AppSpacing.md),
       ],
-      const SectionGap(),
-      const SectionHeader(
-        title: 'Side by side on the floor',
-        subtitle: 'Six slow breaths in each. Stop if anything hurts.',
-      ),
-      for (final position in GentlePosition.values) ...[
-        _Position(position: position, scene: _scenes[position]!),
-        const SizedBox(height: AppSpacing.md),
+      if (ref.watch(positionsSuitProvider)) ...[
+        const SectionGap(),
+        const SectionHeader(
+          title: 'Side by side on the floor',
+          subtitle: 'Six slow breaths in each. Stop if anything hurts.',
+        ),
+        for (final position in GentlePosition.values) ...[
+          _Position(position: position, scene: _scenes[position]!),
+          const SizedBox(height: AppSpacing.md),
+        ],
       ],
       const SectionGap(),
       const WhereFrom(

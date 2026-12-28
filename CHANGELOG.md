@@ -6,14 +6,27 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.3.1] — 2026-12-28
+
+Release notes: [docs/releases/3.3.1.md](docs/releases/3.3.1.md).
+
+### Fixed
+- The assistant sent moods and symptoms about sex although it promised not to. It and partner sharing now use one list,
+  `lib/features/tracking/domain/never_shared.dart`.
+- Bleeding saved from typed words never asked whether a period had started, and was always saved for today.
+- With a secret icon, reminders, the sound player, the opening and lock screens and saved files still said CycleCare.
+- "I gave birth" in setup did not open the after-birth tools. The after-birth page and Settings kept saying that
+  estimates were paused once periods were back.
+- After a loss, Today asked for a period and promised an estimate, and the support page was hard to find.
+- Gentle movement was offered in pregnancy. Antenatal ticks and contraction timings carried over to a new pregnancy.
+  Pregnancy weight ignored the unit setting.
+- The website told people with a forgotten PIN to uninstall.
+
 ### Changed
-- Packages brought up to date as far as Flutter 3.41 allows.
-  Riverpod 3 and permission_handler 13 need a newer Flutter or
-  Android SDK and wait for that.
-- Secrets on the phone keep their format. flutter_secure_storage 10 would
-  convert them on the first start, and a phone that stops the app during that
-  loses the key to the records; version 11 cannot read them at all
-  (`lib/core/storage/device_secrets.dart`).
+- Packages brought up to date as far as Flutter 3.41 allows. Riverpod 3 and permission_handler 13 wait for a newer
+  Flutter or Android SDK.
+- Secrets on the phone keep their format: flutter_secure_storage 10 would convert them on the first start, and a phone
+  that stops the app during that loses the key to the records (`lib/core/storage/device_secrets.dart`).
 
 ### Added
 - A light and dark switch in the header of the website.

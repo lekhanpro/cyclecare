@@ -7,11 +7,14 @@ import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
 import '../../health/presentation/urgent_advice_card.dart';
 import '../../pregnancy/application/pregnancy_controller.dart';
+import '../../tracking/application/log_autosave_controller.dart';
 import '../../tracking/application/log_preferences_controller.dart';
 import '../../tracking/domain/daily_log_validator.dart';
 import '../../tracking/domain/log_symbols.g.dart';
+import '../../tracking/domain/period_editing.dart';
 import '../../tracking/presentation/log_fields.dart';
 import '../../tracking/presentation/log_tiles.dart';
+import '../../tracking/presentation/period_start_prompt.dart';
 import '../application/quick_words_saver.dart';
 import '../domain/quick_words_parser.dart';
 
@@ -22,12 +25,16 @@ class QuickWordsCard extends ConsumerStatefulWidget {
     super.key,
     this.autofocus = false,
     this.showTitle = true,
+    this.day,
   });
 
   final bool autofocus;
 
   /// Off on a page whose title already says it.
   final bool showTitle;
+
+  /// The day to record for unless the words name one. Null is today.
+  final DateTime? day;
 
   @override
   ConsumerState<QuickWordsCard> createState() => _QuickWordsCardState();
@@ -59,9 +66,11 @@ class _QuickWordsCardState extends ConsumerState<QuickWordsCard> {
 
   void _changed() => setState(() => _error = null);
 
-  QuickWordsResult _parse() => parseQuickWords(
+  QuickWordsResult _parse(DateTime today) => parseQuickWords(
     _text.text,
-    today: ref.watch(todayProvider),
+    today: today,
+    // A link could name a day that has not come.
+    from: (widget.day?.isAfter(today) ?? false) ? null : widget.day,
     hidePrivate: ref.watch(logPrivacyProvider),
     pregnant: ref.watch(pregnancyProvider).valueOrNull?.isActive ?? false,
   );
@@ -89,6 +98,7 @@ class _QuickWordsCardState extends ConsumerState<QuickWordsCard> {
       _error = null;
     });
     final saver = ref.read(quickWordsSaverProvider);
+    final questions = ref.read(logAutosaveProvider.notifier);
     try {
       final saved = await saver.save(kept, note: note);
       if (!mounted) return;
@@ -107,6 +117,11 @@ class _QuickWordsCardState extends ConsumerState<QuickWordsCard> {
             '${saved.periodChange == null ? '' : '. Period updated'}',
         onUndo: () => saver.undo(saved),
       );
+      // Asked as after a tap on the flow. Put away, it waits in the log.
+      if (saved.offer?.kind == PeriodOfferKind.start) {
+        final answer = await askPeriodStart(context, ref, saved.day);
+        if (answer != null) questions.settleOffer(saved.day);
+      }
     } on InvalidDailyLogException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -125,7 +140,7 @@ class _QuickWordsCardState extends ConsumerState<QuickWordsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final result = _parse();
+    final result = _parse(ref.watch(todayProvider));
     final kept = _kept(result);
     final typed = _text.text.trim().isNotEmpty;
     final muted = logNoteStyle(context);

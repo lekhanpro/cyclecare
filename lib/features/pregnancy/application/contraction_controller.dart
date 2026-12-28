@@ -42,6 +42,24 @@ class ContractionTimerState {
 
   bool get isTiming => active != null;
 
+  /// Only what was timed from [start] on, the first day of the pregnancy
+  /// going on. Everything when there is none.
+  ContractionTimerState from(DateTime? start) => start == null
+      ? this
+      : ContractionTimerState(
+          contractions: [
+            for (final c in contractions)
+              if (!c.start.isBefore(start)) c,
+          ],
+          storedByNewerVersion: storedByNewerVersion,
+        );
+
+  /// What was timed before [start], kept to be read.
+  List<Contraction> before(DateTime? start) => [
+    for (final c in contractions)
+      if (start != null && c.start.isBefore(start)) c,
+  ];
+
   ContractionStats statsAt(
     DateTime now, {
     Duration window = ContractionStats.defaultWindow,
@@ -88,10 +106,11 @@ class ContractionController extends AsyncNotifier<ContractionTimerState> {
     'contractions': [for (final c in contractions) c.toJson()],
   });
 
-  /// Starts timing. A no-op while one is already being timed.
-  Future<void> start() async {
+  /// Starts timing. A no-op while one is already being timed. One left open
+  /// before [from], in an earlier pregnancy, does not count.
+  Future<void> start({DateTime? from}) async {
     final current = await future;
-    if (current.isTiming) return;
+    if (current.from(from).isTiming) return;
     final now = _now();
     final id =
         'ctr_${now.microsecondsSinceEpoch.toRadixString(36)}_'
@@ -103,9 +122,9 @@ class ContractionController extends AsyncNotifier<ContractionTimerState> {
   }
 
   /// Stops the contraction being timed. A no-op when none is.
-  Future<void> stop() async {
+  Future<void> stop({DateTime? from}) async {
     final current = await future;
-    final active = current.active;
+    final active = current.from(from).active;
     if (active == null) return;
     var now = _now();
     if (now.isBefore(active.start)) now = active.start;
@@ -116,7 +135,8 @@ class ContractionController extends AsyncNotifier<ContractionTimerState> {
   }
 
   /// Starts when idle, stops when timing; for a single large button.
-  Future<void> toggle() async => (await future).isTiming ? stop() : start();
+  Future<void> toggle({DateTime? from}) async =>
+      (await future).from(from).isTiming ? stop(from: from) : start(from: from);
 
   Future<void> delete(String id) async {
     final current = await future;
@@ -125,11 +145,11 @@ class ContractionController extends AsyncNotifier<ContractionTimerState> {
     await _write(current, next);
   }
 
-  /// Removes every saved contraction.
-  Future<void> reset() async {
+  /// Removes the saved contractions, or only those since [from].
+  Future<void> reset({DateTime? from}) async {
     final current = await future;
-    if (current.contractions.isEmpty) return;
-    await _write(current, const []);
+    if (current.from(from).contractions.isEmpty) return;
+    await _write(current, current.before(from));
   }
 
   Future<void> _write(

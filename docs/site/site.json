@@ -8,8 +8,8 @@
   "developer": "Lekhan H R",
 
   "playUrl": "",
-  "apkUrl": "",
-  "apks": [],
+  "apkUrl": "https://github.com/lekhanpro/cyclecare/releases/download/v3.3.1/cyclecare-v3.3.1.apk",
+  "apks": [{"name": "CycleCare 3.3.1 for Android", "size": "66 MB", "url": "https://github.com/lekhanpro/cyclecare/releases/download/v3.3.1/cyclecare-v3.3.1.apk", "sha256": "831fc2d22241529f7fd43f3c140908b964529561dd9ebe1d69bdf46e659984f5"}],
 
   "partnerLive": false,
   "together": true,

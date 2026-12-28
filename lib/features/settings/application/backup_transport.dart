@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../system/domain/app_look.dart';
 import 'full_backup.dart';
 
 /// Moves backup files in and out of the app. Overridden in tests.
@@ -30,7 +31,7 @@ class BackupTransport {
           XFile(file.path, mimeType: 'application/octet-stream', name: name),
         ],
         fileNameOverrides: [name],
-        subject: 'CycleCare backup',
+        subject: '${CurrentLook.value.appName} backup',
         sharePositionOrigin: origin,
       ),
     );

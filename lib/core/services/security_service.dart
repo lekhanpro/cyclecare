@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/system/domain/app_look.dart';
 import '../storage/device_secrets.dart';
 import 'secret_hasher.dart';
 
@@ -271,7 +272,7 @@ class SecurityService {
   // ── Biometrics and the phone's own lock ───────────────────────────────────
 
   Future<bool> authenticateWithBiometric() => _authenticate(
-        reason: 'Unlock CycleCare',
+        reason: 'Unlock ${CurrentLook.value.appName}',
         biometricOnly: true,
       );
 
@@ -294,7 +295,7 @@ class SecurityService {
   Future<bool> confirmDeviceOwner() async {
     if (!await allowsDeviceReset) return false;
     final confirmed = await _authenticate(
-      reason: 'Confirm it is you to set a new CycleCare PIN',
+      reason: 'Confirm it is you to set a new ${CurrentLook.value.appName} PIN',
       biometricOnly: false,
     );
     _deviceOwnerConfirmedAt = confirmed ? _clock() : null;

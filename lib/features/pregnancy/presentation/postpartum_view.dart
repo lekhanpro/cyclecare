@@ -10,6 +10,7 @@ import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
 import '../../tracking/application/cycle_tracker_controller.dart';
 import '../../tracking/application/life_stage_provider.dart';
+import '../../tracking/domain/life_stage.dart';
 import '../application/postpartum_records_controller.dart';
 import 'appointments_section.dart';
 import 'care_widgets.dart';
@@ -64,6 +65,7 @@ class PostpartumView extends ConsumerWidget {
           p.startDate as DateTime,
     ]..sort();
     final firstPeriod = logged.isEmpty ? null : logged.first;
+    final policy = ref.watch(estimatePolicyProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,7 +87,12 @@ class PostpartumView extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Period estimates stay off until your periods return.',
+                policy.stage == LifeStage.postpartum
+                    ? 'Period estimates stay off until your periods return.'
+                    : policy.period
+                    ? 'Your periods are back, so estimates are on again. The '
+                          'first few may be well off.'
+                    : policy.explanation ?? 'Your periods are back.',
                 style: careBody(context),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -269,7 +276,7 @@ class PostpartumView extends ConsumerWidget {
                   context,
                   message:
                       'Home is back to your cycle. This page stays in '
-                      'Pregnancy.',
+                      'Settings, under After birth.',
                   kind: ToastKind.info,
                 );
               }

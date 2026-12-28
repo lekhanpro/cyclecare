@@ -5,7 +5,7 @@ name: iPhone
 on:
   workflow_dispatch:
   push:
-    branches: [cc/iphone]
+    branches: ['cc/iphone', 'cc/ios-**']
 
 permissions:
   contents: read

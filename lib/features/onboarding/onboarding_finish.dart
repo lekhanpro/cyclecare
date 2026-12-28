@@ -8,6 +8,7 @@ import '../birth_control/application/birth_control_controller.dart';
 import '../birth_control/domain/birth_control_method.dart';
 import '../health/application/health_controller.dart';
 import '../pet/pet_models.dart';
+import '../pregnancy/application/postpartum_records_controller.dart';
 import '../pregnancy/pregnancy_screen.dart' show pregnancyProvider;
 import '../tour/contextual_tips.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
@@ -45,13 +46,15 @@ Future<void> finishOnboarding(
 
   final today = container.read(todayProvider);
   if (answers.recent != RecentPregnancy.none) {
+    final birth = answers.recent == RecentPregnancy.birth;
+    final day = answers.recentDate ?? today;
     await container.read(postpartumProvider.future);
-    await container
-        .read(postpartumProvider.notifier)
-        .begin(
-          answers.recentDate ?? today,
-          birth: answers.recent == RecentPregnancy.birth,
-        );
+    await container.read(postpartumProvider.notifier).begin(day, birth: birth);
+    if (birth) {
+      await container
+          .read(postpartumRecordsProvider.notifier)
+          .startAfterBirth(day);
+    }
   }
   if (answers.isPregnant && answers.dueDate != null) {
     await container.read(pregnancyProvider.future);

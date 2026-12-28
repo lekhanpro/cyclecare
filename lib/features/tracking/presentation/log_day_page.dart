@@ -328,12 +328,12 @@ class LogDayPageState extends ConsumerState<LogDayPage> {
             _Piece(
               'words',
               null,
-              (_) => const GoCard([
+              (_) => GoCard([
                 (
                   'quick_words',
                   'Say it in your own words',
                   '“Bad cramps, slept 6 hours”',
-                  QuickWordsScreen.route,
+                  QuickWordsScreen.routeFor(widget.day),
                 ),
               ]),
             ),

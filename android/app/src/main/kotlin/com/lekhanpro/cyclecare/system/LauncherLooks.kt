@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import com.lekhanpro.cyclecare.R
+import com.lekhanpro.cyclecare.relax.RelaxService
 import com.lekhanpro.cyclecare.widget.HomeWidgetRenderer
 
 /**
@@ -39,6 +40,16 @@ enum class Look(
 
     fun component(context: Context) =
         ComponentName(context.packageName, "com.lekhanpro.cyclecare.$alias")
+
+    /** In the status bar, where our mark would give the app away. As in app_look.dart. */
+    val statusIcon: Int
+        get() = when (this) {
+            Calendar -> R.drawable.ic_stat_calendar
+            Notes -> R.drawable.ic_stat_notes
+            Weather -> R.drawable.ic_stat_weather
+            Moon -> R.drawable.ic_stat_moon
+            else -> R.drawable.ic_stat_cyclecare
+        }
 
     companion object {
         fun of(id: String?): Look? = entries.firstOrNull { it.id == id }
@@ -96,6 +107,7 @@ object LauncherLooks {
         HomeWidgetRenderer.refreshAll(app)
         AppShortcuts.publish(app)
         LogTileService.refresh(app)
+        RelaxService.follow(app)
     }
 
     /**

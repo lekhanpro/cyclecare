@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../tracking/application/cycle_tracker_controller.dart';
+import '../../tracking/application/log_autosave_controller.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/log_edit.dart';
 import '../../tracking/domain/logging_catalog.dart';
@@ -14,6 +15,7 @@ class QuickWordsSaved {
     required this.undo,
     required this.count,
     this.periodChange,
+    this.offer,
   });
 
   final DateTime day;
@@ -27,6 +29,10 @@ class QuickWordsSaved {
 
   /// Set when the flow recorded started or extended a period.
   final PeriodChange? periodChange;
+
+  /// Set when the flow recorded leaves a question about a period. It also waits
+  /// in the log for [day] until it is answered.
+  final PeriodOffer? offer;
 }
 
 final quickWordsSaverProvider = Provider<QuickWordsSaver>(QuickWordsSaver.new);
@@ -42,12 +48,16 @@ class QuickWordsSaver {
   CycleTrackerController get _tracker =>
       _ref.read(cycleTrackerControllerProvider.notifier);
 
+  LogAutosaveController get _questions =>
+      _ref.read(logAutosaveProvider.notifier);
+
   /// Records [result]'s entries, and [note] added to the day's note when it is
   /// given. Throws `InvalidDailyLogException` without writing anything when
   /// the day would not be valid.
   Future<QuickWordsSaved> save(QuickWordsResult result, {String? note}) async {
     final notes = LoggingCatalog.field('notes')!;
     final undo = <LogEdit>[];
+    var newFlow = false;
     final saved = await _tracker.patchLog(result.day, (latest) {
       undo.clear();
       var log = latest;
@@ -65,8 +75,10 @@ class QuickWordsSaver {
         undo.insertAll(0, edit.inverse(log));
         log = edit.apply(log);
       }
+      newFlow = log.flow != latest.flow;
       return log;
     });
+    if (newFlow) _questions.bleedingWritten(result.day, saved.offer);
     return QuickWordsSaved(
       day: result.day,
       undo: List.unmodifiable(undo),
@@ -74,6 +86,7 @@ class QuickWordsSaver {
           result.entries.length +
           (note != null && note.trim().isNotEmpty ? 1 : 0),
       periodChange: saved.periodChange,
+      offer: saved.offer,
     );
   }
 
@@ -84,6 +97,7 @@ class QuickWordsSaver {
       (latest) =>
           saved.undo.fold<DailyLog>(latest, (log, edit) => edit.apply(log)),
     );
+    if (saved.offer != null) _questions.settleOffer(saved.day);
     final change = saved.periodChange;
     if (change != null) await _tracker.undoPeriodChange(change);
   }

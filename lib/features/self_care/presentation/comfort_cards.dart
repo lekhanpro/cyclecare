@@ -48,12 +48,17 @@ enum ComfortIdea {
   );
 }
 
-/// The ideas that suit now. The positions are for period cramps. Nobody checked
-/// them for a pregnancy or the weeks after one, so they are left out there.
-final comfortIdeasProvider = Provider<List<ComfortIdea>>((ref) {
+/// Whether the four positions may be offered. They are for period cramps.
+/// Nobody checked them for a pregnancy or the weeks after one, so every place
+/// that has them asks here first.
+final positionsSuitProvider = Provider<bool>((ref) {
   final stage = ref.watch(estimatePolicyProvider).stage;
-  final positions =
-      stage != LifeStage.pregnant && stage != LifeStage.postpartum;
+  return stage != LifeStage.pregnant && stage != LifeStage.postpartum;
+});
+
+/// The ideas that suit now.
+final comfortIdeasProvider = Provider<List<ComfortIdea>>((ref) {
+  final positions = ref.watch(positionsSuitProvider);
   return [
     for (final idea in ComfortIdea.values)
       if (positions || idea != ComfortIdea.positions) idea,

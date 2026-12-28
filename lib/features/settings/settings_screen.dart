@@ -17,11 +17,13 @@ import '../partner/application/partner_live_controller.dart';
 import '../partner/application/partner_policy.dart';
 import '../partner/application/partner_share_settings_controller.dart';
 import '../pet/pet_provider.dart';
+import '../pregnancy/pregnancy_screen.dart' show pregnancyPageTitleProvider;
 import '../reminders/application/reminders_controller.dart';
 import '../reminders/reminders_screen.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import '../tracking/application/life_stage_provider.dart';
 import '../tracking/domain/cycle_models.dart';
+import '../tracking/domain/life_stage.dart';
 import '../tracking/presentation/period_import_screen.dart';
 import 'app_version.dart';
 import 'application/app_lock_controller.dart';
@@ -170,6 +172,8 @@ enum SettingsSection {
     'Report': 'report_for_doctor',
     'Conditions and pain diary': 'conditions',
     'Pregnancy': 'goal_pregnancy',
+    'After birth': 'goal_postpartum',
+    'Support': 'someone_to_listen',
     'Self-care': 'self_care',
     'Library': 'library',
     'Assistant connection': 'assistant',
@@ -181,7 +185,10 @@ enum SettingsSection {
     'Cycle review': AppRoutes.cycleReview,
     'Report': AppRoutes.healthReport,
     'Conditions and pain diary': AppRoutes.health,
+    // One page, named for the time it is for.
     'Pregnancy': AppRoutes.pregnancy,
+    'After birth': AppRoutes.pregnancy,
+    'Support': AppRoutes.pregnancy,
     'Self-care': AppRoutes.selfCare,
     'Library': AppRoutes.education,
     'Assistant connection': AppRoutes.aiConnection,
@@ -294,7 +301,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final settings = ref.watch(appSettingsSyncProvider);
     final policy = ref.watch(estimatePolicyProvider);
     final method = ref.watch(birthControlProvider).valueOrNull?.method;
-    final paused = ref.watch(postpartumProvider).valueOrNull;
     final companion = ref.watch(petProvider).valueOrNull;
     final lock = ref.watch(lockStatusProvider).valueOrNull;
     final assistant = ref.watch(aiConnectionProvider).valueOrNull;
@@ -353,7 +359,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ? 'On'
                     : 'Paused',
               ),
-              if (paused != null)
+              // Not once a period is recorded: estimates are back by then.
+              if (policy.stage == LifeStage.postpartum)
                 _row(
                   icon: AppIcons.pause,
                   title: 'Estimates are paused',
@@ -462,7 +469,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 value: ref.watch(firstPeriodModeOnProvider) ? 'On' : null,
                 onTap: () => context.push(StageRoutes.firstPeriod),
               ),
-              tool('Pregnancy'),
+              tool(ref.watch(pregnancyPageTitleProvider)),
               tool('Self-care'),
               tool('Library'),
             ],

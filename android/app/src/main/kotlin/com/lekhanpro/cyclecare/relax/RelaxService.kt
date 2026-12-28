@@ -23,6 +23,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import com.lekhanpro.cyclecare.R
+import com.lekhanpro.cyclecare.system.LauncherLooks
 
 /**
  * Plays the Relax mix as a foreground service of type mediaPlayback, so it
@@ -47,6 +48,7 @@ class RelaxService : Service(), AudioManager.OnAudioFocusChangeListener {
         const val ACTION_PAUSE = "com.lekhanpro.cyclecare.relax.PAUSE"
         const val ACTION_RESUME = "com.lekhanpro.cyclecare.relax.RESUME"
         const val ACTION_STOP = "com.lekhanpro.cyclecare.relax.STOP"
+        private const val ACTION_LOOK = "com.lekhanpro.cyclecare.relax.LOOK"
         private const val CHANNEL_ID = "relax_playback"
         private const val NOTIFICATION_ID = 7301
 
@@ -59,6 +61,16 @@ class RelaxService : Service(), AudioManager.OnAudioFocusChangeListener {
 
         fun intent(context: Context, action: String): Intent =
             Intent(context, RelaxService::class.java).setAction(action)
+
+        /** The app goes by another name now: what is on screen follows. */
+        fun follow(context: Context) {
+            if (lastState["playback"] == "stopped") return
+            try {
+                context.startService(intent(context, ACTION_LOOK))
+            } catch (e: IllegalStateException) {
+                // In the background. The next change of the sound shows it.
+            }
+        }
     }
 
     private enum class Playback { STOPPED, PLAYING, PAUSED }
@@ -103,7 +115,7 @@ class RelaxService : Service(), AudioManager.OnAudioFocusChangeListener {
             ACTION_PAUSE -> pause(if (intent.getBooleanExtra("fromApp", false)) null else "remote")
             ACTION_RESUME -> resume(if (intent.getBooleanExtra("fromApp", false)) null else "remote")
             ACTION_STOP -> stopAll(if (intent.getBooleanExtra("fromApp", false)) null else "remote")
-            else -> if (playback == Playback.STOPPED) stopSelf()
+            else -> if (playback == Playback.STOPPED) stopSelf() else if (intent?.action == ACTION_LOOK) report(null)
         }
         return START_NOT_STICKY
     }
@@ -369,7 +381,7 @@ class RelaxService : Service(), AudioManager.OnAudioFocusChangeListener {
             android.R.drawable.ic_menu_close_clear_cancel, "Stop", pending(ACTION_STOP, 4),
         ).build()
         return builder
-            .setSmallIcon(R.drawable.ic_stat_cyclecare)
+            .setSmallIcon(LauncherLooks.current(this).statusIcon)
             .setContentTitle(title)
             .setContentText(if (playing) "Relax · playing" else "Relax · paused")
             .setContentIntent(open)
@@ -409,10 +421,12 @@ class RelaxService : Service(), AudioManager.OnAudioFocusChangeListener {
 
     private fun updateSession() {
         val playing = playback == Playback.PLAYING
+        val look = LauncherLooks.current(this)
+        val name = getString(look.label)
         session?.setMetadata(
             MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, "CycleCare Relax")
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, if (look.discreet) name else "$name Relax")
                 .build(),
         )
         session?.setPlaybackState(

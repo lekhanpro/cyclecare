@@ -112,11 +112,12 @@ class PostpartumRecords {
       ).isAfter(DateTime(birth!.year + 1, birth!.month, birth!.day));
 
   PostpartumRecords copyWith({
+    DateTime? birth,
     bool? closed,
     FeedingType? feeding,
     List<PostpartumNote>? notes,
   }) => PostpartumRecords(
-    birth: birth,
+    birth: birth ?? this.birth,
     closed: closed ?? this.closed,
     feeding: feeding ?? this.feeding,
     notes: notes ?? this.notes,
@@ -152,8 +153,18 @@ class PostpartumRecordsNotifier extends AsyncNotifier<PostpartumRecords> {
   static const _maxNotes = 500;
 
   @override
-  Future<PostpartumRecords> build() async =>
-      PostpartumRecords.fromJson((await _store.read()).data);
+  Future<PostpartumRecords> build() async {
+    final stored = await _store.read();
+    final records = PostpartumRecords.fromJson(stored.data);
+    if (records.birth != null) return records;
+    // "I gave birth" in setup was once saved without a birth here, which kept
+    // the after-birth tools away.
+    final ended = await ref.read(postpartumProvider.future);
+    if (ended == null || !ended.birth) return records;
+    final found = records.copyWith(birth: calendarDay(ended.since));
+    if (!stored.readOnly) await _store.write(found.toJson());
+    return found;
+  }
 
   Future<void> _save(PostpartumRecords next) async {
     await _store.write(next.toJson());

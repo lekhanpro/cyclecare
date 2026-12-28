@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../stages/presentation/stage_widgets.dart' show StageUnavailable;
 import '../domain/gentle_positions.dart';
 import 'breath_session.dart';
 import 'comfort_cards.dart';
@@ -26,7 +28,7 @@ extension on GentlePosition {
 ///
 /// It goes from one to the next by itself, because nobody folded over a cushion
 /// wants to reach for a phone. Nothing about it is recorded.
-class MovementScreen extends StatefulWidget {
+class MovementScreen extends ConsumerWidget {
   const MovementScreen({super.key});
 
   static Future<void> open(BuildContext context) => Navigator.of(
@@ -35,10 +37,20 @@ class MovementScreen extends StatefulWidget {
   ).push(MaterialPageRoute<void>(builder: (_) => const MovementScreen()));
 
   @override
-  State<MovementScreen> createState() => _MovementScreenState();
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(positionsSuitProvider)
+      ? const _Movement()
+      : const StageUnavailable();
 }
 
-class _MovementScreenState extends State<MovementScreen>
+class _Movement extends StatefulWidget {
+  const _Movement();
+
+  @override
+  State<_Movement> createState() => _MovementState();
+}
+
+class _MovementState extends State<_Movement>
     with SingleTickerProviderStateMixin {
   late final _session = BreathSession(this, onFinished: _next)
     ..length = positionLength;

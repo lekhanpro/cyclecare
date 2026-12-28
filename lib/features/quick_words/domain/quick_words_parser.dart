@@ -145,7 +145,8 @@ class QuickWordsResult {
   /// The day the entries are for.
   final DateTime day;
 
-  /// The words that set [day], such as "yesterday". Null means today.
+  /// The words that set [day], such as "yesterday". Null when it is today or
+  /// the day the text was written for.
   final String? dayWords;
 
   /// Set when the day cannot be used: in the future, or two days named.
@@ -180,12 +181,14 @@ class QuickWordsResult {
   }
 }
 
-/// Reads [text]. [today] is the calendar day it is now. Private sections are
-/// left out when [hidePrivate] is on; [pregnant] only changes which urgent
-/// advice is shown.
+/// Reads [text]. [today] is the calendar day it is now, and what "yesterday"
+/// counts from. [from] is the day the entries are for when the text names none:
+/// [today] unless given. Private sections are left out when [hidePrivate] is on;
+/// [pregnant] only changes which urgent advice is shown.
 QuickWordsResult parseQuickWords(
   String text, {
   required DateTime today,
+  DateTime? from,
   bool hidePrivate = false,
   bool pregnant = false,
 }) {
@@ -195,7 +198,7 @@ QuickWordsResult parseQuickWords(
   parser.run();
 
   // ── The day ──
-  DateTime day = day0;
+  DateTime day = calendarDay(from ?? day0);
   String? dayProblem;
   final offsets = parser.dayOffsets.values.toSet();
   if (offsets.length > 1) {

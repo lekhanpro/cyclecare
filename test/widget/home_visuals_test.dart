@@ -97,6 +97,13 @@ class _LinkedState extends State<_Linked> {
 }
 
 void main() {
+  // Without it the test font's wide blocks lie over the ring, and a test only
+  // passes when another one loaded the font before it.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await loadShotFonts();
+  });
+
   testWidgets('compact enlarged chart range and cycle heading remain readable', (tester) async {
     await tester.runAsync(loadShotFonts);
     tester.view.physicalSize = const Size(320, 1400);

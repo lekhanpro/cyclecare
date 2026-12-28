@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
@@ -32,12 +35,21 @@ export 'help_screen.dart' show openHelp;
 /// The pregnancy Home: where you are, when to get help, this week, what is
 /// coming up, and the lists.
 class PregnancyHome extends ConsumerWidget {
-  const PregnancyHome({super.key, required this.pregnancy, this.afterHero});
+  const PregnancyHome({
+    super.key,
+    required this.pregnancy,
+    this.afterHero,
+    this.onItsPage = false,
+  });
 
   final PregnancyState pregnancy;
 
   /// Shown under the first cards.
   final Widget? afterHero;
+
+  /// On the pregnancy page itself, which turns into the support page when a
+  /// pregnancy ends. Anywhere else that page has to be opened.
+  final bool onItsPage;
 
   bool get _nearBirth => pregnancy.weeksPregnant >= 36;
 
@@ -45,7 +57,7 @@ class PregnancyHome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _WhereYouAre(pregnancy: pregnancy),
+      _WhereYouAre(pregnancy: pregnancy, onStop: () => _stop(context)),
       const SizedBox(height: AppSpacing.md),
       // Within reach when it is needed, not at the end of a long page.
       if (_nearBirth) ...[
@@ -155,7 +167,7 @@ class PregnancyHome extends ConsumerWidget {
             subtitle: 'My baby is here, it has ended, or a mistake',
             showDivider: false,
             showChevron: true,
-            onTap: () => openEndPregnancy(context),
+            onTap: () => _stop(context),
           ),
         ],
       ),
@@ -168,14 +180,25 @@ class PregnancyHome extends ConsumerWidget {
     ],
   );
 
+  /// After a loss the support page is shown once, wherever this was tapped.
+  Future<void> _stop(BuildContext context) async {
+    // Kept from before: this view is gone once the pregnancy has ended.
+    final router = onItsPage ? null : GoRouter.of(context);
+    final ending = await openEndPregnancy(context);
+    if (ending == PregnancyEnding.ended) {
+      unawaited(router?.push<void>(AppRoutes.pregnancy));
+    }
+  }
+
   static void _open(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 }
 
 class _WhereYouAre extends StatelessWidget {
-  const _WhereYouAre({required this.pregnancy});
+  const _WhereYouAre({required this.pregnancy, required this.onStop});
 
   final PregnancyState pregnancy;
+  final VoidCallback onStop;
 
   @override
   Widget build(BuildContext context) {
@@ -258,10 +281,7 @@ class _WhereYouAre extends StatelessWidget {
               style: careBody(context).copyWith(color: context.inkColor),
             ),
             const SizedBox(height: AppSpacing.md),
-            OutlinedButton(
-              onPressed: () => openEndPregnancy(context),
-              child: const Text('Update'),
-            ),
+            OutlinedButton(onPressed: onStop, child: const Text('Update')),
           ],
         ],
       ),
@@ -411,7 +431,9 @@ class _DailyLogCard extends ConsumerWidget {
     final common = counts.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final weights = logs.where((l) => l.weightKg != null).toList();
-    String kg(double value) => '${value.toStringAsFixed(1)} kg';
+    final unit = ref.watch(
+      appSettingsSyncProvider.select((s) => s.units.weight),
+    );
     final weight = weights.firstOrNull;
     final first = weights.lastOrNull;
     return CareCard(
@@ -438,10 +460,10 @@ class _DailyLogCard extends ConsumerWidget {
             if (weight != null)
               SymbolFact(
                 symbol: 'weight',
-                label: kg(weight.weightKg!),
+                label: unit.show(weight.weightKg!),
                 detail:
                     '${DateFormat.MMMd().format(weight.date)}'
-                    '${weights.length == 1 ? '' : ', first ${kg(first!.weightKg!)}'}',
+                    '${weights.length == 1 ? '' : ', first ${unit.show(first!.weightKg!)}'}',
               ),
           ],
         ),

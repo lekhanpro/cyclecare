@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../health/domain/medicine.dart';
+import '../../system/domain/app_look.dart';
 import '../../tracking/domain/cycle_models.dart';
 import '../../tracking/domain/logging_catalog.dart';
 
@@ -305,8 +306,10 @@ String csvCell(String value) {
   return '"${text.replaceAll('"', '""')}"';
 }
 
-/// Suggested file name, e.g. `cyclecare-export-2026-12-06.csv`.
-String csvFileName(DateTime now) => 'cyclecare-export-${_isoDate(now)}.csv';
+/// Suggested file name, e.g. `cyclecare-export-2026-12-06.csv`. Follows the
+/// name on the app's icon.
+String csvFileName(DateTime now) =>
+    '${CurrentLook.value.fileName}-export-${_isoDate(now)}.csv';
 
 /// Writes [csv] to a temporary file and opens the share sheet.
 ///
@@ -330,7 +333,7 @@ Future<ShareResult> shareCsv(
     ShareParams(
       files: [XFile(file.path, mimeType: 'text/csv', name: name)],
       fileNameOverrides: [name],
-      subject: 'CycleCare data export',
+      subject: '${CurrentLook.value.appName} data export',
       sharePositionOrigin: sharePositionOrigin,
     ),
   );
@@ -345,7 +348,9 @@ Future<void> deleteSharedCsvFiles() async {
           ? ''
           : entity.uri.pathSegments.last;
       if (entity is File &&
-          name.startsWith('cyclecare-export-') &&
+          AppLook.values.any(
+            (look) => name.startsWith('${look.fileName}-export-'),
+          ) &&
           name.endsWith('.csv')) {
         entity.deleteSync();
       }
