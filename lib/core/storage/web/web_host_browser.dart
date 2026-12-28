@@ -71,7 +71,7 @@ class BrowserHost implements WebHost {
     if (holding == null) return;
     _holding = null;
     if (!holding.isCompleted) holding.complete();
-    table.close();
+    table.giveUp();
     _onLost?.call();
   }
 
@@ -394,13 +394,30 @@ class IdbTable implements WebTable {
   });
 
   /// From here on only this tab can write.
-  Future<void> takeOver() =>
-      _change((rows) => rows.put(_me.toJS, _writer.toJS), asWriter: false);
+  ///
+  /// On a full disk even this small note may not fit. The records must open
+  /// all the same, so the first change that does fit brings it along.
+  Future<void> takeOver() async {
+    _mine = true;
+    _noted = false;
+    try {
+      await _change((rows) => rows.put(_me.toJS, _writer.toJS));
+    } catch (_) {
+      await keys(_writer);
+    }
+  }
 
-  Future<void> _change(
-    void Function(web.IDBObjectStore rows) work, {
-    bool asWriter = true,
-  }) async {
+  bool _mine = true;
+  bool _noted = false;
+
+  /// This tab has lost its place. Nothing is written until [takeOver].
+  void giveUp() {
+    _mine = false;
+    close();
+  }
+
+  Future<void> _change(void Function(web.IDBObjectStore rows) work) async {
+    if (!_mine) throw const NotTheWriter();
     try {
       await _tried((database) {
         final done = Completer<void>();
@@ -426,7 +443,7 @@ class IdbTable implements WebTable {
           }
         }
 
-        if (!asWriter) {
+        if (!_noted) {
           act();
         } else {
           final writer = rows.get(_writer.toJS);
@@ -440,6 +457,7 @@ class IdbTable implements WebTable {
         }
         return done.future;
       });
+      _noted = true;
     } on NotTheWriter {
       onFenced?.call();
       rethrow;
