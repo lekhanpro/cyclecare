@@ -45,6 +45,7 @@ bool webMayReach(String host) => _hostsAtStart.split(' ').contains(host);
 void startWebFrame() {
   _hostsAtStart = _savedHosts();
   setUrlStrategy(QuietHistory());
+  _drawAgainWhenLost();
   // The app has its own swipe back, with both pages under the finger. Safari's
   // would run at the same time and show a picture of the page as it was.
   web.window.addEventListener(
@@ -60,6 +61,23 @@ void startWebFrame() {
     }).toJS,
     web.AddEventListenerOptions(passive: false, capture: true),
   );
+}
+
+/// Draws the page again when the browser took its picture away: at once, and
+/// a little later, because the new surface may need a moment. Coming back from
+/// another app counts too, which is when a phone has usually done it.
+void _drawAgainWhenLost() {
+  final again = ((web.Event _) {
+    if (web.document.hidden) return;
+    for (final wait in const [0, 150, 600, 1500]) {
+      Timer(
+        Duration(milliseconds: wait),
+        () => WidgetsBinding.instance.scheduleForcedFrame(),
+      );
+    }
+  }).toJS;
+  web.window.addEventListener('cc-surface-lost', again);
+  web.document.addEventListener('visibilitychange', again);
 }
 
 void rememberWebLook(String mode) {

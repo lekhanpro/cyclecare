@@ -69,6 +69,22 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden) measure(); });
   }
 
+  // Safari takes the drawing surface away when the phone is short of memory.
+  // Flutter makes a new one (see tool/web/build.py), but draws on it only when
+  // something moves. The app listens to this and draws at once.
+  if (window.OffscreenCanvas) {
+    var context = OffscreenCanvas.prototype.getContext;
+    OffscreenCanvas.prototype.getContext = function (kind) {
+      if (/^webgl/.test(kind) && !this.watched) {
+        this.watched = true;
+        this.addEventListener('webglcontextlost', function () {
+          window.dispatchEvent(new Event('cc-surface-lost'));
+        });
+      }
+      return context.apply(this, arguments);
+    };
+  }
+
   // The licence texts are packed. Everything else is loaded as it is.
   var plain = window.fetch.bind(window);
   window.fetch = function (what, how) {
