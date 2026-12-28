@@ -42,7 +42,8 @@ const nodes = () => ear.run(() => {
   }).filter((n) => n.label || n.field);
 });
 let top = 0; // Where the page begins on the screen.
-const find = async (want) => (await nodes()).filter((n) => (want instanceof RegExp ? want.test(n.label) : n.label === want || n.label.split('\n')[0] === want) && n.w > 0).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+const plain = (s) => s.replace(/[\s\u00a0\u200b\u2060]+/g, ' ').trim();
+const find = async (want) => (await nodes()).filter((n) => (want instanceof RegExp ? want.test(plain(n.label)) : plain(n.label) === want || plain(n.label.split('\n')[0]) === want) && n.w > 0).sort((a, b) => a.w * a.h - b.w * b.h)[0];
 const see = (want, ms = 15000) => until(() => find(want), ms, String(want));
 const size = () => ear.run(() => ({ w: innerWidth, h: innerHeight }));
 const press = async (want) => {
