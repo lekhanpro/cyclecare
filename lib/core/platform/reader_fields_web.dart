@@ -20,10 +20,12 @@ void watchReaderFields() {
     (web.FocusEvent event) {
       final left = event.target;
       if (!left.isA<web.Element>() || !_isField(left as web.Element)) return;
-      // A box can be swapped for a new one while somebody types. Only when
-      // no box has the focus a moment later has it really gone.
-      Timer(const Duration(milliseconds: 80), () {
-        if (_isField(web.document.activeElement)) return;
+      final box = left;
+      // While somebody types, Flutter may swap the box for a new one, and on a
+      // slow phone the new one takes a while. Then the old one is no longer in
+      // the page. Only a box that is still there was really left.
+      Timer(const Duration(milliseconds: 300), () {
+        if (!box.isConnected || _isField(web.document.activeElement)) return;
         // Another app or the browser's own bars: it comes back by itself.
         if (!web.document.hasFocus()) return;
         final focus = FocusManager.instance.primaryFocus;

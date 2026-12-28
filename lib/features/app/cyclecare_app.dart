@@ -97,13 +97,20 @@ class CycleCareApp extends ConsumerWidget {
           ),
         );
         // Always there: with it only sometimes, switching motion built everything
-        // below anew and threw the open settings page away.
-        if (media != null) {
-          app = MediaQuery(
-            data: media.copyWith(disableAnimations: reduced),
-            child: app,
-          );
-        }
+        // below anew and threw the open settings page away. It reads the insets
+        // where it stands, inside the SafeArea below, which has used up the
+        // sides already.
+        final content = app;
+        app = Builder(
+          builder: (context) => MediaQuery(
+            data:
+                MediaQuery.maybeOf(context)?.copyWith(
+                  disableAnimations: reduced,
+                ) ??
+                MediaQueryData(disableAnimations: reduced),
+            child: content,
+          ),
+        );
         // One horizontal viewport contract for every route, including pushed
         // settings/readers and dialogs. SafeArea removes the consumed insets
         // from descendants, so page gutters cannot count a cutout twice.

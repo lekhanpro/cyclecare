@@ -59,6 +59,7 @@ export class App {
     this.page = page;
     this.context = context;
     this.errors = log;
+    this.pictures = 0;
   }
 
   static async open(browser, url, {
@@ -136,6 +137,8 @@ export class App {
       } else {
         try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch {}
       }
+      // Safari has none.
+      if (iphone) { try { delete Navigator.prototype.vibrate; } catch {} }
       const vib = []; window.__vibrations = vib;
       if ('vibrate' in navigator) navigator.vibrate = (x) => { vib.push(x); return true; };
     }, { seed, textScale, share, iphone });
@@ -183,7 +186,11 @@ export class App {
     while (Date.now() - start < max) {
       const now = await this.page.evaluate(() => {
         const h = document.querySelector('flt-semantics-host');
-        return h ? h.innerHTML.length + '|' + h.querySelectorAll('*').length : '';
+        if (!h) return '';
+        // Places count as well: a list that still glides takes a tap as "stop".
+        const s = h.innerHTML; let n = 7;
+        for (let i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) | 0;
+        return `${s.length}|${n}`;
       }).catch(() => '');
       if (now !== last) { last = now; since = Date.now(); }
       if (Date.now() - since >= ms) return;
@@ -273,10 +280,12 @@ export class App {
   /** Moves the page under a finger that rests before it lifts, so nothing flies on. */
   async scroll(dy, { x = this.width / 2 + 20, y } = {}) {
     let left = dy;
+    // Between what stands at the top and the bar at the bottom.
+    const most = Math.min(460, this.height - 260);
     while (Math.abs(left) > 1) {
-      const by = Math.max(-460, Math.min(460, left));
+      const by = Math.max(-most, Math.min(most, left));
       const slop = Math.sign(by) * 18;
-      const from = y ?? (by > 0 ? this.height * 0.5 + by / 2 : this.height * 0.5 + by / 2);
+      const from = y ?? (this.height - 20) / 2 + by / 2;
       await this.finger([[x, from], [x, from - by - slop]], { rest: 90, step: 30 });
       left -= by;
     }
@@ -284,12 +293,12 @@ export class App {
   }
 
   async swipe(dx, { x = this.width / 2, y = this.height / 2 } = {}) {
-    await this.finger([[x - dx / 2, y], [x + dx / 2, y]], { step: 22 });
+    await this.finger([[x - dx / 2, y], [x + dx / 2, y]], { step: 14, pace: 16 });
     await this.settle(400);
   }
 
   /** Scrolls until [want] can be pressed: whole and clear of the bars. */
-  async bring(want, { role, nth = 0, max = 60, dir = 1, y, top = 100, bottom, x } = {}) {
+  async bring(want, { role, nth = 0, max = 60, dir = 1, y, top = 100, bottom, x, most = 420 } = {}) {
     const low = bottom ?? this.height - 110;
     let turned = false, still = 0, before = '';
     for (let i = 0; i < max; i++) {
@@ -298,10 +307,10 @@ export class App {
       if (n) {
         const mid = n.y + n.h / 2;
         if (mid > top && mid < low && (n.h > low - top || (n.y > top - 60 && n.y + n.h < this.height))) return n;
-        const by = Math.max(-420, Math.min(420, mid - (top + low) / 2));
+        const by = Math.max(-most, Math.min(most, mid - (top + low) / 2));
         const old = n.y;
-        await this.scroll(by, { x });
-        await this.settle(150, 1200);
+        await this.scroll(by, { x, y });
+        await this.settle(180, 2500);
         const again = (await this.all(want, { role })).filter((m) => m.w > 0)[nth];
         if (again && Math.abs(again.y - old) < 2) return again; // the page ends here
         continue;
@@ -309,8 +318,8 @@ export class App {
       const now = JSON.stringify((await this.tree()).map((m) => [m.label, m.x, m.y]));
       still = now === before ? still + 1 : 0; before = now;
       if (still >= 2) { if (turned) break; turned = true; dir = -dir; still = 0; }
-      await this.scroll(dir * this.height * 0.45, { x });
-      await this.settle(120, 1200);
+      await this.scroll(dir * Math.min(most, this.height * 0.45), { x, y });
+      await this.settle(150, 2500);
     }
     throw new Error(`not found after scrolling: ${want}${role ? ` (${role})` : ''}`);
   }
@@ -340,6 +349,14 @@ export class App {
       await sleep(400);
       if (await this.page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement?.tagName))) return i + 1;
     }
+    // A finger while a reader's tree is on is a mix nobody has: go the reader's
+    // way then. Fingers alone have a try of their own ("typing as everyone does").
+    const way = await this.page.evaluate(({ x, y, w, h }) => {
+      const e = [...document.querySelectorAll('flt-semantics-host input, flt-semantics-host textarea')].find((f) => { const r = f.getBoundingClientRect(); return Math.abs(r.x - x) < 4 && Math.abs(r.y - y) < 4 && Math.abs(r.width - w) < 6; });
+      e?.focus(); e?.click(); return !!e;
+    }, n);
+    await sleep(700);
+    if (way && await this.page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement?.tagName))) return 4;
     throw new Error('a tap does not bring up the keyboard');
   }
 
@@ -360,7 +377,15 @@ export class App {
 
   async back() {
     const t = (await this.tree()).filter((n) => n.seen && /^(Back|Close|Done|Close the log)$|^Close /.test(n.label.split('\n')[0]));
-    if (!t.length) throw new Error('no way back on this page');
+    if (!t.length) {
+      // The arrow scrolled away with the page's picture: the browser's Back,
+      // which is the swipe from the edge on an iPhone.
+      const before = await this.screenText();
+      await this.page.goBack().catch(() => {});
+      await this.settle(700);
+      if (await this.screenText() === before) throw new Error('no way back on this page');
+      return;
+    }
     await this.tapAt(t[t.length - 1].x + t[t.length - 1].w / 2, t[t.length - 1].y + t[t.length - 1].h / 2);
     await this.settle(500);
   }

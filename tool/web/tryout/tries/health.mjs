@@ -96,7 +96,7 @@ export default [
       await openLog(a); await category(a, 'Tests'); await t.shot(a, 'tests');
       const o = await a.bring(/^Ovulation test/, { top: 180 }).catch(() => null);
             t.step('Ovulation test: Positive');
-      { const h = await a.waitFor(/^Ovulation test/); const pos = (await a.all('Positive', btn)).filter((n) => n.y > h.y).sort((p, q) => p.y - q.y)[0]; await a.tapAt(pos.x + pos.w / 2, pos.y + pos.h / 2); await a.settle(600); }
+      { const pos = (await a.all('Positive', btn)).filter((n) => n.seen).sort((p, q) => p.y - q.y)[1]; t.ok('the second Positive in view belongs to the ovulation test', pos && await a.has(/Ovulation test/), await a.screenText()); await a.tapAt(pos.x + pos.w / 2, pos.y + pos.h / 2); await a.settle(600); }
       await t.shot(a, 'positive');
       await closeLog(a);
       await tab(a, 'Calendar'); await a.settle(600);
