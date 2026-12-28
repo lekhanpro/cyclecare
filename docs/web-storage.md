@@ -77,3 +77,22 @@ Backups are asked for from the first period or the third daily log on, on Today,
 - Encrypted is not the same as kept. Deleting the icon or website data deletes everything, with no question from us.
 - No screenshot blocking, and no control over the picture in the app switcher.
 - A weak passphrase can be guessed by a computer that has the files. Three or four unrelated words are fine.
+
+## What was tried
+
+`.github/workflows/web-store.yml` runs all of this in Chromium and in WebKit, the engine of Safari, on Linux:
+
+- 50 times the browser, or the page's process, was killed in the middle of writing: it always opened again, nothing was half
+  written, and nothing that had been reported as saved was missing.
+- Every storage of the site was searched for readable traces, after months of made-up records moved over from the unencrypted build.
+- Single rows were changed, replaced and deleted; the disk was really full; a second tab took over; an erase was cut short.
+- The passkey with a virtual authenticator in Chromium, with and without PRF, and with the passkey lost.
+- Moving, locking, unlocking and erasing also in the real Safari on an iPhone simulator (iOS 26.5).
+
+| Time in release mode | GitHub's Linux machine | iPhone simulator |
+|---|---|---|
+| Checking a PIN (19 MiB, 2 passes, as on phones) | 0.6 to 0.8 s | 0.8 s |
+| Opening with the passphrase (64 MiB, 2 passes) | 2.1 to 3.1 s | 3.4 s |
+
+Not tried: a real iPhone, Face ID with a real passkey there, the home screen app over several weeks, and what Safari answers to the request for
+lasting storage once CycleCare is used often. In the tests it said no.
