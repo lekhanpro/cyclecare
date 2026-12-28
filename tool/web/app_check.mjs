@@ -71,6 +71,8 @@ async function sees(p, text, timeout = 25000) {
   return false;
 }
 async function press(p, label) {
+  await sees(p, label, 4000);
+  await reach(p, label);
   if (!await sees(p, label)) throw new Error(`not on the page: ${label}\n${(await words(p)).slice(0, 600)}`);
   const spot = await p.evaluate((label) => {
     const said = (e) => ((e.getAttribute('aria-label') || '') + ' ' + [...e.childNodes].filter((n) => n.nodeType === 3 || /^(SPAN|H\d)$/.test(n.tagName)).map((n) => n.textContent).join(' ')).trim();
@@ -97,7 +99,7 @@ async function fill(p, index, text) {
 const picture = (p, name) => p.screenshot({ path: path.join(shots, `${engine}-${name}.png`) });
 // Moves the page until something with this label is on it.
 async function reach(p, label) {
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 24; i++) {
     // Clear of the bars at the top and the bottom.
     const there = await p.evaluate((label) => [...document.querySelectorAll('flt-semantics')].some((e) => {
       const t = (e.getAttribute('aria-label') || '') + [...e.childNodes].filter((n) => n.nodeType === 3 || /^(SPAN|H\d)$/.test(n.tagName)).map((n) => n.textContent).join(' ');
@@ -105,16 +107,22 @@ async function reach(p, label) {
       return t.trim().startsWith(label) && r.height > 0 && r.top > 90 && r.bottom < innerHeight - 30;
     }), label);
     if (there) return;
-    await p.mouse.move(195, 500); await p.mouse.wheel(0, 350); await sleep(500);
+    await p.mouse.move(195, 500); await p.mouse.wheel(0, i < 12 ? 350 : -350); await sleep(400);
   }
 }
-const go = async (p, route) => { await p.evaluate((r) => { location.hash = '#' + r; }, route); await sleep(900); };
+// The address never changes, so pages are opened the way people do it.
+const settings = async (p) => {
+  for (let i = 0; i < 4 && !(await words(p)).includes('Settings'); i++) { await p.mouse.move(195, 400); await p.mouse.wheel(0, -3000); await sleep(400); }
+  await press(p, 'Settings');
+  await sees(p, 'Search settings');
+};
 
 const everything = (p) => p.evaluate(async () => {
   const text = (v) => v instanceof Uint8Array ? String.fromCharCode(...v.slice(0, 100000)) : String(v);
   const out = [document.title, document.cookie, location.href];
   for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) out.push(`${s.key(i)}=${s.getItem(s.key(i))}`);
-  for (const name of await caches.keys()) for (const r of await (await caches.open(name)).keys()) out.push(r.url);
+  // The program's own files are the same for everybody.
+  for (const name of (await caches.keys()).filter((n) => !n.startsWith('cyclecare-app-'))) for (const r of await (await caches.open(name)).keys()) out.push(r.url);
   let rows = 0;
   for (const { name } of await indexedDB.databases()) {
     const db = await new Promise((ok) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); });
@@ -161,7 +169,7 @@ await part('Update from the unencrypted build', async (now) => {
   await p.reload(); await open(c, p);
   check('and the records are there at the next start', await sees(p, 'Calendar'));
 
-  await go(p, '/settings');
+  await settings(p);
   await reach(p, 'Privacy and lock');
   await press(p, 'Privacy and lock');
   check('the lock page says what each lock does', await sees(p, 'The PIN stops someone who picks up your phone.'));
@@ -191,7 +199,7 @@ await part('Update from the unencrypted build', async (now) => {
   await picture(second, 'second-tab');
   await second.close();
 
-  await go(p, '/settings');
+  await settings(p);
   await reach(p, 'Your data');
   await press(p, 'Your data');
   check('the browser\'s answer is shown', await sees(p, 'your records'));
