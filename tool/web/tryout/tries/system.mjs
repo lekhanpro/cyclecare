@@ -192,7 +192,7 @@ export default [
       await a.page.evaluate(() => { const real = navigator.share; let n = 0; navigator.share = (d) => ++n === 1 ? Promise.reject(new DOMException('too late', 'NotAllowedError')) : real(d); });
       await settings(a, /Backup$/); await a.settle(500);
       await a.press(/^Protect with a passphrase/, sw); await a.press(/^Save/, btn); await a.settle(1200);
-      await t.sees(a, 'when the tap was too long ago, a sheet says that the file is ready', /Your file is ready/);
+      await t.sees(a, 'when the tap was too long ago, a sheet says that the file is ready', /[Yy]our file is ready/);
       await t.shot(a, 'ready');
       await a.press('Save or share', { ...btn, stay: true }); await a.settle(900);
       t.ok('the next tap opens the share sheet', (await files(a)).length === 1, `${(await files(a)).length}`);
@@ -225,7 +225,7 @@ export default [
       await t.sees(a, 'the app starts as new', /Welcome to CycleCare/, { timeout: 15000 });
       const left = await kept(a);
       t.ok('nothing is left in the browser', !/Zanzibar|Ava|daily_logs/.test(left), left.slice(0, 700));
-      t.about('partner40').step('An erase of someone who holds a partner’s snapshot takes that away too').ok; t.ok('no partner page is left', !/cc\.partner/.test(left), left.slice(0, 300));
+      t.about('partner40').ok('no partner page is left', !/cc\.partner/.test(left), left.slice(0, 300));
       await a.page.reload(); await a.semantics(); await a.settle(1200); await begin(a);
       t.about('system12').ok('and stays new after a restart', /Welcome to CycleCare/.test(await a.text()), await a.text());
     },
@@ -407,9 +407,9 @@ export default [
       t.ok('goes from the Journal to Today', await a.has(/Tab 1 of 4/) && !(await a.has(/Search your journal/)), await a.screenText());
       t.about('system46').step('Fonts');
       const fonts = await a.page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /\.(ttf|otf|woff2?)/.test(r.name)).map((r) => r.name));
-      t.ok('all from this website, DM Sans and Fraunces among them', fonts.every((f) => f.startsWith(location.origin)) && fonts.some((f) => /DMSans|DM_?Sans/i.test(f)) && fonts.some((f) => /Fraunces/i.test(f)), fonts.join('\n'));
+      t.ok('all from this website, DM Sans and Fraunces among them', fonts.every((f) => f.startsWith(new URL(a.url).origin)) && fonts.some((f) => /DMSans|DM_?Sans/i.test(f)) && fonts.some((f) => /Fraunces/i.test(f)), fonts.join('\n'));
       t.about('system47').ok('the icon font is loaded', fonts.some((f) => /CycleCareIcons/.test(f)), fonts.join('\n'));
-      t.about('system48').step('The symbols of the log are looked at on the pictures of "every answer in the log"').ok; t.ok('symbols draw without an error', !a.errors.some((e) => e.kind === 'error'), JSON.stringify(a.errors));
+      t.about('system48').step('The symbols of the log are looked at on the pictures of "every answer in the log"'); t.ok('symbols draw without an error', !a.errors.some((e) => e.kind === 'error'), JSON.stringify(a.errors));
       t.about('system45').ok('every button says what it is', (await a.tree()).filter((n) => n.role === 'button' && n.seen && !n.label).length === 0, JSON.stringify((await a.tree()).filter((n) => n.role === 'button' && n.seen && !n.label)));
       t.about('system50').ok('the program is this version', /^\d+\.\d+\.\d+$/.test(JSON.parse(await (await a.page.request.get(a.url + 'files.json')).text()).version));
       t.step('With a screen reader: press by what VoiceOver would do');

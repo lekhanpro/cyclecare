@@ -111,6 +111,8 @@ export class App {
         const set = () => document.documentElement && (document.documentElement.style.fontSize = `${16 * textScale}px`);
         set(); document.addEventListener('DOMContentLoaded', set);
       }
+      // Scrolling there would push the app's own scrolling around.
+      window.addEventListener('scroll', (e) => { if (e.target?.closest?.('flt-semantics-host')) e.stopImmediatePropagation(); }, true);
       window.__opened = [];
       window.open = (u) => { window.__opened.push(String(u)); return { closed: false, focus() {}, close() {}, opener: null }; };
       window.__copied = null;
@@ -164,8 +166,9 @@ export class App {
     if (!this.reader) {
       await this.page.evaluate(() => {
         const sheet = new CSSStyleSheet();
-        sheet.replaceSync('flt-semantics-host, flt-semantics-host * { pointer-events: none !important; } flt-semantics { overflow: visible !important; }');
+        sheet.replaceSync('flt-semantics-host, flt-semantics-host * { pointer-events: none !important; overflow: visible !important; }');
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        if (getComputedStyle(document.querySelector('flt-semantics-host')).pointerEvents !== 'none') throw new Error('the harness could not step aside');
       });
     }
   }
@@ -190,11 +193,12 @@ export class App {
     return this.page.evaluate(() => {
       const out = [];
       const W = innerWidth, H = innerHeight;
-      for (const e of document.querySelectorAll('flt-semantics-host flt-semantics, flt-semantics-host flt-semantics input, flt-semantics-host flt-semantics textarea')) {
+      for (const e of document.querySelectorAll('flt-semantics-host [id^="flt-semantic-node"], flt-semantics-host input, flt-semantics-host textarea')) {
         const input = e.matches('input,textarea') ? e : null;
-        const own = [...e.childNodes].filter((n) => n.nodeType === 3 || (n.nodeType === 1 && !/^(FLT-SEMANTICS|INPUT|TEXTAREA)/.test(n.tagName) && !n.querySelector('flt-semantics'))).map((n) => n.textContent).join(' ').trim();
-        const label = (e.getAttribute('aria-label') ?? '') || own;
-        const role = input ? 'field' : e.getAttribute('role') ?? (e.hasAttribute('flt-tappable') ? 'tap' : '');
+        const own = [...e.childNodes].filter((n) => n.nodeType === 3 || (n.nodeType === 1 && !/^(FLT-SEMANTICS|INPUT|TEXTAREA)/.test(n.tagName) && !n.id?.startsWith('flt-semantic-node') && !n.querySelector('[id^="flt-semantic-node"]'))).map((n) => n.textContent).join(' ').trim();
+        // Numbers and their units are kept together by a space that does not break.
+        const label = ((e.getAttribute('aria-label') ?? '') || own).replace(/[\u00a0\u202f]/g, ' ');
+        const role = input ? 'field' : /^H\d$/.test(e.tagName) ? 'heading' : e.getAttribute('role') ?? (e.hasAttribute('flt-tappable') ? 'tap' : '');
         const extra = {};
         for (const a of ['aria-checked', 'aria-selected', 'aria-expanded', 'aria-disabled', 'aria-valuenow', 'aria-valuetext', 'aria-current', 'aria-pressed']) if (e.hasAttribute(a)) extra[a.slice(5)] = e.getAttribute(a);
         if (input) extra.value = e.value;
@@ -220,7 +224,7 @@ export class App {
   static match(want) {
     if (want instanceof RegExp) return (s) => want.test(s);
     if (typeof want === 'function') return want;
-    return (s) => s === want || s.split('\n')[0] === want;
+    return (s) => s === want || s.split('\n').includes(want);
   }
 
   async all(want, { role } = {}) {
@@ -333,7 +337,7 @@ export class App {
   }
 
   async back() {
-    const t = (await this.tree()).filter((n) => n.seen && /^(Back|Close|Done)$/.test(n.label.split('\n')[0]) && n.role === 'button');
+    const t = (await this.tree()).filter((n) => n.seen && /^(Back|Close|Done|Close the log)$|^Close /.test(n.label.split('\n')[0]) && n.role === 'button');
     if (!t.length) throw new Error('no way back on this page');
     await this.tapAt(t[t.length - 1].x + t[t.length - 1].w / 2, t[t.length - 1].y + t[t.length - 1].h / 2);
     await this.settle(500);
@@ -351,7 +355,7 @@ export class App {
 
   async picture(file) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    await this.page.screenshot({ path: file, type: 'jpeg', quality: 72, scale: 'css' });
+    await this.page.screenshot({ path: file, type: 'jpeg', quality: 72, scale: 'css', caret: 'initial' });
     return file;
   }
 

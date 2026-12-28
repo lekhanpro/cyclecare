@@ -51,7 +51,7 @@ export default [
       await a.back();
       const jump = async (name) => { await top(a); const row = await a.waitFor('Cycles', btn); const { shelf } = await import('../person.mjs'); const n = await shelf(a, name, row.y + row.h / 2); await a.tapAt(n.x + n.w / 2, n.y + n.h / 2); await a.settle(1200); return a.text(); };
       for (const [id, name, want] of [
-        ['health4', 'Trend', [/How regular they are/, /apart|between/i]],
+        ['health4', 'Trend', [/How regular they are/, /\d+ to \d+ days/]],
         ['health5', 'Estimates', [/How close estimates came/, /day/]],
         ['health6', 'Symptoms', [/Symptoms by cycle day/, /Bloating/]],
         ['health7', 'Sleep and mood', [/Across your cycle/, /Sleep a night/]],
@@ -203,7 +203,7 @@ export default [
       csv = await get();
       t.ok('they are in it, and a formula is turned into text', /"'=SUM\(1\), ""quoted"""/.test(csv) && /Partnered/.test(csv), csv.match(/.{0,80}SUM.{0,80}/)?.[0]);
       t.step('The choice is not remembered');
-      await a.back(); await a.press('Export as spreadsheet', btn); await a.settle(500);
+      await a.back(); await a.press(starts('Export as spreadsheet'), btn); await a.settle(500);
       t.ok('both switches are off again', (await a.tree()).filter((n) => n.role === 'switch').every((n) => n.checked === 'false'), await a.dump());
     },
   },
@@ -384,7 +384,7 @@ export default [
       const a = await open({ seed: typical({ cycleDay: 2 }) });
       t.about('health30').step('Add Ibuprofen, 200 mg, when needed');
       await tool(a, 'Medicines');
-      await a.press(/Add a medicine$|^Add a medicine/, btn).catch(() => a.press(/Add a medicine/, btn)); await a.settle(800);
+      { const m = await a.waitFor(/Add a medicine/, btn); await a.tapAt(m.x + m.w / 2, m.y + m.h - 40); } await a.settle(800);
       await a.type(/^Name/, 'Ibuprofen'); await a.type(/^Dose/, '200 mg as on the box');
       await t.shot(a, 'editor');
       await a.press(/^(Add medicine|Save)$/, btn); await a.settle(1000);
@@ -448,7 +448,8 @@ export default [
       const s = await b.text();
       t.ok('it asks for the date and how long it lasts', /Your last injection/.test(s) && /13 weeks|How long it lasts/.test(s), s);
       await t.shot(b, 'dates');
-      if ((await b.all('Save', btn))[0]?.disabled === 'true' || /Choose a date/.test(s)) { await b.press(/Choose a date|Your last injection/, btn); await b.settle(700); const d = (await b.tree()).find((n) => n.role === 'button' && n.seen && (n.label.startsWith(long(today())) || /today/i.test(n.label))); if (d) { await b.tapAt(d.x + d.w / 2, d.y + d.h / 2); await b.settle(400); } for (const w of [/^OK$/, /^(Choose|Use|Set|Done)/]) if (await b.has(w, btn)) { await b.press(w, { ...btn, stay: true }); break; } await b.settle(500); }
+      if ((await b.all('Save', btn))[0]?.disabled === 'true' || /Choose a date/.test(s)) { await b.press(/Choose a date|Your last injection/, btn); await b.settle(700); const d = (await b.tree()).find((n) => n.role === 'button' && n.seen && (n.label.startsWith(long(today())) || /today/i.test(n.label))); if (d) { await b.tapAt(d.x + d.w / 2, d.y + d.h / 2); await b.settle(400); } for (const w of [/^OK$/, /^(Use|Set|Done)/]) if (await b.has(w, btn)) { await b.press(w, { ...btn, stay: true }); break; } await b.settle(500); }
+      if (await b.has('13 weeks', btn)) await b.press('13 weeks', btn);
       if (await b.has('Save', btn)) { await b.press('Save', btn); await b.settle(1000); }
       const n = await b.text();
       t.ok('the next injection has a date', /Next injection/.test(n) && /20\d\d|\d+ (days|weeks)/.test(n), n);

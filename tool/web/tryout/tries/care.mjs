@@ -142,7 +142,7 @@ export default [
       const g = await a.text();
       await t.shot(a, 'garden');
       t.ok('one bed for a cycle', /bed|cycle|Dec|since/i.test(g), g);
-      await a.press('Earlier bed', { ...btn, stay: true }); await a.settle(900);
+      await a.settle(900); await a.press(/^Earlier bed/, { ...btn, stay: true }); await a.settle(900);
       t.ok('an earlier bed opens', (await a.text()) !== g, await a.text());
       await a.press(/^List/, btn); await a.settle(700);
       const l = await read(a, 4);
@@ -171,7 +171,7 @@ export default [
         window.__meters = [];
         const connect = AudioNode.prototype.connect;
         AudioNode.prototype.connect = function (to, ...rest) {
-          if (to instanceof AudioDestinationNode) { const m = this.context.createAnalyser(); m.fftSize = 2048; connect.call(this, m); window.__meters.push(m); }
+          if (to instanceof AudioDestinationNode || to instanceof MediaStreamAudioDestinationNode) { const m = this.context.createAnalyser(); m.fftSize = 2048; connect.call(this, m); window.__meters.push(m); }
           return connect.call(this, to, ...rest);
         };
         window.__loud = () => { let top = 0; for (const m of window.__meters) { const b = new Float32Array(m.fftSize); m.getFloatTimeDomainData(b); for (const v of b) top = Math.max(top, Math.abs(v)); } return top; };
@@ -267,9 +267,9 @@ export default [
       await a.press(/^Start day 1/, btn); await a.settle(700);
       for (let i = 0; i < 5; i++) { if (i === 0) await t.shot(a, 'day'); const n = (await a.tree()).find((x) => x.role === 'button' && x.seen && x.label === 'Next'); if (!n) break; await a.tapAt(n.x + n.w / 2, n.y + n.h / 2); await a.settle(500); }
       const last = await a.text();
-      t.ok('it ends with one small thing to do', /One small thing/.test(last) && /Tick when done/.test(last), last);
-      const tick = (await a.all(/Tick when done/))[0]; if (tick) { await a.press(tick.label, {}); await a.settle(500); }
-      await a.press(/^(Finish|Done)/, { ...btn, stay: true }); await a.settle(800);
+      t.ok('it ends with one small thing to do', /One small thing/.test(last) && /Tick when done|Done:/.test(last), last);
+      const tick = (await a.all(/^(Tick when done|Done:)/))[0]; if (tick) { await a.press(tick.label, {}); await a.settle(500); }
+      await a.press(/^(Finish|Done|Next day)/, { ...btn, stay: true }); await a.settle(800);
       while (!(await a.has(/Tab 1 of 4/))) await a.back();
       await tool(a, 'Courses');
       t.about('care13').ok('it stands under Carry on', /Carry on/.test(await a.text()) && /Easier periods/.test(await a.text()), await a.text());

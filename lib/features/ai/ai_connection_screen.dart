@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../core/platform/web_frame.dart';
+import '../../core/platform/platform_parts.dart';
 import '../../core/services/ai_service.dart';
 import '../../widgets/widgets.dart';
 import '../health/presentation/get_help_sheet.dart';
@@ -234,7 +235,7 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'Your key stays in this phone\'s secure storage and is not '
+                  '${isWebApp ? 'Your key stays in this browser, encrypted, and is not ' : 'Your key stays in this phone\'s secure storage and is not '}'
                   'in backups. Each question you send goes to the provider, '
                   'which may keep it under its own terms. It is not medical '
                   'advice.',

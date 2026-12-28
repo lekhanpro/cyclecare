@@ -1,5 +1,6 @@
 // The ways a person gets around in the app, by pressing what they see.
 import { sleep } from './app.mjs';
+import { long } from './seeds.mjs';
 
 export const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const starts = (s) => new RegExp('^' + esc(s));
@@ -31,17 +32,29 @@ export async function home(a) {
 
 /** The top of the page in view. */
 export async function top(a, max = 14) {
+  // Not from the very top: Today has a strip of days there that slides sideways.
   let before = '';
   for (let i = 0; i < max; i++) {
     const now = JSON.stringify((await a.tree()).filter((n) => n.seen).map((n) => [n.label, n.y]));
     if (now === before) return;
     before = now;
-    await a.finger([[a.width / 2 + 20, 130], [a.width / 2 + 20, a.height - 130]], { step: 60, rest: 60, pace: 6 });
+    await a.finger([[a.width / 2 + 20, 190], [a.width / 2 + 20, a.height - 130]], { step: 60, rest: 60, pace: 6 });
     await a.settle(250, 1500);
   }
 }
 
 /** Finds something in a row that moves sideways, starting from what is at [y]. */
+/** Finds a day in a calendar that shows one month at a time. */
+export async function pickDay(a, date) {
+  for (let i = 0; i < 14; i++) {
+    const n = (await a.all(starts(long(date)), { role: 'button' }))[0];
+    if (n) { await a.press(n.label, { role: 'button', top: 160 }); await a.settle(400); return; }
+    await a.press(/^(Previous|Earlier) month/, { role: 'button', stay: true });
+    await a.settle(400);
+  }
+  throw new Error(`no such day: ${long(date)}`);
+}
+
 export async function shelf(a, want, y, { role = 'button', max = 12 } = {}) {
   for (const dir of [1, -1]) {
     let before = '';

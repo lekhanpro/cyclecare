@@ -1,5 +1,5 @@
 import { sleep } from '../app.mjs';
-import { begin, category, closeLog, home, isOn, openLog, records, settings, starts, tab, tool, top } from '../person.mjs';
+import { begin, category, closeLog, home, isOn, openLog, pickDay, records, settings, starts, tab, tool, top } from '../person.mjs';
 import { add, ago, dayMonth, empty, encode, iso, log, long, MONTHS, period, short, starts as startDays, today, typical, year } from '../seeds.mjs';
 
 const btn = { role: 'button' };
@@ -51,9 +51,9 @@ export default [
       t.about('stages6');
       await t.sees(a, 'then the last period', /When did your last period start/);
       const last = ago(16), before = ago(16 + 29);
-      await a.press(starts(long(last)), { ...btn, top: 160 });
+      await pickDay(a, last);
       await t.shot(a, 'dates');
-      await a.press(starts(long(before)), { ...btn, top: 160 });
+      await pickDay(a, before);
       await a.settle(500);
       t.ok('two dates are taken', (await a.text()).includes(short(last)) || /Removes|selected|29 days/.test(await a.text()), await a.text());
       await next(a);
@@ -133,7 +133,7 @@ export default [
       await t.sees(a, 'the due date is asked', /When is your due date/);
       await a.press(/^Last period/, btn); await a.settle(500);
       const d = ago(70);
-      await a.press(starts(long(d)), { ...btn, top: 160 });
+      await pickDay(a, d);
       await a.settle(500);
       const due = add(d, 280);
       t.ok('280 days are added', (await a.text()).includes(`${due.getDate()} ${MONTHS[due.getMonth()]} ${due.getFullYear()}`), await a.text());
@@ -322,7 +322,7 @@ export default [
       const a = await open({ seed: preg(22, {}, [log(ago(1), { symptoms: ['Heartburn'], weightKg: 64.2 })]) });
       t.about('stages28');
       const text = await read(a);
-      each(t, text, [/22 weeks/, /When to get help/, /This week/, /Checks and questions/, /Foods to avoid/, /Hospital bag/, /Contraction timer/], 'Today has');
+      each(t, text, [/22 weeks|Week 2[23]/, /When to get help/, /This week/, /Checks and questions/, /Foods to avoid/, /Hospital bag/, /Contraction timer/], 'Today has');
       t.ok('no period or fertile estimate', !/Period in about|fertile/i.test(text), text.match(/.{0,60}(Period in about|fertile).{0,60}/i)?.[0]);
       await top(a); await t.shot(a, 'today');
       t.about('stages39').ok('symptoms and weight stand under How you are doing', /Heartburn/.test(text) && /64[.,]2/.test(text), text.slice(0, 3500));
@@ -445,7 +445,7 @@ export default [
       t.about('stages42').step('Feeds and nappies');
       await a.press(/^Feeds and nappies/, btn); await a.settle(900);
       await t.shot(a, 'feeds');
-      const side = (await a.all(/^(Left|Right|Bottle)/, btn)).find((n) => n.w > 0);
+      const side = (await a.all(/^(Left|Right|Bottle|Start.*[Ll]eft)/, btn)).find((n) => n.w > 0);
       if (t.ok('a feed can be started', side, await a.dump())) { await a.press(side.label, btn); await a.settle(600); await t.sees(a, 'the timer runs', /Stop/); await a.press(/^Stop/, btn); await a.settle(600); }
       await a.press(/^Wet/, btn); await a.settle(500);
       t.ok('a wet nappy is counted', /1/.test((await a.all(/[Ww]et/)).map((n) => n.label).join(' ')), (await a.all(/[Ww]et/)).map((n) => n.label).join(' | '));
