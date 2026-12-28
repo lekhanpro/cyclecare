@@ -387,7 +387,14 @@ if (wants('sound')) {
 // ── Reminders and the calendar file ────────────────────────────────────────
 if (wants('calendar')) {
   const site = await serve(built);
-  const take = (app) => app.page.evaluate(() => window.__files.at(-1));
+  const take = async (app, n) => {
+    for (let i = 0; i < 60; i++) {
+      const files = await app.page.evaluate(() => window.__files);
+      if (files.length >= n) return files.at(-1);
+      await sleep(200);
+    }
+    throw new Error('no file was handed over');
+  };
   const extra = () => {
     window.__files = [];
     navigator.canShare = () => true;
@@ -400,7 +407,7 @@ if (wants('calendar')) {
     await app.press(/^Pill, off/).catch(() => app.press('Pill'));
     await sleep(800);
     await app.press('Put my reminders in Calendar'); await app.press('Open in Calendar');
-    const one = await take(app);
+    const one = await take(app, 1);
     must(one.name === 'reminders.ics', one.name);
     fs.writeFileSync(path.join(out, `reminders-${engine}-1.ics`), one.text);
     must(!/cyclecare|period|pill|ovul|fertil/i.test(one.text), 'the file tells what it is about');
@@ -409,7 +416,7 @@ if (wants('calendar')) {
     await app.wait('Your calendar has older times');
     await app.shot(shot('reminders-older'));
     await app.press('Put my reminders in Calendar'); await app.press('Open in Calendar');
-    const two = await take(app);
+    const two = await take(app, 2);
     fs.writeFileSync(path.join(out, `reminders-${engine}-2.ics`), two.text);
     must(app.seen.outside.length === 0, 'asked others');
     await app.close();
@@ -418,11 +425,11 @@ if (wants('calendar')) {
   await checks.run('a reminder that is due shows inside the open app', async () => {
     const app = await open(browser, site.url, { records: true, extra: () => {
       // Two minutes before nine, whatever the time is here.
-      const real = Date, from = real.now(), nine = new real(); nine.setHours(8, 59, 35, 0);
+      const real = Date, from = real.now(), nine = new real(); nine.setHours(8, 59, 5, 0);
       const shift = nine.getTime() - from;
       window.Date = class extends real { constructor(...a) { a.length ? super(...a) : super(real.now() + shift); } static now() { return real.now() + shift; } };
     }, more: { 'cyclecare.reminders.v1': [{ id: 'mine', type: 'customReminder', title: 'Water the plants', body: 'The one by the window.', hour: 9, minute: 0, enabled: true }] } });
-    await app.wait('Water the plants', 60000);
+    await app.wait('Water the plants', 100000);
     await app.shot(shot('due'));
     await app.press('Close');
     await app.gone('Water the plants');
