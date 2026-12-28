@@ -8,7 +8,7 @@
 <div class="week"><div class="top-copy"><h1>The Android app is built. It is not out yet.</h1><p class="lead">CycleCare {{version}} runs on Android {{androidVersion}} or later. There is no file to give you here today.</p><div class="acts">{{main_button}}</div></div></div>
 </section>
 {{else}}<section class="top">
-<div class="week"><div class="top-copy"><h1>Install CycleCare</h1><p class="lead">Free, for Android {{androidVersion}} or later. It comes from this website and not from a store, so Android asks you to allow it once.</p><div class="acts"><a class="btn go" href="{{apkUrl}}">Download the app<span class="ball">{{icon tray}}</span></a></div></div></div>
+<div class="week"><div class="top-copy"><h1>Install CycleCare</h1><p class="lead">Free, for Android {{androidVersion}} or later. It comes from this website and not from a store, so Android asks you to allow it once.</p><div class="acts"><a class="btn go" data-download href="{{apkUrl}}">Download the app<span class="ball">{{icon tray}}</span></a></div></div></div>
 </section>
 {{end}}<section class="paper">
 <div class="week body">
@@ -25,6 +25,7 @@
 <h2>2. Allow it once</h2><p>Android asks if your browser may install apps. Say yes for this one.</p>
 <h2>3. Open the file and tap Install</h2><p>Android may offer to scan it. Let it.</p>
 <h2>4. Switch that permission off again</h2><p>Settings, Apps, Special app access, Install unknown apps. The names differ a little between phones.</p>
+<h2>Hear about new versions</h2><p>Only if you like: <a href="mailto:{{email}}?subject=Tell%20me%20about%20new%20versions&amp;body=Please%20write%20to%20me%20when%20there%20is%20a%20new%20version%20of%20CycleCare.%0A%0AMy%20name%3A%20">write to us</a> with your name. We keep your name and email address for this and nothing else. Answer “stop” and we delete them. You never need to do this to use the app.</p>
 <h2>Check the file</h2><p>Optional: compare the SHA-256 of your file with the one above. If yours is different, do not install it.</p>
 <p>CycleCare is not a medical device. Its estimates are not birth control and not a diagnosis.</p>
 </article>{{end}}

@@ -89,7 +89,7 @@ def close_button():
 
 
 def apk_list():
-    rows = "".join(f'<li><a class="more" href="{a["url"]}">{a["name"]}, {a["size"]}{pieces.icon("tray")}</a><code>SHA-256 {a["sha256"]}</code></li>'
+    rows = "".join(f'<li><a class="more" data-download href="{a["url"]}">{a["name"]}, {a["size"]}{pieces.icon("tray")}</a><code>SHA-256 {a["sha256"]}</code></li>'
                    for a in CFG["apks"])
     return f'<ul class="files">{rows}</ul>'
 
