@@ -156,7 +156,7 @@ class _WebStartState extends State<WebStart> {
     children: [
       InfoBanner(
         icon: AppIcons.warning,
-        title: 'They can be deleted with it',
+        title: 'Records in a browser can be lost',
         message: _records.host.place.installed
             ? 'Removing CycleCare from this device, or clearing website data, '
                   'deletes your records. Save a backup now and then.'
