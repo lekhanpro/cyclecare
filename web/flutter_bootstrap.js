@@ -8,7 +8,7 @@
   // ── Whom this page may talk to ───────────────────────────────────────────
   // This website, and the hosts the person allowed: their own assistant. A
   // second policy can only take away from the one in index.html.
-  var hosts = (get('cyclecare.hosts') || '').split(' ').filter(function (h) {
+  var hosts = (get('cc-web-hosts') || '').split(' ').filter(function (h) {
     return /^[a-z0-9.-]+(:\d+)?$/i.test(h);
   }).map(function (h) { return 'https://' + h; });
   var partner = '%PARTNER_ORIGIN%'; // tool/web/build.py
@@ -26,7 +26,7 @@
   }
 
   // ── Look ─────────────────────────────────────────────────────────────────
-  var look = get('cyclecare.look');
+  var look = get('cc-web-look');
   if (look === 'light' || look === 'dark') root.dataset.look = look;
   var dark = look === 'dark' || (look !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   var bar = document.getElementById('flutterweb-theme');

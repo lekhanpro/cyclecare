@@ -274,7 +274,7 @@ if (wants('alone')) {
   });
   await checks.run('only the allowed assistant can be reached', async () => {
     const asked = [];
-    const app = await open(browser, site.url, { records: true, extra: () => { localStorage.setItem('cyclecare.hosts', 'generativelanguage.googleapis.com evil"; script-src *'); } });
+    const app = await open(browser, site.url, { records: true, extra: () => { localStorage.setItem('cc-web-hosts', 'generativelanguage.googleapis.com evil"; script-src *'); } });
     await app.context.route(/^https:/, (route) => { asked.push(new URL(route.request().url()).host); return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '{}' }); });
     const r = await app.page.evaluate(async () => {
       const go = (u) => fetch(u, { method: 'POST', body: '{}' }).then(() => 'answered', () => 'refused');
