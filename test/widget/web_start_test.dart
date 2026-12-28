@@ -229,7 +229,7 @@ void main() {
     await tester.pumpWidget(page(const WebBackupCard()));
     await wait(tester, find.text('Your records are only in this browser'));
     expect(find.text('Save a backup'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Dismiss'));
+    await tester.tap(find.byTooltip('Remind me in a few days'));
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

@@ -15,6 +15,9 @@ String get webUserAgent => '';
 /// Keeps the look chosen in the app for the picture shown while it starts.
 void rememberWebLook(String mode) {}
 
+/// The colour of the strip behind the clock on an iPhone's home screen.
+void paintWebBar(Color color) {}
+
 /// Lets the page talk to [hosts], names only, and to nobody else besides this
 /// website. True when that holds only from the next start of the page.
 bool allowWebHosts(Iterable<String> hosts) => false;

@@ -24,8 +24,11 @@ server=$!
 trap 'kill $server' EXIT
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b > /dev/null
-sleep 2
-xcrun simctl openurl "$device" http://localhost:8932/app/self.html
+# A simulator that has just started may need a few tries.
+for _ in 1 2 3 4 5 6; do
+  sleep 10
+  xcrun simctl openurl "$device" http://localhost:8932/app/self.html && break
+done
 for _ in $(seq 120); do sleep 5; [ -s "$out/safari-store.json" ] && break; done
 xcrun simctl io "$device" screenshot --mask=black "$out/safari-store.png"
 cat "$out/safari-store.json"

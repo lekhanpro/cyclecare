@@ -93,22 +93,30 @@ class WebBackupCard extends ConsumerWidget {
     final status = ref.watch(backupStatusProvider).valueOrNull;
     if (status == null || !status.due) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.sm),
-      child: InfoBanner(
-        symbol: 'backup',
-        title: status.lastAt == null
-            ? 'Your records are only in this browser'
-            : 'Time for a new backup',
-        message: 'If website data is cleared, a backup file brings them back.',
-        actionLabel: 'Save a backup',
-        onAction: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DataBackupScreen()),
-        ),
-        // Comes back in a few days.
-        onDismiss: () async {
-          await ref.read(fullBackupServiceProvider).snoozeReminder();
-          ref.invalidate(backupStatusProvider);
-        },
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: GlassGroup(
+        padding: EdgeInsets.zero,
+        children: [
+          ListRow(
+            symbol: 'backup',
+            title: status.lastAt == null
+                ? 'Save a backup'
+                : 'Save a new backup',
+            subtitle: 'Your records are only in this browser',
+            showDivider: false,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const DataBackupScreen()),
+            ),
+            trailing: IconButton(
+              tooltip: 'Remind me in a few days',
+              icon: const Icon(AppIcons.close, size: 18),
+              onPressed: () async {
+                await ref.read(fullBackupServiceProvider).snoozeReminder();
+                ref.invalidate(backupStatusProvider);
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

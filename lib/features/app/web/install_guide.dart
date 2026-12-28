@@ -109,7 +109,7 @@ class InstallGuide extends StatelessWidget {
                     'on, then tap Add.'
               : 'Tap Add to Home Screen, then Add.',
           help: where.name.startsWith('safari')
-              ? 'Not in the list? Tap Edit Actions at its end.'
+              ? 'Not in the list? Tap View More, or Edit Actions at its end.'
               : null,
           picture: const _ShareList(),
         ),

@@ -77,6 +77,12 @@ void rememberWebLook(String mode) {
   }
 }
 
+void paintWebBar(Color color) {
+  final bar = web.document.getElementById('bar') as web.HTMLMetaElement?;
+  final hex = (color.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0');
+  if (bar != null && bar.content != '#$hex') bar.content = '#$hex';
+}
+
 bool allowWebHosts(Iterable<String> hosts) {
   final next = ({...hosts}.toList()..sort()).join(' ');
   try {
