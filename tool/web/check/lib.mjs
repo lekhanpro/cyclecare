@@ -171,7 +171,7 @@ const sha = (data) => crypto.createHash('sha256').update(data).digest('hex');
 
 /// Another release made from the built one. [break] lists files that arrive as
 /// listed but cannot run, for a release that was broken when it was made.
-export function makeRelease(from, to, { version, changes, ruin = [] }) {
+export function makeRelease(from, to, { version, changes, ruin = [], inject = '' }) {
   fs.rmSync(to, { recursive: true, force: true });
   fs.cpSync(from, to, { recursive: true });
   const app = path.join(to, 'app');
@@ -181,11 +181,12 @@ export function makeRelease(from, to, { version, changes, ruin = [] }) {
     Object.assign(list.files[name], { size: Buffer.byteLength(data), sha256: sha(data) });
   };
   for (const name of ruin) put(name, 'throw new Error("a release that cannot start");');
-  const build = sha(version + JSON.stringify(changes) + ruin).slice(0, 16);
+  const build = sha(version + JSON.stringify(changes) + ruin + inject).slice(0, 16);
   // One picture changes as well, so the release has more than a new page.
   const picture = 'assets/assets/launcher/classic.png';
   put(picture, Buffer.concat([fs.readFileSync(path.join(app, picture)), Buffer.from(version)]));
-  put('index.html', fs.readFileSync(path.join(app, 'index.html'), 'utf8').replace(/(cyclecare-build" content=")[^"]*/, `$1${build}`));
+  put('index.html', fs.readFileSync(path.join(app, 'index.html'), 'utf8').replace(/(cyclecare-build" content=")[^"]*/, `$1${build}`)
+    .replace('<script src="flutter_bootstrap.js">', `${inject}$&`));
   Object.assign(list, { build, version, changes });
   fs.writeFileSync(path.join(app, 'files.json'), JSON.stringify(list));
   return build;

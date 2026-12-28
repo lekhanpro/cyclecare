@@ -30,6 +30,7 @@ export async function serve(folder, port = 0, { slow = 0 } = {}) {
     const url = new URL(req.url, 'http://x');
     const name = decodeURIComponent(url.pathname);
     site.log.push(name);
+    if (site.answer?.(req, res, url)) return;
     if (site.down) return req.socket.destroy();
     if (req.method === 'POST') {
       const parts = [];
