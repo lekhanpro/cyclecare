@@ -1,7 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -9,6 +6,7 @@ import 'package:cryptography/dart.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/services/secret_hasher.dart';
+import '../../../core/storage/apart.dart';
 import '../../../core/storage/storage_registry.dart';
 import '../../../core/storage/store_cipher.dart';
 import '../../../core/utils/calendar_day.dart';
@@ -207,7 +205,7 @@ class BackupFile {
           key: {'type': value.type, 'value': value.value},
       },
     };
-    return Isolate.run(() async {
+    return runApart(() async {
       if (passphrase == null) {
         return utf8.encode(
           const JsonEncoder.withIndent(' ').convert({
@@ -219,7 +217,7 @@ class BackupFile {
         );
       }
       return _seal(
-        gzip.encode(utf8.encode(jsonEncode(body))),
+        await gzipPack(utf8.encode(jsonEncode(body))),
         passphrase,
         cost,
       );
@@ -283,7 +281,7 @@ class BackupFile {
     if (bytes.length > FullBackup.maxBytes) {
       return const BackupRefused('This file is too large to be a backup.');
     }
-    return Isolate.run(() => _open(bytes, passphrase));
+    return runApart(() => _open(bytes, passphrase));
   }
 
   static Future<BackupOpening> _open(
@@ -357,25 +355,18 @@ class BackupFile {
         aad: _header(salt, cost),
       );
       return _readBody(
-        jsonDecode(utf8.decode(_unzip(clear))) as Map<String, Object?>,
+        jsonDecode(
+          utf8.decode(
+            // With a limit, so a small crafted file cannot fill the memory.
+            await gzipUnpack(clear, limit: FullBackup.maxBytes),
+          ),
+        ) as Map<String, Object?>,
       );
     } on SecretBoxAuthenticationError {
       return const BackupLocked(wrong: true);
     } catch (_) {
       return const BackupRefused('This backup is damaged and cannot be read.');
     }
-  }
-
-  /// Unpacks with a limit, so a small crafted file cannot fill the memory.
-  static List<int> _unzip(List<int> data) {
-    final out = BytesBuilder(copy: false);
-    final sink = gzip.decoder.startChunkedConversion(_Limited(out));
-    const step = 64 * 1024;
-    for (var i = 0; i < data.length; i += step) {
-      sink.add(data.sublist(i, min(i + step, data.length)));
-    }
-    sink.close();
-    return out.takeBytes();
   }
 
   static BackupOpening _readBody(Map<String, Object?> body) {
@@ -437,23 +428,6 @@ class BackupFile {
 }
 
 StoredValue _json(Object? value) => (type: 'String', value: jsonEncode(value));
-
-class _Limited implements Sink<List<int>> {
-  _Limited(this._out);
-
-  final BytesBuilder _out;
-
-  @override
-  void add(List<int> data) {
-    if (_out.length + data.length > FullBackup.maxBytes) {
-      throw const FormatException('Too large');
-    }
-    _out.add(data);
-  }
-
-  @override
-  void close() {}
-}
 
 typedef DecodedRows<T> = ({List<T> rows, int unreadable, bool newer});
 

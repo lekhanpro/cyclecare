@@ -8,20 +8,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/platform/app_restart.dart';
 import 'core/platform/launch_route_bridge.dart';
 import 'core/platform/system_appearance_sync.dart';
+import 'core/platform/web_frame.dart';
+import 'core/platform/web_releases.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/security_service.dart';
 import 'core/storage/encrypted_preferences_store.dart';
 import 'core/storage/erase_hooks.dart';
 import 'core/storage/erase_service.dart';
 import 'core/storage/secure_preferences.dart';
+import 'core/storage/web/open_web_host.dart';
+import 'core/storage/web/web_host.dart';
+import 'core/storage/web/web_records.dart';
 import 'features/app/cyclecare_app.dart';
 import 'features/app/storage_recovery_screen.dart';
+import 'features/app/web/web_start.dart';
 import 'features/partner/application/partner_erase.dart';
 import 'features/settings/application/backup_transport.dart';
 import 'features/settings/application/full_backup_service.dart';
 import 'features/system/application/look_controller.dart';
 
 Future<void> main() async {
+  startWebFrame();
   WidgetsFlutterBinding.ensureInitialized();
 
   // Portrait only. Not awaited: it is on its way to Android long before the
@@ -44,6 +51,10 @@ Future<void> main() async {
 
   // Ends partner connections on the server while the credentials still exist.
   EraseHooks.register('Partner connections', erasePartnerData);
+
+  // In a browser something may have to happen before the records can open:
+  // the home screen, a passphrase, another tab.
+  if (openWebHost() case final host?) return _runOnWeb(host);
 
   // Before the first frame: every screen reads its settings from here, so
   // waiting now is what avoids a flash of the wrong theme.
@@ -79,6 +90,34 @@ Future<void> main() async {
   // slow plugin cannot leave the user looking at a blank window.
   unawaited(_initLocalNotifications());
   unawaited(BackupTransport.deleteLeftovers());
+}
+
+void _runOnWeb(WebHost host) {
+  final records = WebRecords(host)..install();
+  runApp(
+    WebFrame(
+      child: AppRestart(
+        builder: (_) => WebStart(
+          records: records,
+          settle: ({required brandNew}) async {
+            if (brandNew) await _forgetOldPin();
+            await _settleStorage();
+            await loadCurrentLook();
+          },
+          app: (_) => const ProviderScope(
+            child: SystemAppearanceSync(child: CycleCareApp()),
+          ),
+        ),
+      ),
+    ),
+  );
+  // After the first picture: it brings the whole app onto the device once.
+  unawaited(
+    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
+      (_) => WebReleases.instance.start(),
+    ),
+  );
+  unawaited(_initLocalNotifications());
 }
 
 /// Opens the encrypted store beneath SharedPreferences. Returns the problem

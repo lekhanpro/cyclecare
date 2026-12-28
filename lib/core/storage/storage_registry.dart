@@ -194,6 +194,8 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.reminders.settings.v1', StorageKind.backup, json: true),
   StorageKey('cc.reminders.done.v1', StorageKind.backup, json: true),
   StorageKey('cc.reminders.one_time.v1', StorageKind.backup, json: true),
+  // What was put in the calendar, so a new file updates it. Web version only.
+  StorageKey('cc.reminders.calendar.v1', StorageKind.backup, json: true),
   StorageKey('cc.companion.enabled', StorageKind.backup),
   StorageKey('cc.companion.v2', StorageKind.backup,
       label: 'Companion', json: true),

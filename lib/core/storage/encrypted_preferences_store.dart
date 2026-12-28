@@ -44,6 +44,9 @@ enum StoreProblem {
 
   /// The files could not be read from the disk.
   unreadable,
+
+  /// Web only: this browser kept records before and has none now.
+  gone,
 }
 
 sealed class StoreOpening {
@@ -244,16 +247,34 @@ class EncryptedPreferencesStore extends SharedPreferencesStorePlatform {
     StoreCipher cipher, {
     required bool plainGone,
   }) async {
-    final bytes = utf8.encode(
-      jsonEncode({
-        'version': 1,
-        'key': cipher.fingerprint,
-        'plainGone': plainGone,
-      }),
-    );
+    final bytes = _meta(cipher, plainGone: plainGone);
     const temporary = '$_metaName$_temporary';
     await io.write('$dir/$temporary', bytes);
     await io.rename('$dir/$temporary', '$dir/$_metaName');
+  }
+
+  static Uint8List _meta(StoreCipher cipher, {required bool plainGone}) =>
+      utf8.encode(
+        jsonEncode({
+          'version': 1,
+          'key': cipher.fingerprint,
+          'plainGone': plainGone,
+        }),
+      );
+
+  /// Every value sealed with another [storeKey], as file name to bytes, with
+  /// the marker. For changing the key; the caller swaps them in one step.
+  Future<Map<String, Uint8List>> sealedWith(String storeKey) async {
+    final cipher = StoreCipher(_decodeKey(storeKey)!);
+    return {
+      for (final MapEntry(:key, :value) in _values.entries)
+        '${cipher.fileName(key)}$_current': await cipher.seal((
+          key: key,
+          type: typeNameOf(value)!,
+          value: value,
+        )),
+      _metaName: _meta(cipher, plainGone: true),
+    };
   }
 
   // ── Every later run ───────────────────────────────────────────────────────
@@ -415,25 +436,15 @@ class EncryptedPreferencesStore extends SharedPreferencesStorePlatform {
     final kept = value is List ? List<String>.of(value.cast<String>()) : value;
     return _serial(() async {
       final base = _cipher.fileName(key);
-      final target = '$_dir/$base$_current';
-      final temporary =
-          '$_dir/$base.${DateTime.now().microsecondsSinceEpoch}-${_writes++}'
-          '$_temporary';
       final bytes = await _cipher.seal((key: key, type: valueType, value: kept));
-      try {
-        await _io.write(temporary, bytes);
-        if (await _io.exists(target)) {
-          await _io.rename(target, '$_dir/$base$_previous');
-        }
-        await _io.rename(temporary, target);
-      } catch (_) {
-        try {
-          await _io.delete(temporary);
-        } catch (_) {
-          // Swept up on the next start.
-        }
-        rethrow;
-      }
+      await _io.replace(
+        target: '$_dir/$base$_current',
+        previous: '$_dir/$base$_previous',
+        temporary:
+            '$_dir/$base.${DateTime.now().microsecondsSinceEpoch}-${_writes++}'
+            '$_temporary',
+        bytes: bytes,
+      );
       _values[key] = kept;
     });
   }

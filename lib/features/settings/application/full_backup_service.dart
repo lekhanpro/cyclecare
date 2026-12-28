@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/storage/storage_registry.dart';
 import '../../../core/storage/store_cipher.dart';
+import '../../../core/storage/web/web_records.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../tracking/domain/cycle_models.dart';
 import 'full_backup.dart';
@@ -59,8 +60,10 @@ class FullBackupService {
   /// not stay for longer than it is useful.
   static const int undoDays = 7;
 
-  static const int _reminderDays = 30;
-  static const int _snoozeDays = 14;
+  // A browser loses data more easily than a phone, so it asks sooner.
+  static bool get _web => WebRecords.instance != null;
+  static int get _reminderDays => _web ? 14 : 30;
+  static int get _snoozeDays => _web ? 3 : 14;
 
   // ── Create ────────────────────────────────────────────────────────────────
 
@@ -94,20 +97,28 @@ class FullBackupService {
     );
   }
 
+  static bool _holds(
+    SharedPreferences prefs, {
+    required int logs,
+    required int periods,
+  }) {
+    try {
+      return decodeLogs(prefs.get(dailyLogsKey)).rows.length >= logs ||
+          decodePeriods(prefs.get(periodsKey)).rows.length >= periods;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Whether anything was logged at all.
+  Future<bool> hasRecords() async =>
+      _holds(await SharedPreferences.getInstance(), logs: 1, periods: 1);
+
   Future<BackupStatus> status() async {
     final prefs = await SharedPreferences.getInstance();
     final now = clock();
     final last = DateTime.tryParse(prefs.getString(_lastKey) ?? '');
     final snoozed = DateTime.tryParse(prefs.getString(_snoozeKey) ?? '');
-
-    bool worthKeeping() {
-      try {
-        return decodeLogs(prefs.get(dailyLogsKey)).rows.length >= 14 ||
-            decodePeriods(prefs.get(periodsKey)).rows.length >= 2;
-      } catch (_) {
-        return false;
-      }
-    }
 
     final recent =
         last != null && calendarDaysBetween(last, now) < _reminderDays;
@@ -115,7 +126,11 @@ class FullBackupService {
     final safety = _readSafety(prefs);
     return BackupStatus(
       lastAt: last,
-      due: !recent && !putOff && worthKeeping(),
+      due:
+          !recent &&
+          !putOff &&
+          WebRecords.instance?.lookingAround != true &&
+          _holds(prefs, logs: _web ? 3 : 14, periods: _web ? 1 : 2),
       undo: safety == null || !safety.copy.finished ? null : safety.copy,
     );
   }

@@ -10,6 +10,8 @@ import '../../widgets/liquid_backdrop.dart';
 import '../../widgets/refractive_pane.dart';
 import '../tracking/application/cycle_tracker_controller.dart';
 import 'app_lock_screen.dart';
+import 'web_notices.dart';
+import 'web/look_around_frame.dart';
 import '../health_connect/application/health_connect_controller.dart';
 import '../reminders/application/reminders_controller.dart';
 import '../tour/feature_tour.dart';
@@ -17,6 +19,7 @@ import '../partner/application/partner_live_controller.dart';
 import '../widgets/presentation/home_widget_sync.dart';
 import '../../core/platform/launch_route_listener.dart';
 import '../../core/platform/privacy_screen_sync.dart';
+import '../../core/platform/web_frame.dart';
 
 class CycleCareApp extends ConsumerWidget {
   const CycleCareApp({super.key});
@@ -28,6 +31,7 @@ class CycleCareApp extends ConsumerWidget {
     ref.watch(healthConnectLifecycleProvider);
     final router = ref.watch(appRouterProvider);
     HandOut.navigator = router.routerDelegate.navigatorKey;
+    webCanGoBack = router.canPop;
     final settingsState = ref.watch(appSettingsProvider);
     final settings = settingsState.settings;
     final trackerState = ref.watch(cycleTrackerControllerProvider);
@@ -75,10 +79,13 @@ class CycleCareApp extends ConsumerWidget {
                   child: LaunchRouteListener(
                     router: router,
                     child: AppLockScreen(
-                      child: PartnerSyncBoundary(
-                        child: FeatureTourHost(
-                          router: router,
-                          child: child ?? const SizedBox.shrink(),
+                      child: WebNotices(
+                        router: router,
+                        child: PartnerSyncBoundary(
+                          child: FeatureTourHost(
+                            router: router,
+                            child: child ?? const SizedBox.shrink(),
+                          ),
                         ),
                       ),
                     ),
@@ -102,7 +109,7 @@ class CycleCareApp extends ConsumerWidget {
           bottom: false,
           child: SizedBox.expand(
             key: const ValueKey('app-safe-viewport'),
-            child: app,
+            child: LookAroundFrame(child: app),
           ),
         );
       },

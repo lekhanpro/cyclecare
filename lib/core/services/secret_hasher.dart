@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:isolate';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/dart.dart';
 
+import '../storage/apart.dart';
 import '../storage/store_cipher.dart';
 
 /// Argon2id cost. Memory is in KiB.
@@ -34,13 +34,14 @@ class Argon2Cost {
       parallelism <= 4;
 }
 
-/// Derives a 32-byte key off the UI isolate.
+/// Derives a 32-byte key off the UI isolate. In a browser it runs in place and
+/// pauses now and then so the screen can be drawn.
 Future<List<int>> deriveArgon2id(
   String secret,
   List<int> salt, {
   Argon2Cost cost = Argon2Cost.standard,
 }) =>
-    Isolate.run(() => _argon2id(secret, salt, cost));
+    runApart(() => _argon2id(secret, salt, cost));
 
 Future<List<int>> _argon2id(
   String secret,

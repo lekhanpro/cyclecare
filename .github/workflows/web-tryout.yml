@@ -30,15 +30,13 @@ jobs:
           pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
       - run: flutter pub get --enforce-lockfile
       - name: Build
-        run: |
-          if [ -x tool/web/build.sh ]; then tool/web/build.sh
-          else flutter build web --release --no-pub --no-web-resources-cdn --base-href /app/; fi
+        run: python3 tool/web/build.py
       - id: plan
         run: echo "plan=$(jq -c . tool/web/tryout/plan.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: web
-          path: build/web
+          path: build/web-app/app
           include-hidden-files: true
           retention-days: 3
 

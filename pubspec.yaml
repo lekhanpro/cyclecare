@@ -12,6 +12,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Keeps page names out of the address bar of the web version.
+  flutter_web_plugins:
+    sdk: flutter
 
   # ── State management ──────────────────────────────────────────────────────
   # Providers are hand-written, so riverpod_annotation/riverpod_generator are
@@ -57,9 +60,9 @@ dependencies:
   # Doctor-ready PDF report, generated on the phone.
   pdf: ^3.11.1
   share_plus: ^13.3.1
-  # Only the browser build uses it. Already there through share_plus.
-  web: ^1.1.1
   url_launcher: ^6.3.1
+  # The browser's own functions, for the web version only.
+  web: ^1.1.1
   # 13 needs Android compileSdk 37, which this Gradle setup does not support.
   permission_handler: ^12.0.3
 

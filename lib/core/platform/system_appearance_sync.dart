@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/app_settings_provider.dart';
+import '../theme/glass_tokens.dart';
+import 'platform_parts.dart';
 import 'privacy_screen_sync.dart';
+import 'web_frame.dart';
 
 /// Keeps the system bars and the launch screen in step with the appearance
 /// chosen in the app.
@@ -22,6 +25,7 @@ class SystemAppearanceSync extends ConsumerWidget {
       (_, mode) {
         if (mode != null) {
           ref.read(privacyScreenBridgeProvider).setNightMode(mode.name);
+          rememberWebLook(mode.name);
         }
       },
     );
@@ -40,10 +44,15 @@ class SystemAppearanceSync extends ConsumerWidget {
     );
   }
 
+  static Color _webBar({required bool dark}) =>
+      GlassTokens.base(dark ? Brightness.dark : Brightness.light);
+
   static SystemUiOverlayStyle styleFor({required bool dark}) {
     final icons = dark ? Brightness.light : Brightness.dark;
     return SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
+      // On an iPhone's home screen the bar is painted by Safari, in the colour
+      // of the top of the app's own backdrop.
+      statusBarColor: isWebApp ? _webBar(dark: dark) : Colors.transparent,
       statusBarIconBrightness: icons,
       // iOS describes the bar behind the icons, not the icons.
       statusBarBrightness: dark ? Brightness.dark : Brightness.light,

@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../domain/relax_mix.dart';
 import '../domain/relax_sound.dart';
+import 'relax_audio_none.dart'
+    if (dart.library.js_interop) 'relax_audio_web.dart';
 
 /// What the player is doing.
 enum RelaxPlayback { stopped, playing, paused }
@@ -45,7 +47,7 @@ class RelaxAudioEvent {
 /// keeps playing with the screen off and gives the sound up to a call or to
 /// another app.
 abstract class RelaxAudio {
-  /// False where this build has no player (iOS, the web, tests).
+  /// False where this build has no player (iOS, tests).
   Future<bool> get available;
 
   Stream<RelaxAudioEvent> get events;
@@ -207,4 +209,6 @@ RelaxAudioEvent parseRelaxEvent(Map<Object?, Object?> args) {
 }
 
 /// The player. Tests override it with a fake.
-final relaxAudioProvider = Provider<RelaxAudio>((ref) => ChannelRelaxAudio());
+final relaxAudioProvider = Provider<RelaxAudio>(
+  (ref) => createWebRelaxAudio() ?? ChannelRelaxAudio(),
+);
