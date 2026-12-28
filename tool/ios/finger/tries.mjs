@@ -42,7 +42,8 @@ const nodes = () => ear.run(() => {
   }).filter((n) => n.label || n.field);
 });
 let top = 0; // Where the page begins on the screen.
-const find = async (want) => (await nodes()).filter((n) => (want instanceof RegExp ? want.test(n.label) : n.label === want || n.label.split('\n')[0] === want) && n.w > 0).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+const plain = (s) => s.replace(/[\s\u00a0\u200b\u2060]+/g, ' ').trim();
+const find = async (want) => (await nodes()).filter((n) => (want instanceof RegExp ? want.test(plain(n.label)) : plain(n.label) === want || plain(n.label.split('\n')[0]) === want) && n.w > 0).sort((a, b) => a.w * a.h - b.w * b.h)[0];
 const see = (want, ms = 15000) => until(() => find(want), ms, String(want));
 const size = () => ear.run(() => ({ w: innerWidth, h: innerHeight }));
 const press = async (want) => {
@@ -119,6 +120,33 @@ await checks.run('Safari: Share, Add to Home Screen', async () => {
   await phone.press('Add', { app: safari, exact: true });
   await sleep(2500);
   await shot('home-screen');
+});
+
+// ── JavaScript or WebAssembly ──────────────────────────────────────────────
+const wasm = 'build/web-wasm';
+if (fs.existsSync(wasm)) await checks.run('start time, JavaScript and WebAssembly', async () => {
+  const other = path.join(out, 'wasm');
+  makeRelease(wasm, other, { version: '3.3.1', changes: ['x'], inject: PROBE });
+  const script = path.join(other, 'app/flutter_bootstrap.js');
+  // Flutter keeps Safari on JavaScript unless it is told otherwise.
+  fs.writeFileSync(script, fs.readFileSync(script, 'utf8').replace("nonce: 'cyclecare',", "nonce: 'cyclecare', wasmAllowList: { webkit: true },"));
+  const took = {};
+  for (const [name, folder] of [['js', mine], ['wasm', other]]) {
+    site.folder = folder;
+    took[name] = [];
+    for (let i = 0; i < 6; i++) {
+      const from = Date.now();
+      simctl('openurl', id, `${URL}?${name}${i}`);
+      try { took[name].push((await drawn(from, 40000)).drawn); } catch { took[name].push('no picture'); }
+      await sleep(2500);
+    }
+    took[name + ' loaded'] = [...new Set(site.log.filter((n) => /main\.dart|canvaskit|skwasm/.test(n)))];
+    site.log.length = 0;
+    await shot('start-' + name);
+  }
+  site.folder = mine;
+  simctl('openurl', id, URL); await sleep(5000);
+  return took;
 });
 
 // ── On the home screen ─────────────────────────────────────────────────────

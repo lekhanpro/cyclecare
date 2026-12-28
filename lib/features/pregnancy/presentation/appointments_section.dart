@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/platform/platform_parts.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
 import '../../../widgets/widgets.dart';
 import '../application/appointments_controller.dart';
 import '../domain/pregnancy_lists.dart';
+import '../../reminders/domain/open_only.dart';
 import 'care_widgets.dart';
 
 /// Visits with their questions. Shows only those from [from] on, so an
@@ -390,6 +392,10 @@ class _AppointmentSheetState extends ConsumerState<_AppointmentSheet> {
               ),
           ],
         ),
+        if (!canNotifyWhenClosed) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(reminderWords(''), style: careBody(context)),
+        ],
         const SizedBox(height: AppSpacing.lg),
         Text('Questions to ask', style: careTitle(context, size: 15)),
         for (final question in _questions)

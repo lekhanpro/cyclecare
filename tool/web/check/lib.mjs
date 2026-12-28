@@ -93,7 +93,9 @@ export class App {
   }
   async text() { return (await this.nodes()).map((n) => n.label).join('\n'); }
   async find(want) {
-    const fits = want instanceof RegExp ? (s) => want.test(s) : (s) => s === want || s.split('\n')[0] === want;
+    // Buttons keep words together with spaces that do not break.
+    const plain = (s) => s.replace(/[\s\u00a0\u200b\u2060]+/g, ' ').trim();
+    const fits = want instanceof RegExp ? (s) => want.test(plain(s)) || want.test(s) : (s) => plain(s) === want || plain(s.split('\n')[0]) === want;
     const all = (await this.nodes()).filter((n) => fits(n.label) && n.w > 0);
     // The innermost: a group may carry the words of what is in it.
     return all.sort((a, b) => a.w * a.h - b.w * b.h)[0];
@@ -103,7 +105,8 @@ export class App {
       const node = await this.find(want);
       if (node) return node;
     }
-    throw new Error(`not on the page: ${want}\n${(await this.text()).slice(0, 900)}`);
+    if (process.env.GITHUB_ACTIONS) console.log('      ' + JSON.stringify((await this.nodes()).filter((n) => String(want).includes(n.label.slice(0, 8)))));
+    throw new Error(`not on the page: ${want}\n${(await this.text()).slice(-1200)}`);
   }
   async gone(want, ms = 8000) {
     for (const end = Date.now() + ms; Date.now() < end; await sleep(120)) if (!(await this.find(want))) return;

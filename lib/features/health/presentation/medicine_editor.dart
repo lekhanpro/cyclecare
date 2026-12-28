@@ -10,6 +10,7 @@ import '../../reminders/application/reminders_controller.dart';
 import '../../reminders/domain/reminder.dart';
 import '../../reminders/reminder_editor.dart' show switchReminder;
 import '../application/medicine_controller.dart';
+import '../../reminders/domain/open_only.dart';
 
 /// Adds a medicine, or edits [entry]: its name, the dose as typed, the days,
 /// and a reminder if one is wanted. No dose or interval is ever suggested.
@@ -251,9 +252,10 @@ class _MedicineEditorState extends ConsumerState<_MedicineEditor> {
         const SizedBox(height: AppSpacing.sm),
         SwitchRow(
           title: 'Remind me',
-          description:
-              'The name stays off your lock screen unless you choose full '
-              'text.',
+          description: reminderWords(
+            'The name stays off your lock screen unless you choose full '
+            'text.',
+          ),
           value: _remind,
           showDivider: false,
           onChanged: (on) => setState(() => _remind = on),

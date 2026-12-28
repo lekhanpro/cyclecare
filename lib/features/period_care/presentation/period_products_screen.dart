@@ -10,6 +10,7 @@ import '../../health/presentation/urgent_advice_card.dart';
 import '../../pregnancy/presentation/care_widgets.dart';
 import '../../tracking/application/life_stage_provider.dart';
 import '../application/period_products_controller.dart';
+import '../../reminders/domain/open_only.dart';
 import 'heaviness_screen.dart';
 import 'minute_builder.dart';
 import 'product_changes.dart';
@@ -291,8 +292,12 @@ class PeriodProductsScreen extends ConsumerWidget {
         children: [
           SwitchRow(
             title: 'Remind me to change',
-            description:
-                'Your lock screen shows only what you chose in Reminders',
+            description: reminderWords(
+              'Your lock screen shows only what you chose in Reminders',
+              onWeb:
+                  'Only while CycleCare is open. Set a timer on your phone as '
+                  'well.',
+            ),
             showDivider: false,
             value: state.remind,
             onChanged: (on) async {
