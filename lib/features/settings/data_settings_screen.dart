@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/platform/app_restart.dart';
 import '../../core/router/app_router.dart';
 import '../../core/storage/secure_preferences.dart';
+import '../../core/storage/web/web_records.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../health_connect/presentation/health_connect_screen.dart';
@@ -14,6 +15,7 @@ import 'application/full_backup_service.dart';
 import 'data_backup_screen.dart';
 import 'data_erase_screen.dart';
 import 'data_restore_screen.dart';
+import 'presentation/web_keeping.dart';
 
 /// "Your data": backup, restore, export and erase.
 class DataSettingsScreen extends ConsumerWidget {
@@ -57,13 +59,19 @@ class DataSettingsScreen extends ConsumerWidget {
       title: 'Your data',
       children: [
         Text(
-          'Your records live on this phone only. If it is lost or CycleCare '
-          'is uninstalled, a backup file is the only way to get them back.',
+          WebRecords.instance == null
+              ? 'Your records live on this phone only. If it is lost or '
+                    'CycleCare is uninstalled, a backup file is the only way '
+                    'to get them back.'
+              : 'Your records live in this browser only. If website data is '
+                    'cleared or CycleCare is removed from the home screen, a '
+                    'backup file is the only way to get them back.',
           style: AppTextStyles.body(
             fontSize: 15,
             height: 1.45,
           ).copyWith(color: context.mutedColor),
         ),
+        const WebKeepingNote(),
         if (status?.due ?? false) ...[
           const SizedBox(height: AppSpacing.md),
           InfoBanner(

@@ -19,8 +19,8 @@ WebHost? openWebHost() => BrowserHost();
 class BrowserHost implements WebHost {
   BrowserHost({String database = 'cyclecare'}) : table = IdbTable(database);
 
-  static const String _keptKey = 'cyclecare.kept';
-  static const String _lockName = 'cyclecare.writer';
+  static const String _keptKey = 'cyclecare-kept';
+  static const String _lockName = 'cyclecare-writer';
 
   @override
   final IdbTable table;

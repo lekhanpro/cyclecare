@@ -7,11 +7,13 @@ import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/security_service.dart';
 import '../../core/storage/secure_preferences.dart';
+import '../../core/storage/web/web_records.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../app/pin_entry.dart';
 import '../widgets/application/home_widget_preferences.dart';
 import 'application/app_lock_controller.dart';
+import 'presentation/web_lock_section.dart';
 
 /// "Privacy and lock": the app lock and what other people can see.
 class SecuritySettingsScreen extends ConsumerStatefulWidget {
@@ -116,6 +118,7 @@ class _SecuritySettingsScreenState
     final lock = ref.watch(lockStatusProvider).valueOrNull;
     final settings = ref.watch(appSettingsSyncProvider);
     final discreet = ref.watch(homeWidgetDiscreetProvider).valueOrNull ?? false;
+    final web = WebRecords.instance;
     final on = lock?.enabled ?? false;
     final ready = lock != null && !_busy;
     final note = AppTextStyles.body(
@@ -152,7 +155,9 @@ class _SecuritySettingsScreenState
                 showChevron: true,
                 onTap: _busy ? null : _changePin,
               ),
-              ListRow(
+              // A browser has neither of these two of its own. The passkey for
+              // the records is offered here once there is one.
+              if (web == null || web.vault.hasPasskey) ListRow(
                 icon: AppIcons.fingerprint,
                 title: 'Face or fingerprint',
                 subtitle: lock!.biometricAvailable
@@ -168,18 +173,18 @@ class _SecuritySettingsScreenState
                       : null,
                 ),
               ),
-              ListRow(
+              if (web == null) ListRow(
                 icon: AppIcons.key,
                 title: 'Forgotten PIN help',
-                subtitle: lock.deviceResetAvailable
+                subtitle: lock!.deviceResetAvailable
                     ? 'This phone\'s screen lock can set a new PIN. Turn off '
                           'if someone else knows it.'
                     : 'Needs a screen lock on this phone',
                 showDivider: false,
                 trailing: AppToggle(
-                  value: lock.deviceResetAvailable && lock.allowsDeviceReset,
+                  value: lock!.deviceResetAvailable && lock.allowsDeviceReset,
                   semanticLabel: 'Let the phone\'s screen lock set a new PIN',
-                  onChanged: ready && lock.deviceResetAvailable
+                  onChanged: ready && lock!.deviceResetAvailable
                       ? (value) =>
                             _change(() => _security.setAllowsDeviceReset(value))
                       : null,
@@ -210,7 +215,7 @@ class _SecuritySettingsScreenState
                 : null,
           ),
         ],
-        const SectionGap(),
+        if (web != null) WebLockSection(records: web) else ...[const SectionGap(),
         GlassGroup(
           padding: EdgeInsets.zero,
           dividerInset: 72,
@@ -255,7 +260,7 @@ class _SecuritySettingsScreenState
             if (hasAndroidParts) ListRow(icon: AppIcons.widget, title: 'Widgets and tile', showDivider: false, showChevron: true, onTap: () => context.push(AppRoutes.widgets)),
             if (hasAndroidParts) ListRow(icon: AppIcons.sparkle, title: 'App icon and name', showDivider: false, showChevron: true, onTap: () => context.push(AppRoutes.discreet)),
           ],
-        ),
+        )],
         const SectionGap(),
         Text(
           'After five wrong PINs, each new try has to wait longer.',
@@ -264,7 +269,9 @@ class _SecuritySettingsScreenState
         if (SecurePreferences.instance case final store?) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
-            store.active
+            web != null
+                ? 'Your records are encrypted in this browser.'
+                : store.active
                 ? 'Your records are encrypted on this phone. The key is held '
                       'by its secure key storage.'
                 : 'This phone\'s secure key storage did not respond, so your '

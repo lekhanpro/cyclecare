@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/security_service.dart';
+import '../../../core/storage/web/web_owner_auth.dart';
+import '../../../core/storage/web/web_records.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // App lock status
@@ -12,7 +14,12 @@ import '../../../core/services/security_service.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 final Provider<SecurityService> securityServiceProvider =
-    Provider<SecurityService>((ref) => SecurityService());
+    Provider<SecurityService>((ref) {
+  final web = WebRecords.instance;
+  return SecurityService(
+    localAuth: web == null ? null : WebOwnerAuth(web.vault),
+  );
+});
 
 @immutable
 class LockStatus {
