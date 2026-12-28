@@ -416,6 +416,9 @@ class _SpringPressableState extends State<SpringPressable>
     }
 
     return Semantics(
+      // A stop of its own for a screen reader. Alone in a card it would melt
+      // into one long sentence with everything around it.
+      container: widget.semanticButton && _isControl,
       button: widget.semanticButton && _isControl,
       enabled: _isControl ? _enabled : null,
       selected: widget.selected,

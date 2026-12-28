@@ -376,7 +376,9 @@ class RoomImages with WidgetsBindingObserver {
         await ui.ImmutableBuffer.fromUint8List(
           data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
         ),
-        targetWidth: width,
+        // Safari hands Flutter a picture it has made smaller with its see-through
+        // parts wrong: white edges, and a glare over the whole window.
+        targetWidth: kIsWeb ? null : width,
         allowUpscaling: false,
       );
       final frame = await codec.getNextFrame();

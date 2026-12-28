@@ -1,11 +1,13 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/platform/hand_out.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/router/app_transitions.dart';
 import '../../../core/services/haptics.dart';
@@ -37,6 +39,10 @@ final yourYearProvider = Provider<YearStory?>((ref) {
 /// Hands the finished picture to the share sheet. Replaceable in tests.
 final yearSharerProvider = Provider<Future<void> Function(Uint8List png)>(
   (_) => (png) async {
+    if (kIsWeb) {
+      await HandOut.file(png, name: 'my-year.png', mime: 'image/png');
+      return;
+    }
     await SharePlus.instance.share(
       ShareParams(
         files: [

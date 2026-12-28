@@ -1,10 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/platform/hand_out.dart';
 import '../../health/domain/medicine.dart';
 import '../../system/domain/app_look.dart';
 import '../../tracking/domain/cycle_models.dart';
@@ -326,9 +329,15 @@ Future<ShareResult> shareCsv(
 }) async {
   await deleteSharedCsvFiles();
   final name = csvFileName(now ?? DateTime.now());
+  final bytes = Uint8List.fromList([0xEF, 0xBB, 0xBF, ...utf8.encode(csv)]);
+  if (kIsWeb) {
+    return await HandOut.file(bytes, name: name, mime: 'text/csv')
+        ? ShareResult.unavailable
+        : const ShareResult('', ShareResultStatus.dismissed);
+  }
   final directory = await getTemporaryDirectory();
   final file = File('${directory.path}${Platform.pathSeparator}$name');
-  await file.writeAsBytes([0xEF, 0xBB, 0xBF, ...utf8.encode(csv)], flush: true);
+  await file.writeAsBytes(bytes, flush: true);
   return SharePlus.instance.share(
     ShareParams(
       files: [XFile(file.path, mimeType: 'text/csv', name: name)],
@@ -341,6 +350,7 @@ Future<ShareResult> shareCsv(
 
 /// Deletes CSV exports left in the temporary directory. Best effort.
 Future<void> deleteSharedCsvFiles() async {
+  if (kIsWeb) return;
   try {
     final directory = await getTemporaryDirectory();
     for (final entity in directory.listSync()) {

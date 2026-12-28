@@ -11,6 +11,7 @@ import 'package:shared_preferences_platform_interface/types.dart';
 import 'store_cipher.dart';
 import 'store_io.dart';
 import 'store_key_vault.dart';
+import 'unsaved_changes.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Encrypted store beneath SharedPreferences
@@ -44,6 +45,9 @@ enum StoreProblem {
 
   /// The files could not be read from the disk.
   unreadable,
+
+  /// Web only: this browser kept records before and has none now.
+  gone,
 }
 
 sealed class StoreOpening {
@@ -244,16 +248,34 @@ class EncryptedPreferencesStore extends SharedPreferencesStorePlatform {
     StoreCipher cipher, {
     required bool plainGone,
   }) async {
-    final bytes = utf8.encode(
-      jsonEncode({
-        'version': 1,
-        'key': cipher.fingerprint,
-        'plainGone': plainGone,
-      }),
-    );
+    final bytes = _meta(cipher, plainGone: plainGone);
     const temporary = '$_metaName$_temporary';
     await io.write('$dir/$temporary', bytes);
     await io.rename('$dir/$temporary', '$dir/$_metaName');
+  }
+
+  static Uint8List _meta(StoreCipher cipher, {required bool plainGone}) =>
+      utf8.encode(
+        jsonEncode({
+          'version': 1,
+          'key': cipher.fingerprint,
+          'plainGone': plainGone,
+        }),
+      );
+
+  /// Every value sealed with another [storeKey], as file name to bytes, with
+  /// the marker. For changing the key; the caller swaps them in one step.
+  Future<Map<String, Uint8List>> sealedWith(String storeKey) async {
+    final cipher = StoreCipher(_decodeKey(storeKey)!);
+    return {
+      for (final MapEntry(:key, :value) in _values.entries)
+        '${cipher.fileName(key)}$_current': await cipher.seal((
+          key: key,
+          type: typeNameOf(value)!,
+          value: value,
+        )),
+      _metaName: _meta(cipher, plainGone: true),
+    };
   }
 
   // ── Every later run ───────────────────────────────────────────────────────
@@ -288,7 +310,12 @@ class EncryptedPreferencesStore extends SharedPreferencesStorePlatform {
       }
       final expected = meta?['key'];
       if (expected != null && expected != cipher.fingerprint) {
-        return const StoreBlocked(StoreProblem.keyMissing);
+        final tried = await _load(io, dir, cipher, names);
+        if (tried.values.isEmpty) {
+          return const StoreBlocked(StoreProblem.keyMissing);
+        }
+        // The key opens the records, so it is the marker that is damaged.
+        meta = null;
       }
 
       final loaded = await _load(io, dir, cipher, names, repair: mayRepair);
@@ -409,37 +436,79 @@ class EncryptedPreferencesStore extends SharedPreferencesStorePlatform {
     return result;
   }
 
-  @override
-  Future<bool> setValue(String valueType, String key, Object value) {
-    // Copied now: the caller may change its list while this waits its turn.
-    final kept = value is List ? List<String>.of(value.cast<String>()) : value;
-    return _serial(() async {
-      final base = _cipher.fileName(key);
-      final target = '$_dir/$base$_current';
-      final temporary =
-          '$_dir/$base.${DateTime.now().microsecondsSinceEpoch}-${_writes++}'
-          '$_temporary';
-      final bytes = await _cipher.seal((key: key, type: valueType, value: kept));
-      try {
-        await _io.write(temporary, bytes);
-        if (await _io.exists(target)) {
-          await _io.rename(target, '$_dir/$base$_previous');
-        }
-        await _io.rename(temporary, target);
-      } catch (_) {
-        try {
-          await _io.delete(temporary);
-        } catch (_) {
-          // Swept up on the next start.
-        }
-        rethrow;
+  /// The last thing asked of each key that did not reach the disk. A null
+  /// value is a removal.
+  final Map<String, _Change> _refused = {};
+  bool _retrying = false;
+
+  /// Writes [change], and remembers it when that fails. Nothing entered is
+  /// given up while the app runs: it goes in with the next save that works.
+  Future<bool> _keep(String key, _Change change) async {
+    final kept = await _serial(() => _write(key, change));
+    if (_closed) return kept;
+    if (!kept) {
+      _refused[key] = change;
+      _tell();
+    } else if (_refused.isNotEmpty) {
+      _refused.remove(key);
+      _tell();
+      if (!_retrying) unawaited(_tryAgain());
+    }
+    return kept;
+  }
+
+  Future<bool> _tryAgain() async {
+    if (_retrying) return false;
+    _retrying = true;
+    try {
+      for (final MapEntry(:key, value: change) in _refused.entries.toList()) {
+        // Something newer may have been asked for this key by now.
+        final kept = await _serial(() async {
+          if (identical(_refused[key], change)) await _write(key, change);
+        });
+        if (!kept) return false;
+        if (identical(_refused[key], change)) _refused.remove(key);
       }
+      return _refused.isEmpty;
+    } finally {
+      _retrying = false;
+      if (!_closed) _tell();
+    }
+  }
+
+  void _tell() => UnsavedChanges.now.value = _refused.isEmpty
+      ? null
+      : UnsavedChanges(keys: {..._refused.keys}, tryAgain: _tryAgain);
+
+  Future<void> _write(String key, _Change change) =>
+      change.value == null ? _delete(key) : _put(key, change.type, change.value!);
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) => _keep(
+    key,
+    // Copied now: the caller may change its list while this waits its turn.
+    _Change(
+      valueType,
+      value is List ? List<String>.of(value.cast<String>()) : value,
+    ),
+  );
+
+  Future<void> _put(String key, String valueType, Object kept) async {
+      final base = _cipher.fileName(key);
+      final bytes = await _cipher.seal((key: key, type: valueType, value: kept));
+      await _io.replace(
+        target: '$_dir/$base$_current',
+        previous: '$_dir/$base$_previous',
+        temporary:
+            '$_dir/$base.${DateTime.now().microsecondsSinceEpoch}-${_writes++}'
+            '$_temporary',
+        bytes: bytes,
+      );
       _values[key] = kept;
-    });
   }
 
   @override
-  Future<bool> remove(String key) => _serial(() => _delete(key));
+  Future<bool> remove(String key) => _keep(key, const _Change('', null));
 
   /// The earlier copy goes first: the other way round, an interruption would
   /// bring the older value back.
@@ -500,8 +569,17 @@ class EncryptedPreferencesStore extends SharedPreferencesStorePlatform {
   /// its way cannot put a record back.
   Future<void> close() async {
     _closed = true;
+    _refused.clear();
+    UnsavedChanges.now.value = null;
     await _queue;
   }
+}
+
+class _Change {
+  const _Change(this.type, this.value);
+
+  final String type;
+  final Object? value;
 }
 
 typedef _Loaded = ({

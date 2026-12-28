@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/platform/platform_parts.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/services/notification_access.dart';
 import '../../core/services/notification_service.dart';
@@ -15,6 +16,7 @@ import '../health/presentation/medicine_editor.dart';
 import '../settings/presentation/settings_rows.dart';
 import '../tracking/application/life_stage_provider.dart';
 import 'application/reminders_controller.dart';
+import 'presentation/calendar_card.dart';
 import 'reminder_editor.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -77,6 +79,10 @@ class RemindersScreen extends ConsumerWidget {
 
     return [
       const _Notices(),
+      if (!canNotifyWhenClosed) ...[
+        const CalendarCard(),
+        const SectionGap(),
+      ],
       if (cycle.isNotEmpty) ...[
         _Group(title: 'Your cycle', reminders: cycle),
         const SectionGap(),
@@ -103,8 +109,7 @@ class RemindersScreen extends ConsumerWidget {
       ),
       const SectionGap(),
       const _Discretion(),
-      const SectionGap(),
-      const _Delivery(),
+      if (canNotifyWhenClosed) ...[const SectionGap(), const _Delivery()],
     ];
   }
 
@@ -522,6 +527,12 @@ class _Discretion extends ConsumerWidget {
     final settings =
         ref.watch(reminderSettingsProvider).valueOrNull ??
         const ReminderSettings();
+    // An iPhone cannot keep one app's notice off the lock screen from here, only
+    // in its own settings. A choice restored from Android reads as discreet.
+    final privacy =
+        !canHideFromLockScreen && settings.privacy == ReminderPrivacy.hidden
+        ? ReminderPrivacy.discreet
+        : settings.privacy;
     Future<void> save(ReminderSettings next) => performReminderEdit(
       context,
       () => ref.read(reminderSettingsProvider.notifier).save(next),
@@ -541,10 +552,16 @@ class _Discretion extends ConsumerWidget {
       title: 'Privacy and quiet hours',
       children: [
         SettingsChoiceRow<ReminderPrivacy>(
-          label: 'On the lock screen',
-          description: settings.privacy.explanation,
-          segments: {for (final p in ReminderPrivacy.values) p: p.label},
-          value: settings.privacy,
+          label: canNotifyWhenClosed ? 'On the lock screen' : 'In your calendar',
+          description: canNotifyWhenClosed
+              ? privacy.explanation
+              : calendarPrivacyNote(privacy),
+          segments: {
+            for (final p in ReminderPrivacy.values)
+              if (canHideFromLockScreen || p != ReminderPrivacy.hidden)
+                p: p.label,
+          },
+          value: privacy,
           onChanged: (p) => save(settings.copyWith(privacy: p)),
         ),
         SettingsSwitchRow(

@@ -1,0 +1,102 @@
+name: Web tryout
+
+# Builds the web version and tries every feature of it in Chromium and in
+# WebKit, the engine of Safari. Keeps a report with pictures. Publishes nothing.
+on:
+  push:
+    branches: ['cc/web-all']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-tryout-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+      - run: flutter pub get --enforce-lockfile
+      - name: Build
+        run: python3 tool/web/build.py
+      - name: What the Dart rules say about the made-up people
+        run: |
+          node tool/web/tryout/estimates.mjs build/tryout-people.json
+          flutter test --no-pub --dart-define=PEOPLE=build/tryout-people.json --dart-define=OUT=build/web-app/tryout-expected.json tool/web/tryout/estimates_test.dart
+          flutter test --no-pub --dart-define=MAKE=build/web-app/from-phone.cyclecare tool/web/tryout/backup_test.dart
+      - id: plan
+        run: echo "plan=$(node tool/web/tryout/plan.mjs)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: build/web-app
+          include-hidden-files: true
+          retention-days: 3
+
+  tryout:
+    name: ${{ matrix.browser }} ${{ matrix.part }} ${{ matrix.shard }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.build.outputs.plan) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: build/web-app
+      - name: Tools
+        run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm i --silent playwright-core@1.66.1
+      - name: Try it out
+        env:
+          PLAYWRIGHT_FROM: /tmp/pw/
+          HOME: /root
+          EXPECTED: build/web-app/tryout-expected.json
+          FROM_PHONE: build/web-app/from-phone.cyclecare
+          KEEP: tryout
+        run: node tool/web/tryout/run.mjs --build=build/web-app/app --browser=${{ matrix.browser }} --part=${{ matrix.part }} --shard=${{ matrix.shard }} ${{ matrix.only && format('--only="{0}"', matrix.only) || '' }} --out=tryout
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tryout-${{ matrix.browser }}-${{ matrix.part }}-${{ matrix.key }}
+          path: tryout
+          retention-days: 14
+          if-no-files-found: warn
+
+  phone:
+    name: A backup from the browser, opened by the phone's code
+    needs: [build, tryout]
+    if: always() && contains(needs.build.outputs.plan, 'system')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+      - run: flutter pub get --enforce-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: tryout-webkit-system-*
+          merge-multiple: true
+          path: tryout
+      - run: flutter test --no-pub --dart-define=OPEN=tryout/from-web.cyclecare tool/web/tryout/backup_test.dart

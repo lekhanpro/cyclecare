@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/platform/hand_out.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
@@ -87,8 +89,9 @@ Rect? _originOf(BuildContext context) {
   return box == null ? null : box.localToGlobal(Offset.zero) & box.size;
 }
 
-Future<void> sendPairingCode(BuildContext context, String code) =>
-    SharePlus.instance.share(
+Future<void> sendPairingCode(BuildContext context, String code) => kIsWeb
+    ? HandOut.text(partnerInviteMessage(code), title: 'CycleCare')
+    : SharePlus.instance.share(
       ShareParams(
         text: partnerInviteMessage(code),
         subject: 'CycleCare',
@@ -152,6 +155,13 @@ Future<void> showPartnerShareSheet(BuildContext context, WidgetRef ref) async {
             label: 'Send',
             icon: AppIcons.share,
             onPressed: () async {
+              if (kIsWeb) {
+                final text = partnerShareMessage(code, snapshot.expiresAt);
+                if (!await HandOut.text(text, title: 'CycleCare')) return;
+                await settings.markShared(DateTime.now());
+                if (sheet.mounted) Navigator.of(sheet).pop();
+                return;
+              }
               final result = await SharePlus.instance.share(
                 ShareParams(
                   text: partnerShareMessage(code, snapshot.expiresAt),

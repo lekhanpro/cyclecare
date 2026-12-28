@@ -120,15 +120,32 @@ class NotificationPayload {
 /// snooze can never replace a repeating alarm.
 int snoozeIdFor(int id) => (id ^ 0x2a5a5a5a) & 0x7fffffff;
 
+final String _snoozeLabel = 'Snooze ${snoozeFor.inMinutes} min';
+
+/// The iOS set of buttons whose first one says [doneLabel].
+String iosCategory(String doneLabel) =>
+    'cyclecare_${doneLabel.toLowerCase()}';
+
 InitializationSettings notificationSettings(String icon) =>
     InitializationSettings(
       android: AndroidInitializationSettings(icon),
       // Every request flag is false on purpose. When true, iOS asks at start
       // and spends its only prompt before anyone has seen a reminder.
-      iOS: const DarwinInitializationSettings(
+      iOS: DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,
         requestSoundPermission: false,
+        // iOS wants the buttons named in advance, one set for each label.
+        notificationCategories: [
+          for (final label in const ['Taken', 'Done'])
+            DarwinNotificationCategory(
+              iosCategory(label),
+              actions: [
+                DarwinNotificationAction.plain(doneActionId, label),
+                DarwinNotificationAction.plain(snoozeActionId, _snoozeLabel),
+              ],
+            ),
+        ],
       ),
     );
 
@@ -155,13 +172,12 @@ NotificationDetails notificationDetails({
         ? null
         : [
             AndroidNotificationAction(doneActionId, doneLabel),
-            AndroidNotificationAction(
-              snoozeActionId,
-              'Snooze ${snoozeFor.inMinutes} min',
-            ),
+            AndroidNotificationAction(snoozeActionId, _snoozeLabel),
           ],
   ),
-  iOS: const DarwinNotificationDetails(),
+  iOS: DarwinNotificationDetails(
+    categoryIdentifier: doneLabel == null ? null : iosCategory(doneLabel),
+  ),
 );
 
 /// A "done" tap that the app has not filed yet.
@@ -227,7 +243,7 @@ class ReminderInbox {
   }
 }
 
-/// Runs in Android's background isolate when a notification button is tapped.
+/// Runs in a background isolate when a notification button is tapped.
 @pragma('vm:entry-point')
 Future<void> handleNotificationAction(NotificationResponse response) async {
   DartPluginRegistrant.ensureInitialized();

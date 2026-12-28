@@ -144,7 +144,7 @@ void main() {
   // Light falls from above: a bright line on top, a fainter one below, and a
   // thin dark contour at the sides, where a rim that is lit all round would
   // read as a drawn border.
-  float line = smoothstep(1.4 * u_px, 0.0, abs(d + 0.7 * u_px));
+  float line = 1.0 - smoothstep(0.0, 1.4 * u_px, abs(d + 0.7 * u_px));
   float lit = pow(max(-n.y, 0.0), 1.5) + 0.7 * pow(max(n.y, 0.0), 1.5);
   float glow = smoothstep(-5.0 * u_px, 0.0, d);
   float side = abs(n.x);
@@ -155,6 +155,6 @@ void main() {
 
   // Opaque early in the rise, so the unbent icons never show through as a
   // second copy.
-  float a = smoothstep(0.75 * u_px, -0.75 * u_px, d) * up;
+  float a = (1.0 - smoothstep(-0.75 * u_px, 0.75 * u_px, d)) * up;
   frag_color = vec4(clamp(glass, 0.0, 1.0) * a, a);
 }

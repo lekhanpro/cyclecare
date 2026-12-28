@@ -6,6 +6,7 @@ import '../health_connect/application/health_connect_controller.dart'
     show healthConnectCopies;
 import '../../core/platform/app_restart.dart';
 import '../../core/storage/erase_service.dart';
+import '../../core/storage/web/web_records.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 
@@ -81,7 +82,10 @@ class _EraseConfirmState extends ConsumerState<EraseConfirm> {
               tone: AppColors.warning,
               title: 'Not everything could be erased',
               message: 'Left on this phone: ${report.leftOnPhone.join(', ')}. '
-                  'Try again, or uninstall CycleCare to remove it.',
+                  '${WebRecords.instance == null
+                      ? 'Try again, or uninstall CycleCare to remove it.'
+                      : 'Try again, or clear the data of this website in your '
+                          'browser settings.'}',
             ),
           const SizedBox(height: AppSpacing.lg),
           if (!report.complete) ...[

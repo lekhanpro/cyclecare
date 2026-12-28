@@ -1,0 +1,4406 @@
+[
+ {
+  "id": "daily1",
+  "name": "Main navigation bar",
+  "where": "Bottom of every main screen: Today, Calendar, Insights, Care, and the round Log button",
+  "tries": [
+   "insights with a year",
+   "bar and today"
+  ],
+  "steps": [
+   "Tap the open tab",
+   "Go through the four tabs",
+   "Press the round Log button"
+  ],
+  "mustBeTrue": [
+   "tapping the open tab closes the page on top of it",
+   "Calendar opens",
+   "Insights opens",
+   "Care opens",
+   "a tab remembers where you were",
+   "tapping the open tab goes to its top",
+   "the log of today rises over the page"
+  ]
+ },
+ {
+  "id": "daily2",
+  "name": "Today screen",
+  "where": "Bottom bar > Today",
+  "tries": [
+   "bar and today"
+  ],
+  "steps": [
+   "Open the app with seven recorded periods"
+  ],
+  "mustBeTrue": [
+   "Today shows \"Partner\"",
+   "Today shows \"Ask the CycleCare assistant\"",
+   "Today shows \"Settings\"",
+   "Today shows \"For you today\"",
+   "Today shows \"Log period\"",
+   "Today shows \"Symptoms\"",
+   "Today shows \"Mood\"",
+   "Today shows \"Water\""
+  ]
+ },
+ {
+  "id": "daily3",
+  "name": "Cycle ring",
+  "where": "Today > the ring",
+  "tries": [
+   "bar and today"
+  ],
+  "steps": [
+   "Read the ring",
+   "Drag the knob to another day"
+  ],
+  "mustBeTrue": [
+   "the ring says how many days are left, the dates and the cycle day",
+   "the ring and the page are about the other day now"
+  ]
+ },
+ {
+  "id": "daily4",
+  "name": "Week strip",
+  "where": "Today > the row of days under the date",
+  "tries": [
+   "bar and today"
+  ],
+  "steps": [
+   "Look at the week strip",
+   "Tap yesterday in the strip",
+   "Slide the strip a week back"
+  ],
+  "mustBeTrue": [
+   "the week strip moved with the ring",
+   "\"Back to today\" goes back",
+   "the ring follows the strip",
+   "the strip slides through time"
+  ]
+ },
+ {
+  "id": "daily5",
+  "name": "Quick buttons on Today",
+  "where": "Today > the round buttons under the ring",
+  "tries": [
+   "quick buttons"
+  ],
+  "steps": [
+   "at first: first card at 20, 170, 470",
+   "Tap Log period",
+   "Tap Symptoms and Mood",
+   "Tap Still going"
+  ],
+  "mustBeTrue": [
+   "the ring says it is day 1 of a period",
+   "Undo is offered",
+   "Undo brings the countdown back",
+   "the log opens at Symptoms",
+   "the log opens at Mood",
+   "on day three \"Still going\" or \"Ends today\" is offered",
+   "today counts as a period day"
+  ]
+ },
+ {
+  "id": "daily6",
+  "name": "When a period is due or late",
+  "where": "Today > the ring and the buttons under it, when the likely days have begun",
+  "tries": [
+   "late and due"
+  ],
+  "steps": [
+   "Open Today a week after the period was expected",
+   "Open Today just after the first expected day and tap Not yet"
+  ],
+  "mustBeTrue": [
+   "it says 7 days later than expected",
+   "Not yet and It started earlier are offered",
+   "the last six days are offered",
+   "the period starts on the day chosen",
+   "it says any day",
+   "the estimate moves on"
+  ]
+ },
+ {
+  "id": "daily7",
+  "name": "Period records and their rules",
+  "where": "Today, Log > Flow, or Calendar",
+  "tries": [
+   "quick buttons",
+   "painting periods"
+  ],
+  "steps": [
+   "Read the records after it",
+   "Read the records"
+  ],
+  "mustBeTrue": [
+   "the period keeps its start and has no made-up end after today",
+   "a run that ended before today has its last day as the end"
+  ]
+ },
+ {
+  "id": "daily8",
+  "name": "Today's log card",
+  "where": "Today > Today's log",
+  "tries": [
+   "log card and care card"
+  ],
+  "steps": [
+   "Tap Headache on the card, then tap it again"
+  ],
+  "mustBeTrue": [
+   "it is marked",
+   "Undo is offered",
+   "a second tap takes it away",
+   "what else was logged stands under it",
+   "and opens the log there"
+  ]
+ },
+ {
+  "id": "daily9",
+  "name": "Full log and its categories",
+  "where": "The round Log button, or Today > Open log, or a day in the calendar",
+  "tries": [
+   "one day in full",
+   "every answer in the log"
+  ],
+  "steps": [
+   "Flow: tap Light",
+   "Mood: tap Happy",
+   "Symptoms: tap Headache",
+   "Pain: tap Lower belly",
+   "Energy: tap Steady",
+   "Movement: tap Yoga",
+   "Intimacy: tap Kissing",
+   "Tests: tap Negative",
+   "Medicine: tap Heat pad",
+   "Go through all categories and tap every answer"
+  ],
+  "mustBeTrue": [
+   "Light is marked",
+   "Happy is marked",
+   "Headache is marked",
+   "Lower belly is marked",
+   "Steady is marked",
+   "Yoga is marked",
+   "Kissing is marked",
+   "Negative is marked",
+   "Heat pad is marked",
+   "at least 200 answers were there to tap",
+   "every one can be chosen and cleared again"
+  ]
+ },
+ {
+  "id": "daily10",
+  "name": "Numbers in the log",
+  "where": "Log > Numbers",
+  "tries": [
+   "one day in full"
+  ],
+  "steps": [
+   "Numbers: sleep by plus, weight by typing",
+   "in INPUT \"8\"",
+   "7.5 typed: INPUT \"7.5\"",
+   "99 typed: INPUT \"99\""
+  ],
+  "mustBeTrue": [
+   "a plus button is there",
+   "a number can be typed",
+   "99 hours of sleep is refused with a message",
+   "the tile says 7.5"
+  ]
+ },
+ {
+  "id": "daily11",
+  "name": "Tap again to make a symptom stronger",
+  "where": "Log > any symptom, or the picks at the top of the log",
+  "tries": [
+   "undo, strength, yesterday"
+  ],
+  "steps": [
+   "Tap Cramps five times"
+  ],
+  "mustBeTrue": [
+   "it goes through light, medium and strong and clears"
+  ]
+ },
+ {
+  "id": "daily12",
+  "name": "Automatic saving, Undo and Done",
+  "where": "Log > the Undo arrow and Done at the bottom, after a change",
+  "tries": [
+   "undo, strength, yesterday",
+   "a full disk",
+   "one day in full"
+  ],
+  "steps": [
+   "Undo four steps",
+   "Delete the day, then Undo",
+   "The browser has no room: log Headache",
+   "Close without pressing Save, start the app again"
+  ],
+  "mustBeTrue": [
+   "Undo goes back one step at a time",
+   "Undo is offered after deleting",
+   "the page says that it was not saved",
+   "on every page",
+   "it says that it still does not work",
+   "Light is still marked after a restart",
+   "Happy is still marked after a restart",
+   "Headache is still marked after a restart",
+   "Lower belly is still marked after a restart",
+   "Steady is still marked after a restart",
+   "Yoga is still marked after a restart",
+   "Kissing is still marked after a restart",
+   "Negative is still marked after a restart",
+   "Heat pad is still marked after a restart",
+   "the record holds all of it and nothing else"
+  ]
+ },
+ {
+  "id": "daily13",
+  "name": "Likely picks and starred items",
+  "where": "Log > first card (Likely today, Often logged or Quick picks)",
+  "tries": [
+   "undo, strength, yesterday"
+  ],
+  "steps": [
+   "Look at the first card of the log"
+  ],
+  "mustBeTrue": [
+   "it says why these are offered"
+  ]
+ },
+ {
+  "id": "daily14",
+  "name": "Same as yesterday",
+  "where": "Log > Same as yesterday",
+  "tries": [
+   "undo, strength, yesterday"
+  ],
+  "steps": [
+   "Tap Same as yesterday"
+  ],
+  "mustBeTrue": [
+   "the row is used up",
+   "an Undo button appears",
+   "one step back brings the row back"
+  ]
+ },
+ {
+  "id": "daily15",
+  "name": "Choosing and ordering log categories",
+  "where": "Log > Customise",
+  "tries": [
+   "layout, private, search"
+  ],
+  "steps": [
+   "Customise: switch Movement off",
+   "Drag Notes to the top"
+  ],
+  "mustBeTrue": [
+   "the switch is off",
+   "the categories are listed with switches",
+   "a category can be dragged to another place",
+   "Movement is no longer in the log"
+  ]
+ },
+ {
+  "id": "daily16",
+  "name": "Hide private sections",
+  "where": "Log > Hide private / Show private",
+  "tries": [
+   "layout, private, search"
+  ],
+  "steps": [
+   "Tap Hide private"
+  ],
+  "mustBeTrue": [
+   "the switch says Show private now",
+   "discharge, intimacy, tests and notes are gone",
+   "the calendar only says that something private is there"
+  ]
+ },
+ {
+  "id": "daily17",
+  "name": "Your own tags",
+  "where": "Log > Notes and tags > Your own tags, or Log > search > Add as your own tag",
+  "tries": [
+   "one day in full"
+  ],
+  "steps": [
+   "Add a tag of my own"
+  ],
+  "mustBeTrue": [
+   "the tag is there and on",
+   "it is marked for today",
+   "the tag is in the record and in the list of tags"
+  ]
+ },
+ {
+  "id": "daily18",
+  "name": "Log search",
+  "where": "Log > the magnifying glass",
+  "tries": [
+   "layout, private, search"
+  ],
+  "steps": [
+   "Search for \"poo\", \"LH\" and \"sex drive\""
+  ],
+  "mustBeTrue": [
+   "\"poo\" finds digestion",
+   "\"LH\" finds ovulation tests",
+   "\"sex drive\" finds it",
+   "tapping a result records it",
+   "a result can be starred",
+   "an unknown word can become a tag"
+  ]
+ },
+ {
+  "id": "daily19",
+  "name": "Say it in your own words (Tell CycleCare)",
+  "where": "Log > Say it in your own words",
+  "tries": [
+   "own words"
+  ],
+  "steps": [
+   "Type a sentence and look at what was understood",
+   "typed into TEXTAREA : TEXTAREA Bad cramps, heavy flow, slept 6 hours, two glasses of water, blorft",
+   "typed into TEXTAREA Bad cramps, heavy flow, slept 6 hours, two glasses of water, blorft: TEXTAREA No headache",
+   "typed into TEXTAREA No headache: TEXTAREA I feel faint and soaking a pad every hour",
+   "typed into TEXTAREA I feel faint and soaking a pad every hour: TEXTAREA Bad cramps and slept 6 hours yesterday"
+  ],
+  "mustBeTrue": [
+   "it understood /Cramps/",
+   "it understood /Heavy/",
+   "it understood /6 h/",
+   "it understood /500 ml/",
+   "it lists what it did not understand",
+   "\"No headache\" is nothing to save",
+   "urgent words bring up advice at once",
+   "saving is confirmed with Undo",
+   "it was saved for yesterday"
+  ]
+ },
+ {
+  "id": "daily20",
+  "name": "Notes",
+  "where": "Log > Notes and tags",
+  "tries": [
+   "one day in full"
+  ],
+  "steps": [
+   "Notes: write one with other letters and an emoji"
+  ],
+  "mustBeTrue": [
+   "the note is kept letter for letter"
+  ]
+ },
+ {
+  "id": "daily21",
+  "name": "Journal",
+  "where": "Today > Tools > Journal, or Settings > Tools, or Care",
+  "tries": [
+   "journal"
+  ],
+  "steps": [
+   "Search for \"cafe meera\"",
+   "Use the filters"
+  ],
+  "mustBeTrue": [
+   "it counts the days",
+   "it finds the one day, without the accent",
+   "a tap opens that day in the log",
+   "Period days shows only those",
+   "Private details is off at first"
+  ]
+ },
+ {
+  "id": "daily22",
+  "name": "Calendar: month and day",
+  "where": "Bottom bar > Calendar > Month",
+  "tries": [
+   "calendar"
+  ],
+  "steps": [
+   "Tap a period day and look at the panel",
+   "Switch Period day on for a day without a period and take it back"
+  ],
+  "mustBeTrue": [
+   "the panel is about cycle day 2",
+   "Period day is on",
+   "an estimated day says a rounded chance",
+   "\"Back to today\" appears",
+   "and goes back",
+   "a period is recorded there or a question asks"
+  ]
+ },
+ {
+  "id": "daily23",
+  "name": "Calendar: year and list",
+  "where": "Calendar > Year, or Calendar > List",
+  "tries": [
+   "calendar"
+  ],
+  "steps": [
+   "Year",
+   "List"
+  ],
+  "mustBeTrue": [
+   "the months of the year are there",
+   "a month can be tapped",
+   "and opens in the month view",
+   "the list counts period days and logged days",
+   "days with moods are listed",
+   "a tap opens a sheet about the day"
+  ]
+ },
+ {
+  "id": "daily24",
+  "name": "Painting and correcting periods",
+  "where": "Calendar > Edit period dates (Add period dates when there are none)",
+  "tries": [
+   "painting periods"
+  ],
+  "steps": [
+   "Edit period dates: paint three days with one stroke",
+   "Tap one of them to take it away again, then go Back without saving",
+   "Save",
+   "Period details of a recorded period: leave it out"
+  ],
+  "mustBeTrue": [
+   "the days are painted",
+   "it asks before unsaved days are lost",
+   "the painted days are recorded",
+   "it can be undone",
+   "a cycle can be left out of estimates"
+  ]
+ },
+ {
+  "id": "daily25",
+  "name": "Water",
+  "where": "Today > Water button, the Water row in today's care card, or Log > Numbers > Water",
+  "tries": [
+   "quick buttons"
+  ],
+  "steps": [
+   "Tap Water twice",
+   "after one glass: first card at 20, 170, 470",
+   "after two: first card at 20, 170, 470",
+   "after scrolling: first card at 20, 170, 470",
+   "Tap the water row for other amounts"
+  ],
+  "mustBeTrue": [
+   "a message with Undo comes up",
+   "the week strip is on today after a long scroll",
+   "two glasses make 500 ml",
+   "150, 250 and 500 ml are offered",
+   "the total is 650 ml"
+  ]
+ },
+ {
+  "id": "daily26",
+  "name": "Today's care card",
+  "where": "Today > under Today's log",
+  "tries": [
+   "log card and care card"
+  ],
+  "steps": [
+   "Look at today’s care"
+  ],
+  "mustBeTrue": [
+   "the medicine due today is listed",
+   "it can be marked as taken"
+  ]
+ },
+ {
+  "id": "daily27",
+  "name": "For you today",
+  "where": "Today > For you today",
+  "tries": [
+   "stories"
+  ],
+  "steps": [
+   "Scroll up and down with a finger that starts on the cards",
+   "Open a card and go through its pages"
+  ],
+  "mustBeTrue": [
+   "the cards do not slide sideways",
+   "tapping right goes on through several pages",
+   "between five and six cards are offered"
+  ]
+ },
+ {
+  "id": "daily28",
+  "name": "Important note on Today",
+  "where": "Today > under the quick buttons",
+  "tries": [
+   "log card and care card"
+  ],
+  "steps": [
+   "Open Today with a gap that hides a period"
+  ],
+  "mustBeTrue": [
+   "one note asks about the missing period",
+   "after 90 days it suggests a test or a doctor"
+  ]
+ },
+ {
+  "id": "daily29",
+  "name": "Cards about your cycles",
+  "where": "Today > scroll down",
+  "tries": [
+   "cards about cycles"
+  ],
+  "steps": [
+   "Scroll down Today with a year of notes"
+  ],
+  "mustBeTrue": [
+   "What usually comes next counts from past cycles",
+   "it names a symptom with its count",
+   "This cycle shows phases with dates",
+   "a tap explains the phase",
+   "My cycles lists recent ones",
+   "the average is there",
+   "the hormone chart says it is a general picture",
+   "it can show only this phase"
+  ]
+ },
+ {
+  "id": "daily30",
+  "name": "Tools, partner and companion on Today",
+  "where": "Today > Tools, and the cards at the end of the page",
+  "tries": [
+   "cards about cycles"
+  ],
+  "steps": [
+   "Look at the end of the page and at Tools"
+  ],
+  "mustBeTrue": [
+   "the companion has a card",
+   "Tools has Relax",
+   "Tools has Journal",
+   "Tools has Medicines",
+   "Tools has Pain map",
+   "Tools has Courses",
+   "Tools has Library",
+   "Tools has Health",
+   "Tools has Reminders",
+   "no tool that only Android has"
+  ]
+ },
+ {
+  "id": "daily31",
+  "name": "Estimate of the next period",
+  "where": "Today > the ring, and Calendar",
+  "tries": [
+   "estimates against the Dart rules"
+  ],
+  "steps": [
+   "steady: read Today",
+   "oneStart: read Today",
+   "irregular: read Today",
+   "short: read Today",
+   "late: read Today",
+   "due: read Today",
+   "pmos: read Today",
+   "perimenopause: read Today",
+   "trying: read Today",
+   "positiveTest: read Today",
+   "temperatures: read Today",
+   "stoppedPill: read Today"
+  ],
+  "mustBeTrue": [
+   "the comparison was made today",
+   "steady: the range is Jan 1 to 5",
+   "steady: in about 6 days",
+   "oneStart: the range is Jan 13 to 22",
+   "oneStart: in about 20 days",
+   "irregular: the range is Jan 9 to 21",
+   "irregular: in about 18 days",
+   "short: the range is Jan 13 to 17",
+   "short: in about 18 days",
+   "late: 7 days later than expected",
+   "due: the range is Dec 28 to 30",
+   "due: in about 1 days",
+   "pmos: the range is Jan 2 to 19",
+   "pmos: in about 14 days",
+   "perimenopause: the range is Jan 3 to 14",
+   "perimenopause: in about 12 days",
+   "trying: the most fertile days are Dec 30 to Jan 4",
+   "positiveTest: the range is Jan 7 to 9",
+   "positiveTest: in about 11 days",
+   "temperatures: the range is Jan 4 to 6",
+   "temperatures: in about 8 days",
+   "stoppedPill: the range is Jan 6 to 17",
+   "stoppedPill: in about 15 days"
+  ]
+ },
+ {
+  "id": "daily32",
+  "name": "How the estimate learns",
+  "where": "Today > the ring > tap the range > Why this estimate",
+  "tries": [
+   "cards about cycles"
+  ],
+  "steps": [
+   "Tap the ring’s dates"
+  ],
+  "mustBeTrue": [
+   "Why this estimate opens with range, cycles used and variation"
+  ]
+ },
+ {
+  "id": "daily33",
+  "name": "Periods that were not logged",
+  "where": "Today > \"Did you miss logging a period?\"",
+  "tries": [
+   "painting periods"
+  ],
+  "steps": [
+   "A gap of 57 days: Add it"
+  ],
+  "mustBeTrue": [
+   "the calendar opens for editing",
+   "in the middle of the gap",
+   "\"It was that long\" ends the question"
+  ]
+ },
+ {
+  "id": "daily34",
+  "name": "When estimates stop",
+  "where": "Today > the ring, and the note under the calendar key",
+  "tries": [
+   "when estimates stop"
+  ],
+  "steps": [
+   "Settings > Predictions: switch the estimate off"
+  ],
+  "mustBeTrue": [
+   "Today shows no date and says why"
+  ]
+ },
+ {
+  "id": "daily35",
+  "name": "Ovulation and fertile window",
+  "where": "Today > the ring and This cycle, and Calendar",
+  "tries": [
+   "estimates against the Dart rules",
+   "LH test in the log"
+  ],
+  "steps": [
+   "steady: compare the calendar",
+   "oneStart: compare the calendar",
+   "irregular: compare the calendar",
+   "short: compare the calendar",
+   "late: compare the calendar",
+   "due: compare the calendar",
+   "pmos: compare the calendar",
+   "perimenopause: compare the calendar",
+   "trying: compare the calendar",
+   "positiveTest: compare the calendar",
+   "temperatures: compare the calendar",
+   "stoppedPill: compare the calendar"
+  ],
+  "mustBeTrue": [
+   "steady: fertile days 2026-12-14 to 2026-12-25, ovulation 2026-12-21 and the period are marked on the same days",
+   "oneStart: fertile days 2026-12-27 to 2027-01-10, ovulation 2027-01-04 and the period are marked on the same days",
+   "irregular: fertile days 2026-12-23 to 2027-01-10, ovulation 2027-01-02 and the period are marked on the same days",
+   "short: fertile days 2026-12-27 to 2027-01-08, ovulation 2027-01-04 and the period are marked on the same days",
+   "due: fertile days 2026-12-08 to 2026-12-20, ovulation 2026-12-16 and the period are marked on the same days",
+   "pmos: fertile days 2026-12-17 to 2027-01-09, ovulation 2026-12-29 and the period are marked on the same days",
+   "perimenopause: fertile days 2026-12-18 to 2027-01-03, ovulation 2026-12-27 and the period are marked on the same days",
+   "trying: fertile days 2026-12-28 to 2027-01-08, ovulation 2027-01-04 and the period are marked on the same days",
+   "positiveTest: fertile days 2026-12-20 to 2026-12-27, ovulation 2026-12-26 and the period are marked on the same days",
+   "temperatures: fertile days 2026-12-17 to 2026-12-23, ovulation 2026-12-23 and the period are marked on the same days",
+   "stoppedPill: fertile days 2026-12-21 to 2027-01-07, ovulation 2026-12-30 and the period are marked on the same days",
+   "the period estimate follows"
+  ]
+ },
+ {
+  "id": "daily36",
+  "name": "Confidence word",
+  "where": "No screen shows it",
+  "web": false,
+  "reason": "No screen of the app shows it, on Android neither.",
+  "tries": [],
+  "steps": [],
+  "mustBeTrue": []
+ },
+ {
+  "id": "health1",
+  "name": "Insights tab: the opening",
+  "where": "Insights (bottom bar)",
+  "tries": [
+   "insights with a year",
+   "insights with little"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it opens with a sentence and the count behind it",
+   "it offers to add past periods or import them",
+   "the import opens"
+  ]
+ },
+ {
+  "id": "health2",
+  "name": "Average cycle and average period",
+  "where": "Insights, second card. A tap opens Cycle pattern checks",
+  "tries": [
+   "insights with a year"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "average cycle and period with a mark"
+  ]
+ },
+ {
+  "id": "health3",
+  "name": "Your cycles and All cycles",
+  "where": "Insights > Your cycles. More than 6 cycles adds See all cycles",
+  "tries": [
+   "insights with a year"
+  ],
+  "steps": [
+   "Tap a finished cycle"
+  ],
+  "mustBeTrue": [
+   "its sheet has Cycle length",
+   "its sheet has Bleeding",
+   "its sheet has Leave out of estimates",
+   "it can be left out",
+   "All cycles lists more than six"
+  ]
+ },
+ {
+  "id": "health4",
+  "name": "How regular they are",
+  "where": "Insights > Trend",
+  "tries": [
+   "insights with a year"
+  ],
+  "steps": [
+   "Tap Trend at the top"
+  ],
+  "mustBeTrue": [
+   "Trend shows /How regular they are/",
+   "Trend shows /\\d+ to \\d+ days/"
+  ]
+ },
+ {
+  "id": "health5",
+  "name": "How close estimates came",
+  "where": "Insights > Estimates",
+  "tries": [
+   "insights with a year"
+  ],
+  "steps": [
+   "Tap Estimates at the top"
+  ],
+  "mustBeTrue": [
+   "Estimates shows /How close estimates came/",
+   "Estimates shows /day/"
+  ]
+ },
+ {
+  "id": "health6",
+  "name": "Symptom timing",
+  "where": "Insights > Symptoms",
+  "tries": [
+   "insights with a year"
+  ],
+  "steps": [
+   "Tap Symptoms at the top"
+  ],
+  "mustBeTrue": [
+   "Symptoms shows /Symptoms by cycle day/",
+   "Symptoms shows /Bloating/",
+   "a tap lists the days"
+  ]
+ },
+ {
+  "id": "health7",
+  "name": "Sleep, energy and mood across your cycle",
+  "where": "Insights > Sleep and mood (the card is titled Across your cycle)",
+  "tries": [
+   "insights with a year"
+  ],
+  "steps": [
+   "Tap Sleep and mood at the top"
+  ],
+  "mustBeTrue": [
+   "Sleep and mood shows /Across your cycle/",
+   "Sleep and mood shows /Sleep a night/"
+  ]
+ },
+ {
+  "id": "health8",
+  "name": "Weight, steps and water trends",
+  "where": "Insights > Weight, and Insights > Steps",
+  "tries": [
+   "insights with a year"
+  ],
+  "steps": [
+   "Tap Weight at the top"
+  ],
+  "mustBeTrue": [
+   "Weight shows /Weight/",
+   "Weight shows /6\\d[.,]\\d/"
+  ]
+ },
+ {
+  "id": "health9",
+  "name": "Basal temperature chart",
+  "where": "Insights > Temperature. Arrows move between cycles",
+  "tries": [
+   "insights with a year"
+  ],
+  "steps": [
+   "Tap Temperature at the top"
+  ],
+  "mustBeTrue": [
+   "Temperature shows /Basal temperature/",
+   "Temperature shows /cover line/i",
+   "a rise is found in an earlier cycle"
+  ]
+ },
+ {
+  "id": "health10",
+  "name": "LH (ovulation) tests",
+  "where": "Log > Ovulation test. Shown under the temperature chart in Insights",
+  "tries": [
+   "insights with a year",
+   "LH test in the log"
+  ],
+  "steps": [
+   "Ovulation test: Positive"
+  ],
+  "mustBeTrue": [
+   "ovulation tests stand under the chart",
+   "the second Positive in view belongs to the ovulation test",
+   "ovulation is estimated for tomorrow"
+  ]
+ },
+ {
+  "id": "health11",
+  "name": "What goes together",
+  "where": "Insights > What goes together, or Today > Tools > Patterns",
+  "tries": [
+   "patterns, compare, year"
+  ],
+  "steps": [
+   "What goes together"
+  ],
+  "mustBeTrue": [
+   "it shows links with counts, or says nothing is clear",
+   "it says that together is not a cause"
+  ]
+ },
+ {
+  "id": "health12",
+  "name": "Compare two cycles",
+  "where": "Insights > Compare two cycles",
+  "tries": [
+   "patterns, compare, year"
+  ],
+  "steps": [
+   "Compare two cycles"
+  ],
+  "mustBeTrue": [
+   "it compares /Length\\. This cycle: Day 23/",
+   "it compares /Usual: About 28 days/",
+   "another cycle can be picked"
+  ]
+ },
+ {
+  "id": "health13",
+  "name": "Your year in review and Cycle pattern checks",
+  "where": "Insights > Your year in review, Today > Tools > Cycle review, or Settings > Cycle review",
+  "tries": [
+   "patterns, compare, year"
+  ],
+  "steps": [
+   "Your year in review"
+  ],
+  "mustBeTrue": [
+   "it checks Irregular cycles",
+   "it checks Infrequent periods",
+   "it checks Prolonged periods",
+   "it checks /Persistent spotting|[Ss]potting/",
+   "it checks Frequent periods",
+   "it checks Time since last period",
+   "it says it is not a diagnosis"
+  ]
+ },
+ {
+  "id": "health14",
+  "name": "Your year as a story",
+  "where": "Insights > Your year as a story",
+  "tries": [
+   "patterns, compare, year"
+  ],
+  "steps": [
+   "Your year as a story: go through and share"
+  ],
+  "mustBeTrue": [
+   "up to eight pages",
+   "drawing and words are off at first",
+   "a PNG goes to the share sheet"
+  ]
+ },
+ {
+  "id": "health15",
+  "name": "Report for an appointment",
+  "where": "Insights > Report for an appointment, Today > Tools > Report, Settings > Report, or Settings > Your data > Report for a clinician",
+  "tries": [
+   "report"
+  ],
+  "steps": [
+   "Share PDF"
+  ],
+  "mustBeTrue": [
+   "optional parts are off",
+   "the preview has /Check it first/",
+   "the preview has /Bloating/",
+   "the preview has /Average|cycle/i",
+   "notes are not in it",
+   "a PDF goes to the share sheet"
+  ]
+ },
+ {
+  "id": "health16",
+  "name": "Report as plain text",
+  "where": "Report for an appointment > Preview report > Share as text, or Copy text",
+  "tries": [
+   "report"
+  ],
+  "steps": [
+   "Share as text, then Copy text"
+  ],
+  "mustBeTrue": [
+   "the text has every bleeding day and no notes",
+   "it can be copied"
+  ]
+ },
+ {
+  "id": "health17",
+  "name": "Export as spreadsheet (CSV)",
+  "where": "Settings > Your data > Export as spreadsheet",
+  "tries": [
+   "spreadsheet"
+  ],
+  "steps": [
+   "With notes and private answers",
+   "The choice is not remembered"
+  ],
+  "mustBeTrue": [
+   "they are in it, and a formula is turned into text",
+   "both switches are off again"
+  ]
+ },
+ {
+  "id": "health18",
+  "name": "Bring your history (import)",
+  "where": "Settings > Bring your history, Settings > Your data > Import past periods, or Insights when nothing is recorded",
+  "tries": [
+   "bring your history"
+  ],
+  "steps": [
+   "Files it cannot read",
+   "A file that clashes with a recorded period"
+  ],
+  "mustBeTrue": [
+   "clue_download.zip: it says why not",
+   "broken.json: it says why not",
+   "Keep mine or Use theirs"
+  ]
+ },
+ {
+  "id": "health19",
+  "name": "Import sources",
+  "where": "Bring your history > How to get your file",
+  "tries": [
+   "bring your history"
+  ],
+  "steps": [
+   "Choose clue_measurements.json",
+   "Clue: 2 periods, 8 days",
+   "Choose clue_backup.cluedata",
+   "Clue, an older backup: 2 periods, 4 days",
+   "Choose flo_export.json",
+   "Flo: 4 periods, 0 days",
+   "Choose apple_export.xml",
+   "Apple Health: 1 periods, 7 days",
+   "Choose samsung_cycle.csv",
+   "Samsung Health: 2 periods, 0 days",
+   "Choose samsung_periods.csv",
+   "Samsung Health, periods: 2 periods, 0 days",
+   "Choose period_tracker.csv",
+   "Period Tracker: 3 periods, 0 days"
+  ],
+  "mustBeTrue": [
+   "Clue: it shows what is new",
+   "Clue: it can be imported",
+   "Clue: Undo is offered",
+   "Clue: periods are recorded",
+   "Clue, an older backup: it shows what is new",
+   "Clue, an older backup: it can be imported",
+   "Clue, an older backup: Undo is offered",
+   "Clue, an older backup: periods are recorded",
+   "Flo: it shows what is new",
+   "Flo: it can be imported",
+   "Flo: Undo is offered",
+   "Flo: periods are recorded",
+   "Apple Health: it shows what is new",
+   "Apple Health: it can be imported",
+   "Apple Health: Undo is offered",
+   "Apple Health: periods are recorded",
+   "Samsung Health: it shows what is new",
+   "Samsung Health: it can be imported",
+   "Samsung Health: Undo is offered",
+   "Samsung Health: periods are recorded",
+   "Samsung Health, periods: it shows what is new",
+   "Samsung Health, periods: it can be imported",
+   "Samsung Health, periods: Undo is offered",
+   "Samsung Health, periods: periods are recorded",
+   "Period Tracker: it shows what is new",
+   "Period Tracker: it can be imported",
+   "Period Tracker: Undo is offered",
+   "Period Tracker: periods are recorded"
+  ]
+ },
+ {
+  "id": "health20",
+  "name": "Undo an import",
+  "where": "The Undo message right after importing, or Bring your history > Undo last import",
+  "tries": [
+   "bring your history"
+  ],
+  "steps": [
+   "Undo the last import"
+  ],
+  "mustBeTrue": [
+   "everything it added is gone"
+  ]
+ },
+ {
+  "id": "health21",
+  "name": "Health page",
+  "where": "Today > Tools > Health, or Settings > Conditions and pain diary",
+  "tries": [
+   "pain diary"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "three parts"
+  ]
+ },
+ {
+  "id": "health22",
+  "name": "Pain diary",
+  "where": "Today > Tools > Health > Pain, or Care > Check something > Pain history",
+  "tries": [
+   "pain diary"
+  ],
+  "steps": [
+   "Log pain: 7 in the lower belly, with heat"
+  ],
+  "mustBeTrue": [
+   "the entry is saved",
+   "level, place and what was tried are recorded"
+  ]
+ },
+ {
+  "id": "health23",
+  "name": "What helped",
+  "where": "Health > Pain > What helped, and Insights > Pain",
+  "tries": [
+   "pain diary"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it will ask to rate the pain again",
+   "the second rating can be given"
+  ]
+ },
+ {
+  "id": "health24",
+  "name": "Pain map",
+  "where": "Today > Tools > Pain map, Health > Pain, or Care > Check something > Pain map",
+  "tries": [
+   "pain map"
+  ],
+  "steps": [
+   "Tap the lower belly on the drawing twice",
+   "Hold and draw over the thigh"
+  ],
+  "mustBeTrue": [
+   "each tap makes it stronger",
+   "a larger area is marked",
+   "the back can be marked too",
+   "Look back names the places"
+  ]
+ },
+ {
+  "id": "health25",
+  "name": "Conditions",
+  "where": "Today > Tools > Health > Overview, or Settings > Conditions and pain diary",
+  "tries": [
+   "conditions and checks"
+  ],
+  "steps": [
+   "Choose Endometriosis and read its page"
+  ],
+  "mustBeTrue": [
+   "it is marked",
+   "the page has Common signs",
+   "the page has When to see someone",
+   "the page has What logging adds"
+  ]
+ },
+ {
+  "id": "health26",
+  "name": "Premenstrual check-in",
+  "where": "Health > Overview > Premenstrual check-in. Also in the log when PMDD is chosen",
+  "tries": [
+   "conditions and checks"
+  ],
+  "steps": [
+   "Premenstrual check-in"
+  ],
+  "mustBeTrue": [
+   "answers go from Not at all to Extremely",
+   "it can be saved",
+   "and says so",
+   "crisis numbers are linked"
+  ]
+ },
+ {
+  "id": "health27",
+  "name": "Question sets",
+  "where": "Health > Checks, or Care > Check something",
+  "tries": [
+   "conditions and checks"
+  ],
+  "steps": [
+   "Checks: heavy periods, answer yes to all"
+  ],
+  "mustBeTrue": [
+   "the sets are listed",
+   "the result is Worth raising with a doctor and names no condition"
+  ]
+ },
+ {
+  "id": "health28",
+  "name": "Breast and chest check",
+  "where": "Health > Checks, or Care > Check something",
+  "tries": [
+   "conditions and checks"
+  ],
+  "steps": [
+   "Breast and chest check"
+  ],
+  "mustBeTrue": [
+   "at the end there are two answers",
+   "Something changed leads to a doctor"
+  ]
+ },
+ {
+  "id": "health29",
+  "name": "Bleeding detail",
+  "where": "Health > Overview > Bleeding detail, Care > Check something, or the flow card in the log",
+  "tries": [
+   "conditions and checks"
+  ],
+  "steps": [
+   "Bleeding detail"
+  ],
+  "mustBeTrue": [
+   "it is stored with the day"
+  ]
+ },
+ {
+  "id": "health30",
+  "name": "Medicines",
+  "where": "Today > Tools > Medicines, or Health > Overview > Medicines",
+  "tries": [
+   "medicines and products"
+  ],
+  "steps": [
+   "Add Ibuprofen, 200 mg, when needed"
+  ],
+  "mustBeTrue": [
+   "it is listed",
+   "days can be ticked",
+   "the tick shows",
+   "medicine and tick are recorded"
+  ]
+ },
+ {
+  "id": "health31",
+  "name": "Period products and timer",
+  "where": "Today during a period (I changed it), or Today > Tools > Period care",
+  "tries": [
+   "medicines and products"
+  ],
+  "steps": [
+   "Period care: a tampon, then I changed it, soaked"
+  ],
+  "mustBeTrue": [
+   "the time counts from now",
+   "it says when it has to be out and names the signs of toxic shock",
+   "it asks how full the last one was"
+  ]
+ },
+ {
+  "id": "health32",
+  "name": "How heavy was it?",
+  "where": "Today > Tools > Period care > How heavy was it?",
+  "tries": [
+   "medicines and products"
+  ],
+  "steps": [
+   "How heavy was it?"
+  ],
+  "mustBeTrue": [
+   "without changes it says that there is nothing to add up yet"
+  ]
+ },
+ {
+  "id": "health33",
+  "name": "Contraception methods",
+  "where": "Today > Tools > Birth control. In Settings it is found only through search",
+  "tries": [
+   "irregular and hormonal"
+  ],
+  "steps": [
+   "Tools > Birth control: choose Implant"
+  ],
+  "mustBeTrue": [
+   "eleven methods"
+  ]
+ },
+ {
+  "id": "health34",
+  "name": "Pill check-in and pack",
+  "where": "Today > Tools > Birth control, with a pill chosen",
+  "tries": [
+   "pill and other methods"
+  ],
+  "steps": [
+   "Combination pill, pack started today, taken today"
+  ],
+  "mustBeTrue": [
+   "today is marked",
+   "it shows the day of the pack",
+   "a past day can be marked as missed"
+  ]
+ },
+ {
+  "id": "health35",
+  "name": "Patch, ring, injection, implant and IUD dates",
+  "where": "Today > Tools > Birth control > Add the date",
+  "tries": [
+   "pill and other methods"
+  ],
+  "steps": [
+   "Injection: add the date it was given"
+  ],
+  "mustBeTrue": [
+   "it asks for the date and how long it lasts",
+   "the next injection has a date"
+  ]
+ },
+ {
+  "id": "health36",
+  "name": "I missed a pill, or I am late",
+  "where": "Birth control > I missed a pill, or I am late with a change",
+  "tries": [
+   "pill and other methods"
+  ],
+  "steps": [
+   "I missed a pill"
+  ],
+  "mustBeTrue": [
+   "it lists /Last pill recorded/",
+   "it lists /Last 7 days/",
+   "it lists /NHS/",
+   "it lists /CDC/",
+   "it lists /[Ee]mergency contraception/",
+   "the facts can be copied",
+   "the link opens outside the app"
+  ]
+ },
+ {
+  "id": "health37",
+  "name": "Get help and urgent advice",
+  "where": "Health > the help button. The card appears by itself after certain entries",
+  "tries": [
+   "help and urgent advice"
+  ],
+  "steps": [
+   "Log fever and very heavy flow"
+  ],
+  "mustBeTrue": [
+   "a card says when to get help",
+   "the help page has /999|112/",
+   "the help page has /Country/",
+   "a number opens the phone app",
+   "India has its own numbers"
+  ]
+ },
+ {
+  "id": "health38",
+  "name": "Health Connect: reading",
+  "where": "Settings > Health Connect, or Settings > Your data",
+  "web": false,
+  "reason": "Android's shared health store. A browser has no way to it.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Health Connect"
+  ]
+ },
+ {
+  "id": "health39",
+  "name": "Health Connect: writing",
+  "where": "Settings > Health Connect > Write",
+  "web": false,
+  "reason": "Android's shared health store. A browser has no way to it.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "and nothing to write to it"
+  ]
+ },
+ {
+  "id": "stages1",
+  "name": "Opening screen (splash)",
+  "where": "Shown each time the app starts.",
+  "tries": [
+   "first setup, everything answered"
+  ],
+  "steps": [
+   "Start with nothing recorded"
+  ],
+  "mustBeTrue": []
+ },
+ {
+  "id": "stages2",
+  "name": "Welcome page",
+  "where": "First start of the app.",
+  "tries": [
+   "first setup, everything answered"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "Welcome offers three ways in"
+  ]
+ },
+ {
+  "id": "stages3",
+  "name": "Setup questions (first run)",
+  "where": "Welcome to CycleCare > Track my cycle.",
+  "tries": [
+   "first setup, everything skipped",
+   "first setup, everything answered"
+  ],
+  "steps": [
+   "Skip every page",
+   "Close half way through and come back"
+  ],
+  "mustBeTrue": [
+   "eight pages in all",
+   "the welcome page is back",
+   "Today opens",
+   "periods, condition, method and goal are recorded"
+  ]
+ },
+ {
+  "id": "stages4",
+  "name": "What is your goal?",
+  "where": "Setup, page 1. The same cards are in Settings > Your goal.",
+  "tries": [
+   "first setup, everything answered"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the goal page comes first",
+   "Continue waits for an answer",
+   "goal \"Follow my cycle\"",
+   "goal \"Try to conceive\"",
+   "goal \"Follow a pregnancy\"",
+   "goal \"Understand perimenopause\"",
+   "goal \"Keep track of symptoms\""
+  ]
+ },
+ {
+  "id": "stages5",
+  "name": "When is your due date?",
+  "where": "Setup, only after choosing \"Follow a pregnancy\".",
+  "tries": [
+   "first setup, pregnancy"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the due date is asked",
+   "280 days are added"
+  ]
+ },
+ {
+  "id": "stages6",
+  "name": "When did your last period start?",
+  "where": "Setup, page 2 when not pregnant.",
+  "tries": [
+   "first setup, everything answered"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "then the last period",
+   "two dates are taken"
+  ]
+ },
+ {
+  "id": "stages7",
+  "name": "What is usual for you?",
+  "where": "Setup, page 3 when not pregnant.",
+  "tries": [
+   "first setup, everything answered"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "then what is usual",
+   "it opens on Not sure",
+   "\"It varies a lot\" shows the switch for estimates"
+  ]
+ },
+ {
+  "id": "stages8",
+  "name": "Do you use contraception?",
+  "where": "Setup, page 4 when not pregnant. Later: Today > Tools > Birth control.",
+  "tries": [
+   "first setup, everything answered"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "then contraception",
+   "a method can be chosen"
+  ]
+ },
+ {
+  "id": "stages9",
+  "name": "Does any of this apply?",
+  "where": "Setup, page 5 when not pregnant.",
+  "tries": [
+   "first setup, everything answered",
+   "first setup, birth and loss"
+  ],
+  "steps": [
+   "Skip to the situation page and choose \"I gave birth\"",
+   "Skip to the situation page and choose \"A pregnancy ended\""
+  ],
+  "mustBeTrue": [
+   "then the situation",
+   "it asks about when that was",
+   "no period date is promised"
+  ]
+ },
+ {
+  "id": "stages10",
+  "name": "Shall we remind you? and privacy choices",
+  "where": "Setup, the reminders page.",
+  "tries": [
+   "first setup, everything answered"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "then reminders",
+   "it says that reminders only show while the app is open"
+  ]
+ },
+ {
+  "id": "stages11",
+  "name": "Would you like company?",
+  "where": "Setup, the companion page. Later: Settings.",
+  "tries": [
+   "first setup, everything skipped",
+   "first setup, everything answered"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "skipping means no companion",
+   "then company"
+  ]
+ },
+ {
+  "id": "stages12",
+  "name": "Your first estimate",
+  "where": "Setup, last page.",
+  "tries": [
+   "first setup, pregnancy",
+   "first setup, everything skipped",
+   "first setup, everything answered"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the result says the week",
+   "Today counts the weeks",
+   "it waits for the first period instead of an estimate",
+   "Today opens and asks for the last period",
+   "last a first estimate",
+   "a range and a most likely day",
+   "it says that estimates can be wrong"
+  ]
+ },
+ {
+  "id": "stages13",
+  "name": "First-visit tips",
+  "where": "Today, Calendar, Log and Insights. To see them again: Settings > About and help > Show tips again.",
+  "tries": [
+   "first setup, everything answered",
+   "tips and tour"
+  ],
+  "steps": [
+   "Settings > About and help > Show tips again"
+  ],
+  "mustBeTrue": [
+   "a tip stands under the page",
+   "each main page shows its tip once"
+  ]
+ },
+ {
+  "id": "stages14",
+  "name": "Look around (the tour)",
+  "where": "Settings > About and help > Look around.",
+  "tries": [
+   "tips and tour"
+  ],
+  "steps": [
+   "About and help > Look around"
+  ],
+  "mustBeTrue": [
+   "ten stops"
+  ]
+ },
+ {
+  "id": "stages15",
+  "name": "Changing your goal",
+  "where": "Settings > Your goal.",
+  "tries": [
+   "changing the goal"
+  ],
+  "steps": [
+   "Settings: tap Keep track of symptoms"
+  ],
+  "mustBeTrue": [
+   "a box says what changes",
+   "a short page introduces the mode",
+   "all records are still there"
+  ]
+ },
+ {
+  "id": "stages16",
+  "name": "One set of rules for estimates",
+  "where": "Works behind every screen. The reason shows on Today and in Settings > Predictions.",
+  "tries": [
+   "changing the goal"
+  ],
+  "steps": [
+   "With hormonal contraception"
+  ],
+  "mustBeTrue": [
+   "no phases and no fertile days, the next bleed may show"
+  ]
+ },
+ {
+  "id": "stages17",
+  "name": "Follow my cycle",
+  "where": "Settings > Your goal > Follow my cycle.",
+  "tries": [
+   "changing the goal"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "Follow my cycle leads with the ring"
+  ]
+ },
+ {
+  "id": "stages18",
+  "name": "Keep track of symptoms",
+  "where": "Settings > Your goal > Keep track of symptoms.",
+  "tries": [
+   "changing the goal"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "Today still shows the estimate",
+   "the log starts with symptoms"
+  ]
+ },
+ {
+  "id": "stages19",
+  "name": "Irregular cycles and PMOS (PCOS)",
+  "where": "Setup > Does any of this apply?, or Settings > Conditions and pain diary.",
+  "tries": [
+   "irregular and hormonal"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the range with PMOS is not narrower"
+  ]
+ },
+ {
+  "id": "stages20",
+  "name": "On hormonal contraception",
+  "where": "Set a method in Today > Tools > Birth control.",
+  "tries": [
+   "irregular and hormonal"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "fertile days, ovulation and phases are gone",
+   "the calendar has none either"
+  ]
+ },
+ {
+  "id": "stages21",
+  "name": "Trying to conceive",
+  "where": "Settings > Your goal > Try to conceive.",
+  "tries": [
+   "trying to conceive"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the ring is about fertile days",
+   "the round buttons are period, symptoms, temperature and sex"
+  ]
+ },
+ {
+  "id": "stages22",
+  "name": "This cycle chart",
+  "where": "Today, in Try to conceive, once something is recorded.",
+  "tries": [
+   "trying to conceive"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "This cycle chart is there",
+   "the list says the days in words"
+  ]
+ },
+ {
+  "id": "stages23",
+  "name": "Fertility chart",
+  "where": "Today > Tools > Fertility chart, in Try to conceive.",
+  "tries": [
+   "trying to conceive"
+  ],
+  "steps": [
+   "Tools > Fertility chart",
+   "Share the chart as a picture"
+  ],
+  "mustBeTrue": [
+   "the chart page has \"/cover line/i\"",
+   "the chart page has \"/cannot confirm ovulation/\"",
+   "a PNG goes to the share sheet"
+  ]
+ },
+ {
+  "id": "stages24",
+  "name": "Waiting to test",
+  "where": "Fertility chart > The two weeks before a period.",
+  "tries": [
+   "trying to conceive"
+  ],
+  "steps": [
+   "The two weeks before a period"
+  ],
+  "mustBeTrue": [
+   "it says \"When a test is reliable\"",
+   "it says \"What is known\""
+  ]
+ },
+ {
+  "id": "stages25",
+  "name": "When to test, before you conceive, when to ask for help",
+  "where": "Today, in Try to conceive, below the chart.",
+  "tries": [
+   "trying to conceive"
+  ],
+  "steps": [
+   "Tick an item and add my own"
+  ],
+  "mustBeTrue": [
+   "Today has \"When to test\"",
+   "Today has \"Before you conceive\"",
+   "Today has \"/folic acid/i\"",
+   "a tick stays"
+  ]
+ },
+ {
+  "id": "stages26",
+  "name": "A positive test",
+  "where": "Today, in Try to conceive, after logging a positive test.",
+  "tries": [
+   "positive test, not this month"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "Today offers to set up pregnancy tracking",
+   "there is no countdown",
+   "\"Not now\" puts it away"
+  ]
+ },
+ {
+  "id": "stages27",
+  "name": "Not this month",
+  "where": "Today, in Try to conceive, in the first days of a new period.",
+  "tries": [
+   "positive test, not this month"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "on day two it says this can be hard to see",
+   "fertile marks are gone and can be brought back"
+  ]
+ },
+ {
+  "id": "stages28",
+  "name": "Pregnancy mode",
+  "where": "Settings > Your goal > Follow a pregnancy, or Settings > Health and learning > Pregnancy.",
+  "tries": [
+   "pregnancy"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "Today has \"/22 weeks|Week 2[23]/\"",
+   "Today has \"/When to get help/\"",
+   "Today has \"/This week/\"",
+   "Today has \"/Checks and questions/\"",
+   "Today has \"/Foods to avoid/\"",
+   "Today has \"/Hospital bag/\"",
+   "Today has \"/Contraction timer/\"",
+   "no period or fertile estimate"
+  ]
+ },
+ {
+  "id": "stages29",
+  "name": "Your pregnancy dates",
+  "where": "Today > Your pregnancy > Change your dates, or \"Set your dates\" when none are set.",
+  "tries": [
+   "pregnancy"
+  ],
+  "steps": [
+   "Change your dates"
+  ],
+  "mustBeTrue": [
+   "the sheet offers \"Last period\"",
+   "the sheet offers \"/Due date or scan/\"",
+   "the sheet offers \"/[Cc]onception/\"",
+   "the sheet offers \"/IVF/\""
+  ]
+ },
+ {
+  "id": "stages30",
+  "name": "Week by week guide",
+  "where": "Today > This week, in pregnancy.",
+  "tries": [
+   "pregnancy"
+  ],
+  "steps": [
+   "This week on Today: tap 23, then swipe on"
+  ],
+  "mustBeTrue": [
+   "week 22 with a length and what it feels like",
+   "the weeks can be tapped",
+   "week 23 opens",
+   "a swipe turns to the next week"
+  ]
+ },
+ {
+  "id": "stages31",
+  "name": "Baby's movements",
+  "where": "Today > Your baby's movements (quick note) or Today > Baby's movements (diary), in pregnancy.",
+  "tries": [
+   "pregnancy"
+  ],
+  "steps": [
+   "Movements: note one that is not usual"
+  ],
+  "mustBeTrue": [
+   "it asks how the movements were",
+   "there is an answer for less than usual",
+   "it says to call now"
+  ]
+ },
+ {
+  "id": "stages32",
+  "name": "Visits (appointments)",
+  "where": "Today > Visits > Add appointment, in pregnancy and after a birth.",
+  "tries": [
+   "pregnancy tools"
+  ],
+  "steps": [
+   "Add an appointment"
+  ],
+  "mustBeTrue": [
+   "date, time, reminder, person, place and questions",
+   "it is on the list"
+  ]
+ },
+ {
+  "id": "stages33",
+  "name": "Checks and questions",
+  "where": "Today > Checks and questions, in pregnancy.",
+  "tries": [
+   "pregnancy tools"
+  ],
+  "steps": [
+   "Checks and questions: India"
+  ],
+  "mustBeTrue": [
+   "the schedule and questions show"
+  ]
+ },
+ {
+  "id": "stages34",
+  "name": "Foods to avoid",
+  "where": "Today > Foods to avoid, in pregnancy.",
+  "tries": [
+   "pregnancy tools"
+  ],
+  "steps": [
+   "Foods: brie"
+  ],
+  "mustBeTrue": [
+   "brie has advice and a reason"
+  ]
+ },
+ {
+  "id": "stages35",
+  "name": "To do list and hospital bag",
+  "where": "Today > To do, and Today > Getting ready > Hospital bag, in pregnancy.",
+  "tries": [
+   "pregnancy tools"
+  ],
+  "steps": [
+   "Hospital bag: tick one, add my own"
+  ],
+  "mustBeTrue": [
+   "the bag has lines to tick",
+   "a tick stays"
+  ]
+ },
+ {
+  "id": "stages36",
+  "name": "Birth preferences",
+  "where": "Today > Getting ready > Birth preferences, in pregnancy.",
+  "tries": [
+   "pregnancy tools"
+  ],
+  "steps": [
+   "Birth preferences: write one, copy all"
+  ],
+  "mustBeTrue": [
+   "topics can be opened",
+   "the text is on the clipboard"
+  ]
+ },
+ {
+  "id": "stages37",
+  "name": "Contraction timer",
+  "where": "Today > Contraction timer, in pregnancy. It moves near the top from week 36.",
+  "tries": [
+   "pregnancy tools"
+  ],
+  "steps": [
+   "Contraction timer: two contractions",
+   "Restart the app while it runs"
+  ],
+  "mustBeTrue": [
+   "it is still running",
+   "the last hour is summed up",
+   "timings can be copied"
+  ]
+ },
+ {
+  "id": "stages38",
+  "name": "When to get help",
+  "where": "The \"When to get help\" card on Today, in pregnancy and after a birth. Also on the Support page after a loss.",
+  "tries": [
+   "pregnancy tools"
+  ],
+  "steps": [
+   "When to get help"
+  ],
+  "mustBeTrue": [
+   "the signs are listed"
+  ]
+ },
+ {
+  "id": "stages39",
+  "name": "Symptoms and weight in pregnancy",
+  "where": "Today > How you are doing, in pregnancy.",
+  "tries": [
+   "pregnancy"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "symptoms and weight stand under How you are doing"
+  ]
+ },
+ {
+  "id": "stages40",
+  "name": "Stopping pregnancy tracking",
+  "where": "Today > Your pregnancy > Stop pregnancy tracking.",
+  "tries": [
+   "ending a pregnancy"
+  ],
+  "steps": [
+   "Stop pregnancy tracking > My baby is here",
+   "A third: by mistake"
+  ],
+  "mustBeTrue": [
+   "three choices",
+   "the cycle page is back"
+  ]
+ },
+ {
+  "id": "stages41",
+  "name": "After a birth",
+  "where": "Choose \"My baby is here\" when stopping a pregnancy, or \"I gave birth\" in setup.",
+  "tries": [
+   "ending a pregnancy",
+   "first setup, birth and loss"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the after-birth page has mood, bleeding, contraception and feeding",
+   "Today shows no estimates",
+   "feeding, mood and help are there"
+  ]
+ },
+ {
+  "id": "stages42",
+  "name": "Feeds, nappies and recovery check",
+  "where": "Today > Feeds and nappies, on the after-birth page.",
+  "tries": [
+   "ending a pregnancy"
+  ],
+  "steps": [
+   "Feeds and nappies"
+  ],
+  "mustBeTrue": [
+   "a feed can be started",
+   "the timer runs",
+   "a wet nappy is counted",
+   "the recovery check opens",
+   "a worrying answer shows the signs"
+  ]
+ },
+ {
+  "id": "stages43",
+  "name": "After a loss",
+  "where": "Choose \"My pregnancy has ended\" when stopping a pregnancy, or \"A pregnancy ended\" in setup. The Support page is in Settings > Health and learning > Pregnancy.",
+  "tries": [
+   "ending a pregnancy",
+   "first setup, birth and loss"
+  ],
+  "steps": [
+   "Another pregnancy: My pregnancy has ended"
+  ],
+  "mustBeTrue": [
+   "No estimates for now",
+   "nothing about cycles, fertility or babies",
+   "Care stays quiet too",
+   "Today shows no estimates",
+   "nothing about cycles, fertility or babies after a loss"
+  ]
+ },
+ {
+  "id": "stages44",
+  "name": "Perimenopause",
+  "where": "Settings > Your goal > Understand perimenopause.",
+  "tries": [
+   "perimenopause"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "a missed period is not called late",
+   "months since the last bleed and what cycles show"
+  ]
+ },
+ {
+  "id": "stages45",
+  "name": "Hot flush log",
+  "where": "Today > Hot flush?, in perimenopause.",
+  "tries": [
+   "perimenopause"
+  ],
+  "steps": [
+   "Tap Moderate on the hot flush card"
+  ],
+  "mustBeTrue": [
+   "today’s count is 1",
+   "it can be undone"
+  ]
+ },
+ {
+  "id": "stages46",
+  "name": "Month by month",
+  "where": "Today, in perimenopause.",
+  "tries": [
+   "perimenopause"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "sleep and nights with sweats by month"
+  ]
+ },
+ {
+  "id": "stages47",
+  "name": "First period mode",
+  "where": "Settings > Health and learning > First periods, then the \"First period mode\" switch.",
+  "tries": [
+   "first period mode"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the switch is on",
+   "the page explains \"What to use\"",
+   "the page explains \"Telling someone\"",
+   "the page explains \"When to see a doctor or nurse\"",
+   "Today shows no estimate, no phases and no fertile days",
+   "Partner and Together are gone from Tools"
+  ]
+ },
+ {
+  "id": "stages48",
+  "name": "Help numbers by country",
+  "where": "When to get help > Emergency and health numbers, or Care > Check something > When to get help (outside pregnancy).",
+  "tries": [
+   "pregnancy tools"
+  ],
+  "steps": [
+   "Emergency numbers, another country"
+  ],
+  "mustBeTrue": [
+   "numbers of a country with a way to change it",
+   "tapping one asks the phone to call it"
+  ]
+ },
+ {
+  "id": "stages49",
+  "name": "My dashboard",
+  "where": "No button or link in the app opens it.",
+  "web": false,
+  "reason": "Nothing in the app opens it, on Android neither.",
+  "tries": [],
+  "steps": [],
+  "mustBeTrue": []
+ },
+ {
+  "id": "care1",
+  "name": "The Care tab",
+  "where": "Bottom bar > Care (the fourth tab)",
+  "tries": [
+   "care tab and check-in"
+  ],
+  "steps": [
+   "In pregnancy"
+  ],
+  "mustBeTrue": [
+   "Care has Your garden",
+   "Care has Found things",
+   "Care has How are you today?",
+   "Care has Search articles",
+   "Care has For today",
+   "Care has Comfort now",
+   "Care has Understand your body",
+   "Care has Fertility",
+   "Care has Conditions",
+   "Care has Life stages",
+   "Care has Check something",
+   "Care has One small thing",
+   "Care has Medicines",
+   "Care has Journal",
+   "Care has Past cycles",
+   "no shelf about fertility or understanding cycles"
+  ]
+ },
+ {
+  "id": "care2",
+  "name": "How are you today? (check-in)",
+  "where": "Care > How are you today?",
+  "tries": [
+   "care tab and check-in"
+  ],
+  "steps": [
+   "Tap Happy, High and Cramps"
+  ],
+  "mustBeTrue": [
+   "Happy is marked",
+   "High is marked",
+   "Cramps is marked",
+   "the same tap takes it back",
+   "it went into today’s log beside what was there"
+  ]
+ },
+ {
+  "id": "care3",
+  "name": "Relax sounds",
+  "where": "Care > Comfort now > Rain, waves and other sounds; or Today > Tools > Relax",
+  "tries": [
+   "sounds"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "there is Rain",
+   "there is Waves",
+   "there is Forest wind",
+   "there is Fireplace",
+   "there is Brown noise",
+   "there is Soft hum",
+   "there is Night crickets",
+   "nothing says that sounds only play on Android",
+   "Rain can be heard"
+  ]
+ },
+ {
+  "id": "care4",
+  "name": "Mixing sounds",
+  "where": "Relax > Sounds, then Mix",
+  "tries": [
+   "sounds"
+  ],
+  "steps": [
+   "Add Waves, Fireplace and a fourth",
+   "Open the page again"
+  ],
+  "mustBeTrue": [
+   "the fourth is refused",
+   "each has a slider under Mix",
+   "the mix is remembered"
+  ]
+ },
+ {
+  "id": "care5",
+  "name": "Sleep timer",
+  "where": "Relax > Sleep timer",
+  "tries": [
+   "sounds"
+  ],
+  "steps": [
+   "Sleep timer 15 minutes"
+  ],
+  "mustBeTrue": [
+   "it says when it will be done"
+  ]
+ },
+ {
+  "id": "care6",
+  "name": "Playing with the screen off",
+  "where": "Relax > Play, then lock the phone",
+  "reason": "As far as Safari lets a page play with the screen off. No player notification of our own.",
+  "tries": [
+   "sounds"
+  ],
+  "steps": [
+   "Pause"
+  ],
+  "mustBeTrue": [
+   "it goes quiet",
+   "the page does not promise a notification"
+  ]
+ },
+ {
+  "id": "care7",
+  "name": "The sound engine",
+  "where": "Runs behind Relax; there is nothing to open",
+  "tries": [
+   "sounds"
+  ],
+  "steps": [
+   "Listen across the end of the 24 second loop"
+  ],
+  "mustBeTrue": [
+   "there is no gap"
+  ]
+ },
+ {
+  "id": "care8",
+  "name": "Breathing exercises",
+  "where": "Care > Comfort now > See all; Relax > Breathing; or Today > Tools > Self-care",
+  "tries": [
+   "breathing and movement"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it opens on Calm breathing for 3 minutes",
+   "it says breathe in, hold and breathe out in turn"
+  ]
+ },
+ {
+  "id": "care9",
+  "name": "Breathe with your companion",
+  "where": "Care > Comfort now > Breathe with Luna (or the name you gave); or press and hold the app icon > Breathe",
+  "tries": [
+   "breathing and movement"
+  ],
+  "steps": [
+   "Care > Breathe with Luna, one minute"
+  ],
+  "mustBeTrue": [
+   "it follows the calm pattern",
+   "a mood can be added afterwards or the page can be closed"
+  ]
+ },
+ {
+  "id": "care10",
+  "name": "Gentle movement",
+  "where": "Care > Comfort now > Gentle movement for cramps; or Relax > Gentle movement",
+  "tries": [
+   "breathing and movement"
+  ],
+  "steps": [
+   "Relax > Gentle movement"
+  ],
+  "mustBeTrue": [
+   "four positions",
+   "it starts by itself after a moment to get comfortable"
+  ]
+ },
+ {
+  "id": "care11",
+  "name": "Comfort ideas",
+  "where": "Care > Comfort now; or Self-care > Comfort",
+  "tries": [
+   "breathing and movement"
+  ],
+  "steps": [
+   "Comfort: Warmth"
+  ],
+  "mustBeTrue": [
+   "a few sentences with an NHS link and Get help",
+   "the source opens in the browser"
+  ]
+ },
+ {
+  "id": "care12",
+  "name": "Short courses",
+  "where": "Care > Comfort now > Short courses; or Today > Tools > Courses",
+  "tries": [
+   "courses and myths"
+  ],
+  "steps": [
+   "Easier periods: day 1 to its end",
+   "In pregnancy"
+  ],
+  "mustBeTrue": [
+   "there is Understand your cycle",
+   "there is Easier periods",
+   "there is Moods before a period",
+   "there is Sleeping better before a period",
+   "further on the shelf /Eating well and iron/",
+   "further on the shelf /doctor about pain/",
+   "it ends with one small thing to do",
+   "courses about periods are put away"
+  ]
+ },
+ {
+  "id": "care13",
+  "name": "Carry on, stop and start again",
+  "where": "Courses > Carry on; or a course > Stop for now or Start again",
+  "tries": [
+   "courses and myths"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it stands under Carry on",
+   "Stop for now keeps the place",
+   "Start again can be undone"
+  ]
+ },
+ {
+  "id": "care14",
+  "name": "Fact or myth",
+  "where": "Care, between the shelves; or Courses > Fact or myth > All cards",
+  "tries": [
+   "courses and myths"
+  ],
+  "steps": [
+   "Fact or myth: answer, then all cards"
+  ],
+  "mustBeTrue": [
+   "the answer has an explanation and a source",
+   "one card after another"
+  ]
+ },
+ {
+  "id": "care15",
+  "name": "Article library (Learn)",
+  "where": "Care > Search articles or any See all; Today > Tools > Library; or Settings > Tools > Library",
+  "tries": [
+   "library"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "Cycle basics: 9 articles",
+   "Symptoms: 7 articles",
+   "Wellbeing: 6 articles",
+   "Conditions: 5 articles",
+   "Life stages: 5 articles",
+   "Fertility: 4 articles",
+   "Contraception: 4 articles",
+   "Pregnancy: 4 articles",
+   "Nutrition: 3 articles",
+   "Sexual health: 1 articles"
+  ]
+ },
+ {
+  "id": "care16",
+  "name": "Reading an article",
+  "where": "Tap any article",
+  "tries": [
+   "library"
+  ],
+  "steps": [
+   "Open Why Cramps Happen"
+  ],
+  "mustBeTrue": [
+   "sections, an important point with help, date and related articles"
+  ]
+ },
+ {
+  "id": "care17",
+  "name": "Article sources",
+  "where": "An article > Sources",
+  "tries": [
+   "library"
+  ],
+  "steps": [
+   "Open every article once and look at its sources"
+  ],
+  "mustBeTrue": [
+   "sources with their kind",
+   "a source can be tapped",
+   "it opens in the browser",
+   "all 48 open and have sources"
+  ]
+ },
+ {
+  "id": "care18",
+  "name": "Saved articles",
+  "where": "The bookmark on an article; then Learn > Saved",
+  "tries": [
+   "library"
+  ],
+  "steps": [
+   "Save the article"
+  ],
+  "mustBeTrue": [
+   "it is under Saved"
+  ]
+ },
+ {
+  "id": "care19",
+  "name": "Article search",
+  "where": "Care > Search articles; or the search field in Learn",
+  "tries": [
+   "library"
+  ],
+  "steps": [
+   "Search \"plan b\" and \"endo\""
+  ],
+  "mustBeTrue": [
+   "\"plan b\" finds emergency contraception",
+   "\"endo\" finds endometriosis",
+   "nothing found is said"
+  ]
+ },
+ {
+  "id": "care20",
+  "name": "For today: suggested articles",
+  "where": "Care > For today; also Learn > For you today",
+  "tries": [
+   "library"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "up to three picks with a reason"
+  ]
+ },
+ {
+  "id": "care21",
+  "name": "Choosing a companion: Luna, Miso, Maple and Pip",
+  "where": "First setup > Would you like company?; later Care > the sliders button, or Settings > Companion",
+  "tries": [
+   "first setup, everything answered",
+   "companion"
+  ],
+  "steps": [
+   "Options: Pip, named Rusty"
+  ],
+  "mustBeTrue": [
+   "the companion chosen is Miso the cat",
+   "it can be given a name",
+   "the name is taken"
+  ]
+ },
+ {
+  "id": "care22",
+  "name": "Moods and sleep",
+  "where": "Care, and the companion card on Today",
+  "tries": [
+   "companion"
+  ],
+  "steps": [
+   "Late at night"
+  ],
+  "mustBeTrue": [
+   "it says how it is",
+   "it is asleep"
+  ]
+ },
+ {
+  "id": "care23",
+  "name": "Touch and reactions",
+  "where": "Touch the companion on Care",
+  "tries": [
+   "companion"
+  ],
+  "steps": [
+   "Wait: it breathes by itself",
+   "Tap the belly, stroke the head"
+  ],
+  "mustBeTrue": [
+   "it moves by itself",
+   "it answers a touch"
+  ]
+ },
+ {
+  "id": "care24",
+  "name": "Pausing the motion",
+  "where": "The pause button on the Care picture; or Settings > Companion > Motion",
+  "tries": [
+   "companion"
+  ],
+  "steps": [
+   "Pause motion"
+  ],
+  "mustBeTrue": [
+   "nothing moves any more",
+   "the button says Play motion"
+  ]
+ },
+ {
+  "id": "care25",
+  "name": "Notes from the companion",
+  "where": "Care, under the picture; and the companion card on Today",
+  "tries": [
+   "care tab and check-in"
+  ],
+  "steps": [
+   "A companion note with a year of records"
+  ],
+  "mustBeTrue": [
+   "a line stands under the picture"
+  ]
+ },
+ {
+  "id": "care26",
+  "name": "One small thing",
+  "where": "Care > One small thing",
+  "tries": [
+   "care tab and check-in"
+  ],
+  "steps": [
+   "Another, then Did it"
+  ],
+  "mustBeTrue": [
+   "Another gives a different one",
+   "it says Done for today"
+  ]
+ },
+ {
+  "id": "care27",
+  "name": "The garden: how plants grow",
+  "where": "Care > Your garden, or tap the ground in the picture",
+  "tries": [
+   "garden and found things"
+  ],
+  "steps": [
+   "Your garden: swipe to an earlier bed, tap a plant, list",
+   "With a screen reader the list comes first; tap Garden"
+  ],
+  "mustBeTrue": [
+   "one bed for a cycle",
+   "an earlier bed opens",
+   "the list tells the plants by day and what was logged"
+  ]
+ },
+ {
+  "id": "care28",
+  "name": "What never happens in the garden",
+  "where": "Applies to the whole Care tab",
+  "tries": [
+   "care tab and check-in",
+   "garden and found things"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no score, level or streak",
+   "a day without an entry is not pointed out"
+  ]
+ },
+ {
+  "id": "care29",
+  "name": "Found things",
+  "where": "Care > Found things",
+  "tries": [
+   "garden and found things"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it brought something",
+   "the shelf holds it",
+   "it does not say how many there are",
+   "it can be put in one of the places"
+  ]
+ },
+ {
+  "id": "care30",
+  "name": "Reset garden view",
+  "where": "Care > the sliders button > Reset garden view",
+  "tries": [
+   "garden and found things"
+  ],
+  "steps": [
+   "Options > Reset garden view"
+  ],
+  "mustBeTrue": [
+   "it asks first",
+   "the shelf is empty and the records stay"
+  ]
+ },
+ {
+  "id": "care31",
+  "name": "Show, Quiet or Hide",
+  "where": "Care > the sliders button; or Settings > Companion",
+  "tries": [
+   "companion"
+  ],
+  "steps": [
+   "Hide"
+  ],
+  "mustBeTrue": [
+   "no animal and no garden, but the check-in and articles stay"
+  ]
+ },
+ {
+  "id": "care32",
+  "name": "Companion card on Today",
+  "where": "Today, near the bottom of the page",
+  "tries": [
+   "companion"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no card on Today",
+   "the card with its note is back on Today",
+   "a tap opens Care"
+  ]
+ },
+ {
+  "id": "care33",
+  "name": "Learning helper (offline assistant)",
+  "where": "Today > the assistant button at the top",
+  "tries": [
+   "assistant without a key"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it says that it is not generative AI and sends nothing",
+   "it shows parts of articles with sources",
+   "an answer can be copied",
+   "it says when the library has nothing"
+  ]
+ },
+ {
+  "id": "care34",
+  "name": "Urgent questions",
+  "where": "Assistant, with any question",
+  "tries": [
+   "assistant without a key"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "an urgent question gets prepared advice"
+  ]
+ },
+ {
+  "id": "care35",
+  "name": "Connecting your own AI provider",
+  "where": "Assistant > Assistant settings; or Settings > Tools > Assistant connection",
+  "tries": [
+   "assistant without a key",
+   "assistant with a pretend provider"
+  ],
+  "steps": [
+   "Assistant settings: my own server",
+   "Fill in a made-up server",
+   "After Save: Dismiss Start CycleCare again? This page can only talk to our own website. ai.example.org is added when CycleCare starts again. Your records stay as"
+  ],
+  "mustBeTrue": [
+   "it asks for address, key, model and the age confirmation",
+   "under 18 the option is not offered"
+  ]
+ },
+ {
+  "id": "care36",
+  "name": "What is sent to the AI provider",
+  "where": "Assistant > Share my records with each question",
+  "tries": [
+   "assistant with a pretend provider"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "sharing records is off",
+   "no records go along while the switch is off",
+   "with it on, a summary goes along without notes, sex or weight"
+  ]
+ },
+ {
+  "id": "care37",
+  "name": "Safety rules for AI answers",
+  "where": "Assistant, with a provider connected",
+  "tries": [
+   "assistant with a pretend provider"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the answer comes with the warning",
+   "the request tells the model that it is no doctor"
+  ]
+ },
+ {
+  "id": "care38",
+  "name": "Report an answer",
+  "where": "Assistant > Report under an answer",
+  "tries": [
+   "assistant without a key",
+   "assistant with a pretend provider"
+  ],
+  "steps": [
+   "Report an answer",
+   "Report the answer as wrong"
+  ],
+  "mustBeTrue": [
+   "it asks for a reason",
+   "it opens an email to send or not",
+   "there is a Report button",
+   "reasons are offered"
+  ]
+ },
+ {
+  "id": "care39",
+  "name": "The first screen, with no account",
+  "where": "First start of the app",
+  "tries": [
+   "first setup, everything answered"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no account, email or password is asked for"
+  ]
+ },
+ {
+  "id": "partner1",
+  "name": "Partner (the sharing page)",
+  "where": "Today > the partner button at the top, Today > Tools > Partner, or Settings > Partner",
+  "tries": [
+   "closed doors and no server",
+   "sharing from one browser to another"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "under 18 there is no way into Partner or Together",
+   "the page offers Share mine",
+   "the page offers I have a code",
+   "the page offers Together",
+   "the page offers Sharing safely",
+   "it says that the code does not update"
+  ]
+ },
+ {
+  "id": "partner2",
+  "name": "What to share",
+  "where": "Partner > Share mine. With a live partner the same switches stand under \"What they see\"",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "14 things to share, three of them suggested"
+  ]
+ },
+ {
+  "id": "partner3",
+  "name": "Never shared",
+  "where": "Partner > Share mine > \"Never shared\", at the end of the page",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the end of the page says what is never shared",
+   "never moods about sex, intimate symptoms, own tags or notes"
+  ]
+ },
+ {
+  "id": "partner4",
+  "name": "Preview of what they see",
+  "where": "Partner > Share mine (small preview at the top). With a live partner: Partner > What they see > \"Look at it as they do\"",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "a small preview stands above the switches"
+  ]
+ },
+ {
+  "id": "partner5",
+  "name": "One-off snapshot code",
+  "where": "Partner > Share mine > Make a snapshot code. In a build with a server: Partner > \"Send a one-off snapshot\"",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [
+   "Send opens the share sheet",
+   "Open it in another browser",
+   "Delete the snapshot",
+   "A code with a wrong letter, and one cut short"
+  ],
+  "mustBeTrue": [
+   "the sheet says until when it opens and that it is not encrypted",
+   "the message holds a code that starts with CC1",
+   "with the same message",
+   "nothing of Ava is left",
+   "a wrong code is refused in words",
+   "a cut code is refused in words"
+  ]
+ },
+ {
+  "id": "partner6",
+  "name": "Live code and approval",
+  "where": "Partner > Share mine > Create code, on a build with a server",
+  "web": false,
+  "reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android.",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "nothing about live codes shows in a build without a server"
+  ]
+ },
+ {
+  "id": "partner7",
+  "name": "Safety number (six digits)",
+  "where": "On the \"wants to connect\" card, on the partner's waiting page, and later under Us > Connection > Safety number",
+  "web": false,
+  "reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android.",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no safety number"
+  ]
+ },
+ {
+  "id": "partner8",
+  "name": "Live updates",
+  "where": "By itself, while CycleCare is open on each phone",
+  "web": false,
+  "reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android.",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no live updates are promised"
+  ]
+ },
+ {
+  "id": "partner9",
+  "name": "Pause and stop",
+  "where": "Partner > the card of the connected person > Pause or Stop",
+  "web": false,
+  "reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android.",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Pause or Stop"
+  ]
+ },
+ {
+  "id": "partner10",
+  "name": "Sharing waits after a big change",
+  "where": "Shown as a card, \"Sharing is paused\", at the top of Partner",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [
+   "Share a snapshot, then a pregnancy starts"
+  ],
+  "mustBeTrue": [
+   "sharing waits: Continue sharing or Stop sharing",
+   "Stop sharing ends it"
+  ]
+ },
+ {
+  "id": "partner11",
+  "name": "\"Still right?\" reminder card",
+  "where": "Partner, at the top of the page, and as a line on Today",
+  "web": false,
+  "reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android.",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no \"Still right?\" card"
+  ]
+ },
+ {
+  "id": "partner12",
+  "name": "When a period is late or cannot be estimated",
+  "where": "The partner's Today and Calendar",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [
+   "A period that is late"
+  ],
+  "mustBeTrue": [
+   "it says No estimate right now and never late"
+  ]
+ },
+ {
+  "id": "partner13",
+  "name": "Partner: Today",
+  "where": "First screen > \"I have a partner code\", or Partner > \"Shared with you\"",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it shows the next period and the cycle day",
+   "mood, symptom and pain of today"
+  ]
+ },
+ {
+  "id": "partner14",
+  "name": "Partner: Calendar",
+  "where": "Partner's app > Calendar",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [
+   "Calendar"
+  ],
+  "mustBeTrue": [
+   "recorded and estimated periods and fertile days",
+   "a tap says what is known about the day"
+  ]
+ },
+ {
+  "id": "partner15",
+  "name": "Partner: Learn (topics)",
+  "where": "Partner's app > Learn",
+  "tries": [
+   "just looking around as a partner"
+  ],
+  "steps": [
+   "Learn: ten subjects, open Cramps"
+  ],
+  "mustBeTrue": [
+   "there is Cramps",
+   "there is /PMS/",
+   "there is /first days/i",
+   "there is /Heavy periods/",
+   "there is /Trying to conceive/i",
+   "there is Pregnancy",
+   "there is /After a birth/",
+   "there is /Losing a pregnancy/",
+   "there is Menopause",
+   "there is /Looking after yourself/",
+   "a book has several cards"
+  ]
+ },
+ {
+  "id": "partner16",
+  "name": "Partner: Us",
+  "where": "Partner's app > Us",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [
+   "Us"
+  ],
+  "mustBeTrue": [
+   "You and Ava, with Together on one phone",
+   "no space for two and no thoughts without a live link"
+  ]
+ },
+ {
+  "id": "partner17",
+  "name": "Connection page and the partner's reminder",
+  "where": "Partner's app > the round button at the top, or Us > Connection",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [
+   "Connection"
+  ],
+  "mustBeTrue": [
+   "it names what is shared, not what is missing, and offers no reminder for a snapshot"
+  ]
+ },
+ {
+  "id": "partner18",
+  "name": "The room and its light",
+  "where": "All pages of the partner's app",
+  "tries": [
+   "just looking around as a partner"
+  ],
+  "steps": [
+   "The room at noon and at half past ten in the evening"
+  ],
+  "mustBeTrue": [
+   "the room is drawn by day and by night",
+   "it is clearly darker at night"
+  ]
+ },
+ {
+  "id": "partner19",
+  "name": "The room falls asleep",
+  "where": "By itself, on the partner's pages",
+  "tries": [
+   "just looking around as a partner"
+  ],
+  "steps": [
+   "Touch the room and wait 15 seconds"
+  ],
+  "mustBeTrue": [
+   "it has fallen asleep: nothing moves"
+  ]
+ },
+ {
+  "id": "partner20",
+  "name": "Just look around",
+  "where": "First screen > \"I have a partner code\" > \"Just look around\"",
+  "tries": [
+   "just looking around as a partner"
+  ],
+  "steps": [
+   "Start the app again"
+  ],
+  "mustBeTrue": [
+   "the partner’s pages open without a code",
+   "it opens there next time"
+  ]
+ },
+ {
+  "id": "partner21",
+  "name": "How can I help? (offers)",
+  "where": "Partner's app > Today > a thing on the sill, \"How can I help?\" or \"More ways to help\"",
+  "tries": [
+   "just looking around as a partner"
+  ],
+  "steps": [
+   "How can I help?"
+  ],
+  "mustBeTrue": [
+   "offers with a sentence to say, steps and how to take a no"
+  ]
+ },
+ {
+  "id": "partner22",
+  "name": "Ideas for support (switch)",
+  "where": "Partner > Share mine > Being supportive > Ideas for support",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the ideas for help are there with or without the switch"
+  ]
+ },
+ {
+  "id": "partner23",
+  "name": "Send a thought",
+  "where": "Partner's app > Us > Send a thought",
+  "web": false,
+  "reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android.",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Send a thought"
+  ]
+ },
+ {
+  "id": "partner24",
+  "name": "About me",
+  "where": "To share: Partner > Share mine > About me. For a partner: Us > The small things",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [
+   "The small things: write one down"
+  ],
+  "mustBeTrue": [
+   "there is a place for them",
+   "it stands on the page"
+  ]
+ },
+ {
+  "id": "partner25",
+  "name": "The space for two",
+  "where": "On the live partner's card under Partner, or partner's app > Us > \"You and ...\" > Have a look > Turn on",
+  "web": false,
+  "reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android.",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no space for two"
+  ]
+ },
+ {
+  "id": "partner26",
+  "name": "Tonight I would like (wishes)",
+  "where": "Inside the space for two > Tonight I would like",
+  "web": false,
+  "reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android.",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no wishes"
+  ]
+ },
+ {
+  "id": "partner27",
+  "name": "Together (on one phone)",
+  "where": "Today > Tools > Together, the Care tab > Time for two, Partner > Together, or the partner's Us page",
+  "tries": [
+   "Together: cards and evenings"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it has Choose an evening",
+   "it has Easy start",
+   "it has Remember when",
+   "it has What if",
+   "it has Closer",
+   "it has Thank you",
+   "it has /^Guess me|Guess me/",
+   "it has /Tonight\\?/",
+   "it has /One minute/",
+   "it has /Ten minutes each/",
+   "it has /Massage and warmth/",
+   "it has /Coming up/",
+   "it has /Kept/"
+  ]
+ },
+ {
+  "id": "partner28",
+  "name": "Cards for two (five decks)",
+  "where": "Together > Cards for two > a deck",
+  "tries": [
+   "Together: cards and evenings"
+  ],
+  "steps": [
+   "Easy start: next, turn, keep, write my own",
+   "Open the deck again"
+  ],
+  "mustBeTrue": [
+   "Next brings another card",
+   "a card can be pushed aside",
+   "a card of your own can be written",
+   "it goes on where it was"
+  ]
+ },
+ {
+  "id": "partner29",
+  "name": "Time for two (evening on the lake)",
+  "where": "Together > Time for two > Choose an evening",
+  "tries": [
+   "Together: cards and evenings"
+  ],
+  "steps": [
+   "Time for two: 10 minutes, Easy, to the end"
+  ],
+  "mustBeTrue": [
+   "three cards, then the end",
+   "a line can be kept"
+  ]
+ },
+ {
+  "id": "partner30",
+  "name": "Guess me",
+  "where": "Together > Something to do > Guess me",
+  "tries": [
+   "Together: games"
+  ],
+  "steps": [
+   "Guess me: a whole game"
+  ],
+  "mustBeTrue": [
+   "five questions, then what you two picked, without a score"
+  ]
+ },
+ {
+  "id": "partner31",
+  "name": "Tonight?",
+  "where": "Together > Something to do > Tonight?",
+  "tries": [
+   "Together: games"
+  ],
+  "steps": [
+   "Tonight?: at home, tired, nothing; both say yes to the first, no to the rest"
+  ],
+  "mustBeTrue": [
+   "only what both liked is shown"
+  ]
+ },
+ {
+  "id": "partner32",
+  "name": "One minute",
+  "where": "Together > Something to do > One minute. One card of Time for two also opens it",
+  "tries": [
+   "Together: games"
+  ],
+  "steps": [
+   "One minute: two thumbs, then lift one"
+  ],
+  "mustBeTrue": [
+   "with both thumbs down it breathes",
+   "Hands-free runs without holding"
+  ]
+ },
+ {
+  "id": "partner33",
+  "name": "Ten minutes each",
+  "where": "Together > Something to do > Ten minutes each",
+  "tries": [
+   "Together: games"
+  ],
+  "steps": [
+   "Ten minutes each: 5 minutes, just listen, swap"
+  ],
+  "mustBeTrue": [
+   "it shows how far the turn is and can swap early",
+   "then the other one talks"
+  ]
+ },
+ {
+  "id": "partner34",
+  "name": "Massage and warmth",
+  "where": "Together > Something to do > Massage and warmth",
+  "tries": [
+   "Together: games"
+  ],
+  "steps": [
+   "Massage and warmth"
+  ],
+  "mustBeTrue": [
+   "it has /Would this feel good, or not today/",
+   "it has /Five minutes for shoulders/",
+   "it has /A hand, properly held/",
+   "it has /Something warm/",
+   "it has /Cat stretch/"
+  ]
+ },
+ {
+  "id": "partner35",
+  "name": "Our plans and dates",
+  "where": "Together > Coming up",
+  "tries": [
+   "Together: cards and evenings"
+  ],
+  "steps": [
+   "Coming up: a picnic with a day"
+  ],
+  "mustBeTrue": [
+   "it stands under Coming up with its day"
+  ]
+ },
+ {
+  "id": "partner36",
+  "name": "Kept",
+  "where": "Together > Kept",
+  "tries": [
+   "Together: cards and evenings"
+  ],
+  "steps": [
+   "Kept"
+  ],
+  "mustBeTrue": [
+   "the card is there",
+   "the line is under Kept",
+   "all can be removed"
+  ]
+ },
+ {
+  "id": "partner37",
+  "name": "Tracking and being a partner on one phone",
+  "where": "Partner > \"Shared with you\". Back: Us > Connection > \"Switch to my cycle\"",
+  "tries": [
+   "sharing from one browser to another"
+  ],
+  "steps": [
+   "Track my own cycle too",
+   "A phone that tracks opens a code"
+  ],
+  "mustBeTrue": [
+   "it is offered",
+   "the partner page opens beside their own cycle",
+   "after a restart their own Today opens"
+  ]
+ },
+ {
+  "id": "partner38",
+  "name": "Sharing safely",
+  "where": "Partner > Sharing safely. Partner's app > Connection > Sharing safely",
+  "tries": [
+   "just looking around as a partner"
+  ],
+  "steps": [
+   "Sharing safely"
+  ],
+  "mustBeTrue": [
+   "it says /You can share less/",
+   "it says /They may have kept a copy/",
+   "it says /Domestic Abuse|helpline/i",
+   "Leave goes to Today",
+   "and Back does not return"
+  ]
+ },
+ {
+  "id": "partner39",
+  "name": "The partner server",
+  "where": "No page of its own. It is only used by live codes",
+  "web": false,
+  "reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android.",
+  "tries": [
+   "closed doors and no server"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no server is named"
+  ]
+ },
+ {
+  "id": "partner40",
+  "name": "Erasing partner data",
+  "where": "Part of \"Erase everything\" in Settings",
+  "tries": [
+   "erase everything"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no partner page is left"
+  ]
+ },
+ {
+  "id": "system1",
+  "name": "Encrypted records",
+  "where": "Always on. Today > gear or initial (You) > Privacy and lock shows one line that says whether encryption is active.",
+  "reason": "Records are encrypted in IndexedDB, see the store area.",
+  "tries": [
+   "a full disk",
+   "records are encrypted"
+  ],
+  "steps": [
+   "Room again: Try again",
+   "Look through everything the browser keeps",
+   "Privacy and lock says so"
+  ],
+  "mustBeTrue": [
+   "the message goes",
+   "and after a restart Headache is there",
+   "no record, name or date can be read",
+   "after a restart the records are there",
+   "one line about encryption"
+  ]
+ },
+ {
+  "id": "system2",
+  "name": "Recovery screen",
+  "where": "Appears by itself at start with the title 'Your records could not be opened'.",
+  "tries": [
+   "records are encrypted"
+  ],
+  "steps": [
+   "Damage the stored bytes and start again"
+  ],
+  "mustBeTrue": [
+   "it says that the records could not be opened and that nothing was deleted"
+  ]
+ },
+ {
+  "id": "system3",
+  "name": "App lock with a PIN",
+  "where": "Today > gear or initial > Privacy and lock > App lock",
+  "tries": [
+   "app lock"
+  ],
+  "steps": [
+   "App lock: 1234 is refused, 2580 twice",
+   "Start the app again",
+   "Wait, then the right PIN"
+  ],
+  "mustBeTrue": [
+   "1234 is too easy",
+   "the lock is on",
+   "it asks for the PIN and shows nothing behind it",
+   "it opens"
+  ]
+ },
+ {
+  "id": "system4",
+  "name": "Waiting times after wrong PINs",
+  "where": "On the lock screen, shown as 'Too many tries' with a countdown.",
+  "tries": [
+   "app lock"
+  ],
+  "steps": [
+   "Five wrong PINs"
+  ],
+  "mustBeTrue": [
+   "then it has to wait",
+   "starting again does not give a free try"
+  ]
+ },
+ {
+  "id": "system5",
+  "name": "Face or fingerprint",
+  "where": "Today > gear or initial > Privacy and lock > Face or fingerprint (visible once the app lock is on)",
+  "web": false,
+  "reason": "Android's fingerprint check. On the web a passkey (Face ID, Touch ID) can open a passphrase instead, see the store area.",
+  "tries": [
+   "what only Android has",
+   "app lock"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Android fingerprint row",
+   "a face or fingerprint row shows only if it can work here"
+  ]
+ },
+ {
+  "id": "system6",
+  "name": "Forgotten PIN",
+  "where": "Lock screen > Forgot PIN?",
+  "tries": [
+   "app lock"
+  ],
+  "steps": [
+   "Forgot PIN?"
+  ],
+  "mustBeTrue": [
+   "it says honestly what is possible",
+   "it offers no phone screen lock, which a browser cannot ask"
+  ]
+ },
+ {
+  "id": "system7",
+  "name": "Lock after leaving",
+  "where": "Today > gear or initial > Privacy and lock > Lock after leaving (visible once the app lock is on)",
+  "tries": [
+   "app lock"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "Lock after leaving has three choices"
+  ]
+ },
+ {
+  "id": "system8",
+  "name": "Hide in recent apps",
+  "where": "Today > gear or initial > Privacy and lock > Hide in recent apps",
+  "web": false,
+  "reason": "A website cannot stop screenshots or change the picture in the app switcher.",
+  "tries": [
+   "what only Android has",
+   "app lock"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no screenshot blocking",
+   "it does not promise to block screenshots"
+  ]
+ },
+ {
+  "id": "system9",
+  "name": "Back up",
+  "where": "Today > gear or initial > Backup, or Your data > Back up",
+  "tries": [
+   "backup and restore",
+   "share sheet that needs a second tap"
+  ],
+  "steps": [
+   "Back up with a passphrase",
+   "The encrypted file took 1515 ms",
+   "On a computer it downloads",
+   "The encrypted file took 3231 ms"
+  ],
+  "mustBeTrue": [
+   "two different ones are refused",
+   "a .cyclecare file named after the day goes to the share sheet",
+   "nothing in it can be read",
+   "when the tap was too long ago, a sheet says that the file is ready",
+   "the next tap opens the share sheet",
+   "and the page says it was saved",
+   "a file with the same name and readable contents"
+  ]
+ },
+ {
+  "id": "system10",
+  "name": "Restore a backup",
+  "where": "Today > gear or initial > Your data > Restore a backup. Also on the welcome screen of a new install.",
+  "tries": [
+   "backup and restore"
+  ],
+  "steps": [
+   "Restore it in another, empty browser: wrong passphrase first",
+   "Replace all with a backup made by the code phones run, then undo",
+   "Files that are no backup",
+   "Copied text of version 2.4"
+  ],
+  "mustBeTrue": [
+   "a wrong passphrase is told",
+   "the preview counts periods and days",
+   "Today opens with the same estimate",
+   "the note came along",
+   "there is a backup made by the phone’s code",
+   "it can be read",
+   "its records are there and the others gone",
+   "undo brings the others back",
+   "a cut file is refused in words",
+   "one from a newer app too",
+   "it is looked at"
+  ]
+ },
+ {
+  "id": "system11",
+  "name": "Export as spreadsheet",
+  "where": "Today > gear or initial > Your data > Export as spreadsheet",
+  "tries": [
+   "spreadsheet"
+  ],
+  "steps": [
+   "Create and share CSV with nothing extra"
+  ],
+  "mustBeTrue": [
+   "a CSV named after the day goes to the share sheet",
+   "one row for each day, oldest first",
+   "notes and private answers are left out"
+  ]
+ },
+ {
+  "id": "system12",
+  "name": "Erase everything",
+  "where": "Today > gear or initial > Your data > Erase everything. Also behind Forgot PIN? on the lock screen.",
+  "tries": [
+   "erase everything"
+  ],
+  "steps": [
+   "the box holds: ERASE"
+  ],
+  "mustBeTrue": [
+   "it lists what goes and says that files stay",
+   "the button waits for the word",
+   "the app starts as new",
+   "nothing is left in the browser",
+   "and stays new after a restart"
+  ]
+ },
+ {
+  "id": "system13",
+  "name": "Reminders",
+  "where": "Today > gear or initial > Reminders",
+  "tries": [
+   "reminders"
+  ],
+  "steps": [
+   "Water on"
+  ],
+  "mustBeTrue": [
+   "there is Period coming up",
+   "there is /Period later than expected/",
+   "there is /Pill/",
+   "there is /Water/",
+   "there is /Daily check-in/",
+   "there is /Breast check/",
+   "there is /Add your own/",
+   "it is a row with its next time"
+  ]
+ },
+ {
+  "id": "system14",
+  "name": "Changing a reminder",
+  "where": "Reminders > tap a row, or its time",
+  "tries": [
+   "reminders"
+  ],
+  "steps": [
+   "Change it: every 2 hours"
+  ],
+  "mustBeTrue": [
+   "first time, last time and a gap",
+   "the choice is recorded"
+  ]
+ },
+ {
+  "id": "system15",
+  "name": "What the lock screen may say",
+  "where": "Reminders > Privacy and quiet hours > On the lock screen",
+  "tries": [
+   "reminders"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no lock screen choice that cannot be kept"
+  ]
+ },
+ {
+  "id": "system16",
+  "name": "Quiet hours",
+  "where": "Reminders > Privacy and quiet hours > Quiet hours",
+  "tries": [
+   "reminders"
+  ],
+  "steps": [
+   "Quiet hours on",
+   "Add my own for in a minute"
+  ],
+  "mustBeTrue": [
+   "from 22:00 to 7:00"
+  ]
+ },
+ {
+  "id": "system17",
+  "name": "Done and Snooze buttons",
+  "where": "On the notification of a Pill, Patch, Ring, Injection or medicine reminder",
+  "reason": "There are no buttons on a notification without notifications. The card inside the app has them.",
+  "tries": [
+   "reminders"
+  ],
+  "steps": [
+   "A pill reminder due now, with the app open",
+   "Pill row: Pill Every day, next today | Pill | Pill, time, 9:00 PM"
+  ],
+  "mustBeTrue": [
+   "a card inside the app says it and can be marked as done"
+  ]
+ },
+ {
+  "id": "system18",
+  "name": "Arriving on time, and after a restart",
+  "where": "Reminders > notices at the top, and 'If a reminder does not arrive' at the bottom",
+  "reason": "Nothing arrives while the app is closed. The page says so and offers a calendar file.",
+  "tries": [
+   "reminders"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it says plainly that nothing arrives while the app is closed",
+   "no Android words: battery, exact time, phone settings"
+  ]
+ },
+ {
+  "id": "system19",
+  "name": "Appointment and other one-time notices",
+  "where": "Set where the thing itself is: Pregnancy appointments, Contraception dates, the period product timer, and the partner's own reminder",
+  "tries": [
+   "reminders"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "one-time notices use the same way: see the products timer"
+  ]
+ },
+ {
+  "id": "system20",
+  "name": "Home-screen widgets: how they work",
+  "where": "Today > gear or initial > Home screen widgets (page title: Widgets). They can also be added from the phone's own widget list.",
+  "web": false,
+  "reason": "A website cannot put widgets on the home screen.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no row about home screen widgets"
+  ]
+ },
+ {
+  "id": "system21",
+  "name": "Ring widget",
+  "where": "Today > gear or initial > Home screen widgets > Ring",
+  "web": false,
+  "reason": "A website cannot put widgets on the home screen.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Ring widget is offered"
+  ]
+ },
+ {
+  "id": "system22",
+  "name": "Week widget",
+  "where": "Today > gear or initial > Home screen widgets > Week",
+  "web": false,
+  "reason": "A website cannot put widgets on the home screen.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Week widget is offered"
+  ]
+ },
+ {
+  "id": "system23",
+  "name": "Quick log widget",
+  "where": "Today > gear or initial > Home screen widgets > Quick log",
+  "web": false,
+  "reason": "A website cannot put widgets on the home screen.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Quick log widget is offered"
+  ]
+ },
+ {
+  "id": "system24",
+  "name": "Countdown widget",
+  "where": "Today > gear or initial > Home screen widgets > Countdown",
+  "web": false,
+  "reason": "A website cannot put widgets on the home screen.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Countdown widget is offered"
+  ]
+ },
+ {
+  "id": "system25",
+  "name": "Overview widget",
+  "where": "Today > gear or initial > Home screen widgets > Overview",
+  "web": false,
+  "reason": "A website cannot put widgets on the home screen.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Overview widget is offered"
+  ]
+ },
+ {
+  "id": "system26",
+  "name": "Companion widget",
+  "where": "Today > gear or initial > Home screen widgets > Companion",
+  "web": false,
+  "reason": "A website cannot put widgets on the home screen.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Companion widget is offered"
+  ]
+ },
+ {
+  "id": "system27",
+  "name": "Discreet widgets",
+  "where": "Privacy and lock > Discreet widgets, or at the end of the Widgets page",
+  "web": false,
+  "reason": "There are no widgets to make discreet.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Discreet widgets"
+  ]
+ },
+ {
+  "id": "system28",
+  "name": "Log today tile in quick settings",
+  "where": "Widgets page > More ways in > Log today in quick settings",
+  "web": false,
+  "reason": "A quick settings tile exists on Android only.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no quick settings tile"
+  ]
+ },
+ {
+  "id": "system29",
+  "name": "App shortcuts",
+  "where": "Hold the CycleCare icon on the home screen",
+  "web": false,
+  "reason": "Shortcuts on the app's icon: Safari ignores them for home screen apps.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no app shortcuts are promised"
+  ]
+ },
+ {
+  "id": "system30",
+  "name": "Secret icon and name",
+  "where": "Today > gear or initial > Secret icon and name (page title: App icon)",
+  "web": false,
+  "reason": "A website cannot change its icon or name once it is on the home screen.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Secret icon and name"
+  ]
+ },
+ {
+  "id": "system31",
+  "name": "You: the settings page",
+  "where": "Today > gear, or the round initial once a name is set",
+  "tries": [
+   "settings pages"
+  ],
+  "steps": [
+   "Name and birth year"
+  ],
+  "mustBeTrue": [
+   "it has /Partner/",
+   "it has /Reminders/",
+   "it has /Report/",
+   "it has /Backup/",
+   "it has Your cycle",
+   "it has This app",
+   "it has Health and learning",
+   "it has /About and help/",
+   "no row for what only Android has",
+   "the name changed",
+   "a water goal can be set"
+  ]
+ },
+ {
+  "id": "system32",
+  "name": "Search settings",
+  "where": "You > magnifier at the top",
+  "tries": [
+   "settings pages"
+  ],
+  "steps": [
+   "Search \"pounds\" and \"password\""
+  ],
+  "mustBeTrue": [
+   "\"password\" finds the app lock",
+   "\"widget\" finds nothing for Android",
+   "\"pounds\" finds weight"
+  ]
+ },
+ {
+  "id": "system33",
+  "name": "Predictions settings",
+  "where": "You > Predictions",
+  "tries": [
+   "settings pages"
+  ],
+  "steps": [
+   "Predictions: fertile window off, cycle length 30"
+  ],
+  "mustBeTrue": [
+   "it has Estimate my next period",
+   "it has Fertile window",
+   "it has Ovulation day",
+   "it has Cycle pattern checks",
+   "it has Usual cycle length",
+   "it has Luteal phase",
+   "it has Cycles left out",
+   "no fertile days in the calendar"
+  ]
+ },
+ {
+  "id": "system34",
+  "name": "Units, week start and dates",
+  "where": "You > Appearance and units > Units and calendar",
+  "tries": [
+   "settings pages"
+  ],
+  "steps": [
+   "It opens Units: °F, lb, oz, week from Sunday"
+  ],
+  "mustBeTrue": [
+   "the right page opens at the setting",
+   "the calendar starts on Sunday",
+   "water is counted in ounces",
+   "the record stays in ml"
+  ]
+ },
+ {
+  "id": "system35",
+  "name": "Companion settings",
+  "where": "You > Companion",
+  "tries": [
+   "companion"
+  ],
+  "steps": [
+   "Settings > Companion: Show"
+  ],
+  "mustBeTrue": [
+   "it is on Show, and says where the companion is",
+   "four animals, the name and the notes switch"
+  ]
+ },
+ {
+  "id": "system36",
+  "name": "Your data page",
+  "where": "You > Your data",
+  "tries": [
+   "backup and restore"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "it has Back up",
+   "it has Restore a backup",
+   "it has Export as spreadsheet",
+   "it has Report for a clinician",
+   "it has Erase everything",
+   "no Health Connect row",
+   "it says that records live in this browser only"
+  ]
+ },
+ {
+  "id": "system37",
+  "name": "About and help",
+  "where": "You > About and help",
+  "tries": [
+   "settings pages"
+  ],
+  "steps": [
+   "About and help"
+  ],
+  "mustBeTrue": [
+   "it has /Version/",
+   "it has /Privacy policy/",
+   "it has /Terms/",
+   "it has /Get support/",
+   "it has /Look around/",
+   "it has /Show tips again/",
+   "it has /Open-source licences/",
+   "the policy opens on the website"
+  ]
+ },
+ {
+  "id": "system38",
+  "name": "Eight colour palettes",
+  "where": "You > Appearance and units > Colours",
+  "tries": [
+   "looks"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "there is Plum",
+   "there is Lavender",
+   "there is Mint",
+   "there is Peach",
+   "there is Ocean",
+   "there is Rose",
+   "there is Teal",
+   "there is Berry",
+   "Ocean is chosen and the page changes"
+  ]
+ },
+ {
+  "id": "system39",
+  "name": "Light and dark",
+  "where": "You > Appearance and units > Theme",
+  "tries": [
+   "looks",
+   "every page, dark"
+  ],
+  "steps": [
+   "Dark",
+   "Today",
+   "Calendar",
+   "Insights",
+   "Care",
+   "Log",
+   "You",
+   "Appearance",
+   "Predictions",
+   "Your data",
+   "Privacy",
+   "Reminders",
+   "Report",
+   "Journal",
+   "Medicines",
+   "Pain map",
+   "Period care",
+   "Birth control",
+   "Health",
+   "Library",
+   "Relax",
+   "Courses",
+   "Self-care",
+   "Together",
+   "Assistant",
+   "Partner"
+  ],
+  "mustBeTrue": [
+   "the page is dark",
+   "Today: nothing is wider than the screen",
+   "Calendar: nothing is wider than the screen",
+   "Insights: nothing is wider than the screen",
+   "Care: nothing is wider than the screen",
+   "Log: nothing is wider than the screen",
+   "You: nothing is wider than the screen",
+   "Appearance: nothing is wider than the screen",
+   "Predictions: nothing is wider than the screen",
+   "Your data: nothing is wider than the screen",
+   "Privacy: nothing is wider than the screen",
+   "Reminders: nothing is wider than the screen",
+   "Report: nothing is wider than the screen",
+   "Journal: nothing is wider than the screen",
+   "Medicines: nothing is wider than the screen",
+   "Pain map: nothing is wider than the screen",
+   "Period care: nothing is wider than the screen",
+   "Birth control: nothing is wider than the screen",
+   "Health: nothing is wider than the screen",
+   "Library: nothing is wider than the screen",
+   "Relax: nothing is wider than the screen",
+   "Courses: nothing is wider than the screen",
+   "Self-care: nothing is wider than the screen",
+   "Together: nothing is wider than the screen",
+   "Assistant: nothing is wider than the screen",
+   "Partner: nothing is wider than the screen"
+  ]
+ },
+ {
+  "id": "system40",
+  "name": "Liquid Glass surfaces",
+  "where": "Everywhere in the app",
+  "tries": [
+   "looks"
+  ],
+  "steps": [
+   "Today on glass, scrolled"
+  ],
+  "mustBeTrue": [
+   "the shaders loaded without an error"
+  ]
+ },
+ {
+  "id": "system41",
+  "name": "Glass quality",
+  "where": "You > Appearance and units > Glass",
+  "tries": [
+   "looks",
+   "smoothness"
+  ],
+  "steps": [
+   "Glass: Frosted, Simple, Auto",
+   "Today, scrolling: 108 frames, middle 50 ms, slowest tenth from 150 ms, longest 617 ms",
+   "Calendar, opening: 39 frames, middle 17 ms, slowest tenth from 150 ms, longest 383 ms",
+   "Calendar, scrolling: 91 frames, middle 67 ms, slowest tenth from 117 ms, longest 300 ms",
+   "Insights, opening: 34 frames, middle 17 ms, slowest tenth from 100 ms, longest 167 ms",
+   "Insights, scrolling: 63 frames, middle 100 ms, slowest tenth from 167 ms, longest 250 ms",
+   "Care, opening: 34 frames, middle 17 ms, slowest tenth from 117 ms, longest 233 ms",
+   "Care, scrolling: 72 frames, middle 83 ms, slowest tenth from 183 ms, longest 350 ms",
+   "Log, opening: 57 frames, middle 17 ms, slowest tenth from 133 ms, longest 283 ms",
+   "Log, scrolling: 84 frames, middle 83 ms, slowest tenth from 167 ms, longest 333 ms",
+   "Two frames take 118, 153, 85, 126, 83 ms",
+   "Today, scrolling: 60 frames, middle 152 ms, slowest tenth from 203 ms, longest 772 ms",
+   "Calendar, opening: 32 frames, middle 43 ms, slowest tenth from 184 ms, longest 399 ms",
+   "Calendar, scrolling: 74 frames, middle 84 ms, slowest tenth from 133 ms, longest 562 ms",
+   "Insights, opening: 32 frames, middle 45 ms, slowest tenth from 53 ms, longest 417 ms",
+   "Insights, scrolling: 76 frames, middle 133 ms, slowest tenth from 171 ms, longest 191 ms",
+   "Care, opening: 27 frames, middle 54 ms, slowest tenth from 180 ms, longest 278 ms",
+   "Care, scrolling: 69 frames, middle 134 ms, slowest tenth from 182 ms, longest 277 ms",
+   "Log, opening: 65 frames, middle 17 ms, slowest tenth from 17 ms, longest 836 ms",
+   "Log, scrolling: 73 frames, middle 126 ms, slowest tenth from 172 ms, longest 661 ms",
+   "Two frames take 302, 383, 129, 33, 34 ms"
+  ],
+  "mustBeTrue": [
+   "/^Frosted/ can be chosen",
+   "/^Simple/ can be chosen",
+   "/^Clear/ can be chosen",
+   "/^Auto/ can be chosen",
+   "it was measured; numbers of a machine without a graphics chip say little about a phone"
+  ]
+ },
+ {
+  "id": "system42",
+  "name": "Tab bar with a sliding lens",
+  "where": "Today, Calendar, Insights and Care",
+  "tries": [
+   "bar and today"
+  ],
+  "steps": [
+   "Slide a finger along the bar"
+  ],
+  "mustBeTrue": [
+   "the tab under the finger opens when it lifts"
+  ]
+ },
+ {
+  "id": "system43",
+  "name": "Springs and motion",
+  "where": "Everywhere in the app",
+  "tries": [
+   "looks"
+  ],
+  "steps": [
+   "With reduced motion a sheet is there at once"
+  ],
+  "mustBeTrue": [
+   "a sheet opens, and stands where it belongs from the start"
+  ]
+ },
+ {
+  "id": "system44",
+  "name": "Reduced motion and reduced transparency",
+  "where": "You > Appearance and units > Motion, and Reduce transparency",
+  "tries": [
+   "looks",
+   "every page, reduced motion"
+  ],
+  "steps": [
+   "Motion reduced, transparency reduced",
+   "Today",
+   "Calendar",
+   "Insights",
+   "Care",
+   "Log",
+   "You",
+   "Appearance",
+   "Predictions",
+   "Your data",
+   "Privacy",
+   "Reminders",
+   "Report",
+   "Journal",
+   "Medicines",
+   "Pain map",
+   "Period care",
+   "Birth control",
+   "Health",
+   "Library",
+   "Relax",
+   "Courses",
+   "Self-care",
+   "Together",
+   "Assistant",
+   "Partner"
+  ],
+  "mustBeTrue": [
+   "the app goes on",
+   "with the phone’s reduced motion the companion stands still",
+   "Today: nothing is wider than the screen",
+   "Calendar: nothing is wider than the screen",
+   "Insights: nothing is wider than the screen",
+   "Care: nothing is wider than the screen",
+   "Log: nothing is wider than the screen",
+   "You: nothing is wider than the screen",
+   "Appearance: nothing is wider than the screen",
+   "Predictions: nothing is wider than the screen",
+   "Your data: nothing is wider than the screen",
+   "Privacy: nothing is wider than the screen",
+   "Reminders: nothing is wider than the screen",
+   "Report: nothing is wider than the screen",
+   "Journal: nothing is wider than the screen",
+   "Medicines: nothing is wider than the screen",
+   "Pain map: nothing is wider than the screen",
+   "Period care: nothing is wider than the screen",
+   "Birth control: nothing is wider than the screen",
+   "Health: nothing is wider than the screen",
+   "Library: nothing is wider than the screen",
+   "Relax: nothing is wider than the screen",
+   "Courses: nothing is wider than the screen",
+   "Self-care: nothing is wider than the screen",
+   "Together: nothing is wider than the screen",
+   "Assistant: nothing is wider than the screen",
+   "Partner: nothing is wider than the screen"
+  ]
+ },
+ {
+  "id": "system45",
+  "name": "Large text, contrast and screen readers",
+  "where": "Follows the phone's own settings",
+  "tries": [
+   "typing with a screen reader, away and back",
+   "links, errors, licences and icons",
+   "every page, 200 percent text at 320 px, dark",
+   "lost picture surface",
+   "every page, 320 px",
+   "typing as everyone does, without a screen reader"
+  ],
+  "steps": [
+   "Open the assistant, go to the box, type, go to another button, come back, type again",
+   "Today",
+   "Calendar",
+   "Insights",
+   "Care",
+   "Log",
+   "You",
+   "Appearance",
+   "Predictions",
+   "Your data",
+   "Privacy",
+   "Reminders",
+   "Report",
+   "Journal",
+   "Medicines",
+   "Pain map",
+   "Period care",
+   "Birth control",
+   "Health",
+   "Library",
+   "Relax",
+   "Courses",
+   "Self-care",
+   "Together",
+   "Assistant",
+   "Partner",
+   "Today: the browser takes the drawing surface away",
+   "Care: the browser takes the drawing surface away",
+   "Insights: the browser takes the drawing surface away",
+   "Learn where things are with one browser, press them in another that has no screen reader"
+  ],
+  "mustBeTrue": [
+   "\"first words\" is in the box",
+   "and the app knows it: Send can be pressed",
+   "\"second words\" is in the box",
+   "\"third words\" is in the box",
+   "every button says what it is",
+   "a press without a finger works",
+   "Today: nothing is wider than the screen",
+   "Calendar: nothing is wider than the screen",
+   "Insights: nothing is wider than the screen",
+   "Care: nothing is wider than the screen",
+   "Log: nothing is wider than the screen",
+   "You: nothing is wider than the screen",
+   "Appearance: nothing is wider than the screen",
+   "Predictions: nothing is wider than the screen",
+   "Your data: nothing is wider than the screen",
+   "Privacy: nothing is wider than the screen",
+   "Reminders: nothing is wider than the screen",
+   "Report: nothing is wider than the screen",
+   "Journal: nothing is wider than the screen",
+   "Medicines: nothing is wider than the screen",
+   "Pain map: nothing is wider than the screen",
+   "Period care: nothing is wider than the screen",
+   "Birth control: nothing is wider than the screen",
+   "Health: nothing is wider than the screen",
+   "Library: nothing is wider than the screen",
+   "Relax: nothing is wider than the screen",
+   "Courses: nothing is wider than the screen",
+   "Self-care: nothing is wider than the screen",
+   "Together: nothing is wider than the screen",
+   "Assistant: nothing is wider than the screen",
+   "Partner: nothing is wider than the screen",
+   "there was one to take",
+   "Today is drawn again by itself",
+   "Care is drawn again by itself",
+   "Insights is drawn again by itself",
+   "and the app goes on",
+   "tap 1 on the box brings up the keyboard",
+   "\"blorft\" is typed",
+   "the talk stands still until one tap on Send, then it goes on",
+   "tap 2 on the box brings up the keyboard",
+   "\"what is spotting\" is typed"
+  ]
+ },
+ {
+  "id": "system46",
+  "name": "Typography",
+  "where": "Everywhere in the app",
+  "tries": [
+   "links, errors, licences and icons"
+  ],
+  "steps": [
+   "Fonts"
+  ],
+  "mustBeTrue": [
+   "all from this website, DM Sans and Fraunces among them"
+  ]
+ },
+ {
+  "id": "system47",
+  "name": "Interface icons",
+  "where": "Everywhere in the app",
+  "tries": [
+   "links, errors, licences and icons"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "the icon font is loaded"
+  ]
+ },
+ {
+  "id": "system48",
+  "name": "Symbols",
+  "where": "In the log, the calendar, settings and other lists",
+  "tries": [
+   "links, errors, licences and icons"
+  ],
+  "steps": [
+   "The symbols of the log are looked at on the pictures of \"every answer in the log\""
+  ],
+  "mustBeTrue": [
+   "symbols draw without an error"
+  ]
+ },
+ {
+  "id": "system49",
+  "name": "Haptics",
+  "where": "You > Appearance and units > Haptics",
+  "tries": [
+   "looks"
+  ],
+  "steps": [
+   "Haptics switch"
+  ],
+  "mustBeTrue": [
+   "iPhones do not let a website vibrate, so the switch is not shown there"
+  ]
+ },
+ {
+  "id": "system50",
+  "name": "How the app is built",
+  "where": "For developers",
+  "tries": [
+   "links, errors, licences and icons"
+  ],
+  "steps": [
+   "With a screen reader: press by what VoiceOver would do"
+  ],
+  "mustBeTrue": [
+   "the program is this version"
+  ]
+ },
+ {
+  "id": "system51",
+  "name": "Pages and links",
+  "where": "For developers",
+  "tries": [
+   "links, errors, licences and icons"
+  ],
+  "steps": [
+   "The browser’s Back"
+  ],
+  "mustBeTrue": [
+   "an address that does not exist does not break the start",
+   "no page name or record gets into the address or title",
+   "goes from the Journal to Today"
+  ]
+ },
+ {
+  "id": "system52",
+  "name": "Packages",
+  "where": "You > About and help > Open-source licences",
+  "tries": [
+   "settings pages"
+  ],
+  "steps": [
+   "Open-source licences"
+  ],
+  "mustBeTrue": [
+   "packages are listed"
+  ]
+ },
+ {
+  "id": "system53",
+  "name": "Automatic tests",
+  "where": "For developers",
+  "web": false,
+  "reason": "Not a part of the app: automatic tests.",
+  "tries": [],
+  "steps": [],
+  "mustBeTrue": []
+ },
+ {
+  "id": "system54",
+  "name": "Automatic checks on GitHub",
+  "where": "For developers: .github/workflows",
+  "web": false,
+  "reason": "Not a part of the app: automatic checks on GitHub.",
+  "tries": [],
+  "steps": [],
+  "mustBeTrue": []
+ },
+ {
+  "id": "system55",
+  "name": "Making a release",
+  "where": "For developers: Build & Release workflow",
+  "web": false,
+  "reason": "Not a part of the app: the release workflow.",
+  "tries": [],
+  "steps": [],
+  "mustBeTrue": []
+ },
+ {
+  "id": "system56",
+  "name": "Android permissions and why",
+  "where": "Android settings > Apps > CycleCare > Permissions",
+  "web": false,
+  "reason": "Android permissions. A browser asks for none here.",
+  "tries": [
+   "what only Android has"
+  ],
+  "steps": [],
+  "mustBeTrue": [
+   "no Android permissions are named"
+  ]
+ },
+ {
+  "id": "system57",
+  "name": "Website",
+  "where": "cyclecare.lekhanhr.online",
+  "web": false,
+  "reason": "Not a part of the app: the website.",
+  "tries": [],
+  "steps": [],
+  "mustBeTrue": []
+ }
+]

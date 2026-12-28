@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/platform/hand_out.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../core/utils/calendar_day.dart';
@@ -30,6 +32,10 @@ import 'log_tiles.dart' show LogWrap, recordedSymbol;
 final reportSharerProvider =
     Provider<Future<void> Function(Uint8List bytes, String name, String mime)>(
       (_) => (bytes, name, mime) async {
+        if (kIsWeb) {
+          await HandOut.file(bytes, name: name, mime: mime);
+          return;
+        }
         await SharePlus.instance.share(
           ShareParams(
             files: [XFile.fromData(bytes, mimeType: mime, name: name)],

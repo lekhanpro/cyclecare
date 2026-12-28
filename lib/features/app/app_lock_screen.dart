@@ -5,9 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/services/security_service.dart';
+import '../../core/storage/web/web_records.dart';
 import '../../core/theme/cyclecare_theme.dart';
 import '../../widgets/widgets.dart';
 import '../settings/application/app_lock_controller.dart';
+import '../settings/passphrase_field.dart';
 import '../system/domain/app_look.dart';
 import 'erase_confirm.dart';
 import 'pin_entry.dart';
@@ -32,7 +34,7 @@ import 'pin_entry.dart';
 
 enum _Gate { checking, locked, open }
 
-enum _Page { pin, forgot, newPin, erase }
+enum _Page { pin, forgot, phrase, newPin, erase }
 
 class AppLockScreen extends ConsumerStatefulWidget {
   const AppLockScreen({
@@ -111,7 +113,9 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
       _type = LockType.pin;
     }
     if (!mounted) return;
-    if (!_enabled) {
+    // In a browser the passphrase or passkey was asked for a moment ago.
+    final unlocked = WebRecords.instance?.takeJustUnlocked() ?? false;
+    if (!_enabled || unlocked) {
       _open();
       return;
     }
@@ -250,6 +254,18 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
     });
   }
 
+  /// The records only open with a passphrase, so it can replace the PIN.
+  bool get _phraseReset => WebRecords.instance?.vault.protected ?? false;
+
+  Future<String?> _confirmPhrase(String phrase) async {
+    final confirmed = await _security.confirmDeviceOwner(
+      proof: () => WebRecords.instance!.vault.confirmWithPhrase(phrase),
+    );
+    if (!confirmed) return 'That is not your passphrase';
+    if (mounted) setState(() => _page = _Page.newPin);
+    return null;
+  }
+
   Future<String?> _resetPin(String pin) async {
     await _security.resetPin(pin);
     if (mounted) _open();
@@ -342,13 +358,24 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
           heading('Forgot your PIN?'),
           smallGap,
           copy(
-            _deviceReset
+            _phraseReset
+                ? 'Your PIN cannot be looked up. Your passphrase lets you '
+                    'choose a new one. Your records stay.'
+                : _deviceReset
                 ? 'Your PIN cannot be looked up. Unlock with this phone\'s '
                     'own screen lock to choose a new one. Your records stay.'
                 : 'Your PIN cannot be looked up. The only other way in is to '
                     'erase ${CurrentLook.value.appName} on this phone and start over.',
           ),
           gap,
+          if (_phraseReset) ...[
+            PrimaryButton(
+              label: 'Use my passphrase',
+              icon: AppIcons.key,
+              onPressed: () => setState(() => _page = _Page.phrase),
+            ),
+            smallGap,
+          ],
           if (_deviceReset) ...[
             PrimaryButton(
               label: 'Use phone screen lock',
@@ -376,6 +403,16 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
             }),
           ),
         ],
+      _Page.phrase => [
+          heading('Enter your passphrase'),
+          gap,
+          _PhraseCheck(onSubmit: _confirmPhrase),
+          smallGap,
+          _TextAction(
+            label: 'Back',
+            onTap: () => setState(() => _page = _Page.forgot),
+          ),
+        ],
       _Page.newPin => [NewPinEntry(onChosen: _resetPin)],
       _Page.erase => [
           heading('Erase ${CurrentLook.value.appName}?'),
@@ -394,6 +431,57 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen>
         ],
     };
   }
+}
+
+class _PhraseCheck extends StatefulWidget {
+  const _PhraseCheck({required this.onSubmit});
+
+  /// Null when it was right.
+  final Future<String?> Function(String phrase) onSubmit;
+
+  @override
+  State<_PhraseCheck> createState() => _PhraseCheckState();
+}
+
+class _PhraseCheckState extends State<_PhraseCheck> {
+  final _phrase = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _phrase.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy || _phrase.text.isEmpty) return;
+    setState(() => _busy = true);
+    await WidgetsBinding.instance.endOfFrame;
+    final error = await widget.onSubmit(_phrase.text);
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PassphraseField(
+            controller: _phrase,
+            label: 'Passphrase',
+            error: _error,
+            enabled: !_busy,
+            onSubmitted: _submit,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          PrimaryButton(label: 'Continue', loading: _busy, onPressed: _submit),
+        ],
+      );
 }
 
 /// Quiet on purpose: this is the app keeping itself closed, not a page.

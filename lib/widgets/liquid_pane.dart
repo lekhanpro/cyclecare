@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../core/platform/platform_parts.dart';
 import '../core/theme/app_motion.dart';
 import 'glass.dart';
 import 'glass_outline.dart';
@@ -278,9 +279,12 @@ class _RenderPane extends RenderProxyBox {
     for (var i = 0; i < values.length; i++) {
       shader.setFloat(i, values[i]);
     }
+    // The frosted wallpaper is tiny. Read without smoothing, each of its dots is
+    // a faint square on the card, which an iPhone's screen shows.
+    final quality = isIphone ? ui.FilterQuality.low : ui.FilterQuality.none;
     shader
-      ..setImageSampler(0, wallpaper!.sharp)
-      ..setImageSampler(1, wallpaper.soft);
+      ..setImageSampler(0, wallpaper!.sharp, filterQuality: quality)
+      ..setImageSampler(1, wallpaper.soft, filterQuality: quality);
     final recorder = ui.PictureRecorder();
     Canvas(recorder).drawRect(
       (at & size).inflate(0.5),

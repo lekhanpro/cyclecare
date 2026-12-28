@@ -1,0 +1,1597 @@
+[
+{
+"id": "daily1",
+"name": "Main navigation bar",
+"where": "Bottom of every main screen: Today, Calendar, Insights, Care, and the round Log button",
+"web": true
+},
+{
+"id": "daily2",
+"name": "Today screen",
+"where": "Bottom bar > Today",
+"web": true
+},
+{
+"id": "daily3",
+"name": "Cycle ring",
+"where": "Today > the ring",
+"web": true
+},
+{
+"id": "daily4",
+"name": "Week strip",
+"where": "Today > the row of days under the date",
+"web": true
+},
+{
+"id": "daily5",
+"name": "Quick buttons on Today",
+"where": "Today > the round buttons under the ring",
+"web": true
+},
+{
+"id": "daily6",
+"name": "When a period is due or late",
+"where": "Today > the ring and the buttons under it, when the likely days have begun",
+"web": true
+},
+{
+"id": "daily7",
+"name": "Period records and their rules",
+"where": "Today, Log > Flow, or Calendar",
+"web": true
+},
+{
+"id": "daily8",
+"name": "Today's log card",
+"where": "Today > Today's log",
+"web": true
+},
+{
+"id": "daily9",
+"name": "Full log and its categories",
+"where": "The round Log button, or Today > Open log, or a day in the calendar",
+"web": true
+},
+{
+"id": "daily10",
+"name": "Numbers in the log",
+"where": "Log > Numbers",
+"web": true
+},
+{
+"id": "daily11",
+"name": "Tap again to make a symptom stronger",
+"where": "Log > any symptom, or the picks at the top of the log",
+"web": true
+},
+{
+"id": "daily12",
+"name": "Automatic saving, Undo and Done",
+"where": "Log > the Undo arrow and Done at the bottom, after a change",
+"web": true
+},
+{
+"id": "daily13",
+"name": "Likely picks and starred items",
+"where": "Log > first card (Likely today, Often logged or Quick picks)",
+"web": true
+},
+{
+"id": "daily14",
+"name": "Same as yesterday",
+"where": "Log > Same as yesterday",
+"web": true
+},
+{
+"id": "daily15",
+"name": "Choosing and ordering log categories",
+"where": "Log > Customise",
+"web": true
+},
+{
+"id": "daily16",
+"name": "Hide private sections",
+"where": "Log > Hide private / Show private",
+"web": true
+},
+{
+"id": "daily17",
+"name": "Your own tags",
+"where": "Log > Notes and tags > Your own tags, or Log > search > Add as your own tag",
+"web": true
+},
+{
+"id": "daily18",
+"name": "Log search",
+"where": "Log > the magnifying glass",
+"web": true
+},
+{
+"id": "daily19",
+"name": "Say it in your own words (Tell CycleCare)",
+"where": "Log > Say it in your own words",
+"web": true
+},
+{
+"id": "daily20",
+"name": "Notes",
+"where": "Log > Notes and tags",
+"web": true
+},
+{
+"id": "daily21",
+"name": "Journal",
+"where": "Today > Tools > Journal, or Settings > Tools, or Care",
+"web": true
+},
+{
+"id": "daily22",
+"name": "Calendar: month and day",
+"where": "Bottom bar > Calendar > Month",
+"web": true
+},
+{
+"id": "daily23",
+"name": "Calendar: year and list",
+"where": "Calendar > Year, or Calendar > List",
+"web": true
+},
+{
+"id": "daily24",
+"name": "Painting and correcting periods",
+"where": "Calendar > Edit period dates (Add period dates when there are none)",
+"web": true
+},
+{
+"id": "daily25",
+"name": "Water",
+"where": "Today > Water button, the Water row in today's care card, or Log > Numbers > Water",
+"web": true
+},
+{
+"id": "daily26",
+"name": "Today's care card",
+"where": "Today > under Today's log",
+"web": true
+},
+{
+"id": "daily27",
+"name": "For you today",
+"where": "Today > For you today",
+"web": true
+},
+{
+"id": "daily28",
+"name": "Important note on Today",
+"where": "Today > under the quick buttons",
+"web": true
+},
+{
+"id": "daily29",
+"name": "Cards about your cycles",
+"where": "Today > scroll down",
+"web": true
+},
+{
+"id": "daily30",
+"name": "Tools, partner and companion on Today",
+"where": "Today > Tools, and the cards at the end of the page",
+"web": true
+},
+{
+"id": "daily31",
+"name": "Estimate of the next period",
+"where": "Today > the ring, and Calendar",
+"web": true
+},
+{
+"id": "daily32",
+"name": "How the estimate learns",
+"where": "Today > the ring > tap the range > Why this estimate",
+"web": true
+},
+{
+"id": "daily33",
+"name": "Periods that were not logged",
+"where": "Today > \"Did you miss logging a period?\"",
+"web": true
+},
+{
+"id": "daily34",
+"name": "When estimates stop",
+"where": "Today > the ring, and the note under the calendar key",
+"web": true
+},
+{
+"id": "daily35",
+"name": "Ovulation and fertile window",
+"where": "Today > the ring and This cycle, and Calendar",
+"web": true
+},
+{
+"id": "daily36",
+"name": "Confidence word",
+"where": "No screen shows it",
+"web": false,
+"reason": "No screen of the app shows it, on Android neither."
+},
+{
+"id": "health1",
+"name": "Insights tab: the opening",
+"where": "Insights (bottom bar)",
+"web": true
+},
+{
+"id": "health2",
+"name": "Average cycle and average period",
+"where": "Insights, second card. A tap opens Cycle pattern checks",
+"web": true
+},
+{
+"id": "health3",
+"name": "Your cycles and All cycles",
+"where": "Insights > Your cycles. More than 6 cycles adds See all cycles",
+"web": true
+},
+{
+"id": "health4",
+"name": "How regular they are",
+"where": "Insights > Trend",
+"web": true
+},
+{
+"id": "health5",
+"name": "How close estimates came",
+"where": "Insights > Estimates",
+"web": true
+},
+{
+"id": "health6",
+"name": "Symptom timing",
+"where": "Insights > Symptoms",
+"web": true
+},
+{
+"id": "health7",
+"name": "Sleep, energy and mood across your cycle",
+"where": "Insights > Sleep and mood (the card is titled Across your cycle)",
+"web": true
+},
+{
+"id": "health8",
+"name": "Weight, steps and water trends",
+"where": "Insights > Weight, and Insights > Steps",
+"web": true
+},
+{
+"id": "health9",
+"name": "Basal temperature chart",
+"where": "Insights > Temperature. Arrows move between cycles",
+"web": true
+},
+{
+"id": "health10",
+"name": "LH (ovulation) tests",
+"where": "Log > Ovulation test. Shown under the temperature chart in Insights",
+"web": true
+},
+{
+"id": "health11",
+"name": "What goes together",
+"where": "Insights > What goes together, or Today > Tools > Patterns",
+"web": true
+},
+{
+"id": "health12",
+"name": "Compare two cycles",
+"where": "Insights > Compare two cycles",
+"web": true
+},
+{
+"id": "health13",
+"name": "Your year in review and Cycle pattern checks",
+"where": "Insights > Your year in review, Today > Tools > Cycle review, or Settings > Cycle review",
+"web": true
+},
+{
+"id": "health14",
+"name": "Your year as a story",
+"where": "Insights > Your year as a story",
+"web": true
+},
+{
+"id": "health15",
+"name": "Report for an appointment",
+"where": "Insights > Report for an appointment, Today > Tools > Report, Settings > Report, or Settings > Your data > Report for a clinician",
+"web": true
+},
+{
+"id": "health16",
+"name": "Report as plain text",
+"where": "Report for an appointment > Preview report > Share as text, or Copy text",
+"web": true
+},
+{
+"id": "health17",
+"name": "Export as spreadsheet (CSV)",
+"where": "Settings > Your data > Export as spreadsheet",
+"web": true
+},
+{
+"id": "health18",
+"name": "Bring your history (import)",
+"where": "Settings > Bring your history, Settings > Your data > Import past periods, or Insights when nothing is recorded",
+"web": true
+},
+{
+"id": "health19",
+"name": "Import sources",
+"where": "Bring your history > How to get your file",
+"web": true
+},
+{
+"id": "health20",
+"name": "Undo an import",
+"where": "The Undo message right after importing, or Bring your history > Undo last import",
+"web": true
+},
+{
+"id": "health21",
+"name": "Health page",
+"where": "Today > Tools > Health, or Settings > Conditions and pain diary",
+"web": true
+},
+{
+"id": "health22",
+"name": "Pain diary",
+"where": "Today > Tools > Health > Pain, or Care > Check something > Pain history",
+"web": true
+},
+{
+"id": "health23",
+"name": "What helped",
+"where": "Health > Pain > What helped, and Insights > Pain",
+"web": true
+},
+{
+"id": "health24",
+"name": "Pain map",
+"where": "Today > Tools > Pain map, Health > Pain, or Care > Check something > Pain map",
+"web": true
+},
+{
+"id": "health25",
+"name": "Conditions",
+"where": "Today > Tools > Health > Overview, or Settings > Conditions and pain diary",
+"web": true
+},
+{
+"id": "health26",
+"name": "Premenstrual check-in",
+"where": "Health > Overview > Premenstrual check-in. Also in the log when PMDD is chosen",
+"web": true
+},
+{
+"id": "health27",
+"name": "Question sets",
+"where": "Health > Checks, or Care > Check something",
+"web": true
+},
+{
+"id": "health28",
+"name": "Breast and chest check",
+"where": "Health > Checks, or Care > Check something",
+"web": true
+},
+{
+"id": "health29",
+"name": "Bleeding detail",
+"where": "Health > Overview > Bleeding detail, Care > Check something, or the flow card in the log",
+"web": true
+},
+{
+"id": "health30",
+"name": "Medicines",
+"where": "Today > Tools > Medicines, or Health > Overview > Medicines",
+"web": true
+},
+{
+"id": "health31",
+"name": "Period products and timer",
+"where": "Today during a period (I changed it), or Today > Tools > Period care",
+"web": true
+},
+{
+"id": "health32",
+"name": "How heavy was it?",
+"where": "Today > Tools > Period care > How heavy was it?",
+"web": true
+},
+{
+"id": "health33",
+"name": "Contraception methods",
+"where": "Today > Tools > Birth control. In Settings it is found only through search",
+"web": true
+},
+{
+"id": "health34",
+"name": "Pill check-in and pack",
+"where": "Today > Tools > Birth control, with a pill chosen",
+"web": true
+},
+{
+"id": "health35",
+"name": "Patch, ring, injection, implant and IUD dates",
+"where": "Today > Tools > Birth control > Add the date",
+"web": true
+},
+{
+"id": "health36",
+"name": "I missed a pill, or I am late",
+"where": "Birth control > I missed a pill, or I am late with a change",
+"web": true
+},
+{
+"id": "health37",
+"name": "Get help and urgent advice",
+"where": "Health > the help button. The card appears by itself after certain entries",
+"web": true
+},
+{
+"id": "health38",
+"name": "Health Connect: reading",
+"where": "Settings > Health Connect, or Settings > Your data",
+"web": false,
+"reason": "Android's shared health store. A browser has no way to it."
+},
+{
+"id": "health39",
+"name": "Health Connect: writing",
+"where": "Settings > Health Connect > Write",
+"web": false,
+"reason": "Android's shared health store. A browser has no way to it."
+},
+{
+"id": "stages1",
+"name": "Opening screen (splash)",
+"where": "Shown each time the app starts.",
+"web": true
+},
+{
+"id": "stages2",
+"name": "Welcome page",
+"where": "First start of the app.",
+"web": true
+},
+{
+"id": "stages3",
+"name": "Setup questions (first run)",
+"where": "Welcome to CycleCare > Track my cycle.",
+"web": true
+},
+{
+"id": "stages4",
+"name": "What is your goal?",
+"where": "Setup, page 1. The same cards are in Settings > Your goal.",
+"web": true
+},
+{
+"id": "stages5",
+"name": "When is your due date?",
+"where": "Setup, only after choosing \"Follow a pregnancy\".",
+"web": true
+},
+{
+"id": "stages6",
+"name": "When did your last period start?",
+"where": "Setup, page 2 when not pregnant.",
+"web": true
+},
+{
+"id": "stages7",
+"name": "What is usual for you?",
+"where": "Setup, page 3 when not pregnant.",
+"web": true
+},
+{
+"id": "stages8",
+"name": "Do you use contraception?",
+"where": "Setup, page 4 when not pregnant. Later: Today > Tools > Birth control.",
+"web": true
+},
+{
+"id": "stages9",
+"name": "Does any of this apply?",
+"where": "Setup, page 5 when not pregnant.",
+"web": true
+},
+{
+"id": "stages10",
+"name": "Shall we remind you? and privacy choices",
+"where": "Setup, the reminders page.",
+"web": true
+},
+{
+"id": "stages11",
+"name": "Would you like company?",
+"where": "Setup, the companion page. Later: Settings.",
+"web": true
+},
+{
+"id": "stages12",
+"name": "Your first estimate",
+"where": "Setup, last page.",
+"web": true
+},
+{
+"id": "stages13",
+"name": "First-visit tips",
+"where": "Today, Calendar, Log and Insights. To see them again: Settings > About and help > Show tips again.",
+"web": true
+},
+{
+"id": "stages14",
+"name": "Look around (the tour)",
+"where": "Settings > About and help > Look around.",
+"web": true
+},
+{
+"id": "stages15",
+"name": "Changing your goal",
+"where": "Settings > Your goal.",
+"web": true
+},
+{
+"id": "stages16",
+"name": "One set of rules for estimates",
+"where": "Works behind every screen. The reason shows on Today and in Settings > Predictions.",
+"web": true
+},
+{
+"id": "stages17",
+"name": "Follow my cycle",
+"where": "Settings > Your goal > Follow my cycle.",
+"web": true
+},
+{
+"id": "stages18",
+"name": "Keep track of symptoms",
+"where": "Settings > Your goal > Keep track of symptoms.",
+"web": true
+},
+{
+"id": "stages19",
+"name": "Irregular cycles and PMOS (PCOS)",
+"where": "Setup > Does any of this apply?, or Settings > Conditions and pain diary.",
+"web": true
+},
+{
+"id": "stages20",
+"name": "On hormonal contraception",
+"where": "Set a method in Today > Tools > Birth control.",
+"web": true
+},
+{
+"id": "stages21",
+"name": "Trying to conceive",
+"where": "Settings > Your goal > Try to conceive.",
+"web": true
+},
+{
+"id": "stages22",
+"name": "This cycle chart",
+"where": "Today, in Try to conceive, once something is recorded.",
+"web": true
+},
+{
+"id": "stages23",
+"name": "Fertility chart",
+"where": "Today > Tools > Fertility chart, in Try to conceive.",
+"web": true
+},
+{
+"id": "stages24",
+"name": "Waiting to test",
+"where": "Fertility chart > The two weeks before a period.",
+"web": true
+},
+{
+"id": "stages25",
+"name": "When to test, before you conceive, when to ask for help",
+"where": "Today, in Try to conceive, below the chart.",
+"web": true
+},
+{
+"id": "stages26",
+"name": "A positive test",
+"where": "Today, in Try to conceive, after logging a positive test.",
+"web": true
+},
+{
+"id": "stages27",
+"name": "Not this month",
+"where": "Today, in Try to conceive, in the first days of a new period.",
+"web": true
+},
+{
+"id": "stages28",
+"name": "Pregnancy mode",
+"where": "Settings > Your goal > Follow a pregnancy, or Settings > Health and learning > Pregnancy.",
+"web": true
+},
+{
+"id": "stages29",
+"name": "Your pregnancy dates",
+"where": "Today > Your pregnancy > Change your dates, or \"Set your dates\" when none are set.",
+"web": true
+},
+{
+"id": "stages30",
+"name": "Week by week guide",
+"where": "Today > This week, in pregnancy.",
+"web": true
+},
+{
+"id": "stages31",
+"name": "Baby's movements",
+"where": "Today > Your baby's movements (quick note) or Today > Baby's movements (diary), in pregnancy.",
+"web": true
+},
+{
+"id": "stages32",
+"name": "Visits (appointments)",
+"where": "Today > Visits > Add appointment, in pregnancy and after a birth.",
+"web": true
+},
+{
+"id": "stages33",
+"name": "Checks and questions",
+"where": "Today > Checks and questions, in pregnancy.",
+"web": true
+},
+{
+"id": "stages34",
+"name": "Foods to avoid",
+"where": "Today > Foods to avoid, in pregnancy.",
+"web": true
+},
+{
+"id": "stages35",
+"name": "To do list and hospital bag",
+"where": "Today > To do, and Today > Getting ready > Hospital bag, in pregnancy.",
+"web": true
+},
+{
+"id": "stages36",
+"name": "Birth preferences",
+"where": "Today > Getting ready > Birth preferences, in pregnancy.",
+"web": true
+},
+{
+"id": "stages37",
+"name": "Contraction timer",
+"where": "Today > Contraction timer, in pregnancy. It moves near the top from week 36.",
+"web": true
+},
+{
+"id": "stages38",
+"name": "When to get help",
+"where": "The \"When to get help\" card on Today, in pregnancy and after a birth. Also on the Support page after a loss.",
+"web": true
+},
+{
+"id": "stages39",
+"name": "Symptoms and weight in pregnancy",
+"where": "Today > How you are doing, in pregnancy.",
+"web": true
+},
+{
+"id": "stages40",
+"name": "Stopping pregnancy tracking",
+"where": "Today > Your pregnancy > Stop pregnancy tracking.",
+"web": true
+},
+{
+"id": "stages41",
+"name": "After a birth",
+"where": "Choose \"My baby is here\" when stopping a pregnancy, or \"I gave birth\" in setup.",
+"web": true
+},
+{
+"id": "stages42",
+"name": "Feeds, nappies and recovery check",
+"where": "Today > Feeds and nappies, on the after-birth page.",
+"web": true
+},
+{
+"id": "stages43",
+"name": "After a loss",
+"where": "Choose \"My pregnancy has ended\" when stopping a pregnancy, or \"A pregnancy ended\" in setup. The Support page is in Settings > Health and learning > Pregnancy.",
+"web": true
+},
+{
+"id": "stages44",
+"name": "Perimenopause",
+"where": "Settings > Your goal > Understand perimenopause.",
+"web": true
+},
+{
+"id": "stages45",
+"name": "Hot flush log",
+"where": "Today > Hot flush?, in perimenopause.",
+"web": true
+},
+{
+"id": "stages46",
+"name": "Month by month",
+"where": "Today, in perimenopause.",
+"web": true
+},
+{
+"id": "stages47",
+"name": "First period mode",
+"where": "Settings > Health and learning > First periods, then the \"First period mode\" switch.",
+"web": true
+},
+{
+"id": "stages48",
+"name": "Help numbers by country",
+"where": "When to get help > Emergency and health numbers, or Care > Check something > When to get help (outside pregnancy).",
+"web": true
+},
+{
+"id": "stages49",
+"name": "My dashboard",
+"where": "No button or link in the app opens it.",
+"web": false,
+"reason": "Nothing in the app opens it, on Android neither."
+},
+{
+"id": "care1",
+"name": "The Care tab",
+"where": "Bottom bar > Care (the fourth tab)",
+"web": true
+},
+{
+"id": "care2",
+"name": "How are you today? (check-in)",
+"where": "Care > How are you today?",
+"web": true
+},
+{
+"id": "care3",
+"name": "Relax sounds",
+"where": "Care > Comfort now > Rain, waves and other sounds; or Today > Tools > Relax",
+"web": true
+},
+{
+"id": "care4",
+"name": "Mixing sounds",
+"where": "Relax > Sounds, then Mix",
+"web": true
+},
+{
+"id": "care5",
+"name": "Sleep timer",
+"where": "Relax > Sleep timer",
+"web": true
+},
+{
+"id": "care6",
+"name": "Playing with the screen off",
+"where": "Relax > Play, then lock the phone",
+"web": true,
+"reason": "As far as Safari lets a page play with the screen off. No player notification of our own."
+},
+{
+"id": "care7",
+"name": "The sound engine",
+"where": "Runs behind Relax; there is nothing to open",
+"web": true
+},
+{
+"id": "care8",
+"name": "Breathing exercises",
+"where": "Care > Comfort now > See all; Relax > Breathing; or Today > Tools > Self-care",
+"web": true
+},
+{
+"id": "care9",
+"name": "Breathe with your companion",
+"where": "Care > Comfort now > Breathe with Luna (or the name you gave); or press and hold the app icon > Breathe",
+"web": true
+},
+{
+"id": "care10",
+"name": "Gentle movement",
+"where": "Care > Comfort now > Gentle movement for cramps; or Relax > Gentle movement",
+"web": true
+},
+{
+"id": "care11",
+"name": "Comfort ideas",
+"where": "Care > Comfort now; or Self-care > Comfort",
+"web": true
+},
+{
+"id": "care12",
+"name": "Short courses",
+"where": "Care > Comfort now > Short courses; or Today > Tools > Courses",
+"web": true
+},
+{
+"id": "care13",
+"name": "Carry on, stop and start again",
+"where": "Courses > Carry on; or a course > Stop for now or Start again",
+"web": true
+},
+{
+"id": "care14",
+"name": "Fact or myth",
+"where": "Care, between the shelves; or Courses > Fact or myth > All cards",
+"web": true
+},
+{
+"id": "care15",
+"name": "Article library (Learn)",
+"where": "Care > Search articles or any See all; Today > Tools > Library; or Settings > Tools > Library",
+"web": true
+},
+{
+"id": "care16",
+"name": "Reading an article",
+"where": "Tap any article",
+"web": true
+},
+{
+"id": "care17",
+"name": "Article sources",
+"where": "An article > Sources",
+"web": true
+},
+{
+"id": "care18",
+"name": "Saved articles",
+"where": "The bookmark on an article; then Learn > Saved",
+"web": true
+},
+{
+"id": "care19",
+"name": "Article search",
+"where": "Care > Search articles; or the search field in Learn",
+"web": true
+},
+{
+"id": "care20",
+"name": "For today: suggested articles",
+"where": "Care > For today; also Learn > For you today",
+"web": true
+},
+{
+"id": "care21",
+"name": "Choosing a companion: Luna, Miso, Maple and Pip",
+"where": "First setup > Would you like company?; later Care > the sliders button, or Settings > Companion",
+"web": true
+},
+{
+"id": "care22",
+"name": "Moods and sleep",
+"where": "Care, and the companion card on Today",
+"web": true
+},
+{
+"id": "care23",
+"name": "Touch and reactions",
+"where": "Touch the companion on Care",
+"web": true
+},
+{
+"id": "care24",
+"name": "Pausing the motion",
+"where": "The pause button on the Care picture; or Settings > Companion > Motion",
+"web": true
+},
+{
+"id": "care25",
+"name": "Notes from the companion",
+"where": "Care, under the picture; and the companion card on Today",
+"web": true
+},
+{
+"id": "care26",
+"name": "One small thing",
+"where": "Care > One small thing",
+"web": true
+},
+{
+"id": "care27",
+"name": "The garden: how plants grow",
+"where": "Care > Your garden, or tap the ground in the picture",
+"web": true
+},
+{
+"id": "care28",
+"name": "What never happens in the garden",
+"where": "Applies to the whole Care tab",
+"web": true
+},
+{
+"id": "care29",
+"name": "Found things",
+"where": "Care > Found things",
+"web": true
+},
+{
+"id": "care30",
+"name": "Reset garden view",
+"where": "Care > the sliders button > Reset garden view",
+"web": true
+},
+{
+"id": "care31",
+"name": "Show, Quiet or Hide",
+"where": "Care > the sliders button; or Settings > Companion",
+"web": true
+},
+{
+"id": "care32",
+"name": "Companion card on Today",
+"where": "Today, near the bottom of the page",
+"web": true
+},
+{
+"id": "care33",
+"name": "Learning helper (offline assistant)",
+"where": "Today > the assistant button at the top",
+"web": true
+},
+{
+"id": "care34",
+"name": "Urgent questions",
+"where": "Assistant, with any question",
+"web": true
+},
+{
+"id": "care35",
+"name": "Connecting your own AI provider",
+"where": "Assistant > Assistant settings; or Settings > Tools > Assistant connection",
+"web": true
+},
+{
+"id": "care36",
+"name": "What is sent to the AI provider",
+"where": "Assistant > Share my records with each question",
+"web": true
+},
+{
+"id": "care37",
+"name": "Safety rules for AI answers",
+"where": "Assistant, with a provider connected",
+"web": true
+},
+{
+"id": "care38",
+"name": "Report an answer",
+"where": "Assistant > Report under an answer",
+"web": true
+},
+{
+"id": "care39",
+"name": "The first screen, with no account",
+"where": "First start of the app",
+"web": true
+},
+{
+"id": "partner1",
+"name": "Partner (the sharing page)",
+"where": "Today > the partner button at the top, Today > Tools > Partner, or Settings > Partner",
+"web": true
+},
+{
+"id": "partner2",
+"name": "What to share",
+"where": "Partner > Share mine. With a live partner the same switches stand under \"What they see\"",
+"web": true
+},
+{
+"id": "partner3",
+"name": "Never shared",
+"where": "Partner > Share mine > \"Never shared\", at the end of the page",
+"web": true
+},
+{
+"id": "partner4",
+"name": "Preview of what they see",
+"where": "Partner > Share mine (small preview at the top). With a live partner: Partner > What they see > \"Look at it as they do\"",
+"web": true
+},
+{
+"id": "partner5",
+"name": "One-off snapshot code",
+"where": "Partner > Share mine > Make a snapshot code. In a build with a server: Partner > \"Send a one-off snapshot\"",
+"web": true
+},
+{
+"id": "partner6",
+"name": "Live code and approval",
+"where": "Partner > Share mine > Create code, on a build with a server",
+"web": false,
+"reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android."
+},
+{
+"id": "partner7",
+"name": "Safety number (six digits)",
+"where": "On the \"wants to connect\" card, on the partner's waiting page, and later under Us > Connection > Safety number",
+"web": false,
+"reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android."
+},
+{
+"id": "partner8",
+"name": "Live updates",
+"where": "By itself, while CycleCare is open on each phone",
+"web": false,
+"reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android."
+},
+{
+"id": "partner9",
+"name": "Pause and stop",
+"where": "Partner > the card of the connected person > Pause or Stop",
+"web": false,
+"reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android."
+},
+{
+"id": "partner10",
+"name": "Sharing waits after a big change",
+"where": "Shown as a card, \"Sharing is paused\", at the top of Partner",
+"web": true
+},
+{
+"id": "partner11",
+"name": "\"Still right?\" reminder card",
+"where": "Partner, at the top of the page, and as a line on Today",
+"web": false,
+"reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android."
+},
+{
+"id": "partner12",
+"name": "When a period is late or cannot be estimated",
+"where": "The partner's Today and Calendar",
+"web": true
+},
+{
+"id": "partner13",
+"name": "Partner: Today",
+"where": "First screen > \"I have a partner code\", or Partner > \"Shared with you\"",
+"web": true
+},
+{
+"id": "partner14",
+"name": "Partner: Calendar",
+"where": "Partner's app > Calendar",
+"web": true
+},
+{
+"id": "partner15",
+"name": "Partner: Learn (topics)",
+"where": "Partner's app > Learn",
+"web": true
+},
+{
+"id": "partner16",
+"name": "Partner: Us",
+"where": "Partner's app > Us",
+"web": true
+},
+{
+"id": "partner17",
+"name": "Connection page and the partner's reminder",
+"where": "Partner's app > the round button at the top, or Us > Connection",
+"web": true
+},
+{
+"id": "partner18",
+"name": "The room and its light",
+"where": "All pages of the partner's app",
+"web": true
+},
+{
+"id": "partner19",
+"name": "The room falls asleep",
+"where": "By itself, on the partner's pages",
+"web": true
+},
+{
+"id": "partner20",
+"name": "Just look around",
+"where": "First screen > \"I have a partner code\" > \"Just look around\"",
+"web": true
+},
+{
+"id": "partner21",
+"name": "How can I help? (offers)",
+"where": "Partner's app > Today > a thing on the sill, \"How can I help?\" or \"More ways to help\"",
+"web": true
+},
+{
+"id": "partner22",
+"name": "Ideas for support (switch)",
+"where": "Partner > Share mine > Being supportive > Ideas for support",
+"web": true
+},
+{
+"id": "partner23",
+"name": "Send a thought",
+"where": "Partner's app > Us > Send a thought",
+"web": false,
+"reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android."
+},
+{
+"id": "partner24",
+"name": "About me",
+"where": "To share: Partner > Share mine > About me. For a partner: Us > The small things",
+"web": true
+},
+{
+"id": "partner25",
+"name": "The space for two",
+"where": "On the live partner's card under Partner, or partner's app > Us > \"You and ...\" > Have a look > Turn on",
+"web": false,
+"reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android."
+},
+{
+"id": "partner26",
+"name": "Tonight I would like (wishes)",
+"where": "Inside the space for two > Tonight I would like",
+"web": false,
+"reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android."
+},
+{
+"id": "partner27",
+"name": "Together (on one phone)",
+"where": "Today > Tools > Together, the Care tab > Time for two, Partner > Together, or the partner's Us page",
+"web": true
+},
+{
+"id": "partner28",
+"name": "Cards for two (five decks)",
+"where": "Together > Cards for two > a deck",
+"web": true
+},
+{
+"id": "partner29",
+"name": "Time for two (evening on the lake)",
+"where": "Together > Time for two > Choose an evening",
+"web": true
+},
+{
+"id": "partner30",
+"name": "Guess me",
+"where": "Together > Something to do > Guess me",
+"web": true
+},
+{
+"id": "partner31",
+"name": "Tonight?",
+"where": "Together > Something to do > Tonight?",
+"web": true
+},
+{
+"id": "partner32",
+"name": "One minute",
+"where": "Together > Something to do > One minute. One card of Time for two also opens it",
+"web": true
+},
+{
+"id": "partner33",
+"name": "Ten minutes each",
+"where": "Together > Something to do > Ten minutes each",
+"web": true
+},
+{
+"id": "partner34",
+"name": "Massage and warmth",
+"where": "Together > Something to do > Massage and warmth",
+"web": true
+},
+{
+"id": "partner35",
+"name": "Our plans and dates",
+"where": "Together > Coming up",
+"web": true
+},
+{
+"id": "partner36",
+"name": "Kept",
+"where": "Together > Kept",
+"web": true
+},
+{
+"id": "partner37",
+"name": "Tracking and being a partner on one phone",
+"where": "Partner > \"Shared with you\". Back: Us > Connection > \"Switch to my cycle\"",
+"web": true
+},
+{
+"id": "partner38",
+"name": "Sharing safely",
+"where": "Partner > Sharing safely. Partner's app > Connection > Sharing safely",
+"web": true
+},
+{
+"id": "partner39",
+"name": "The partner server",
+"where": "No page of its own. It is only used by live codes",
+"web": false,
+"reason": "Needs the partner server, which no build has today. The web version shows nothing of it, as on Android."
+},
+{
+"id": "partner40",
+"name": "Erasing partner data",
+"where": "Part of \"Erase everything\" in Settings",
+"web": true
+},
+{
+"id": "system1",
+"name": "Encrypted records",
+"where": "Always on. Today > gear or initial (You) > Privacy and lock shows one line that says whether encryption is active.",
+"web": true,
+"reason": "Records are encrypted in IndexedDB, see the store area."
+},
+{
+"id": "system2",
+"name": "Recovery screen",
+"where": "Appears by itself at start with the title 'Your records could not be opened'.",
+"web": true
+},
+{
+"id": "system3",
+"name": "App lock with a PIN",
+"where": "Today > gear or initial > Privacy and lock > App lock",
+"web": true
+},
+{
+"id": "system4",
+"name": "Waiting times after wrong PINs",
+"where": "On the lock screen, shown as 'Too many tries' with a countdown.",
+"web": true
+},
+{
+"id": "system5",
+"name": "Face or fingerprint",
+"where": "Today > gear or initial > Privacy and lock > Face or fingerprint (visible once the app lock is on)",
+"web": false,
+"reason": "Android's fingerprint check. On the web a passkey (Face ID, Touch ID) can open a passphrase instead, see the store area."
+},
+{
+"id": "system6",
+"name": "Forgotten PIN",
+"where": "Lock screen > Forgot PIN?",
+"web": true
+},
+{
+"id": "system7",
+"name": "Lock after leaving",
+"where": "Today > gear or initial > Privacy and lock > Lock after leaving (visible once the app lock is on)",
+"web": true
+},
+{
+"id": "system8",
+"name": "Hide in recent apps",
+"where": "Today > gear or initial > Privacy and lock > Hide in recent apps",
+"web": false,
+"reason": "A website cannot stop screenshots or change the picture in the app switcher."
+},
+{
+"id": "system9",
+"name": "Back up",
+"where": "Today > gear or initial > Backup, or Your data > Back up",
+"web": true
+},
+{
+"id": "system10",
+"name": "Restore a backup",
+"where": "Today > gear or initial > Your data > Restore a backup. Also on the welcome screen of a new install.",
+"web": true
+},
+{
+"id": "system11",
+"name": "Export as spreadsheet",
+"where": "Today > gear or initial > Your data > Export as spreadsheet",
+"web": true
+},
+{
+"id": "system12",
+"name": "Erase everything",
+"where": "Today > gear or initial > Your data > Erase everything. Also behind Forgot PIN? on the lock screen.",
+"web": true
+},
+{
+"id": "system13",
+"name": "Reminders",
+"where": "Today > gear or initial > Reminders",
+"web": true
+},
+{
+"id": "system14",
+"name": "Changing a reminder",
+"where": "Reminders > tap a row, or its time",
+"web": true
+},
+{
+"id": "system15",
+"name": "What the lock screen may say",
+"where": "Reminders > Privacy and quiet hours > On the lock screen",
+"web": true
+},
+{
+"id": "system16",
+"name": "Quiet hours",
+"where": "Reminders > Privacy and quiet hours > Quiet hours",
+"web": true
+},
+{
+"id": "system17",
+"name": "Done and Snooze buttons",
+"where": "On the notification of a Pill, Patch, Ring, Injection or medicine reminder",
+"web": true,
+"reason": "There are no buttons on a notification without notifications. The card inside the app has them."
+},
+{
+"id": "system18",
+"name": "Arriving on time, and after a restart",
+"where": "Reminders > notices at the top, and 'If a reminder does not arrive' at the bottom",
+"web": true,
+"reason": "Nothing arrives while the app is closed. The page says so and offers a calendar file."
+},
+{
+"id": "system19",
+"name": "Appointment and other one-time notices",
+"where": "Set where the thing itself is: Pregnancy appointments, Contraception dates, the period product timer, and the partner's own reminder",
+"web": true
+},
+{
+"id": "system20",
+"name": "Home-screen widgets: how they work",
+"where": "Today > gear or initial > Home screen widgets (page title: Widgets). They can also be added from the phone's own widget list.",
+"web": false,
+"reason": "A website cannot put widgets on the home screen."
+},
+{
+"id": "system21",
+"name": "Ring widget",
+"where": "Today > gear or initial > Home screen widgets > Ring",
+"web": false,
+"reason": "A website cannot put widgets on the home screen."
+},
+{
+"id": "system22",
+"name": "Week widget",
+"where": "Today > gear or initial > Home screen widgets > Week",
+"web": false,
+"reason": "A website cannot put widgets on the home screen."
+},
+{
+"id": "system23",
+"name": "Quick log widget",
+"where": "Today > gear or initial > Home screen widgets > Quick log",
+"web": false,
+"reason": "A website cannot put widgets on the home screen."
+},
+{
+"id": "system24",
+"name": "Countdown widget",
+"where": "Today > gear or initial > Home screen widgets > Countdown",
+"web": false,
+"reason": "A website cannot put widgets on the home screen."
+},
+{
+"id": "system25",
+"name": "Overview widget",
+"where": "Today > gear or initial > Home screen widgets > Overview",
+"web": false,
+"reason": "A website cannot put widgets on the home screen."
+},
+{
+"id": "system26",
+"name": "Companion widget",
+"where": "Today > gear or initial > Home screen widgets > Companion",
+"web": false,
+"reason": "A website cannot put widgets on the home screen."
+},
+{
+"id": "system27",
+"name": "Discreet widgets",
+"where": "Privacy and lock > Discreet widgets, or at the end of the Widgets page",
+"web": false,
+"reason": "There are no widgets to make discreet."
+},
+{
+"id": "system28",
+"name": "Log today tile in quick settings",
+"where": "Widgets page > More ways in > Log today in quick settings",
+"web": false,
+"reason": "A quick settings tile exists on Android only."
+},
+{
+"id": "system29",
+"name": "App shortcuts",
+"where": "Hold the CycleCare icon on the home screen",
+"web": false,
+"reason": "Shortcuts on the app's icon: Safari ignores them for home screen apps."
+},
+{
+"id": "system30",
+"name": "Secret icon and name",
+"where": "Today > gear or initial > Secret icon and name (page title: App icon)",
+"web": false,
+"reason": "A website cannot change its icon or name once it is on the home screen."
+},
+{
+"id": "system31",
+"name": "You: the settings page",
+"where": "Today > gear, or the round initial once a name is set",
+"web": true
+},
+{
+"id": "system32",
+"name": "Search settings",
+"where": "You > magnifier at the top",
+"web": true
+},
+{
+"id": "system33",
+"name": "Predictions settings",
+"where": "You > Predictions",
+"web": true
+},
+{
+"id": "system34",
+"name": "Units, week start and dates",
+"where": "You > Appearance and units > Units and calendar",
+"web": true
+},
+{
+"id": "system35",
+"name": "Companion settings",
+"where": "You > Companion",
+"web": true
+},
+{
+"id": "system36",
+"name": "Your data page",
+"where": "You > Your data",
+"web": true
+},
+{
+"id": "system37",
+"name": "About and help",
+"where": "You > About and help",
+"web": true
+},
+{
+"id": "system38",
+"name": "Eight colour palettes",
+"where": "You > Appearance and units > Colours",
+"web": true
+},
+{
+"id": "system39",
+"name": "Light and dark",
+"where": "You > Appearance and units > Theme",
+"web": true
+},
+{
+"id": "system40",
+"name": "Liquid Glass surfaces",
+"where": "Everywhere in the app",
+"web": true
+},
+{
+"id": "system41",
+"name": "Glass quality",
+"where": "You > Appearance and units > Glass",
+"web": true
+},
+{
+"id": "system42",
+"name": "Tab bar with a sliding lens",
+"where": "Today, Calendar, Insights and Care",
+"web": true
+},
+{
+"id": "system43",
+"name": "Springs and motion",
+"where": "Everywhere in the app",
+"web": true
+},
+{
+"id": "system44",
+"name": "Reduced motion and reduced transparency",
+"where": "You > Appearance and units > Motion, and Reduce transparency",
+"web": true
+},
+{
+"id": "system45",
+"name": "Large text, contrast and screen readers",
+"where": "Follows the phone's own settings",
+"web": true
+},
+{
+"id": "system46",
+"name": "Typography",
+"where": "Everywhere in the app",
+"web": true
+},
+{
+"id": "system47",
+"name": "Interface icons",
+"where": "Everywhere in the app",
+"web": true
+},
+{
+"id": "system48",
+"name": "Symbols",
+"where": "In the log, the calendar, settings and other lists",
+"web": true
+},
+{
+"id": "system49",
+"name": "Haptics",
+"where": "You > Appearance and units > Haptics",
+"web": true
+},
+{
+"id": "system50",
+"name": "How the app is built",
+"where": "For developers",
+"web": true
+},
+{
+"id": "system51",
+"name": "Pages and links",
+"where": "For developers",
+"web": true
+},
+{
+"id": "system52",
+"name": "Packages",
+"where": "You > About and help > Open-source licences",
+"web": true
+},
+{
+"id": "system53",
+"name": "Automatic tests",
+"where": "For developers",
+"web": false,
+"reason": "Not a part of the app: automatic tests."
+},
+{
+"id": "system54",
+"name": "Automatic checks on GitHub",
+"where": "For developers: .github/workflows",
+"web": false,
+"reason": "Not a part of the app: automatic checks on GitHub."
+},
+{
+"id": "system55",
+"name": "Making a release",
+"where": "For developers: Build & Release workflow",
+"web": false,
+"reason": "Not a part of the app: the release workflow."
+},
+{
+"id": "system56",
+"name": "Android permissions and why",
+"where": "Android settings > Apps > CycleCare > Permissions",
+"web": false,
+"reason": "Android permissions. A browser asks for none here."
+},
+{
+"id": "system57",
+"name": "Website",
+"where": "cyclecare.lekhanhr.online",
+"web": false,
+"reason": "Not a part of the app: the website."
+}
+]

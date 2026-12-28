@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/app_settings_provider.dart';
+import '../theme/glass_tokens.dart';
 import 'privacy_screen_sync.dart';
+import 'web_frame.dart';
 
 /// Keeps the system bars and the launch screen in step with the appearance
 /// chosen in the app.
@@ -22,6 +24,7 @@ class SystemAppearanceSync extends ConsumerWidget {
       (_, mode) {
         if (mode != null) {
           ref.read(privacyScreenBridgeProvider).setNightMode(mode.name);
+          rememberWebLook(mode.name);
         }
       },
     );
@@ -34,6 +37,8 @@ class SystemAppearanceSync extends ConsumerWidget {
       ThemeMode.system =>
         MediaQuery.maybePlatformBrightnessOf(context) == Brightness.dark,
     };
+    // On an iPhone's home screen Safari paints the strip behind the clock.
+    paintWebBar(GlassTokens.base(dark ? Brightness.dark : Brightness.light));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: styleFor(dark: dark),
       child: child,

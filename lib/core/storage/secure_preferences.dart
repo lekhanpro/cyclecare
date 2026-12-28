@@ -24,7 +24,8 @@ class SecurePreferences {
     SharedPreferencesStorePlatform? plain,
     this.io = const StoreIo(),
     this.timeout = const Duration(seconds: 15),
-  })  : _vault = vault ?? const SecureStoreKeyVault(),
+    bool reloads = false,
+  })  : _openedBefore = reloads, _vault = vault ?? const SecureStoreKeyVault(),
         _plain = plain ?? SharedPreferencesStorePlatform.instance;
 
   /// The app-private directory that holds the store.
@@ -40,7 +41,10 @@ class SecurePreferences {
   EncryptedPreferencesStore? _store;
   int _healed = 0;
   bool _unprotected = false;
-  bool _openedBefore = false;
+
+  /// The shared instance may hold what an earlier store had. Always so in a
+  /// browser, where something can ask for it before the records are open.
+  bool _openedBefore;
 
   /// The store in use, or null on platforms that keep the plain one.
   static SecurePreferences? instance;
@@ -59,12 +63,17 @@ class SecurePreferences {
   /// Whether records are encrypted on the disk right now.
   bool get active => _store != null;
 
-  static bool get supported =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  /// The browser's store, set before anything is opened there.
+  static SecurePreferences? forWeb;
 
-  /// Installs the store on Android and iOS. Returns null elsewhere.
+  static bool get supported =>
+      forWeb != null ||
+      !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS);
+
+  /// Installs the store on Android and iOS, and in browsers that can keep it.
+  /// Returns null elsewhere.
   static Future<StoreOpening?> install({bool migrate = true}) async {
     final current = await prepare();
     if (current == null || current.active) return null;
@@ -74,7 +83,7 @@ class SecurePreferences {
   /// Creates [instance] without opening or changing anything.
   static Future<SecurePreferences?> prepare() async {
     if (!supported) return null;
-    return instance ??= SecurePreferences(
+    return instance ??= forWeb ?? SecurePreferences(
       supportDir: (await getApplicationSupportDirectory()).path,
     );
   }
@@ -135,6 +144,41 @@ class SecurePreferences {
   }
 
   Future<void> deleteKey() => _vault.delete();
+
+  /// Finishes what is being saved and refuses everything after it.
+  Future<void> close() async {
+    await _store?.close();
+    _store = null;
+  }
+
+  /// Seals every record with a new key. [swap] gets the rows under that key
+  /// and must put them in place of the old ones in one step; if it throws,
+  /// the store opens as it was and the error is passed on.
+  Future<void> changeKey(
+    Future<void> Function(
+      Future<Map<String, Object>> Function(String storeKey) rows,
+    ) swap,
+  ) async {
+    final store = _store;
+    if (store == null) throw StateError('The store is not open');
+    await close();
+    Object? failed;
+    try {
+      await swap(
+        (storeKey) async => {
+          for (final MapEntry(key: name, value: bytes)
+              in (await store.sealedWith(storeKey)).entries)
+            '$storeDir/$name': bytes,
+        },
+      );
+    } catch (error) {
+      failed = error;
+    }
+    if (await open() is! StoreOpened) {
+      throw StateError('The store did not open again');
+    }
+    if (failed != null) throw failed;
+  }
 
   Future<List<String>> _asideDirs() async => [
         for (final name in await io.listDirs(supportDir))

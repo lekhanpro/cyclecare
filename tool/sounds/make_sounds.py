@@ -2,6 +2,7 @@
 sine waves and arithmetic, so every second of them is ours to ship.
 
     python3 -I tool/sounds/make_sounds.py          # writes assets/sounds/*.ogg
+    python3 -I tool/sounds/make_sounds.py --web    # writes web/sounds/*.mp3 only
     python3 -I tool/sounds/check_sounds.py         # loop joins, spectrum, size
 
 How a loop stays seamless: every layer is circular. Noise is shaped in the
@@ -12,7 +13,10 @@ the loop length, so one that starts near the end finishes at the beginning.
 There is therefore no join to hide: sample N-1 runs into sample 0 exactly as
 any sample runs into the next.
 
-Needs numpy and ffmpeg with libvorbis. Seeded, so a run makes the same files.
+Safari before iOS 18.4 cannot play Ogg Vorbis, so the web version has the same
+loops as MP3, which every browser plays. The Android app does not carry them.
+
+Needs numpy and ffmpeg with libvorbis and libmp3lame. Seeded, so a run makes the same files.
 """
 
 from __future__ import annotations
@@ -32,6 +36,7 @@ N = RATE * SECONDS
 PAD = 4096
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'assets', 'sounds')
+WEB = os.path.join(ROOT, 'web', 'sounds')
 
 FREQS = np.fft.rfftfreq(N, 1 / RATE)
 
@@ -293,7 +298,8 @@ def write_wav(path: str, signal: np.ndarray) -> None:
 
 
 def main() -> int:
-    os.makedirs(OUT, exist_ok=True)
+    web = '--web' in sys.argv
+    os.makedirs(WEB if web else OUT, exist_ok=True)
     manifest = {}
     with tempfile.TemporaryDirectory() as tmp:
         for index, (name, make, loudness) in enumerate(SOUNDS):
@@ -307,6 +313,15 @@ def main() -> int:
             # seamless loop, so a decoder that is a few samples early or late
             # still joins cleanly.
             write_wav(wav, np.concatenate([signal[-PAD:], signal, signal[:PAD]]))
+            if web:
+                # An MP3 begins some hundred frames late; the pad allows for that.
+                mp3 = os.path.join(WEB, f'{name}.mp3')
+                subprocess.run(
+                    ['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-map_metadata', '-1',
+                     '-c:a', 'libmp3lame', '-b:a', '56k', '-ac', '1', '-write_id3v2', '0', mp3],
+                    check=True)
+                print(f'{name:15s} {os.path.getsize(mp3) / 1024:6.0f} KB')
+                continue
             ogg = os.path.join(OUT, f'{name}.ogg')
             subprocess.run(
                 ['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-map_metadata', '-1',
@@ -314,6 +329,8 @@ def main() -> int:
                 check=True)
             manifest[name] = {'frames': N, 'rate': RATE, 'pad': PAD}
             print(f'{name:15s} {os.path.getsize(ogg) / 1024:6.0f} KB')
+    if web:
+        return 0
     with open(os.path.join(os.path.dirname(__file__), 'sounds.json'), 'w') as f:
         json.dump(manifest, f, indent=2)
         f.write('\n')

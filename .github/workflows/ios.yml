@@ -1,0 +1,103 @@
+name: iPhone
+
+# Builds the app for iPhone, walks it through its main pages on simulators and
+# keeps the pictures and an unsigned .ipa. Nothing is signed or published.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['cc/iphone', 'cc/ios-**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Run on a simulator
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter 3.41.6
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Make the made-up records
+        run: flutter test --no-pub --dart-define=SHOTS=true test/shots/device_seed_export_test.dart
+
+      - name: Build for the simulator
+        run: flutter build ios --simulator --debug --no-pub -t tool/ios/screens.dart
+
+      - name: Walk through the app
+        run: |
+          xcrun simctl list devices available
+          id() { xcrun simctl list devices available | grep -E "^ +$1 \(" | tail -1 | grep -oE '[0-9A-F-]{36}'; }
+          run() { tool/ios/screens.sh "$1" build/ios/iphonesimulator/Runner.app build/shots/device-seed.json "$2" "$3"; }
+          run "$(id 'iPhone 17 Pro')" shots/iphone-17-pro-light light
+          run "$(id 'iPhone 17e')" shots/iphone-17e-dark dark
+
+      # Only a trial, to know what a web version could keep in Safari.
+      - name: The web build in Safari
+        continue-on-error: true
+        run: |
+          flutter build web --release --no-pub --no-web-resources-cdn
+          tool/ios/web.sh "$(xcrun simctl list devices available | grep -E '^ +iPhone 17 Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')" build/web shots/safari
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-pictures
+          path: shots
+          if-no-files-found: warn
+
+  ipa:
+    name: Unsigned .ipa
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter 3.41.6
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build for a real iPhone, unsigned
+        run: flutter build ios --release --no-codesign --no-pub
+
+      - name: Pack the .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry cyclecare-unsigned.ipa Payload
+          ls -lh cyclecare-unsigned.ipa
+          plutil -p Payload/Runner.app/Info.plist
+          find Payload -name 'PrivacyInfo.xcprivacy'
+
+      - name: Keep the .ipa
+        uses: actions/upload-artifact@v7
+        with:
+          name: cyclecare-unsigned-ipa
+          path: cyclecare-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

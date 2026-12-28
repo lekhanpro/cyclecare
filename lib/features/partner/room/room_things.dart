@@ -416,6 +416,10 @@ class _RoomFlameViewState extends State<RoomFlameView> {
   );
 }
 
+// The shaders below live as long as their painter. A browser draws the picture
+// after paint has returned and reads the numbers of the shader only then: one
+// disposed of at the end of paint drew nothing at all.
+
 class _FlamePainter extends CustomPainter {
   _FlamePainter(this.flame, this.clock, this.program, this.scale)
     : super(repaint: clock?.frame);
@@ -423,6 +427,7 @@ class _FlamePainter extends CustomPainter {
   final RoomClock? clock;
   final ui.FragmentProgram? program;
   final double scale;
+  ui.FragmentShader? _shader;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -450,7 +455,7 @@ class _FlamePainter extends CustomPainter {
     );
     final program = this.program;
     if (program != null) {
-      final shader = program.fragmentShader()
+      final shader = (_shader ??= program.fragmentShader())
         ..setFloat(0, 90)
         ..setFloat(1, 130)
         ..setFloat(2, flame.lean)
@@ -463,7 +468,6 @@ class _FlamePainter extends CustomPainter {
         ..scale(scale)
         ..drawRect(const Rect.fromLTWH(0, 0, 90, 130), Paint()..shader = shader)
         ..restore();
-      shader.dispose();
       return;
     }
     final h = 40 * scale * flame.tall, w = 8.5 * scale;
@@ -550,6 +554,7 @@ class _SteamPainter extends CustomPainter {
   final ui.Image noise;
   final double mouth;
   final Color tint;
+  ui.FragmentShader? _shader;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -560,7 +565,7 @@ class _SteamPainter extends CustomPainter {
     // It rises as the room wakes and thins out as it falls asleep.
     final amount = .55 * math.min(1, clock.wake.rate);
     if (amount < .01) return;
-    final shader = program.fragmentShader()
+    final shader = (_shader ??= program.fragmentShader())
       ..setFloat(0, w)
       ..setFloat(1, h)
       ..setFloat(2, clock.time)
@@ -584,7 +589,6 @@ class _SteamPainter extends CustomPainter {
       ..scale(k)
       ..drawRect(Rect.fromLTWH(0, 0, w, h), Paint()..shader = shader)
       ..restore();
-    shader.dispose();
   }
 
   @override

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../settings/presentation/web_keeping.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
@@ -89,7 +90,7 @@ Future<void> _reloadTracker(WidgetRef ref) async {
   }
 }
 
-class _PageShell extends StatelessWidget {
+class _PageShell extends StatefulWidget {
   const _PageShell({required this.sections, required this.onRefresh});
 
   /// The parts of the page, given the side margin that rails run through.
@@ -100,8 +101,18 @@ class _PageShell extends StatelessWidget {
   static const double _widest = 560;
 
   @override
+  State<_PageShell> createState() => _PageShellState();
+}
+
+class _PageShellState extends State<_PageShell> {
+  /// Where the rows on the page stand sideways. Not the page's own storage: a
+  /// row without a name would find the page's place there as its own, and the
+  /// week strip came back months away after a long scroll.
+  final _rows = PageStorageBucket();
+
+  @override
   Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: onRefresh,
+    onRefresh: widget.onRefresh,
     child: StatusBarScrim(child: _scroll()),
   );
 
@@ -112,7 +123,11 @@ class _PageShell extends StatelessWidget {
           : AppSpacing.xl;
       final safe = MediaQuery.paddingOf(context);
       final spare =
-          (constraints.maxWidth - safe.horizontal - gutter * 2 - _widest) / 2;
+          (constraints.maxWidth -
+              safe.horizontal -
+              gutter * 2 -
+              _PageShell._widest) /
+          2;
       final side = gutter + (spare > 0 ? spare : 0);
       return ListView(
         key: const PageStorageKey('home'),
@@ -123,7 +138,14 @@ class _PageShell extends StatelessWidget {
           side + safe.right,
           AppSpacing.xxxl + safe.bottom,
         ),
-        children: sections(gutter),
+        children: [
+          for (final section in widget.sections(gutter))
+            PageStorage(
+              key: section.key == null ? null : ValueKey(('row', section.key)),
+              bucket: _rows,
+              child: section,
+            ),
+        ],
       );
     },
   );
@@ -252,6 +274,7 @@ class _HomeBodyState extends ConsumerState<_HomeBody> {
         ),
         const SizedBox(height: AppSpacing.sm),
         HomeWeek(data: data, day: _day, bleed: gutter, quiet: quiet),
+        const WebBackupCard(),
         if (pregnant || afterBirth) ...[
           _BackToToday(day: _day, today: data.today),
           _insight(pregnant: pregnant),

@@ -54,3 +54,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+## Noto and Roboto
+
+The web version carries fonts of the Noto family (`web/fonts/`, emoji and scripts
+that DM Sans lacks), Copyright The Noto Project Authors
+(https://github.com/notofonts), under the SIL Open Font License 1.1
+(`web/fonts/OFL.txt`), and Roboto, Copyright Google LLC, under the Apache License
+2.0 (`web/fonts/roboto/LICENSE.txt`). They are unchanged. The Android app does not
+carry them.

@@ -43,7 +43,7 @@ void main() {
   float sheet = 1.0 - smoothstep(0.0, 0.17 + 0.20 * h, abs(fine - 0.5));
   float body = smoothstep(0.34, 0.74, veil);
   float a = env * ((0.46 - 0.20 * h) * sheet * sheet * (0.30 + body) + 0.62 * body);
-  a *= smoothstep(0.0, 0.13, h0) * smoothstep(1.0, 0.36, h0);
+  a *= smoothstep(0.0, 0.13, h0) * (1.0 - smoothstep(0.36, 1.0, h0));
   a = clamp(a * u_amount, 0.0, 0.75);
   frag_color = vec4(u_tint, 1.0) * a;
 }

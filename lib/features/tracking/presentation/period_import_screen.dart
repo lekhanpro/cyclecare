@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/platform/platform_parts.dart';
 import '../../../core/providers/today_provider.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
@@ -550,7 +551,7 @@ String _plural(int n, String word, [String? tail]) {
   return '$n ${n == 1 ? word : plural}${tail == null ? '' : ' $tail'}';
 }
 
-const _appSteps = [
+final _appSteps = [
   (
     'Clue',
     [
@@ -573,7 +574,10 @@ const _appSteps = [
     [
       'On the iPhone, open Health and tap your picture.',
       'Tap Export All Health Data, then Export.',
-      'Send export.zip to this phone and open it in your Files app.',
+      // The web version is on the iPhone itself.
+      isWebApp
+          ? 'Choose Save to Files. In the Files app, tap export.zip to open it.'
+          : 'Send export.zip to this phone and open it in your Files app.',
       'Choose export.xml in the apple_health_export folder. A large file is fine.',
     ],
   ),
