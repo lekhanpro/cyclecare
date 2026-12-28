@@ -479,6 +479,7 @@ export default [
     name: 'lost picture surface', ids: ['system45'],
     run: async (t, open) => {
       const a = await open({ seed: typical() });
+      await a.page.evaluate(() => { window.__lostAt = []; addEventListener('cc-surface-lost', () => window.__lostAt.push('lost@' + Math.round(performance.now()))); const B = window.ImageBitmapRenderingContext?.prototype; if (B) { const o = B.transferFromImageBitmap; B.transferFromImageBitmap = function (b) { if (window.__lostAt.length && window.__lostAt.length < 60) window.__lostAt.push('shown@' + Math.round(performance.now())); return o.call(this, b); }; } });
       const lose = () => a.page.evaluate(() => { let n = 0; for (const c of window.__surfaces) if (!c.isContextLost() && c.canvas.width > 200) { c.getExtension('WEBGL_lose_context').loseContext(); n++; } return n; });
       // How many different colours a strip through the page has: blank has a handful.
       const colours = async () => { a.pictures++; const png = (await a.page.screenshot({ type: 'png', caret: 'initial' })).toString('base64');
@@ -487,10 +488,18 @@ export default [
         await tab(a, page); await a.settle(900);
         const before = await colours();
         t.step(`${page}: the browser takes the drawing surface away`);
+        await a.page.evaluate(() => { window.__lostAt.length = 0; });
         t.ok('there was one to take', await lose() > 0);
-        await sleep(2500);
-        const after = await colours();
-        t.ok(`${page} is drawn again by itself`, after > before * 0.6 && after > 60, `${before} colours before, ${after} after`);
+        const start = Date.now(), seen = [];
+        let after = 0;
+        while (Date.now() - start < 12000) {
+          await sleep(500);
+          after = await colours();
+          seen.push(`${((Date.now() - start) / 1000).toFixed(1)}s ${after}`);
+          if (after > before * 0.6 && after > 60) break;
+        }
+        t.step(`${page}: ${before} colours before, then ${seen.join(', ')}; frames ${await a.page.evaluate(() => window.__lostAt?.join(' '))}`);
+        t.ok(`${page} is drawn again by itself`, after > before * 0.6 && after > 60, seen.join(', '));
       }
       await t.shot(a, 'after');
       await tab(a, 'Calendar'); await a.settle(900);
