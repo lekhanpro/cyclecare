@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/cyclecare_theme.dart';
+import '../../core/platform/web_frame.dart';
 import '../../core/services/ai_service.dart';
 import '../../widgets/widgets.dart';
 import '../health/presentation/get_help_sheet.dart';
@@ -36,6 +37,24 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
     super.dispose();
   }
 
+  /// The web version is closed to every other website from its first moment, so
+  /// a new address counts from the next start.
+  Future<void> _startAgain(String host) async {
+    if (!mounted) return;
+    if (await confirmAction(
+      context,
+      title: 'Start CycleCare again?',
+      message:
+          'This page can only talk to our own website. $host is added when '
+          'CycleCare starts again. Your records stay as they are.',
+      confirmLabel: 'Start again',
+      cancelLabel: 'Later',
+      destructive: false,
+    )) {
+      restartWebPage();
+    }
+  }
+
   Future<void> _apply({bool test = false, bool clear = false}) async {
     setState(() {
       _busy = true;
@@ -49,6 +68,12 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
         _terms = _paid = false;
       } else if (test) {
         _connection.validate();
+        if (_connection.host case final host? when !webMayReach(host)) {
+          throw AIException(
+            'Save first. CycleCare then starts again, because until now this '
+            'page may not talk to $host.',
+          );
+        }
         await ConnectedAIClient(_connection).sendMessage(
           systemPrompt:
               'Reply with a short greeting. No health data is attached.',
@@ -58,6 +83,9 @@ class _AIConnectionScreenState extends ConsumerState<AIConnectionScreen> {
         );
       } else {
         await ref.read(aiConnectionProvider.notifier).save(_connection);
+        if (_connection.host case final host? when !webMayReach(host)) {
+          await _startAgain(host);
+        }
       }
       if (mounted)
         setState(

@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/platform/platform_parts.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../app/web/web_version_row.dart';
 import '../../tour/contextual_tips.dart';
 import '../app_version.dart';
 import 'settings_rows.dart';
@@ -87,6 +89,7 @@ class AboutSettingsPage extends ConsumerWidget {
               title: 'Version',
               value: appVersion,
             ),
+            if (isWebApp) const WebVersionRow(),
             SettingsNavRow(
               icon: AppIcons.shield,
               title: 'Privacy policy',
