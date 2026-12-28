@@ -115,8 +115,9 @@ export class App {
   /// Brings it into view with a finger and presses it.
   async press(want) {
     // A long page is built as it is scrolled.
-    for (let i = 0; i < 14 && !(await this.find(want)); i++) {
-      if (i) await this.drag(this.width / 2 + 30, this.height * 0.72, this.width / 2 + 30, this.height * 0.3);
+    for (let i = 0; i < 26 && !(await this.find(want)); i++) {
+      const [from, to] = i < 11 ? [0.72, 0.3] : [0.3, 0.72]; // Down, then all the way up.
+      if (i) await this.drag(this.width / 2 + 30, this.height * from, this.width / 2 + 30, this.height * to);
       await sleep(i ? 500 : 1500);
     }
     let node = await this.wait(want);
@@ -127,6 +128,12 @@ export class App {
       await sleep(350);
       node = await this.wait(want);
       if (Math.abs(node.y - before) < 2) break;
+    }
+    // Cards that run sideways.
+    for (let i = 0; i < 6 && node.x + node.w / 2 > this.width - 30; i++) {
+      await this.drag(this.width * 0.8, node.y + node.h / 2, this.width * 0.25, node.y + node.h / 2);
+      await sleep(500);
+      node = await this.wait(want);
     }
     await sleep(400);
     node = (await this.find(want)) ?? node; // Where it came to rest.

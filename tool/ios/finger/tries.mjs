@@ -48,8 +48,9 @@ const see = (want, ms = 15000) => until(() => find(want), ms, String(want));
 const size = () => ear.run(() => ({ w: innerWidth, h: innerHeight }));
 const press = async (want) => {
   const { w, h } = await size();
-  for (let i = 0; i < 14 && !(await find(want)); i++) {
-    if (i) await phone.swipe(w / 2, top + h * 0.7, w / 2, top + h * 0.3, { hold: 0.1 });
+  for (let i = 0; i < 26 && !(await find(want)); i++) {
+    const [from, to] = i < 11 ? [0.7, 0.3] : [0.3, 0.7];
+    if (i) await phone.swipe(w / 2, top + h * from, w / 2, top + h * to, { hold: 0.1 });
     await sleep(i ? 600 : 1500);
   }
   let n = await see(want);
@@ -59,6 +60,12 @@ const press = async (want) => {
     await sleep(500);
     n = await see(want);
     if (Math.abs(n.y - was) < 2) break;
+  }
+  for (let i = 0; i < 6 && n.x + n.w / 2 > w - 30; i++) {
+    const y = top + n.y + n.h / 2;
+    await phone.swipe(w * 0.8, y, w * 0.25, y, { hold: 0.1 });
+    await sleep(600);
+    n = await see(want);
   }
   await sleep(500);
   n = (await find(want)) ?? n;
