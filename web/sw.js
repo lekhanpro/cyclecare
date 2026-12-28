@@ -17,7 +17,7 @@ const ROOT = new URL('./', self.location).href;
 const STATE_KEY = ROOT + 'state.json';
 const LIST = 'files.json';
 
-const empty = { now: null, ready: null, agreed: false, trial: null, bad: [], leaving: null };
+const empty = { now: null, ready: null, agreed: false, trial: null, bad: [], leaving: null, refused: null };
 let state; // Read once per life of the worker. Only the worker writes it.
 const lists = new Map();
 let filling = null;
@@ -165,7 +165,7 @@ const about = (list) =>
 
 async function report() {
   const s = await read();
-  return { now: about(await listOf(s.now)), ready: about(await listOf(s.ready)), agreed: s.agreed };
+  return { now: about(await listOf(s.now)), ready: about(await listOf(s.ready)), agreed: s.agreed, refused: !!s.ready && s.refused === s.ready };
 }
 
 /// The one place where a release takes over: at the start of a page, when the
@@ -224,8 +224,10 @@ const orders = {
     if ((await read()).ready === build) await write({ agreed: true, leaving: leaving && client ? client.id : null });
     return report();
   },
+  /// Keeps the version in use. The other one stays ready in the settings, but
+  /// the app does not ask about it again.
   async refuse({ build }) {
-    if ((await read()).ready === build) await write({ agreed: false });
+    if ((await read()).ready === build) await write({ agreed: false, refused: build });
     return report();
   },
   /// The page drew its first picture, so this release works.

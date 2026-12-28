@@ -22,7 +22,12 @@ class WebRelease {
 
 @immutable
 class WebReleaseState {
-  const WebReleaseState({this.kept = false, this.ready, this.agreed = false});
+  const WebReleaseState({
+    this.kept = false,
+    this.ready,
+    this.agreed = false,
+    this.refused = false,
+  });
 
   /// The whole app is on this device, so it starts without a connection.
   final bool kept;
@@ -30,6 +35,9 @@ class WebReleaseState {
   /// Another version, waiting. Nothing uses it until the person agrees.
   final WebRelease? ready;
   final bool agreed;
+
+  /// The person kept the old one. Settings still offers [ready].
+  final bool refused;
 }
 
 /// The service worker (web/sw.js), which keeps the files of the web app and

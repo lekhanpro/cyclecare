@@ -5,7 +5,9 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart' as system;
-import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart'
+    if (dart.library.js_interop) 'no_time_zones.dart'
+    as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/reminders/domain/reminder.dart' show ReminderPrivacy;

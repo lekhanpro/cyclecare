@@ -13,6 +13,7 @@ import '../../features/tracking/domain/cycle_models.dart';
 import '../platform/launch_route_bridge.dart';
 import '../platform/launch_routes.dart';
 import '../platform/platform_parts.dart';
+import 'in_app_notices.dart';
 import 'notification_access.dart';
 import 'notification_actions.dart';
 
@@ -77,10 +78,12 @@ class NotificationService {
     DateTime Function()? clock,
   }) : _gateway =
            gateway ??
-           PluginNotificationGateway(
-             plugin: plugin,
-             onResponse: handleNotificationResponse,
-           ),
+           (isWebApp
+               ? InAppNotices.instance
+               : PluginNotificationGateway(
+                   plugin: plugin,
+                   onResponse: handleNotificationResponse,
+                 )),
        _plugin = plugin,
        _clock = clock ?? DateTime.now;
 
@@ -598,6 +601,7 @@ class NotificationService {
 
   /// The route of the notification that launched the app, if one did.
   Future<String?> launchUriFromAppLaunch() async {
+    if (isWebApp) return null;
     try {
       final details = await (_plugin ?? FlutterLocalNotificationsPlugin())
           .getNotificationAppLaunchDetails();

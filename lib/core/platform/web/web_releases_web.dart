@@ -132,6 +132,7 @@ class _ServiceWorker implements WebReleases {
     _state.value = WebReleaseState(
       kept: report['now'] != null,
       agreed: report['agreed'] == true,
+      refused: report['refused'] == true,
       ready: ready is! Map
           ? null
           : WebRelease(

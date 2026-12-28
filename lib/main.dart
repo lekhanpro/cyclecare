@@ -9,6 +9,7 @@ import 'core/platform/app_restart.dart';
 import 'core/platform/launch_route_bridge.dart';
 import 'core/platform/system_appearance_sync.dart';
 import 'core/platform/web_frame.dart';
+import 'core/platform/web_releases.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/security_service.dart';
 import 'core/storage/encrypted_preferences_store.dart';
@@ -75,6 +76,13 @@ Future<void> main() async {
         );
       },
     )),
+  );
+
+  // After the first picture: it loads the whole web app once.
+  unawaited(
+    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then(
+      (_) => WebReleases.instance.start(),
+    ),
   );
 
   // Local notifications start after runApp and are never awaited here, so a
