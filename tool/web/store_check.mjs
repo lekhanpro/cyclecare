@@ -414,6 +414,7 @@ await section('Speed of the slow hashes', async () => {
   await c.close();
 });
 
+if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
 if (out) fs.writeFileSync(out, JSON.stringify({ engine, failed, results }, null, 1));
 for (const profile of profiles) fs.rmSync(profile, { recursive: true, force: true });
 console.log(`\n${engine}: ${results.length - failed} of ${results.length} as they should be`);
