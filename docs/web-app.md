@@ -70,7 +70,7 @@ first record.
 `index.html` has a Content-Security-Policy in a meta tag: scripts, pictures and fonts only from this website, no `eval`,
 no frames, no forms. `wasm-unsafe-eval` is there for the drawing engine. `web/flutter_bootstrap.js` adds `connect-src`
 before anything else runs: this website, the host of the person's own assistant if there is one, and the partner server
-if the build has one. The assistant's host, and only its name, is in `localStorage` under `cyclecare.hosts`. A policy
+if the build has one. The assistant's host, and only its name, is in `localStorage` under `cc-web-hosts`. A policy
 counts from the start of a page, so a new assistant needs one restart, and the app offers it.
 
 What a policy in a meta tag cannot do:
