@@ -105,7 +105,8 @@ export function year({ prefs, more, cycleDay = 23 } = {}) {
     const bleeding = day < 5;
     const before = left <= 4;
     const ovulated = day >= length - 13;
-    if (n % 11 === 7) continue;
+    // Some days are missing, but not around ovulation: a rise needs nine in a row.
+    if (n % 11 === 7 && (day < length - 22 || day > length - 7)) continue;
     logs.push(log(d, {
       flow: bleeding ? ['medium', 'heavy', 'medium', 'light', 'spotting'][day] : null,
       moods: before ? ['Irritable'] : bleeding ? ['Tired'] : [n % 2 ? 'Calm' : 'Happy'],

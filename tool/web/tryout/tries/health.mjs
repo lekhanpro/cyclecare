@@ -269,7 +269,7 @@ export default [
       await a.press(/^Log pain/, btn); await a.settle(800);
       await t.shot(a, 'sheet');
       const slider = (await a.field());
-      const seven = (await a.all(/^7\b/, btn))[0];
+      const seven = (await a.all(/^7\b|\b7 (of|out)/, btn))[0]; t.step(`level buttons: ${(await a.tree()).filter((n) => /\b7\b/.test(n.label)).map((n) => `${n.role} ${n.label}`).join(' | ').slice(0, 300)}`);
       if (seven) await a.press(seven.label, btn);
       else if (slider) { await a.finger([[slider.x + slider.w * 0.3, slider.y + slider.h / 2], [slider.x + slider.w * 0.72, slider.y + slider.h / 2]], { step: 6 }); }
       await a.settle(400);
@@ -290,6 +290,7 @@ export default [
       if (left) { await a.press(left.label, btn); if (await a.has(/^Save/, btn)) await a.press(/^Save/, btn); await a.settle(900); }
       const rec = await records(a);
       const e = JSON.parse(rec['cyclecare.pain_entries.v1']?.[0] ?? '{}');
+      t.step(`stored: ${Object.keys(rec).join(' ').slice(0, 600)}`);
       t.about('health22').ok('level, place and what was tried are recorded', JSON.stringify(e).includes('Lower belly') && /[Hh]eat/.test(JSON.stringify(e)), JSON.stringify(e));
     },
   },

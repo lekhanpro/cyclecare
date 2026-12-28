@@ -365,7 +365,7 @@ export default [
       await a.press('Midwife visit', btn).catch(async () => { await a.type(/What is it/, 'Midwife visit'); });
       await t.shot(a, 'appointment');
       const idea = await a.text();
-      t.ok('date, time, reminder, person, place and questions', ['Appointment date', 'Appointment time', 'Remind me before', 'Questions to ask'].every((w) => idea.includes(w)) || /Appointment date/.test(idea + await read(a)), idea);
+      t.ok('date, time, reminder, person, place and questions', /\d{1,2}:00/.test(idea) && /20\d\d/.test(idea) && ['Remind me before', 'Questions to ask'].every((w) => idea.includes(w)) && /Who you are seeing/.test(idea + await read(a)), idea);
       await a.press(/^Save appointment/, btn); await a.settle(1200);
       t.ok('it is on the list', /Midwife visit/.test(await read(a)), await a.text());
       await home(a);

@@ -218,6 +218,7 @@ export default [
             if (on) { await a.tapAt(m.x + m.w / 2, m.y + Math.min(m.h / 2, 30)); await sleep(90);
               let x = (await a.tree()).find((q) => q.id === m.id);
               for (let k = 0; k < 4 && x?.current === 'true'; k++) { await a.tapAt(x.x + x.w / 2, x.y + Math.min(x.h / 2, 30)); await sleep(90); x = (await a.tree()).find((q) => q.id === m.id); }
+              if (m.label === 'No pain') { await a.press('Clear Pain level', { role: 'button', stay: true }).catch(() => failed.push('No pain cannot be cleared')); x = null; }
               if (x?.current === 'true') failed.push(`${m.label} (stays on)`);
             }
             const other = (await a.tree()).find((q) => q.role === 'button' && /^(Close|Not now|Cancel)$/.test(q.label) && q.seen);

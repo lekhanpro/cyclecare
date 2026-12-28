@@ -23,7 +23,7 @@ class Try {
   about(id) { this.id = id; return this; }
   step(text) { this.log.push({ id: this.id, step: text }); }
   ok(text, good, saw) {
-    this.log.push({ id: this.id, check: text, ok: !!good, ...(good ? {} : { saw: saw === undefined ? undefined : String(saw).slice(0, 700) }) });
+    this.log.push({ id: this.id, check: text, ok: !!good, ...(good ? {} : { saw: saw === undefined ? undefined : String(saw).slice(0, 3000) }) });
     if (!good) console.log(`    ✗ ${this.id}: ${text}${saw === undefined ? '' : `\n        saw: ${String(saw).slice(0, 500).replace(/\n/g, ' / ')}`}`);
     return !!good;
   }

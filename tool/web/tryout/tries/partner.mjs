@@ -39,7 +39,7 @@ async function comeIn(b, message) {
   await b.press('Open', btn); await b.settle(1800);
 }
 async function together(a) { await tool(a, 'Together'); await a.settle(900); }
-const out = async (a) => { for (let i = 0; i < 6 && !(await a.has('Choose an evening')); i++) { const ok = await a.back().then(() => true, () => false); if (!ok) break; await pressIf(a, /^(Leave|Stop|Finish)$/, { stay: true }).catch(() => {}); } };
+const out = async (a) => { for (let i = 0; i < 6 && !(await a.has('Choose an evening')); i++) { const ok = await a.back().then(() => true, () => false); if (!ok && !(await pressIf(a, 'Finish', { stay: true }))) break; await pressIf(a, /^(Leave|Stop|Finish)$/, { stay: true }).catch(() => {}); } };
 
 export default [
   {
@@ -55,6 +55,7 @@ export default [
       const sw = async () => { const m = new Map(); let l = ''; await top(a, 6); for (let i = 0; i < 12; i++) { for (const n of await a.tree()) if (n.role === 'switch') m.set(n.label.split('\n')[0], n.checked); const now = JSON.stringify((await a.tree()).map((n) => [n.label, n.y])); if (now === l) break; l = now; await a.scroll(420); await a.settle(150); } return m; };
       const all = await sw();
       t.about('partner2').ok('14 things to share, three of them suggested', all.size >= 13 && [...all].filter(([, v]) => v === 'true').length === 3, [...all].map((x) => x.join('=')).join(', '));
+      await top(a, 6);
       const page = await read(a);
       t.about('partner3').ok('the end of the page says what is never shared', /Never shared/.test(page) && /[Ii]ntimacy|[Ss]ex/.test(page) && /notes/i.test(page), page.slice(-1500));
       const { sheet, message } = await snapshot(t, a, [/^Recorded periods/, /^Mood/, /^Symptoms/, /^Pain/, /^Fertile-window/, /^Your name/]);
@@ -87,10 +88,10 @@ export default [
       t.ok('no space for two and no thoughts without a live link', !/Send a thought/.test(us), us.slice(0, 1800));
       await top(b); await t.shot(b, 'partner-us');
       t.about('partner24').step('The small things: write one down');
-      const wrote = await pressIf(b, /Write something down|small things/);
+      const wrote = await pressIf(b, /Write something down/);
       if (t.ok('there is a place for them', wrote, us.slice(0, 1500))) { await b.settle(500); const f = (await b.field()); if (f) { await b.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await b.page.keyboard.type('Tomato soup'); await b.settle(300); await b.press('Save', btn); await b.settle(900); } t.ok('it stands on the page', /Tomato soup/.test(await read(b)), await b.text()); }
       t.about('partner17').step('Connection');
-      await top(b); await pressIf(b, /^Connection/);
+      await b.press(/^Connection/, btn);
       await b.settle(600);
       const c = await read(b, 6);
       t.ok('it names what is shared, not what is missing, and offers no reminder for a snapshot', /snapshot/i.test(c) && !/Before the estimated period/.test(c), c.slice(0, 2000));
@@ -315,8 +316,8 @@ export default [
       await t.shot(a, 'both-like'); await out(a);
       t.about('partner32').step('One minute: two thumbs, then lift one');
       await a.press(/^One minute/, btn); await a.settle(1000);
-      const y = a.height * 0.55;
-      await Promise.all([a.finger([[70, y]], { hold: 6000, id: 41 }), (async () => { await sleep(120); await a.finger([[a.width - 70, y]], { hold: 5600, id: 42 }); })(), (async () => { await sleep(4500); await t.shot(a, 'two-thumbs'); t.ok('with both thumbs down it breathes', /Breathe (in|out)/.test(await a.screenText()), await a.screenText()); })()]);
+      const y = a.height * 0.772, left = a.width * 0.243, right = a.width * 0.757;
+      await Promise.all([a.finger([[left, y]], { hold: 6000, id: 41 }), (async () => { await sleep(120); await a.finger([[right, y]], { hold: 5600, id: 42 }); })(), (async () => { await sleep(4500); await t.shot(a, 'two-thumbs'); t.ok('with both thumbs down it breathes', /Breathe (in|out)/.test(await a.screenText()), await a.screenText()); })()]);
       await a.settle(500);
       await a.press('Hands-free', { ...btn, stay: true }); await sleep(3000);
       t.ok('Hands-free runs without holding', /Breathe (in|out)|Pause/.test(await a.screenText()), await a.screenText());
