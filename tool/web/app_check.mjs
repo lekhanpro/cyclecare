@@ -50,6 +50,7 @@ async function open(context, page) {
     p.log = [];
     p.on('console', (m) => p.log.push(m.text()));
     p.on('pageerror', (e) => p.log.push(`page error: ${e.name} ${e.message} ${e.stack || ''}`.slice(0, 400)));
+    await p.addInitScript(() => addEventListener('error', (e) => console.log(`uncaught ${e.error?.dartException ?? e.error ?? e.message}`)));
     await p.goto(base);
   } else {
     await p.reload();
@@ -89,12 +90,19 @@ async function press(p, label) {
   await sleep(500);
 }
 async function fill(p, index, text) {
-  const spot = await p.evaluate((i) => { const r = document.querySelectorAll('flt-semantics input')[i]?.getBoundingClientRect(); return r && [r.x + r.width / 3, r.y + r.height / 2]; }, index);
-  if (!spot) throw new Error(`no field ${index}`);
-  await p.mouse.click(...spot);
-  await sleep(400);
-  await p.keyboard.type(text, { delay: 15 });
-  await sleep(200);
+  for (let i = 0; i < 4; i++) {
+    const spot = await p.evaluate((i) => { const r = document.querySelectorAll('flt-semantics input')[i]?.getBoundingClientRect(); return r && [r.x + r.width / 3, r.y + r.height / 2]; }, index);
+    if (!spot) throw new Error(`no field ${index}`);
+    await p.mouse.click(...spot);
+    await sleep(500);
+    await p.keyboard.type(text, { delay: 15 });
+    await sleep(300);
+    if (await p.evaluate((i) => document.querySelectorAll('flt-semantics input')[i]?.value, index) === text) return;
+    // The page was still on its way in and the letters went nowhere.
+    await p.keyboard.press('ControlOrMeta+A');
+    await p.keyboard.press('Backspace');
+  }
+  throw new Error(`field ${index} did not take the text`);
 }
 const picture = (p, name) => p.screenshot({ path: path.join(shots, `${engine}-${name}.png`) });
 // Moves the page until something with this label is on it.
