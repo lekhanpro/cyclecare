@@ -100,10 +100,13 @@ export class App {
         // On the home screen, where the app is meant to live.
         Object.defineProperty(navigator, 'standalone', { get: () => true });
       }
-      if (!sessionStorage.getItem('tryout-seeded')) {
-        sessionStorage.setItem('tryout-seeded', '1');
-        for (const [k, v] of Object.entries(seed)) localStorage.setItem('flutter.' + k, JSON.stringify(v));
-      }
+      try {
+        // The mark outlives a restart, but not "Erase everything".
+        if (!window.name.includes('tryout-seeded')) {
+          for (const [k, v] of Object.entries(seed)) localStorage.setItem('flutter.' + k, JSON.stringify(v));
+          window.name = 'tryout-seeded';
+        }
+      } catch { return; /* an empty page without storage */ }
       if (textScale !== 1) {
         const set = () => document.documentElement && (document.documentElement.style.fontSize = `${16 * textScale}px`);
         set(); document.addEventListener('DOMContentLoaded', set);
@@ -142,26 +145,28 @@ export class App {
 
   /** Turns on what Flutter tells screen readers. */
   async semantics(timeout = 90000) {
-    await this.page.waitForSelector('flt-semantics-placeholder', { state: 'attached', timeout });
-    await this.page.evaluate(() => {
-      const e = document.querySelector('flt-semantics-placeholder');
-      // On phones Flutter wants the tap in the very middle, as VoiceOver does it.
-      const r = e.getBoundingClientRect();
-      e.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
-    });
-    await this.page.waitForSelector('flt-semantics', { state: 'attached', timeout });
+    const end = Date.now() + timeout;
+    for (;;) {
+      const there = await this.page.evaluate(() => {
+        if (document.querySelector('flt-semantics-host flt-semantics')) return true;
+        const e = document.querySelector('flt-semantics-placeholder');
+        // On phones Flutter wants the tap in the very middle, as VoiceOver does it.
+        const r = e?.getBoundingClientRect();
+        e?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+        return false;
+      }).catch(() => false);
+      if (there) break;
+      if (Date.now() > end) throw new Error('the app did not start');
+      await sleep(700);
+    }
     // Only read there. Fingers must reach the app itself, as they do for
     // everyone without a screen reader.
     if (!this.reader) {
-      await this.page.addStyleTag({
-        content: 'flt-semantics-host, flt-semantics-host * { pointer-events: none !important; } flt-semantics { overflow: visible !important; }',
-      }).catch(() => this.page.evaluate(() => {
-        for (const e of [document, document.querySelector('flutter-view')?.shadowRoot].filter(Boolean)) {
-          const sheet = new CSSStyleSheet();
-          sheet.replaceSync('flt-semantics-host, flt-semantics-host * { pointer-events: none !important; } flt-semantics { overflow: visible !important; }');
-          e.adoptedStyleSheets = [...e.adoptedStyleSheets, sheet];
-        }
-      }));
+      await this.page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('flt-semantics-host, flt-semantics-host * { pointer-events: none !important; } flt-semantics { overflow: visible !important; }');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      });
     }
   }
 
