@@ -122,6 +122,33 @@ await checks.run('Safari: Share, Add to Home Screen', async () => {
   await shot('home-screen');
 });
 
+// ── JavaScript or WebAssembly ──────────────────────────────────────────────
+const wasm = 'build/web-wasm';
+if (fs.existsSync(wasm)) await checks.run('start time, JavaScript and WebAssembly', async () => {
+  const other = path.join(out, 'wasm');
+  makeRelease(wasm, other, { version: '3.3.1', changes: ['x'], inject: PROBE });
+  const script = path.join(other, 'app/flutter_bootstrap.js');
+  // Flutter keeps Safari on JavaScript unless it is told otherwise.
+  fs.writeFileSync(script, fs.readFileSync(script, 'utf8').replace("nonce: 'cyclecare',", "nonce: 'cyclecare', wasmAllowList: { webkit: true },"));
+  const took = {};
+  for (const [name, folder] of [['js', mine], ['wasm', other]]) {
+    site.folder = folder;
+    took[name] = [];
+    for (let i = 0; i < 6; i++) {
+      const from = Date.now();
+      simctl('openurl', id, `${URL}?${name}${i}`);
+      try { took[name].push((await drawn(from, 40000)).drawn); } catch { took[name].push('no picture'); }
+      await sleep(2500);
+    }
+    took[name + ' loaded'] = [...new Set(site.log.filter((n) => /main\.dart|canvaskit|skwasm/.test(n)))];
+    site.log.length = 0;
+    await shot('start-' + name);
+  }
+  site.folder = mine;
+  simctl('openurl', id, URL); await sleep(5000);
+  return took;
+});
+
 // ── On the home screen ─────────────────────────────────────────────────────
 const openIcon = async () => {
   const icon = (await phone.find('CycleCare', { app: spring, wait: 10, exact: true }))[0];
