@@ -73,3 +73,24 @@ jobs:
           name: store-${{ matrix.browser }}
           path: shots
           if-no-files-found: warn
+
+  safari:
+    name: Real Safari on an iPhone simulator
+    needs: builds
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: builds
+          path: out
+      - run: |
+          id=$(xcrun simctl list devices available | grep -E '^ +iPhone 17 Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          tool/web/safari_check.sh "$id" out/probe shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: store-safari
+          path: shots
+          if-no-files-found: warn
