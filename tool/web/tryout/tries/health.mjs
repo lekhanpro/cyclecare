@@ -268,7 +268,7 @@ export default [
       t.about('health22').step('Log pain: 7 in the lower belly, with heat');
       await a.press(/^Log pain/, btn); await a.settle(800);
       await t.shot(a, 'sheet');
-      const slider = (await a.tree()).find((n) => n.role === 'field' && n.w > 200);
+      const slider = (await a.field());
       const seven = (await a.all(/^7\b/, btn))[0];
       if (seven) await a.press(seven.label, btn);
       else if (slider) { await a.finger([[slider.x + slider.w * 0.3, slider.y + slider.h / 2], [slider.x + slider.w * 0.72, slider.y + slider.h / 2]], { step: 6 }); }
@@ -384,7 +384,7 @@ export default [
       const a = await open({ seed: typical({ cycleDay: 2 }) });
       t.about('health30').step('Add Ibuprofen, 200 mg, when needed');
       await tool(a, 'Medicines');
-      { const m = await a.waitFor(/Add a medicine/, btn); await a.tapAt(m.x + m.w / 2, m.y + m.h - 26); } await a.settle(800);
+      { const m = await a.waitFor(/Add a medicine/, btn); await a.tapAt(m.x + m.w / 2, m.y + m.h * 0.81); } await a.settle(800);
       await a.type(/^Name/, 'Ibuprofen'); await a.type(/^Dose/, '200 mg as on the box');
       await t.shot(a, 'editor');
       await a.press(/^(Add medicine|Save)$/, btn); await a.settle(1000);

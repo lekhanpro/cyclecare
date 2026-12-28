@@ -215,7 +215,7 @@ export default [
       const e = await read(a, 4);
       t.about('system12').ok('it lists what goes and says that files stay', /All of this goes/.test(e) && /cannot be undone/.test(e) && /Backup files you saved/.test(e), e);
       await t.shot(a, 'erase');
-      const f = (await a.tree()).filter((n) => n.role === 'field').pop();
+      const f = (await a.field());
       t.ok('the button waits for the word', (await a.all('Erase everything', btn)).pop()?.disabled === 'true', await a.dump());
       await a.press(f.label, { role: 'field' }); await sleep(300); await a.page.keyboard.type('ERASE'); await a.settle(500);
       const go = (await a.all('Erase everything', btn)).pop();
@@ -247,13 +247,13 @@ export default [
       await a.press(/^Daily water goal/, btn); await a.settle(600); await a.press(/2[,.]?000 ml/, { ...btn, stay: true }); await a.settle(700);
       t.ok('a water goal can be set', /2[,.]?000 ml/.test((await a.bring(/^Daily water goal/)).label), await a.text());
       t.about('system32').step('Search "pounds" and "password"');
-      const search = async (w) => { await top(a); await a.press('Search settings', { ...btn, stay: true }); await a.settle(600); const f = (await a.tree()).find((n) => n.role === 'field'); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(600); return a.text(); };
+      const search = async (w) => { await top(a); await a.press('Search settings', { ...btn, stay: true }); await a.settle(600); const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(600); return a.text(); };
       const pw = await search('password'); t.ok('"password" finds the app lock', /App lock/.test(pw), pw);
       for (const w of ['Clear search']) if (await a.has(w)) await a.press(w, { ...btn, stay: true });
-      const f0 = (await a.tree()).find((n) => n.role === 'field'); await a.tapAt(f0.x + f0.w / 2, f0.y + f0.h / 2); await sleep(200); await a.page.keyboard.type('widget'); await a.settle(500);
+      const f0 = (await a.field()); await a.tapAt(f0.x + f0.w / 2, f0.y + f0.h / 2); await sleep(200); await a.page.keyboard.type('widget'); await a.settle(500);
       t.ok('"widget" finds nothing for Android', !/Home screen widgets|Discreet widgets|quick settings/.test(await a.text()), await a.text());
       if (await a.has('Clear search')) await a.press('Clear search', { ...btn, stay: true });
-      const f1 = (await a.tree()).find((n) => n.role === 'field'); await a.tapAt(f1.x + f1.w / 2, f1.y + f1.h / 2); await sleep(200); await a.page.keyboard.type('pounds'); await a.settle(500);
+      const f1 = (await a.field()); await a.tapAt(f1.x + f1.w / 2, f1.y + f1.h / 2); await sleep(200); await a.page.keyboard.type('pounds'); await a.settle(500);
       t.ok('"pounds" finds weight', /Weight/.test(await a.text()), await a.text());
       await a.press(/^Weight/, { ...btn, stay: true }); await a.settle(1200);
       t.about('system34').step('It opens Units: °F, lb, oz, week from Sunday');

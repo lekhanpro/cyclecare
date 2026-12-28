@@ -33,7 +33,7 @@ async function snapshot(t, a, more = []) {
 async function comeIn(b, message) {
   await begin(b);
   await b.press(/I have a partner code/, { ...btn, stay: true }); await b.settle(900);
-  const f = (await b.tree()).filter((n) => n.role === 'field' && n.w > 100).pop();
+  const f = (await b.field());
   await b.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(300);
   await b.page.keyboard.insertText(message); await b.settle(500);
   await b.press('Open', btn); await b.settle(1800);
@@ -88,7 +88,7 @@ export default [
       await top(b); await t.shot(b, 'partner-us');
       t.about('partner24').step('The small things: write one down');
       const wrote = await pressIf(b, /Write something down|small things/);
-      if (t.ok('there is a place for them', wrote, us.slice(0, 1500))) { await b.settle(500); const f = (await b.tree()).find((n) => n.role === 'field' && n.w > 100); if (f) { await b.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await b.page.keyboard.type('Tomato soup'); await b.settle(300); await b.press('Save', btn); await b.settle(900); } t.ok('it stands on the page', /Tomato soup/.test(await read(b)), await b.text()); }
+      if (t.ok('there is a place for them', wrote, us.slice(0, 1500))) { await b.settle(500); const f = (await b.field()); if (f) { await b.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await b.page.keyboard.type('Tomato soup'); await b.settle(300); await b.press('Save', btn); await b.settle(900); } t.ok('it stands on the page', /Tomato soup/.test(await read(b)), await b.text()); }
       t.about('partner17').step('Connection');
       await top(b); await pressIf(b, /^Connection/);
       await b.settle(600);
@@ -123,7 +123,7 @@ export default [
       const m = await open({ seed: typical() });
       await m.press('Partner', { ...btn, stay: true }); await m.settle(700);
       await m.press(/I have a code/, btn); await m.settle(700);
-      const f = (await m.tree()).filter((n) => n.role === 'field' && n.w > 100).pop();
+      const f = (await m.field());
       await m.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(300); await m.page.keyboard.insertText(message); await m.settle(400);
       await m.press('Open', btn); await m.settle(1500);
       t.ok('the partner page opens beside their own cycle', /Next period|Ava/.test(await m.text()), await m.text());
@@ -224,7 +224,7 @@ export default [
       await a.press(/^Turn/, { ...btn, stay: true }); await a.settle(600); await t.shot(a, 'turned');
       await a.press(/^Keep/, { ...btn, stay: true }); await a.settle(500);
       await a.press(/^Write/, { ...btn, stay: true }); await a.settle(700);
-      const f = (await a.tree()).filter((n) => n.role === 'field' && n.w > 100).pop();
+      const f = (await a.field());
       if (t.ok('a card of your own can be written', f, await a.dump())) { await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type('What did you dream as a child?'); await a.settle(300); await a.press('Add it', { ...btn }); await a.settle(900); }
       await out(a);
       t.step('Open the deck again');
@@ -253,7 +253,7 @@ export default [
       await t.shot(a, 'evening-end');
       const line = (await a.tree()).filter((x) => x.role === 'button' && x.seen && /line/i.test(x.label))[0];
       if (line) { await a.tapAt(line.x + line.w / 2, line.y + line.h / 2); await a.settle(600); }
-      const fl = (await a.tree()).filter((x) => x.role === 'field' && x.w > 100).pop();
+      const fl = (await a.field());
       if (t.ok('a line can be kept', fl, await a.dump())) { await a.tapAt(fl.x + fl.w / 2, fl.y + fl.h / 2); await sleep(250); await a.page.keyboard.type('We laughed about the boat'); await a.settle(300); await a.press(/^Keep it/, { ...btn, stay: true }); await a.settle(900); }
       await pressIf(a, 'Done', { stay: true }); await out(a);
       await a.press(/^Kept/, btn); await a.settle(700);
@@ -264,7 +264,7 @@ export default [
       t.about('partner35').step('Coming up: a picnic with a day');
       await a.press(/^Coming up/, btn); await a.settle(700);
       await a.press(/^Add a plan or a day/, btn); await a.settle(700);
-      const pf = (await a.tree()).filter((x) => x.role === 'field' && x.w > 100).pop();
+      const pf = (await a.field());
       await a.tapAt(pf.x + pf.w / 2, pf.y + pf.h / 2); await sleep(250); await a.page.keyboard.type('Picnic by the river'); await a.settle(300);
       await a.press(/^Pick a day/, btn); await a.settle(700); await t.shot(a, 'pick-day');
       const day = (await a.tree()).filter((x) => x.role === 'button' && x.seen && (x.label.includes(long(add(today(), 2)).split(', ')[1]) || x.label.startsWith(long(add(today(), 2))))).pop() ?? (await a.tree()).filter((x) => x.role === 'button' && x.seen && new RegExp(`\\b${add(today(), 2).getDate()}\\b`).test(x.label)).pop();

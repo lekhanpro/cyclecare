@@ -87,7 +87,7 @@ export default [
       const nm = await a.bring(/^Name/, {}).catch(() => null);
       if (t.ok('it can be given a name', nm, await a.dump())) {
         await a.tapAt(nm.x + nm.w / 2, nm.y + nm.h / 2); await a.settle(600);
-        const f = (await a.tree()).filter((n) => n.role === 'field' && n.w > 0).pop();
+        const f = (await a.field());
         if (f) { await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type('Rusty'); await a.settle(300); if (await a.has('Save', btn)) await a.press('Save', { ...btn, stay: true }); await a.settle(600); }
       }
       t.ok('the name is taken', /Rusty/.test(await a.text()), await a.text());
@@ -132,7 +132,7 @@ export default [
       t.ok('the shelf holds it', /[Pp]ebble/.test(s), s);
       t.ok('it does not say how many there are', !/of 24|24 things/.test(s), s);
       await t.shot(a, 'shelf');
-      await a.press(/[Pp]ebble/, btn); await a.settle(700);
+      await a.press(/[Pp]ebble/, { ...btn, at: [50] }); await a.settle(700);
       const place = (await a.all(/Front left|Beside the path|Under the trees/, btn))[0];
       if (t.ok('it can be put in one of the places', place, await a.dump())) { await a.press(place.label, btn); await a.settle(700); if (await a.has('Done', btn)) await a.press('Done', { ...btn, stay: true }); }
       await t.shot(a, 'placed');
@@ -199,7 +199,7 @@ export default [
       await t.shot(a, 'mix');
       void mix;
       t.about('care5').step('Sleep timer 15 minutes');
-      await a.press(/^15 minutes/, btn); await a.settle(600);
+      await a.press(/^15 minutes/, btn); await a.settle(600); await top(a, 5);
       t.ok('it says when it will be done', /\d{1,2}[:.]\d\d/.test(await read(a, 5)), await a.text());
       t.about('care6').step('Pause');
       await a.press(/^Pause/, { ...btn, stay: true }); await sleep(1500);
@@ -234,7 +234,7 @@ export default [
       const c = await read(a, 5);
       t.ok('a few sentences with an NHS link and Get help', /NHS/.test(c) && /[Gg]et( medical)? help/.test(c), c);
       await t.shot(a, 'warmth');
-      await a.press(/^Source: NHS/, btn); await a.settle(400);
+      await a.press(/^Source: NHS/, { ...btn, at: [70] }); await a.settle(400);
       t.ok('the source opens in the browser', (await a.opened()).some((u) => /nhs\.uk/.test(u)), JSON.stringify(await a.opened()));
       await home(a);
       t.about('care10').step('Relax > Gentle movement');
@@ -265,8 +265,11 @@ export default [
       await tool(a, 'Courses');
       t.about('care12');
       const text = await read(a);
-      each(t, text, ['Understand your cycle', 'Easier periods', 'Moods before a period', 'Sleeping better before a period', 'Eating well and iron', /doctor about pain/], 'there is');
+      each(t, text, ['Understand your cycle', 'Easier periods', 'Moods before a period', 'Sleeping better before a period'], 'there is');
       await top(a);
+      const first = await a.waitFor(/Understand your cycle/, btn);
+      for (const w of [/Eating well and iron/, /doctor about pain/]) t.ok(`further on the shelf ${w}`, await shelf(a, w, first.y + first.h / 2).then(() => true, () => false), await a.screenText());
+      await shelf(a, /Easier periods/, first.y + first.h / 2);
       t.step('Easier periods: day 1 to its end');
       await a.press(/Easier periods/, btn); await a.settle(700);
       await t.shot(a, 'course');
@@ -282,7 +285,7 @@ export default [
       await a.press(/Easier periods/, btn); await a.settle(700);
       await a.press(/^Stop for now/, btn); await a.settle(700);
       t.ok('Stop for now keeps the place', /Your place is kept/.test(await a.text()), await a.screenText());
-      if (await a.has(/^Start again/, btn)) { await a.press(/^Start again/, btn); await a.settle(600); t.ok('Start again can be undone', await a.has(/^Undo/), await a.screenText()); }
+      if (await a.has(/^Start again/, btn)) { await a.press(/^Start again/, btn); await a.settle(600); t.ok('Start again can be undone', await a.has(/Undo/), await a.screenText()); }
       t.about('care14').step('Fact or myth: answer, then all cards');
       await home(a); await tool(a, 'Courses');
       await a.press('Myth', btn); await a.settle(700);
@@ -318,7 +321,7 @@ export default [
         for (const x of found) titles.add(x);
       }
       t.about('care19').step('Search "plan b" and "endo"');
-      const look = async (w) => { await top(a, 4); const f = (await a.tree()).find((n) => n.role === 'field'); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type(w); await a.settle(600); return a.text(); };
+      const look = async (w) => { await top(a, 4); const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type(w); await a.settle(600); return a.text(); };
       const row = await a.waitFor('All', btn); const s = await shelf(a, 'All', row.y + row.h / 2); await a.tapAt(s.x + s.w / 2, s.y + s.h / 2);
       const b = await look('plan b'); t.ok('"plan b" finds emergency contraception', /Emergency Contraception/.test(b), b);
       const e = await look('endo'); t.ok('"endo" finds endometriosis', /Endometriosis: The Basics/.test(e), e);
@@ -369,7 +372,7 @@ export default [
       await t.shot(a, 'answer');
       await a.press(/^Copy/, btn).catch(() => {}); await a.settle(300);
       const clip = await a.clipboard(); t.ok('an answer can be copied', clip === null || clip.length > 40, clip);
-      const ask = async (w) => { const f = (await a.tree()).filter((n) => n.role === 'field' && n.w > 100).pop(); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(250); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); return a.text(); };
+      const ask = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(250); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); return a.text(); };
       const n = await ask('Wxyz blorft quux');
       t.ok('it says when the library has nothing', /The library has nothing on that/.test(n), n.slice(-900));
       t.about('care34');
@@ -420,7 +423,7 @@ export default [
       await home(a);
       await a.press('Ask the CycleCare assistant', { ...btn, stay: true }); await a.settle(900);
       t.about('care36').ok('sharing records is off', (await a.all(/Share my records/, { role: 'switch' }))[0]?.checked === 'false', await a.dump());
-      const ask = async (w) => { const f = (await a.tree()).filter((n) => n.role === 'field' && n.w > 100).pop(); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(250); await a.press('Send', { ...btn, stay: true }); await a.settle(2500, 12000); return a.text(); };
+      const ask = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(250); await a.press('Send', { ...btn, stay: true }); await a.settle(2500, 12000); return a.text(); };
       const one = await ask('What eases cramps?');
       t.about('care37').ok('the answer comes with the warning', /A warm bath may help/.test(one) && /Generated by a model/.test(one), one);
       await t.shot(a, 'answer');

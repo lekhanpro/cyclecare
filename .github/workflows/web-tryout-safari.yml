@@ -1,0 +1,39 @@
+name: Web tryout, Safari pictures
+
+# Asks the real Safari of an iPhone simulator how it hands see-through pictures
+# to the drawing engine. Runs only when the probe changes.
+on:
+  push:
+    branches: ['cc/web-try']
+    paths: ['tool/web/tryout/safari/**', '.github/workflows/web-tryout-safari.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get --enforce-lockfile && python3 tool/web/build.py
+      - name: Ask Safari
+        run: |
+          id=$(xcrun simctl list devices available | grep -E '^ +iPhone 17 Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$id" || true
+          xcrun simctl bootstatus "$id" -b > /dev/null
+          node tool/web/tryout/safari/serve.mjs build/web-app/app 8940 room/today_glass_day.webp room/today_glass_dusk.webp room/today_glass_golden.webp room/today_glass_night.webp  &
+          sleep 3
+          xcrun simctl openurl "$id" http://localhost:8940/
+          wait %1 || { xcrun simctl openurl "$id" http://localhost:8940/; sleep 60; }
+          xcrun simctl io "$id" screenshot safari-pictures.png
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: safari-pictures
+          path: safari-pictures.*

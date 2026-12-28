@@ -78,11 +78,14 @@ export default [
     name: 'quick buttons', ids: ['daily5', 'daily7', 'daily25'],
     run: async (t, open) => {
       const a = await open({ seed: typical() });
+      const cards = async (w) => t.step(`${w}: first card at ${(await a.all(/^(For day|You logged)/, { role: 'button' })).map((n) => n.x).join(', ')}`);
+      await cards('at first');
       t.about('daily25').step('Tap Water twice');
       await a.press(starts('Water'), { role: 'button' });
+      await cards('after one glass');
       await t.sees(a, 'a message with Undo comes up', 'Undo');
       await a.press(starts('Water'), { role: 'button' });
-      await a.bring(/500 (ml|milli)/i);
+      await cards('after two'); await a.bring(/500 (ml|milli)/i); await cards('after scrolling');
       t.ok('two glasses make 500 ml', await a.has(/500 (ml|milli)/i), await a.text());
       await t.shot(a, 'water');
       await a.press(/500 (ml|milli)/i, {});
@@ -249,7 +252,7 @@ export default [
       await t.shot(a, 'number');
       const plus = (await a.tree()).find((n) => n.role === 'button' && /^(More|Plus|Add|Increase)|more|\+/i.test(n.label) && n.seen);
       if (t.ok('a plus button is there', plus, await a.screenText())) { await a.tapAt(plus.x + plus.w / 2, plus.y + plus.h / 2); await a.settle(500); }
-      const field = (await a.tree()).find((n) => n.role === 'field' && n.seen);
+      const field = (await a.field());
       if (t.ok('a number can be typed', field, await a.dump())) {
         await a.tapAt(field.x + field.w / 2, field.y + field.h / 2); await sleep(300);
         const now = () => a.page.evaluate(() => `${document.activeElement?.tagName} "${document.activeElement?.value ?? ''}"`);
@@ -359,7 +362,7 @@ export default [
       const before = await order();
       const handle = (await a.tree()).filter((n) => /Move|Drag|Reorder/i.test(n.label) && Math.abs(n.y - from.y) < 40)[0];
       const hx = handle ? handle.x + handle.w / 2 : 36;
-      await a.finger([[hx, from.y + from.h / 2], [hx, to.y + 4]], { hold: 700, step: 6, pace: 16, rest: 250 });
+      await a.finger([[hx, from.y + from.h / 2], [hx, to.y + 4]], { hold: 80, step: 5, pace: 16, rest: 300 });
       await a.settle(700);
       const after = await order();
       t.ok('a category can be dragged to another place', before !== after, `${before}  >  ${after}`);
@@ -370,8 +373,8 @@ export default [
       t.about('daily18').step('Search for "poo", "LH" and "sex drive"');
       if (!(await a.has('Close the log'))) await openLog(a);
       await top(a);
-      await a.press('Search what you can log', { role: 'button' });
-      const look = async (w) => { const f = (await a.tree()).find((n) => n.role === 'field'); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(200); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type(w); await a.settle(500); return a.text(); };
+      await a.press('Search what you can log', { role: 'button', stay: true });
+      const look = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(200); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type(w); await a.settle(500); return a.text(); };
       const poo = await look('poo'); t.ok('"poo" finds digestion', /Constipation|Diarrhea|Digestive/.test(poo), poo);
       const lh = await look('LH'); t.ok('"LH" finds ovulation tests', /Ovulation test/.test(lh), lh);
       const drive = await look('sex drive'); t.ok('"sex drive" finds it', /Sex drive/.test(drive), drive);
@@ -394,7 +397,7 @@ export default [
       await a.press(starts('Say it in your own words'), { role: 'button' });
       await a.waitFor('Tell CycleCare');
       t.step('Type a sentence and look at what was understood');
-      const write = async (w) => { const f = (await a.tree()).find((n) => n.role === 'field'); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); const focus = await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.press('Backspace'); await a.page.keyboard.type(w, { delay: 5 }); await a.settle(700); t.step(`typed into ${focus}: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); return a.text(); };
+      const write = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); const focus = await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.press('Backspace'); await a.page.keyboard.type(w, { delay: 5 }); await a.settle(700); t.step(`typed into ${focus}: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); return a.text(); };
       const said = await write('Bad cramps, heavy flow, slept 6 hours, two glasses of water, blorft');
       await t.shot(a, 'words');
       for (const w of [/Cramps/, /Heavy/, /6 h/, /500 ml/]) t.ok(`it understood ${w}`, w.test(said), said);
@@ -428,7 +431,7 @@ export default [
       await a.tapAt(found[0].x + found[0].w / 2, found[0].y + found[0].h / 2);
       await t.sees(a, 'a tap opens that day in the log', 'Close the log');
       await closeLog(a);
-      const g = (await a.tree()).find((n) => n.role === 'field'); await a.tapAt(g.x + g.w / 2, g.y + g.h / 2); await sleep(200);
+      const g = (await a.field()); await a.tapAt(g.x + g.w / 2, g.y + g.h / 2); await sleep(200);
       await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.press('Backspace'); await a.settle(500);
       t.step('Use the filters');
       await a.press('Period days', { role: 'button' });
@@ -444,12 +447,12 @@ export default [
       await tab(a, 'Calendar');
       t.about('daily22').step('Tap a period day and look at the panel');
       const start = ago(22);
-      await a.press(day(add(start, 1)), { role: 'button', top: 130 });
+      await a.press(day(add(start, 1)), { role: 'button', top: 130, bottom: 440 });
       await t.sees(a, 'the panel is about cycle day 2', /Cycle day 2\b/);
       t.ok('Period day is on', (await a.all(/^Period day/, { role: 'switch' }))[0]?.checked === 'true', await a.dump());
       const e = expected().steady;
-      await a.press(day(date(e.next)), { role: 'button', top: 130 });
-      await t.sees(a, 'an estimated day says a rounded chance', /\d+%/);
+      await a.press(day(date(e.next)), { role: 'button', top: 130, bottom: 440 });
+      await t.sees(a, 'an estimated day says a rounded chance', /\d+ ?%|percent/);
       await t.shot(a, 'estimated-day');
       const w = await a.waitFor(day(today()));
       await a.scroll(-1400); await a.settle(500);
@@ -458,7 +461,7 @@ export default [
       await a.settle(700);
       t.ok('and goes back', (await a.all(day(today()))).some((n) => n.seen), w.label);
       t.step('Switch Period day on for a day without a period and take it back');
-      await a.press(day(ago(1)), { role: 'button', top: 130 });
+      await a.press(day(ago(1)), { role: 'button', top: 130, bottom: 440 });
       await a.press(/^Period day/, { role: 'switch' });
       await a.settle(900);
       await t.shot(a, 'period-day');
@@ -522,7 +525,7 @@ export default [
       t.ok('a run that ended before today has its last day as the end', made?.endDate === iso(add(one, 1)), JSON.stringify(r.periods.slice(0, 4)));
       t.about('daily24').step('Period details of a recorded period: leave it out');
       await home(a); await tab(a, 'Calendar');
-      await a.press(day(w), { role: 'button', top: 130 });
+      await a.press(day(w), { role: 'button', top: 130, bottom: 440 });
       await a.press(/^Period details/, { role: 'button' });
       await a.settle(600);
       await t.shot(a, 'details');

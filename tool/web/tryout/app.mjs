@@ -306,7 +306,7 @@ export class App {
         if (again && Math.abs(again.y - old) < 2) return again; // the page ends here
         continue;
       }
-      const now = await this.page.evaluate(() => document.querySelector('flt-semantics-host')?.innerText ?? '');
+      const now = JSON.stringify((await this.tree()).map((m) => [m.label, m.x, m.y]));
       still = now === before ? still + 1 : 0; before = now;
       if (still >= 2) { if (turned) break; turned = true; dir = -dir; still = 0; }
       await this.scroll(dir * this.height * 0.45, { x });
@@ -317,15 +317,24 @@ export class App {
 
   async press(want, o = {}) {
     const n = o.stay ? await this.waitFor(want, o) : await this.bring(want, o);
-    await this.tapAt(o.at?.[0] !== undefined ? n.x + o.at[0] : n.x + n.w / 2, o.at?.[1] !== undefined ? n.y + o.at[1] : n.y + n.h / 2);
+    await this.tapAt(o.at?.[0] != null ? n.x + o.at[0] : n.x + n.w / 2, o.at?.[1] != null ? n.y + o.at[1] : n.y + n.h / 2);
     await this.settle(o.settle ?? 300);
     return n;
   }
 
   async tapAt(x, y) { await this.page.touchscreen.tap(x, y); }
 
+  /** The box to type in, not the group of words around it. */
+  async field(inside) {
+    const area = (n) => n.w * n.h;
+    const all = (await this.tree()).filter((n) => n.role === 'field' && n.w > 30 && n.h > 10
+      && (!inside || (n.x >= inside.x - 2 && n.y >= inside.y - 2 && n.x + n.w <= inside.x + inside.w + 2 && n.y + n.h <= inside.y + inside.h + 2)));
+    return all.sort((a, b) => area(a) - area(b))[0];
+  }
+
   async type(want, text, o = {}) {
-    const n = await this.bring(want, { role: 'field', ...o });
+    const found = await this.bring(want, { role: 'field', ...o });
+    const n = (await this.field(found)) ?? found;
     await this.tapAt(n.x + n.w / 2, n.y + n.h / 2);
     await sleep(250);
     if (o.clear) { await this.page.keyboard.press('ControlOrMeta+A'); await this.page.keyboard.press('Backspace'); }
@@ -340,7 +349,7 @@ export class App {
   }
 
   async back() {
-    const t = (await this.tree()).filter((n) => n.seen && /^(Back|Close|Done|Close the log)$|^Close /.test(n.label.split('\n')[0]) && n.role === 'button');
+    const t = (await this.tree()).filter((n) => n.seen && /^(Back|Close|Done|Close the log)$|^Close /.test(n.label.split('\n')[0]));
     if (!t.length) throw new Error('no way back on this page');
     await this.tapAt(t[t.length - 1].x + t[t.length - 1].w / 2, t[t.length - 1].y + t[t.length - 1].h / 2);
     await this.settle(500);

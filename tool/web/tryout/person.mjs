@@ -76,7 +76,7 @@ export async function shelf(a, want, y, { role = 'button', max = 12 } = {}) {
 
 /** Presses something on a shelf under a heading. */
 export async function onShelf(a, heading, want, o = {}) {
-  const h = await a.bring(heading, { bottom: a.height * 0.45, ...o.heading });
+  const h = await a.bring(heading, { bottom: a.height * 0.45, top: Math.min(100, a.height * 0.15), ...o.heading });
   const row = (await a.tree()).filter((n) => n.role === 'button' && n.y > h.y - 4 && n.h > 40 && n.label !== h.label).sort((p, q) => p.y - q.y)[0];
   const n = await shelf(a, want, row.y + row.h / 2);
   await a.tapAt(Math.max(8, Math.min(a.width - 8, n.x + n.w / 2)), n.y + n.h / 2);
@@ -91,7 +91,7 @@ export async function tool(a, name) {
 
 export async function settings(a, ...rows) {
   await home(a);
-  await a.press('Settings', { role: 'button' });
+  await a.press('Settings', { role: 'button', stay: true });
   await a.waitFor('Search settings', { role: 'button' });
   for (const r of rows) await a.press(typeof r === 'string' ? starts(r) : r, { role: 'button' });
 }

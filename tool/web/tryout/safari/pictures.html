@@ -1,0 +1,36 @@
+<!DOCTYPE html><meta charset="utf-8"><title>pictures</title><body style="font:16px sans-serif"><pre id="o">working</pre>
+<script src="/app/canvaskit/canvaskit.js"></script><script>
+// Does this browser hand see-through pictures to the drawing engine the way
+// Flutter expects? Compares both ways Flutter has with the browser's own drawing.
+(async () => {
+  const out = { agent: navigator.userAgent, imageDecoder: 'ImageDecoder' in window, files: {} };
+  try {
+    const ck = await CanvasKitInit({ locateFile: (f) => '/app/canvaskit/' + f });
+    for (const file of FILES) {
+      const url = '/app/assets/assets/' + file, blob = await (await fetch(url)).blob();
+      const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode();
+      const w = Math.min(512, img.naturalWidth), h = Math.min(512, img.naturalHeight);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.fillStyle = '#203040'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0);
+      const want = x.getImageData(0, 0, w, h).data;
+      const info = { alphaType: ck.AlphaType.Premul, colorType: ck.ColorType.RGBA_8888, colorSpace: ck.ColorSpace.SRGB, width: img.naturalWidth, height: img.naturalHeight };
+      const ways = {
+        element: () => ck.MakeLazyImageFromTextureSource(img, info),
+        bitmap: async () => ck.MakeLazyImageFromTextureSource(await createImageBitmap(blob), 0, true),
+      };
+      const r = out.files[file] = {};
+      for (const [name, make] of Object.entries(ways)) {
+        const g = document.createElement('canvas'); g.width = w; g.height = h; document.body.append(g);
+        const surface = ck.MakeWebGLCanvasSurface(g), canvas = surface.getCanvas();
+        canvas.clear(ck.Color(0x20, 0x30, 0x40, 1)); canvas.drawImage(await make(), 0, 0);
+        const got = canvas.readPixels(0, 0, { width: w, height: h, colorType: ck.ColorType.RGBA_8888, alphaType: ck.AlphaType.Unpremul, colorSpace: ck.ColorSpace.SRGB });
+        surface.flush();
+        let worst = 0, off = 0; for (let i = 0; i < want.length; i++) { const d = Math.abs(want[i] - got[i]); worst = Math.max(worst, d); if (d > 24) off++; }
+        r[name] = { worst, offPercent: +(100 * off / want.length).toFixed(2) };
+      }
+    }
+  } catch (e) { out.error = String(e && e.stack || e); }
+  document.getElementById('o').textContent = JSON.stringify(out, null, 1);
+  await fetch('/report', { method: 'POST', body: JSON.stringify(out) });
+})();
+</script>
