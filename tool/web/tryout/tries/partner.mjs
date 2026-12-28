@@ -168,6 +168,21 @@ export default [
       t.about('partner20').step('Start the app again');
       await b.page.reload(); await b.semantics(); await b.settle(1500);
       t.ok('it opens there next time', !(await b.has(/Track my cycle/)) && await b.has(/^Learn/, btn), await b.text());
+      t.about('partner18').step('The room at noon and at half past ten in the evening');
+      const light = async (h, m) => {
+        const at = new Date(); at.setHours(h, m, 0, 0);
+        const c = await open({ seed: {}, wait: false, clock: at });
+        await begin(c);
+        await c.press(/I have a partner code/, { ...btn, stay: true }); await c.settle(900);
+        await c.press('Just look around', btn); await c.settle(1800); await top(c); await sleep(2500);
+        await t.shot(c, `room-${h}`);
+        c.pictures++;
+        const png = (await c.page.screenshot({ type: 'png', caret: 'initial' })).toString('base64');
+        return c.page.evaluate(async (b64) => { const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode(); const k = document.createElement('canvas'); k.width = 78; k.height = 100; const g = k.getContext('2d'); g.drawImage(i, 0, 0, 78, 169); const d = g.getImageData(0, 0, 78, 100).data; let s = 0; const seen = new Set(); for (let p = 0; p < d.length; p += 4) { s += (d[p] * 2 + d[p + 1] * 5 + d[p + 2]) / 8; seen.add((d[p] >> 4) << 8 | (d[p + 1] >> 4) << 4 | d[p + 2] >> 4); } return { light: Math.round(s / (d.length / 4)), colours: seen.size }; }, png);
+      };
+      const noon = await light(12, 0), night = await light(22, 30);
+      t.ok('the room is drawn by day and by night', noon.colours > 60 && night.colours > 40, JSON.stringify({ noon, night }));
+      t.ok('it is clearly darker at night', night.light < noon.light * 0.75, JSON.stringify({ noon, night }));
       t.about('partner38').step('Sharing safely');
       const a = await open({ seed: typical() });
       await a.press('Partner', { ...btn, stay: true }); await a.settle(600);

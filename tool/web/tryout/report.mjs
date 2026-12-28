@@ -15,7 +15,8 @@ walk(process.argv[2]);
 const of = {};
 for (const r of results) for (const l of r.log) {
   const o = (of[l.id] ??= { steps: new Set(), checks: new Map(), bad: [], browsers: new Set(), pictures: 0 });
-  if (l.step) o.steps.add(l.step.replace(/\s+/g, ' ').slice(0, 160));
+  // What a try found out on its way is not a step.
+  if (l.step && !/colours before|^looked at twice|^typed:|^level buttons:|^stored:/.test(l.step)) o.steps.add(l.step.replace(/\s+/g, ' ').slice(0, 160));
   if (l.picture) o.pictures++;
   if (l.check) { o.browsers.add(r.browser); o.checks.set(l.check, (o.checks.get(l.check) ?? true) && l.ok); if (!l.ok) o.bad.push(`${r.browser}, ${r.name}: ${l.check}`); }
 }

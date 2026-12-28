@@ -9,8 +9,8 @@
   addEventListener('webglcontextlost', () => errors.push('webglcontextlost at ' + Math.round(performance.now())), true);
   addEventListener('webglcontextrestored', () => errors.push('webglcontextrestored at ' + Math.round(performance.now())), true);
   addEventListener('securitypolicyviolation', (e) => errors.push(`policy: ${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber} ${e.sample}`));
-  const get = HTMLCanvasElement.prototype.getContext; const kinds = [];
-  HTMLCanvasElement.prototype.getContext = function (k, ...r) { const c = get.call(this, k, ...r); kinds.push(`${k} ${this.width}x${this.height} ${c ? 'yes' : 'no'}`); return c; };
+  const get = HTMLCanvasElement.prototype.getContext; const kinds = [], surfaces = [];
+  HTMLCanvasElement.prototype.getContext = function (k, ...r) { const c = get.call(this, k, ...r); if (c && /webgl/.test(k)) surfaces.push(c); kinds.push(`${k} ${this.width}x${this.height} ${c ? 'yes' : 'no'}`); return c; };
   if (window.OffscreenCanvas) { const g = OffscreenCanvas.prototype.getContext; OffscreenCanvas.prototype.getContext = function (k, ...r) { const c = g.call(this, k, ...r); kinds.push(`offscreen ${k} ${this.width}x${this.height} ${c ? 'yes' : 'no'}`); return c; }; }
   addEventListener('error', (e) => errors.push(String(e.message)));
   addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
@@ -62,6 +62,9 @@
       await shot('01-today'); await scroll(500); await shot('02-today-lower'); await scroll(-900);
       await go(/^Calendar\b[^]*Tab/); await shot('03-calendar');
       await go(/^Insights\b[^]*Tab/); await shot('04-insights');
+      // What an iPhone short of memory does. The page has to come back by itself.
+      let taken = 0; for (const c of surfaces) if (!c.isContextLost() && c.canvas.width > 200) { c.getExtension('WEBGL_lose_context').loseContext(); taken++; }
+      errors.push(`-- surfaces taken away: ${taken}`); await wait(6000); await shot('04-insights-after-loss');
       await go(/^Care\b[^]*Tab/); await shot('05-care'); await scroll(560); await shot('06-care-lower'); await scroll(500); await shot('07-care-shelves');
       await go(/^Log$/); await wait(800); await shot('08-log'); await go(/^Close the log$/);
       await go(/^Today\b[^]*Tab/); await scroll(-900);

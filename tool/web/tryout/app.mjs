@@ -191,7 +191,7 @@ export class App {
   }
 
   /** Waits until what is on the page has stopped changing. */
-  async settle(ms = 350, max = 6000) {
+  async settle(ms = 350, max = 6000, pictures = 4) {
     const start = Date.now();
     let last = '', since = Date.now(), drawn = 0;
     // Still means still over a few pictures as well: a machine without a
@@ -208,7 +208,7 @@ export class App {
         return `${s.length}|${n}`;
       }).catch(() => '');
       if (now !== last) { last = now; since = Date.now(); drawn = await frames(); }
-      if (Date.now() - since >= ms && await frames() - drawn >= 4) return;
+      if (Date.now() - since >= ms && await frames() - drawn >= pictures) return;
       await sleep(60);
     }
   }

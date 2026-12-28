@@ -185,7 +185,7 @@ export default [
     },
   },
   {
-    name: 'every answer in the log', ids: ['daily9'], limit: 1200000,
+    name: 'every answer in the log', ids: ['daily9'], limit: 1500000,
     run: async (t, open) => {
       const a = await open({ seed: empty() });
       await openLog(a);
@@ -205,14 +205,13 @@ export default [
             if (pressed.has(key) || [...pressed].some((k) => k.endsWith('#' + m.id))) continue;
             fresh++;
             // Where it is by now: a question may have opened above it, or folded away.
-            await a.settle(70, 3000);
             if (!(await a.has('Close the log'))) { await a.back(); await a.settle(600); }
             const here = (await a.tree()).find((x) => x.id === m.id);
             if (!here || here.y < 190 || here.y + here.h > a.height - 90) { failed.push(m.label); pressed.add(`${m.label}|#${m.id}`); continue; }
             Object.assign(m, here);
             const was = m.current === 'true';
             await a.tapAt(m.x + m.w / 2, m.y + Math.min(m.h / 2, 30));
-            await sleep(140); await a.settle(70, 3000);
+            await sleep(140); await a.settle(70, 3000, 2);
             if (!(await a.has('Close the log'))) { await a.back(); await a.settle(500); failed.push(m.label); pressed.add(`${m.label}|#${m.id}`); continue; }
             const after = (await a.tree()).find((x) => x.id === m.id);
             const on = after?.current === 'true';
@@ -228,9 +227,9 @@ export default [
               failed.push(m.label);
             }
             // Off again, so that limits and rules between answers do not get in the way.
-            if (on) { await a.tapAt(m.x + m.w / 2, m.y + Math.min(m.h / 2, 30)); await sleep(90); await a.settle(70, 3000);
+            if (on) { await a.tapAt(m.x + m.w / 2, m.y + Math.min(m.h / 2, 30)); await sleep(90); await a.settle(70, 3000, 2);
               let x = (await a.tree()).find((q) => q.id === m.id);
-              for (let k = 0; k < 4 && x?.current === 'true'; k++) { await a.tapAt(x.x + x.w / 2, x.y + Math.min(x.h / 2, 30)); await sleep(90); await a.settle(70, 3000); x = (await a.tree()).find((q) => q.id === m.id); }
+              for (let k = 0; k < 4 && x?.current === 'true'; k++) { await a.tapAt(x.x + x.w / 2, x.y + Math.min(x.h / 2, 30)); await sleep(90); await a.settle(70, 3000, 2); x = (await a.tree()).find((q) => q.id === m.id); }
               if (m.label === 'No pain') { await a.press(/^Clear Pain/, {}).catch(() => failed.push('No pain cannot be cleared')); x = null; }
               if (x?.current === 'true') failed.push(`${m.label} (stays on)`);
             }

@@ -105,6 +105,9 @@ export default [
       await settings(a, 'Companion');
       await a.press(/^Show/, btn); await a.settle(600);
       await t.shot(a, 'settings');
+      const c = await a.text();
+      t.ok('it is on Show, and says where the companion is', await isOn(a, /^Show/) && /Rusty is on Care and Home/.test(c), c);
+      t.ok('four animals, the name and the notes switch', ['Luna', 'Miso', 'Maple', 'Pip', 'Name', 'Notes from my records'].every((w) => c.includes(w)), c);
       await home(a);
       const h = await read(a);
       t.about('care32').ok('the card with its note is back on Today', /Rusty/.test(h), h.slice(-1200));

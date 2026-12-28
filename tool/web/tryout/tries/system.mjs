@@ -340,7 +340,15 @@ export default [
       await home(a); await t.shot(a, 'today-solid');
       t.ok('the app goes on', /Cycle day/.test(await a.text()), await a.text());
       t.about('system43').step('With reduced motion a sheet is there at once');
-      await a.press(starts('Period in about'), {}).catch(() => {}); await a.settle(300);
+      const sheet = async (p) => {
+        await p.press(starts('Period in about'), {});
+        const seen = [];
+        for (let i = 0; i < 40 && seen.length < 12; i++) { const n = (await p.tree()).find((x) => /^Why this estimate/.test(x.label)); if (n) seen.push(Math.round(n.y)); await sleep(40); }
+        return seen;
+      };
+      const calm = await sheet(a);
+      t.ok('a sheet opens, and stands where it belongs from the start', calm.length > 0 && Math.max(...calm) - Math.min(...calm) <= 2, calm.join(' '));
+      await a.back().catch(() => {});
       t.about('system49').step('Haptics switch');
       await settings(a, 'Appearance and units');
       const h = (await a.bring(/^Haptics/).catch(() => null));
