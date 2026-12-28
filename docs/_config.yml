@@ -7,6 +7,9 @@ exclude:
   - architecture
   - SUPABASE_SETUP.md
   - assistant-models.md
+  - iphone.md
+  - web-app.md
+  - web-storage.md
   - prediction-evaluation.md
   - preview-2.3.0.md
   - preview-review.md

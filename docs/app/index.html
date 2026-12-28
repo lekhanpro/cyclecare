@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/app/">
+  <meta charset="UTF-8">
+  <!-- What this page may load and talk to. flutter_bootstrap.js adds the rule
+       for `connect-src` before anything else runs; docs/web-app.md says why it
+       is split. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'nonce-cyclecare'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; connect-src 'self' data: blob: https:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no, date=no, email=no, address=no">
+  <meta name="cyclecare-build" content="6e0d1df794ef45e1">
+  <title>CycleCare</title>
+  <meta name="description" content="A private period and cycle diary that stays on your phone.">
+  <!-- Ours, and first, so it counts: Flutter adds one of its own with the accent. -->
+  <meta name="theme-color" id="bar" content="#FBEFF4">
+  <meta name="color-scheme" content="light dark">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png">
+
+  <!-- On the home screen of an iPhone -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CycleCare">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-startup-image" href="launch/440x956@3-light.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/440x956@3-dark.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/420x912@3-light.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/420x912@3-dark.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/402x874@3-light.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/402x874@3-dark.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/430x932@3-light.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/430x932@3-dark.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/393x852@3-light.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/393x852@3-dark.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/428x926@3-light.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/428x926@3-dark.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/390x844@3-light.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/390x844@3-dark.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/375x812@3-light.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/375x812@3-dark.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/414x896@3-light.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/414x896@3-dark.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/414x896@2-light.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/414x896@2-dark.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/414x736@3-light.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/414x736@3-dark.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="launch/375x667@2-light.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="launch/375x667@2-dark.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
+
+  <style nonce="cyclecare">
+    html { --paper: #FBEFF4; --ring: #E86F91; --heart: #D9577D; --ink: #2A1F27; }
+    @media (prefers-color-scheme: dark) {
+      html:not([data-look=light]) { --paper: #1C1118; --ring: #F27A9A; --heart: #FF9DB8; --ink: #F6EAF0; }
+    }
+    html[data-look=dark] { --paper: #1C1118; --ring: #F27A9A; --heart: #FF9DB8; --ink: #F6EAF0; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+      background: var(--paper); color: var(--ink);
+      -webkit-text-size-adjust: 100%; -webkit-touch-callout: none;
+    }
+    #start {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; padding: 32px; text-align: center; font: 17px/1.45 -apple-system, system-ui, sans-serif;
+      -webkit-user-select: none; user-select: none;
+    }
+    #start svg { width: 112px; height: 112px; }
+    #start p { margin: 0; max-width: 20em; }
+    #start button {
+      font: inherit; font-weight: 600; min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px;
+      background: #793F58; color: #fff;
+    }
+    #start a { color: inherit; }
+    #start [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <div id="start">
+    <svg viewBox="50 60 412 392" fill="none" aria-hidden="true">
+      <path d="M400.168 346.086A170 170 0 1 1 400.168 165.914" stroke="var(--ring)" stroke-width="54" stroke-linecap="round"/>
+      <circle cx="426" cy="256" r="27" fill="var(--ring)"/>
+      <path transform="translate(256 254) scale(1.18) translate(-256 -254)" fill="var(--heart)" d="M256 324C214 292 176 262 176 226C176 200 196 184 218 184C236 184 250 196 256 210C262 196 276 184 294 184C316 184 336 200 336 226C336 262 298 292 256 324Z"/>
+    </svg>
+    <p id="start-words" role="status" hidden></p>
+    <button id="start-again" hidden>Try again</button>
+    <noscript><p>CycleCare needs JavaScript. It is the app itself, running on your phone.</p></noscript>
+  </div>
+  <script src="flutter_bootstrap.js"></script>
+</body>
+</html>

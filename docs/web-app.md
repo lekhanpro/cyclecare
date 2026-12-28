@@ -5,7 +5,7 @@ https://cyclecare.lekhanhr.online/app/ on GitHub Pages, so there is no server co
 same Flutter code as the Android app. This page is about everything around the records; how those are kept is described
 with the storage.
 
-NUMBERS_PLACEHOLDER
+32 MB in 334 files. A phone keeps 26 MB of that, loads 15 MB for it, and 6 MB before the first picture.
 
 ## Build it
 
@@ -119,4 +119,13 @@ A closed web app can only be woken by a server that knows the dates. We will not
 
 `canNotifyWhenClosed`, `canHideFromLockScreen` and `isWebApp` in `platform_parts.dart` decide that.
 
-PROOF_PLACEHOLDER
+## Publish it
+
+Copy `build/web-app/app` to `docs/app`, set `webApp` in `docs/site/site.json`, run `docs/site/build.py` and `docs/site/check.py`.
+The check compares every file with `files.json`. Best is the `web` artifact of the workflow "Web tryout": the very files that were tried.
+
+## What was tried
+
+`tool/web/tryout/list.json` has all 260 features with the steps and what must be true. 229 passed in Chromium and in WebKit, the
+engine of Safari. 31 cannot exist on the web, each with its reason. A shorter walk runs in the real Safari on an iPhone simulator.
+Not tried: a real iPhone, Face ID on a real device, VoiceOver itself.

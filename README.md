@@ -147,6 +147,9 @@ said they did not. Found a hole? [SECURITY.md](SECURITY.md) says how to report i
 It is signed with the CycleCare key and updates 2.4.0 and earlier in place. If you used "CycleCare Preview", it installs
 beside it: move your records with a backup.
 
+**On an iPhone** it is a web app that you add to the home screen: [how to get it](https://cyclecare.lekhanhr.online/iphone/). It is
+not in the App Store. [What is different](docs/web-app.md) and [how it keeps records](docs/web-storage.md).
+
 **Where 3.3.1 stands**
 
 | | |
@@ -243,7 +246,7 @@ flowchart LR
 - A run on real phones: glass, reminders, fingerprint and battery.
 - A clinician reading the health texts, and an outside review of the encryption.
 - A closed test on Google Play.
-- Later: more languages, a Wear OS tile and an iPhone version.
+- Later: more languages and a Wear OS tile.
 
 Ideas and bug reports are welcome in [issues](https://github.com/lekhanpro/cyclecare/issues). Please read
 [CONTRIBUTING.md](CONTRIBUTING.md) before a pull request. This project follows a [code of conduct](CODE_OF_CONDUCT.md).
