@@ -49,7 +49,7 @@ async function open(context, page) {
   if (!page) {
     p.log = [];
     p.on('console', (m) => p.log.push(m.text()));
-    p.on('pageerror', (e) => p.log.push(`page error: ${e.message}`));
+    p.on('pageerror', (e) => p.log.push(`page error: ${e.name} ${e.message} ${e.stack || ''}`.slice(0, 400)));
     await p.goto(base);
   } else {
     await p.reload();
@@ -159,13 +159,15 @@ await part('Update from the unencrypted build', async (now) => {
   await c.close();
   root = newBuild;
   c = await launch(profile);
+  // As from the Dock or the home screen, or Safari is asked about its tab.
+  await c.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
   p = await open(c); now(p);
   check('the new build opens on Today', await sees(p, 'Calendar'));
   await sleep(1500);
   await picture(p, 'after-update');
   const after = await everything(p);
   check('nothing readable is left', readable(after).length === 0, { found: readable(after), rows: after.rows, localStorage: after.local });
-  check('nothing personal in the console', !personal.some((w) => p.log.join('\n').includes(w)), p.log.slice(0, 5));
+  check('nothing personal in the console', !personal.some((w) => p.log.join('\n').includes(w)), [...new Set(p.log)].filter((l) => !l.includes('WebGL')).slice(0, 5));
   await p.reload(); await open(c, p);
   check('and the records are there at the next start', await sees(p, 'Calendar'));
 
@@ -213,7 +215,7 @@ await part('Update from the unencrypted build', async (now) => {
   await press(p, 'Erase everything');
   check('after erasing it starts over', await sees(p, 'Before you start', 30000));
   const gone = await everything(p);
-  check('nothing personal is left', readable(gone).length === 0 && gone.local.every((k) => ['cyclecare-kept', 'cyclecare.look'].includes(k)), { rows: gone.rows, local: gone.local });
+  check('nothing personal is left', readable(gone).length === 0 && gone.local.every((k) => ['cyclecare-kept', 'cc-web-look', 'cyclecare.look'].includes(k)), { rows: gone.rows, local: gone.local });
   await picture(p, 'before-you-start');
   await press(p, 'Start');
   check('the welcome page follows', await sees(p, 'Welcome to CycleCare'));
@@ -221,7 +223,7 @@ await part('Update from the unencrypted build', async (now) => {
 });
 
 await part('An iPhone tab', async (now) => {
-  const c = await launch(newProfile(), { userAgent: iphone, isMobile: engine !== 'firefox', hasTouch: true });
+  const c = await launch(newProfile(), { userAgent: iphone });
   const p = await open(c); now(p);
   check('it asks for the home screen', await sees(p, 'Put CycleCare on your home screen'));
   await picture(p, 'gate-iphone');

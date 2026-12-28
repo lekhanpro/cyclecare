@@ -269,11 +269,6 @@ const List<StorageKey> storageRegistry = [
   StorageKey('cc.backup.snoozed_until', StorageKind.deviceOnly),
   StorageKey('cc.restore.safety.v1', StorageKind.deviceOnly),
 
-  // Web version, in the page's own storage because they are read before the
-  // app starts: light or dark, and which servers the page may talk to.
-  StorageKey('cyclecare.look', StorageKind.deviceOnly),
-  StorageKey('cyclecare.hosts', StorageKind.deviceOnly),
-
   // Partner sharing. What is shared, and with whom, is decided again on a new
   // phone: a restored file must never switch sharing on.
   StorageKey('cc.partner.inbox.v1', StorageKind.deviceOnly),
