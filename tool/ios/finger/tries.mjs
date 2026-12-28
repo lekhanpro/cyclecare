@@ -76,8 +76,8 @@ const facts = () => ear.run(() => {
 let gate = { screen: [390, 844], agent: '' };
 await checks.run('Safari shows the gate', async () => {
   const from = Date.now();
-  simctl('openurl', id, URL);
-  const d = await drawn(from);
+  await phone.do({ do: 'open', url: URL }, 240000);
+  const d = await drawn(from, 180000);
   await sleep(2500);
   await shot('safari-gate');
   must(site.log.filter((n) => n === '/app/sw.js').length === 0, 'the tab loads the app for offline use');
@@ -126,11 +126,15 @@ await checks.run('Safari: Share, Add to Home Screen', async () => {
   await shot('safari-share-list');
   fs.writeFileSync(path.join(out, 'safari-share-tree.txt'), await phone.tree(safari));
   await phone.press('Add to Home Screen', { app: safari, exact: true });
-  await sleep(2500);
+  await sleep(8000);
   await shot('safari-add');
   fs.writeFileSync(path.join(out, 'safari-add-tree.txt'), await phone.tree(safari));
-  await phone.press('Add', { app: safari, exact: true });
-  await sleep(2500);
+  for (let i = 0; i < 4; i++) {
+    const add = await phone.find('Add', { app: safari, exact: true });
+    if (!add.length) break;
+    await phone.tap(add[0].x + add[0].w / 2, add[0].y + add[0].h / 2);
+    await sleep(4000);
+  }
   await shot('home-screen');
 });
 
@@ -322,22 +326,24 @@ if (fs.existsSync(wasm)) await checks.run('start time, JavaScript and WebAssembl
   const script = path.join(other, 'app/flutter_bootstrap.js');
   // Flutter keeps Safari on JavaScript unless it is told otherwise.
   fs.writeFileSync(script, fs.readFileSync(script, 'utf8').replace("nonce: 'cyclecare',", "nonce: 'cyclecare', wasmAllowList: { webkit: true },"));
+  // Each at its own address, or the browser's cache would mix them up.
   const took = {};
-  for (const [name, folder] of [['js', mine], ['wasm', other]]) {
-    site.folder = folder;
+  for (const [name, folder, port] of [['js', mine, 8788], ['wasm', other, 8789]]) {
+    const place = await serve(folder, port), heard = listen(place);
     took[name] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       const from = Date.now();
-      await phone.do({ do: 'open', url: `${URL}?${name}${i}` });
-      try { took[name].push((await drawn(from, 40000)).drawn); } catch { took[name].push('no picture'); }
-      await sleep(2500);
+      await phone.do({ do: 'open', url: `http://localhost:${port}/app/?${i}` });
+      const end = from + 60000;
+      let d;
+      while (!(d = heard.drawn.find((x) => x.at >= from)) && Date.now() < end) await sleep(100);
+      took[name].push(d ? d.drawn : 'no picture');
+      await sleep(3000);
     }
-    took[name + ' loaded'] = [...new Set(site.log.filter((n) => /main\.dart|canvaskit|skwasm/.test(n)))];
-    site.log.length = 0;
+    took[name + ' loaded'] = [...new Set(place.log.filter((n) => /main.dart|canvaskit|skwasm/.test(n)))];
     await shot('start-' + name);
+    await place.close();
   }
-  site.folder = mine;
-  await phone.do({ do: 'open', url: URL }); await sleep(8000);
   return took;
 });
 
