@@ -217,4 +217,22 @@ void main() {
     await tester.tap(find.text('Ask it to keep them'));
     await wait(tester, find.text('This browser keeps your records'));
   });
+
+  testWidgets('asks for a backup on Today, and can be put off', (tester) async {
+    await tester.runAsync(() async {
+      await boot().start();
+      await (await SharedPreferences.getInstance()).setString(
+        'cyclecare.periods.v1',
+        '[{"id":"1","startDate":"2026-12-20T00:00:00.000"}]',
+      );
+    });
+    await tester.pumpWidget(page(const WebBackupCard()));
+    await wait(tester, find.text('Your records are only in this browser'));
+    expect(find.text('Save a backup'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Dismiss'));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Your records are only in this browser'), findsNothing);
+  });
 }

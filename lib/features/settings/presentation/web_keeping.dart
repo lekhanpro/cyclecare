@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/web/web_records.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../tracking/application/cycle_tracker_controller.dart';
 import '../application/full_backup_service.dart';
 import '../data_backup_screen.dart';
 
@@ -77,7 +78,17 @@ class WebBackupCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (WebRecords.instance == null) return const SizedBox.shrink();
-    // Keeps the promise asked for from the first records on.
+    // Both change with what was logged: the first record is the moment to ask
+    // the browser to keep it.
+    ref.listen(
+      cycleTrackerControllerProvider.select((state) {
+        final data = state.valueOrNull;
+        return data == null ? 0 : data.periods.length + data.logs.length;
+      }),
+      (_, _) => ref
+        ..invalidate(webPromiseProvider)
+        ..invalidate(backupStatusProvider),
+    );
     ref.watch(webPromiseProvider);
     final status = ref.watch(backupStatusProvider).valueOrNull;
     if (status == null || !status.due) return const SizedBox.shrink();
