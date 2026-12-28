@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6e9ee">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1d1119">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; media-src 'self';{{if counter}} connect-src https://{{counter}}.goatcounter.com/count;{{end}} base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CycleCare">
@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="/assets/site.css?v={{css_v}}">
 <script src="/assets/site.js?v={{js_v}}" defer></script>
 {{jsonld}}</head>
-<body class="page-{{page_id}}"{{if counter}} data-count="https://{{counter}}.goatcounter.com/count"{{end}}>
+<body class="page-{{page_id}}">
 <!--sprite-->
 <a class="skip" href="#main">Skip to content</a>
 <div class="wall" aria-hidden="true"></div>
@@ -66,7 +66,7 @@
 </nav>
 {{bead_rule}}
 <p class="med">CycleCare is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Its estimates are not birth control. Talk to a healthcare professional about anything that worries you.</p>
-<div class="end"><p class="small">CycleCare {{version}} for Android. Made by {{developer}}. {{if counter}}This website sets no cookies. It counts visits without knowing who you are: <a href="/privacy/#this-website">how</a>.{{else}}This website sets no cookies and loads nothing from anyone else.{{end}}</p>
+<div class="end"><p class="small">CycleCare {{version}} for Android. Made by {{developer}}. This website sets no cookies and loads nothing from anyone else.</p>
 <div class="tools js-only"><label class="sw"><input type="checkbox" role="switch" data-lamp><span>Dark theme</span></label><label class="sw"><input type="checkbox" role="switch" data-motion><span>Motion</span></label></div></div>
 </div>
 <p class="name" aria-hidden="true">CycleCare</p>

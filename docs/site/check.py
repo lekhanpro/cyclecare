@@ -77,7 +77,7 @@ BANNED = [r"most accurate", r"clinically (proven|tested)", r"doctor.approved", r
           r"safe days", r"military.grade", r"HIPAA", r"\b\d(\.\d)? stars?\b", r"trusted by",
           r"never leaves? your (phone|device)", r"—", r"no trackers", r"\bdetects\b", r"confirms ovulation",
           r"end-to-end", r"brings? you closer", r"\bseamless", r"\beffortless", r"\bempower", r"\belevate", r"\bjourney", r"coming soon", r"waiting list", r"Google Play badge"]
-OUTSIDE = ("https://supabase.com/privacy", "https://www.goatcounter.com/help/privacy", "https://docs.github.com/", build.CFG["playUrl"] or "-", build.CFG["apkUrl"] or "-")
+OUTSIDE = ("https://supabase.com/privacy", "https://docs.github.com/", build.CFG["playUrl"] or "-", build.CFG["apkUrl"] or "-")
 for path, page in pages.items():
     text = " ".join(" ".join(page.text).split())
     for b in BANNED:
@@ -144,19 +144,14 @@ if "MIT licence" not in banner or "three.js" not in (REPO / "THIRD_PARTY_NOTICES
 
 # Nothing may come from another host, in any file a page can load.
 home = files["index.html"].decode()
-if not re.fullmatch(r"[a-z0-9-]*", build.CFG["counter"]):
-    problems.append("counter in site.json is only the code, such as cyclecare")
-COUNT = f"https://{build.CFG['counter']}.goatcounter.com/count" if build.CFG["counter"] else ""
 for path in published:
     if path.endswith((".css", ".js", ".html", ".svg")):
         text = (DOCS / path).read_text()
-        if COUNT:  # the visit counter of site.json is the one address a page may talk to
-            text = text.replace(f"connect-src {COUNT};", "")
         for m in re.finditer(r"""(?:src|srcset|url\(|import\s*\(?|fetch\()\s*=?\s*["'(]?\s*(https?:)?//[^\s"')]+""", text):
             problems.append(f"{path}: loads from another host: {m[0][:60]}")
         if path.endswith((".css", ".js")) and re.search(r"localStorage\.setItem\(\s*[\"'](?!theme|motion)|document\.cookie", text):
             problems.append(f"{path}: a forbidden effect, stored value or cookie")
-CSP = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; media-src 'self';" + (f" connect-src {COUNT};" if COUNT else "") + " base-uri 'none'; form-action 'none'"
+CSP = "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'"
 for path in pages:
     if CSP not in files[path].decode():
         problems.append(f"{path}: the content security policy was changed")

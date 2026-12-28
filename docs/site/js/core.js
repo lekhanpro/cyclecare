@@ -34,17 +34,6 @@
   for (const b of $$("[name=accent]")) b.onchange = () => change(b, () => { root.dataset.accent = b.value; });
   for (const m of $$("[data-motion]")) { m.checked = !calm(); m.onchange = () => { store("motion", m.checked ? "full" : "still"); location.reload(); }; }
 
-  // ── Counting visits, only when site.json names a counter ──
-  // The page, the website that led here, the screen width and presses on the download. No cookie, no id, nothing typed or chosen.
-  // Not sent when the browser asks not to be tracked, nor from a copy of the site on a laptop.
-  const counter = document.body.dataset.count;
-  if (counter && !navigator.webdriver && !navigator.globalPrivacyControl && navigator.doNotTrack !== "1" && location.origin === new URL($("link[rel=canonical]")?.href || location.href).origin) {
-    const count = (q) => { try { fetch(counter + "?" + new URLSearchParams({ ...q, rnd: Math.random().toString(36).slice(2, 8) }), { mode: "no-cors", keepalive: true, credentials: "omit", referrerPolicy: "no-referrer" }).catch(() => {}); } catch { /* never in the way */ } };
-    let from = ""; try { const u = new URL(document.referrer); if (u.host !== location.host) from = u.origin; } catch { /* none */ }
-    count({ p: location.pathname, t: document.title, r: from, s: `${screen.width},${screen.height},1` });
-    for (const a of $$("a[data-download]")) a.addEventListener("click", () => count({ p: "download", t: "Pressed the download", e: "true" }));
-  }
-
   // ── Menu ──
   const menu = $("#menu"), key = $("#menu-key");
   if (menu && key) {
