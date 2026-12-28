@@ -75,6 +75,23 @@ def build(wasm: bool) -> None:
     subprocess.run(command, cwd=ROOT, check=True)
 
 
+def survive_lost_picture(script: Path) -> None:
+    """An iPhone that is short of memory takes the drawing surface away from a
+    page. Flutter has the code to make a new one, but in 3.41 its first line
+    reads a field only Flutter's own tests ever set, and throws: the app stays
+    blank until it is loaded again. That one call goes, the rest then works.
+    (CkSurface.onContextLost, `_handledContextLostEvent?.complete()`.)
+    `lost picture surface` in tool/web/tryout tries it."""
+    text = script.read_text()
+    name = r'[\w$]+'
+    text, n = re.subn(
+        rf'(?<=var s=this\n)s\.{name}\(\)\.{name}\(\)\n(?=s\.{name}\(s\.a\.{name}\(s\.b,s\.{name}\(\)\)\)\}})', '', text)
+    if n != 1:
+        sys.exit(f'The surface repair in main.dart.js fits {n} places instead of 1. Flutter has changed: '
+                 'see whether onContextLost in its engine still needs it.')
+    script.write_text(text)
+
+
 def pack(out: Path, wasm: bool) -> dict:
     app = out / 'app'
     shutil.rmtree(out, ignore_errors=True)
@@ -91,6 +108,8 @@ def pack(out: Path, wasm: bool) -> dict:
     notices = app / 'assets/NOTICES'
     (app / 'assets/NOTICES.gz').write_bytes(gzip.compress(notices.read_bytes(), 9, mtime=0))
     notices.unlink()
+
+    survive_lost_picture(app / 'main.dart.js')
 
     # Page and first script.
     first = app / 'flutter_bootstrap.js'

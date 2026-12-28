@@ -98,6 +98,17 @@ export class App {
       if (!u.startsWith(origin) && !u.startsWith('blob:') && !u.startsWith('data:')) note('outside', u);
     });
     await page.addInitScript(({ seed, textScale, share, iphone }) => {
+      // Every drawing surface, so that a try can take them away.
+      window.__surfaces = [];
+      for (const K of [window.HTMLCanvasElement, window.OffscreenCanvas]) {
+        if (!K) continue;
+        const get = K.prototype.getContext;
+        K.prototype.getContext = function (kind, ...more) {
+          const c = get.call(this, kind, ...more);
+          if (c && /^webgl/.test(kind) && !window.__surfaces.includes(c)) window.__surfaces.push(c);
+          return c;
+        };
+      }
       if (iphone) {
         Object.defineProperty(navigator, 'platform', { get: () => 'iPhone' });
         Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
@@ -182,7 +193,11 @@ export class App {
   /** Waits until what is on the page has stopped changing. */
   async settle(ms = 350, max = 6000) {
     const start = Date.now();
-    let last = '', since = Date.now();
+    let last = '', since = Date.now(), drawn = 0;
+    // Still means still over a few pictures as well: a machine without a
+    // graphics card needs half a second for one.
+    await this.page.evaluate(() => { if (window.__frames === undefined) { window.__frames = 0; const f = () => { window.__frames++; requestAnimationFrame(f); }; f(); } }).catch(() => {});
+    const frames = () => this.page.evaluate(() => window.__frames ?? 0).catch(() => 0);
     while (Date.now() - start < max) {
       const now = await this.page.evaluate(() => {
         const h = document.querySelector('flt-semantics-host');
@@ -192,8 +207,8 @@ export class App {
         for (let i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) | 0;
         return `${s.length}|${n}`;
       }).catch(() => '');
-      if (now !== last) { last = now; since = Date.now(); }
-      if (Date.now() - since >= ms) return;
+      if (now !== last) { last = now; since = Date.now(); drawn = await frames(); }
+      if (Date.now() - since >= ms && await frames() - drawn >= 4) return;
       await sleep(60);
     }
   }
@@ -327,6 +342,7 @@ export class App {
   async press(want, o = {}) {
     let n = o.stay ? await this.waitFor(want, o) : await this.bring(want, o);
     // People aim at what stands still.
+    await this.settle(120, 5000);
     for (let i = 0; i < 25; i++) {
       await sleep(90);
       const now = (await this.tree()).find((m) => m.id === n.id);

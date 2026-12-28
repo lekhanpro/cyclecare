@@ -20,6 +20,7 @@ class RoomPicture extends StatefulWidget {
     this.sharpness = 3,
     this.detail = 1,
     this.fade = const Duration(milliseconds: 1200),
+    this.onReady,
   });
 
   final String? file;
@@ -35,6 +36,9 @@ class RoomPicture extends StatefulWidget {
   /// Shares of that, for a picture shown larger than it needs to be sharp.
   final double detail;
   final Duration fade;
+
+  /// The first picture is in memory, or there will be none.
+  final VoidCallback? onReady;
 
   @override
   State<RoomPicture> createState() => _RoomPictureState();
@@ -87,6 +91,7 @@ class _RoomPictureState extends State<RoomPicture>
           _now = null;
         });
       }
+      widget.onReady?.call();
       return;
     }
     final ratio = MediaQuery.devicePixelRatioOf(
@@ -115,6 +120,7 @@ class _RoomPictureState extends State<RoomPicture>
         unawaited(_over.forward(from: 0));
       }
     });
+    widget.onReady?.call();
   }
 
   @override

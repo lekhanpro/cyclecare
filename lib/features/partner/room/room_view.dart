@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_motion.dart';
@@ -71,7 +72,13 @@ class RoomView extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
+  Widget build(BuildContext context) =>
+      _WallFirst(builder: (context, wall) => _room(context, wall));
+
+  Widget _room(
+    BuildContext context,
+    ValueNotifier<bool> wall,
+  ) => ValueListenableBuilder(
     valueListenable: RoomArt.now,
     builder: (context, art, _) {
       final plan = art.rooms[room];
@@ -80,14 +87,19 @@ class RoomView extends StatelessWidget {
       final k = scaleOf(width);
       final behind = <Widget>[], front = <Widget>[];
 
-      Widget picture(RoomLayer layer, Rect box, {WidgetBuilder? orElse}) =>
-          RoomPicture(
-            file: layer.files.of(light),
-            size: box.size,
-            sharpness: layer.z < 6 ? 2 : 3,
-            detail: detail,
-            orElse: orElse,
-          );
+      Widget picture(
+        RoomLayer layer,
+        Rect box, {
+        WidgetBuilder? orElse,
+        VoidCallback? onReady,
+      }) => RoomPicture(
+        file: layer.files.of(light),
+        size: box.size,
+        sharpness: layer.z < 6 ? 2 : 3,
+        detail: detail,
+        orElse: orElse,
+        onReady: onReady,
+      );
 
       // Outside. Another room looks out of its own window at the same lake.
       if (view != null) {
@@ -166,6 +178,7 @@ class RoomView extends StatelessWidget {
           final shown = picture(
             layer,
             box,
+            onReady: layer.name == 'wall' ? () => wall.value = true : null,
             orElse: layer.name == 'wall'
                 ? (_) => CustomPaint(
                     size: box.size,
@@ -198,7 +211,27 @@ class RoomView extends StatelessWidget {
                   size: whole.size,
                   child: Stack(
                     clipBehavior: Clip.none,
-                    children: [...behind, ...front],
+                    children: [
+                      // Files come one by one in a browser. Without the wall
+                      // the lake would hang in the room as a square.
+                      if (kIsWeb && plan != null)
+                        ValueListenableBuilder(
+                          valueListenable: wall,
+                          builder: (context, there, outside) => Visibility(
+                            visible: there,
+                            maintainState: true,
+                            child: outside!,
+                          ),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            fit: StackFit.expand,
+                            children: behind,
+                          ),
+                        )
+                      else
+                        ...behind,
+                      ...front,
+                    ],
                   ),
                 ),
               ),
@@ -559,4 +592,26 @@ class RoomOutlook extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Remembers whether the wall of a room has come.
+class _WallFirst extends StatefulWidget {
+  const _WallFirst({required this.builder});
+  final Widget Function(BuildContext context, ValueNotifier<bool> wall) builder;
+
+  @override
+  State<_WallFirst> createState() => _WallFirstState();
+}
+
+class _WallFirstState extends State<_WallFirst> {
+  final _wall = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _wall.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _wall);
 }

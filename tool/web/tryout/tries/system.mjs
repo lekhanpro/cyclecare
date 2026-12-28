@@ -465,11 +465,36 @@ export default [
         await a.page.keyboard.type(w, { delay: 40 });
         const v = await a.page.evaluate(() => document.activeElement?.value);
         t.ok(`"${w}" is typed`, v === w, v);
+        const talk = async () => (a.pictures++, await a.page.screenshot({ type: 'png', caret: 'initial', clip: { x: 0, y: 70, width: a.width, height: 640 } }));
+        const before = await talk(); await sleep(900); const still = await talk();
         await a.tapAt(...send); await sleep(1800);
-        const left = await a.page.evaluate(() => [...document.querySelectorAll('input, textarea')].map((e) => e.value).join('|'));
-        t.ok('one tap on Send sends it', !left.includes(w), left);
+        // Nothing reads the page here, so the pictures have to tell. The last one is kept.
+        t.ok('the talk stands still until one tap on Send, then it goes on', Buffer.compare(before, still) === 0 && Buffer.compare(still, await talk()) !== 0);
       }
       await t.shot(a, 'typed');
+    },
+  },
+  {
+    // Safari does this when the phone is short of memory.
+    name: 'lost picture surface', ids: ['system45'],
+    run: async (t, open) => {
+      const a = await open({ seed: typical() });
+      const lose = () => a.page.evaluate(() => { let n = 0; for (const c of window.__surfaces) if (!c.isContextLost() && c.canvas.width > 200) { c.getExtension('WEBGL_lose_context').loseContext(); n++; } return n; });
+      // How many different colours a strip through the page has: blank has a handful.
+      const colours = async () => { a.pictures++; const png = (await a.page.screenshot({ type: 'png', caret: 'initial' })).toString('base64');
+        return a.page.evaluate(async (b) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = 100; c.height = 200; const g = c.getContext('2d'); g.drawImage(i, 0, 0, 100, 200); const d = g.getImageData(0, 0, 100, 200).data, s = new Set(); for (let k = 0; k < d.length; k += 4) s.add((d[k] >> 3) << 10 | (d[k + 1] >> 3) << 5 | d[k + 2] >> 3); return s.size; }, png); };
+      for (const page of ['Today', 'Care', 'Insights']) {
+        await tab(a, page); await a.settle(900);
+        const before = await colours();
+        t.step(`${page}: the browser takes the drawing surface away`);
+        t.ok('there was one to take', await lose() > 0);
+        await sleep(2500);
+        const after = await colours();
+        t.ok(`${page} is drawn again by itself`, after > before * 0.6 && after > 60, `${before} colours before, ${after} after`);
+      }
+      await t.shot(a, 'after');
+      await tab(a, 'Calendar'); await a.settle(900);
+      t.ok('and the app goes on', await a.has(/Edit period dates/) && await colours() > 60, await a.screenText());
     },
   },
   {

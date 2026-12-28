@@ -66,7 +66,7 @@
       await go(/^Log$/); await wait(800); await shot('08-log'); await go(/^Close the log$/);
       await go(/^Today\b[^]*Tab/); await scroll(-900);
       await go(/^Partner$/); await shot('09-partner');
-      await go(/^Together\./); await wait(2500); await shot('10-together');
+      await go(/^Together\./); await wait(2500); await shot('10-together'); await wait(12000); await shot('10-together-later');
       await scroll(500); await shot('11-together-lower');
       await go(/^Guess me/); await shot('12-guess'); await go(/^Back$/); await go(/^Back$/); await go(/^Back$/);
       await go(/^Settings$/); await shot('13-you'); await go(/Backup$/); await shot('14-backup'); await go(/^Back$/); await go(/^Back$/);
