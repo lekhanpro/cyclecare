@@ -55,6 +55,29 @@ class StoreIo {
     await File(from).rename(to);
   }
 
+  /// Puts [bytes] in [target] and keeps what was there as [previous], so that
+  /// one of the two is complete at every moment. [temporary] is a free name
+  /// in the same directory.
+  Future<void> replace({
+    required String target,
+    required String previous,
+    required String temporary,
+    required Uint8List bytes,
+  }) async {
+    try {
+      await write(temporary, bytes);
+      if (await exists(target)) await rename(target, previous);
+      await rename(temporary, target);
+    } catch (_) {
+      try {
+        await delete(temporary);
+      } catch (_) {
+        // Swept up on the next start.
+      }
+      rethrow;
+    }
+  }
+
   Future<void> renameDir(String from, String to) async {
     await Directory(from).rename(to);
   }
