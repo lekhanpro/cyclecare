@@ -16,6 +16,7 @@ import '../partner/application/partner_live_controller.dart';
 import '../widgets/presentation/home_widget_sync.dart';
 import '../../core/platform/launch_route_listener.dart';
 import '../../core/platform/privacy_screen_sync.dart';
+import '../../core/platform/web_frame.dart';
 
 class CycleCareApp extends ConsumerWidget {
   const CycleCareApp({super.key});
@@ -26,6 +27,7 @@ class CycleCareApp extends ConsumerWidget {
     ref.watch(remindersControllerProvider);
     ref.watch(healthConnectLifecycleProvider);
     final router = ref.watch(appRouterProvider);
+    webCanGoBack = router.canPop;
     final settingsState = ref.watch(appSettingsProvider);
     final settings = settingsState.settings;
     final trackerState = ref.watch(cycleTrackerControllerProvider);

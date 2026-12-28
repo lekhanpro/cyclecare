@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/platform/app_restart.dart';
 import 'core/platform/launch_route_bridge.dart';
 import 'core/platform/system_appearance_sync.dart';
+import 'core/platform/web_frame.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/security_service.dart';
 import 'core/storage/encrypted_preferences_store.dart';
@@ -22,6 +23,7 @@ import 'features/settings/application/full_backup_service.dart';
 import 'features/system/application/look_controller.dart';
 
 Future<void> main() async {
+  startWebFrame();
   WidgetsFlutterBinding.ensureInitialized();
 
   // Portrait only. Not awaited: it is on its way to Android long before the
@@ -53,7 +55,7 @@ Future<void> main() async {
   await loadCurrentLook();
 
   runApp(
-    AppRestart(
+    WebFrame(child: AppRestart(
       builder: (context) {
         if (problem case final blocked?) {
           return StorageRecoveryApp(
@@ -72,7 +74,7 @@ Future<void> main() async {
           child: SystemAppearanceSync(child: CycleCareApp()),
         );
       },
-    ),
+    )),
   );
 
   // Local notifications start after runApp and are never awaited here, so a
