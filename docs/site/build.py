@@ -150,7 +150,7 @@ def structured(page, name):
     org = CFG["origin"]
     if name == "index":
         app = {"@type": "MobileApplication", "name": "CycleCare", "description": page["description"], "url": org + "/",
-               "operatingSystem": f"Android {CFG['androidVersion']} or later", "applicationCategory": "HealthApplication",
+               "operatingSystem": f"Android {CFG['androidVersion']} or later" + (", iOS" if CFG["webApp"] else ""), "applicationCategory": "HealthApplication",
                "softwareVersion": CFG["version"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
                "author": {"@type": "Person", "name": CFG["developer"]}, "screenshot": org + "/assets/shots/today-light-540.webp"}
         if CFG["playUrl"]:
@@ -188,7 +188,7 @@ def build():
     urls = []
     for src in sorted((SRC / "pages").glob("*.html")):
         head, body = src.read_text().split("\n---\n", 1)
-        page = json.loads(head)
+        page = json.loads(render(head, {}))
         name = src.stem
         for key in ("robots", "nav"):
             page.setdefault(key, "")
@@ -209,7 +209,9 @@ def build():
             sys.exit(f"Unfilled placeholder in {name}: {out[out.index('{{'):][:80]}")
         where = "index.html" if name == "index" else "404.html" if name == "404" else f"{name}/index.html"
         files[where] = re.sub(r"\n{2,}", "\n", out).encode()
-        if name != "404":
+        if name == "iphone" and not CFG["webApp"]:
+            del files[where]
+        elif name != "404":
             urls.append(page["url"])
     files["sitemap.xml"] = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                             + "".join(f"  <url><loc>{u}</loc><lastmod>{CFG['effectiveDate']}</lastmod></url>\n" for u in sorted(urls))
@@ -224,7 +226,9 @@ STATIC = ["CNAME", "assets/cyclecare-icon.svg", "assets/cyclecare-icon-512.png",
 
 def published(files):
     pictures = [p for p in (OUT / "assets/shots").rglob("*.*") if "/symbols/" not in str(p)]
-    return sorted(set(files) | set(STATIC) | {str(p.relative_to(OUT)) for p in pictures})
+    # The web app: tool/web/build.py makes the folder, and app/files.json lists what belongs in it.
+    app = [p for p in (OUT / "app").rglob("*") if p.is_file()] if CFG["webApp"] else []
+    return sorted(set(files) | set(STATIC) | {str(p.relative_to(OUT)) for p in [*pictures, *app]})
 
 
 pieces.setup(CFG, ART, {k: f"/assets/sounds/{v}" for k, v in SOUND.items()})

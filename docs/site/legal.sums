@@ -1,10 +1,11 @@
 privacy 278e2d9365fb1861 CycleCare privacy policy
-privacy 6aa7ad22e07078b1 Applies to CycleCare for Android, version {{version}} and la
+privacy 80848def40b45747 Applies to CycleCare for Android, version {{version}} and la
 privacy 696ab4d5bfb5383b Who we are
 privacy 01e6c4444df07820 What stays on your phone
 privacy 9fb00fd1691c07b5 What can leave your phone
 privacy fadd825f167484bc What we do not do
 privacy 83ec67ff390e91b8 Health Connect
+privacy 07555827dfda52f9 On an iPhone: the web app
 privacy abccc78cc93c0793 Permissions
 privacy 1ea896b6feb75c35 How long information is kept
 privacy 4dfe1283de42b5fa Deleting your information
@@ -59,6 +60,14 @@ privacy 2dd0025775d2a2aa Writing: the periods, flow, basal temperature and water
 privacy 9bc2aaa59195684d Where it goes: what is read is kept encrypted on your phone 
 privacy 7c7cd548f2fd0ce8 What we never do: use this data for advertising, sell it, or
 privacy 3a00dbb45cf771be Stopping: turn a kind off at any time. In CycleCare, “Forget
+privacy 07555827dfda52f9 On an iPhone: the web app
+privacy 16e9f333b56a20fb On an iPhone, CycleCare is a web app that you add to your ho
+privacy 1c63dbf35c09f73c Where records are: in the storage that the browser keeps for
+privacy e5a03ffd26485bfc The key: Android’s secure key storage does not exist there. 
+privacy 8ee1b4415fe3ce76 How it is loaded: the app’s program comes from this website.
+privacy 5675aa4d66db0af7 What can be read without the key: whether you chose light or
+privacy d1e4a88085defc2f How records are lost: removing CycleCare from the home scree
+privacy 9cb8f48aab76a2c0 Reminders: if you put them in the iPhone’s calendar, that ca
 privacy abccc78cc93c0793 Permissions
 privacy 229efc8f526335f1 Permission
 privacy d3ae14a50bfe463f Why
@@ -145,6 +154,7 @@ delete-data 26ef3b70db8fa324 Delete your CycleCare data
 delete-data 82a25fb3413ba2e5 There is no account to close. Your records are on your phone
 delete-data 9f9dda69264eaf53 Erase everything in the app
 delete-data 4fe7884e3ba2d032 Uninstall instead
+delete-data 9ff6ae24d68084e8 On an iPhone
 delete-data 3dd85a176e1f3452 Only stop partner sharing
 delete-data 5c94ffaf8db8f1af If you lost the phone
 delete-data 5bd3847eca954d0a What we cannot delete
@@ -157,6 +167,8 @@ delete-data 693199129d3f2582 This removes your records, settings, reminders, com
 delete-data d456e83d24125149 There is no undo. Make a backup first if you might want the 
 delete-data 4fe7884e3ba2d032 Uninstall instead
 delete-data 7661886342c5896a Uninstalling CycleCare removes everything it stored on the p
+delete-data 9ff6ae24d68084e8 On an iPhone
+delete-data 75361c7687f8fd84 “Erase everything” works the same way there. Removing CycleC
 delete-data 3dd85a176e1f3452 Only stop partner sharing
 delete-data 07928662d8a9e413 Open Partner, choose the connection, then Stop sharing. Your
 delete-data 0f5dec5349107d97 Nothing can recall a one-off code. It stops opening after 7 

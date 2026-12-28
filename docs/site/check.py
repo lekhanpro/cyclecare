@@ -62,7 +62,7 @@ class Page(html.parser.HTMLParser):
 
 pages = {}
 for path in published:
-    if path.endswith(".html"):
+    if path.endswith(".html") and not path.startswith("app/"):
         pages[path] = Page()
         pages[path].feed((DOCS / path).read_text())
 
@@ -98,6 +98,8 @@ for path, page in pages.items():
                 problems.append(f"{path}: unexpected outside link {url}")
             continue
         target = path if url.startswith("#") else resolve(url)
+        if target == "app/index.html" and target in published:
+            continue
         if target not in pages:
             problems.append(f"{path}: broken link {url}")
         elif "#" in url and url.split("#")[1] not in pages[target].ids:
@@ -128,7 +130,7 @@ for p in published:
 art = {k: "assets/art/" + v for k, v in build.ART.items()}
 limit("docs/assets/art", size(*art.values()), 1300)
 first = ["index.html", "assets/site.css", "assets/site.js", "assets/tier.js", "assets/cyclecare-icon.svg", art["wall-plum-light.avif"], art["poster-hero-light.avif"],
-         *(p for p in published if p.endswith(".woff2"))]
+         *(p for p in published if p.endswith(".woff2") and not p.startswith("app/"))]
 limit("the first view on a phone", size(*first), 330)
 limit("the first view with the stage and its two screens", size(*first, "assets/shots/today-light-780.avif", "assets/shots/late-light-780.avif") + len(gzip.compress(files["assets/stage.js"])), 700)
 
@@ -145,7 +147,7 @@ if "MIT licence" not in banner or "three.js" not in (REPO / "THIRD_PARTY_NOTICES
 # Nothing may come from another host, in any file a page can load.
 home = files["index.html"].decode()
 for path in published:
-    if path.endswith((".css", ".js", ".html", ".svg")):
+    if path.endswith((".css", ".js", ".html", ".svg")) and not path.startswith("app/"):
         text = (DOCS / path).read_text()
         for m in re.finditer(r"""(?:src|srcset|url\(|import\s*\(?|fetch\()\s*=?\s*["'(]?\s*(https?:)?//[^\s"')]+""", text):
             problems.append(f"{path}: loads from another host: {m[0][:60]}")
@@ -287,6 +289,26 @@ if "permission.health." in manifest and "Health Connect" not in (DOCS / "privacy
 packages = (REPO / "pubspec.yaml").read_text() + (REPO / "android/app/build.gradle").read_text()
 if re.search(r"^\s*(implementation.*)?(firebase|sentry|google_mobile_ads|amplitude|mixpanel)", packages, re.M):
     problems.append("the page says no analytics, but an analytics or Firebase package is declared")
+
+# The web app has its own checks in tool/web/build.py. Here: is it whole, and is it the one its list describes?
+if build.CFG["webApp"]:
+    if not (DOCS / "app/files.json").exists():
+        problems.append("webApp is on, but docs/app is not there. Build it with tool/web/build.py and copy build/web-app/app")
+    else:
+        listed = json.loads((DOCS / "app/files.json").read_text())["files"]
+        there = {p[4:] for p in published if p.startswith("app/")}
+        for name in sorted(set(listed) - there):
+            problems.append(f"app/{name}: in files.json, but missing")
+        for name in sorted(there - set(listed) - {"files.json", "sw.js"}):
+            problems.append(f"app/{name}: not in files.json")
+        for name in sorted(set(listed) & there):
+            if hashlib.sha256((DOCS / "app" / name).read_bytes()).hexdigest() != listed[name]["sha256"]:
+                problems.append(f"app/{name}: changed since the app was built")
+        for name in there:  # Jekyll would leave these out.
+            if any(part.startswith(("_", ".")) for part in name.split("/")):
+                problems.append(f"app/{name}: GitHub Pages does not publish names that start with _ or .")
+elif (DOCS / "app").exists():
+    problems.append("docs/app is there, but webApp is off in site.json")
 
 # Nothing internal may slip into a build that serves docs/ directly.
 excluded = re.findall(r"^  - (.+)$", (DOCS / "_config.yml").read_text(), re.M)

@@ -5,11 +5,11 @@
 }
 ---
 <section class="top">
-<div class="week"><div class="top-copy"><h1>CycleCare privacy policy</h1><p class="lead">Applies to CycleCare for Android, version {{version}} and later, and to this website. In effect from {{effective}}.</p></div></div>
+<div class="week"><div class="top-copy"><h1>CycleCare privacy policy</h1><p class="lead">Applies to CycleCare for Android, version {{version}} and later,{{if webApp}} to the web app for iPhone,{{end}} and to this website. In effect from {{effective}}.</p></div></div>
 </section>
 <section class="paper">
 <div class="week body with-toc">
-<nav class="toc" aria-label="On this page"><ul><li><a href="#who-we-are">Who we are</a></li><li><a href="#what-stays-on-your-phone">What stays on your phone</a></li><li><a href="#what-can-leave-your-phone">What can leave your phone</a></li><li><a href="#what-we-do-not-do">What we do not do</a></li><li><a href="#health-connect">Health Connect</a></li><li><a href="#permissions">Permissions</a></li><li><a href="#how-long-information-is-kept">How long information is kept</a></li><li><a href="#deleting-your-information">Deleting your information</a></li><li><a href="#your-choices-and-rights">Your choices and rights</a></li><li><a href="#if-the-law-asks-us-for-data">If the law asks us for data</a></li><li><a href="#security">Security</a></li><li><a href="#age">Age</a></li><li><a href="#this-website">This website</a></li><li><a href="#changes">Changes</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><ul><li><a href="#who-we-are">Who we are</a></li><li><a href="#what-stays-on-your-phone">What stays on your phone</a></li><li><a href="#what-can-leave-your-phone">What can leave your phone</a></li><li><a href="#what-we-do-not-do">What we do not do</a></li><li><a href="#health-connect">Health Connect</a></li>{{if webApp}}<li><a href="#on-an-iphone">On an iPhone: the web app</a></li>{{end}}<li><a href="#permissions">Permissions</a></li><li><a href="#how-long-information-is-kept">How long information is kept</a></li><li><a href="#deleting-your-information">Deleting your information</a></li><li><a href="#your-choices-and-rights">Your choices and rights</a></li><li><a href="#if-the-law-asks-us-for-data">If the law asks us for data</a></li><li><a href="#security">Security</a></li><li><a href="#age">Age</a></li><li><a href="#this-website">This website</a></li><li><a href="#changes">Changes</a></li></ul></nav>
 <article class="prose">
 <div class="short">
 <h2>The short version</h2>
@@ -75,7 +75,17 @@
 <li><strong>Stopping:</strong> turn a kind off at any time. In CycleCare, “Forget what was read” removes it from your log and “Take out what was written” deletes our copies in Health Connect.</li>
 </ul>
 
-<h2 id="permissions">Permissions</h2>
+{{if webApp}}<h2 id="on-an-iphone">On an iPhone: the web app</h2>
+<p>On an iPhone, CycleCare is a web app that you add to your home screen from this website. What this policy says about your records, exports, backups and sharing applies there too. The parts about Android, Health Connect, widgets and permissions do not. These things are different:</p>
+<ul>
+<li><strong>Where records are:</strong> in the storage that the browser keeps for CycleCare on your device, encrypted. There is no copy with us.</li>
+<li><strong>The key:</strong> Android’s secure key storage does not exist there. Without a passphrase, the key lies in the same browser storage, and somebody who can copy those files could read your records. With a passphrase, the records open only with it, or with Face ID or Touch ID if you add that. A PIN covers the screen. It is not encryption.</li>
+<li><strong>How it is loaded:</strong> the app’s program comes from this website. GitHub Pages receives your IP address when you load it and when it looks for a new version, as with any page. Your records are not part of that. Whoever controls this website could change the program, which is a risk that an app from a store does not have in the same way.</li>
+<li><strong>What can be read without the key:</strong> whether you chose light or dark, that records exist and roughly how many, and the server name of an assistant you connected yourself.</li>
+<li><strong>How records are lost:</strong> removing CycleCare from the home screen or clearing website data deletes them. Only a backup you saved brings them back.</li>
+<li><strong>Reminders:</strong> if you put them in the iPhone’s calendar, that calendar and any account it syncs with can see them. The entries say only “Reminder” unless you choose otherwise.</li>
+</ul>
+{{end}}<h2 id="permissions">Permissions</h2>
 <div class="table" tabindex="0" role="region" aria-label="Table"><table>
 <thead><tr><th scope="col">Permission</th><th scope="col">Why</th></tr></thead>
 <tbody>

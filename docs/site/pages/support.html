@@ -22,7 +22,15 @@
 <details><summary>I forgot my app PIN</summary><p>On the lock screen, tap “Forgot PIN?” and then “Use phone screen lock”. Unlock with your phone’s own PIN, pattern or fingerprint, and choose a new PIN. Your records stay. This needs a screen lock on the phone, and works unless you switched off “Forgotten PIN help”.</p><p>Do not uninstall the app to get back in. That removes your records, and only a backup file you saved brings them back.</p></details>
 </div>
 </section>
-<section class="half sides" aria-labelledby="s3"><h2 id="s3">Partner sharing</h2>
+{{if webApp}}<section class="half sides" aria-labelledby="s-ip"><h2 id="s-ip">On an iPhone</h2>
+<div>
+<details><summary>How do I get it?</summary><p>Open <a href="/iphone/">the iPhone page</a> in Safari and add CycleCare to your home screen. It is not in the App Store.</p></details>
+<details><summary>It only shows example records</summary><p>You are looking at it in a browser tab. Safari can delete what a tab keeps after seven days without a visit, so CycleCare takes your own records only once it is on your home screen.</p></details>
+<details><summary>I forgot my passphrase</summary><p>Nobody can reset it, and we cannot either. If you had switched on Face ID or Touch ID beside it, that still opens your records. Otherwise only a backup brings them back.</p></details>
+<details><summary>My reminders do not arrive</summary><p>A web app cannot remind you while it is closed. Use “Put my reminders in Calendar” in the reminder settings, and the iPhone’s own calendar will do it.</p></details>
+</div>
+</section>
+{{end}}<section class="half sides" aria-labelledby="s3"><h2 id="s3">Partner sharing</h2>
 {{if partnerLive}}<div>
 <details><summary>The code does not work</summary><p>Codes work once and last {{codeHours}} hours. Making a new code cancels the old one. Ask for a new code and check both phones are online.</p></details>
 <details><summary>My partner sees old information</summary><p>Updates are sent when you open CycleCare online. Open the app, then ask them to open theirs.</p></details>

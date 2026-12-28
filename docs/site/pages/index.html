@@ -1,6 +1,6 @@
 {
-  "title": "CycleCare: private period tracker for Android, no account",
-  "description": "Track your period, symptoms and fertile days on your own phone. No account, no ads, works offline. Next period shown as a range of dates. Free for Android.",
+  "title": "CycleCare: private period tracker for Android{{if webApp}} and iPhone{{end}}, no account",
+  "description": "Track your period, symptoms and fertile days on your own phone. No account, no ads, works offline. Next period shown as a range of dates. Free for Android{{if webApp}} and iPhone{{end}}.",
   "nav": "home"
 }
 ---
@@ -12,7 +12,7 @@
 <p class="t2">Your cycle, symptoms and notes stay on your phone, encrypted. No account, no ads, nothing to buy.</p>
 <div class="acts">{{main_button}}<a class="btn text" href="#calendar"><span>Turn the ring</span></a></div>
 </div>
-<p class="small state">Free, for Android {{androidVersion}} or later. {{state_line}}</p>
+<p class="small state">Free, for Android {{androidVersion}} or later. {{state_line}}{{if webApp}} <a href="/iphone/">Have an iPhone?</a>{{end}}</p>
 </section>
 <div class="one week-side">
 <p class="d2 a">This is <br>one cycle.</p>
@@ -165,7 +165,7 @@
 {{end}}<li>It has been tested on an emulator, not yet on a real phone.</li>
 <li>The health articles list their sources, but no clinician has read them.</li>
 {{if !partnerLive}}<li>Live updates between two phones are not switched on.</li>
-{{end}}<li>There is no iPhone app.</li>
+{{end}}{{if webApp}}<li>On an iPhone it is a web app, not in the App Store. It has been tried in Safari on a simulated iPhone, not yet on a real one.</li>{{else}}<li>There is no iPhone app.</li>{{end}}
 </ul>
 </div>
 </section>

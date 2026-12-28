@@ -9,7 +9,7 @@
 </section>
 <section class="paper">
 <div class="week body with-toc">
-<nav class="toc" aria-label="On this page"><ul><li><a href="#erase-everything-in-the-app">Erase everything in the app</a></li><li><a href="#uninstall-instead">Uninstall instead</a></li><li><a href="#only-stop-partner-sharing">Only stop partner sharing</a></li><li><a href="#if-you-lost-the-phone">If you lost the phone</a></li><li><a href="#what-we-cannot-delete">What we cannot delete</a></li><li><a href="#what-we-keep">What we keep</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><ul><li><a href="#erase-everything-in-the-app">Erase everything in the app</a></li><li><a href="#uninstall-instead">Uninstall instead</a></li>{{if webApp}}<li><a href="#on-an-iphone">On an iPhone</a></li>{{end}}<li><a href="#only-stop-partner-sharing">Only stop partner sharing</a></li><li><a href="#if-you-lost-the-phone">If you lost the phone</a></li><li><a href="#what-we-cannot-delete">What we cannot delete</a></li><li><a href="#what-we-keep">What we keep</a></li></ul></nav>
 <article class="prose">
 <h2 id="erase-everything-in-the-app">Erase everything in the app</h2>
 <ol>
@@ -21,7 +21,9 @@
 <p>There is no undo. Make a backup first if you might want the records later.</p>
 <h2 id="uninstall-instead">Uninstall instead</h2>
 <p>Uninstalling CycleCare removes everything it stored on the phone. If you share with a partner, stop sharing first, so the server copy is deleted straight away. Otherwise it expires by itself, at most {{updateDays}} days after your last update.</p>
-<h2 id="only-stop-partner-sharing">Only stop partner sharing</h2>
+{{if webApp}}<h2 id="on-an-iphone">On an iPhone</h2>
+<p>“Erase everything” works the same way there. Removing CycleCare from the home screen, or clearing this website’s data in the iPhone’s Safari settings, also deletes the records. If you used Face ID or Touch ID to unlock, a passkey named CycleCare may stay in your passwords. It opens nothing any more, and you can delete it there.</p>
+{{end}}<h2 id="only-stop-partner-sharing">Only stop partner sharing</h2>
 <p>Open Partner, choose the connection, then <strong>Stop sharing</strong>. Your updates are deleted from the server. Your own records stay on your phone.</p>
 {{if !partnerLive}}<p>Nothing can recall a one-off code. It stops opening after 7 days.</p>
 {{end}}<h2 id="if-you-lost-the-phone">If you lost the phone</h2>

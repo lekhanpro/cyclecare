@@ -48,7 +48,7 @@
 <div class="menu-in">
 <div class="menu-top"><a class="logo" href="/" aria-label="CycleCare, home"><svg viewBox="0 0 512 512" fill="none" aria-hidden="true"><path class="m1" d="M400.168 346.086A170 170 0 1 1 400.168 165.914" stroke-width="54" stroke-linecap="round"/><circle class="m2" cx="426" cy="256" r="30"/><path class="m3" d="M256 324C214 292 176 262 176 226c0-26 20-42 42-42 18 0 32 12 38 26 6-14 20-26 38-26 22 0 42 16 42 42 0 36-38 66-80 98Z" transform="translate(256 254) scale(1.18) translate(-256 -254)"/></svg><span>CycleCare</span></a><button class="btn quiet sm" type="button" id="menu-shut">Close</button></div>
 <nav aria-label="The page, day by day"><ul class="days">{{day_list}}</ul></nav>
-<div class="lesser"><a href="/partner/">Partner sharing</a><a href="/how-estimates-work/">How estimates work</a><a href="/install/">{{if state:none}}The Android app{{else}}Install{{end}}</a><a href="/support/">Help</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/delete-data/">Delete your data</a></div>
+<div class="lesser"><a href="/partner/">Partner sharing</a><a href="/how-estimates-work/">How estimates work</a><a href="/install/">{{if state:none}}The Android app{{else}}Install{{end}}</a>{{if webApp}}<a href="/iphone/">On an iPhone</a>{{end}}<a href="/support/">Help</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/delete-data/">Delete your data</a></div>
 <div class="sets"><label class="sw"><input type="checkbox" role="switch" data-lamp><span>Dark theme</span></label><label class="sw"><input type="checkbox" role="switch" data-motion><span>Motion</span></label></div>
 </div>
 </dialog>
@@ -62,11 +62,11 @@
 <div><h3>The app</h3><ul><li><a href="/#today">Today</a></li><li><a href="/#log">Logging</a></li><li><a href="/#calendar">Calendar</a></li><li><a href="/#insights">Insights</a></li><li><a href="/#care">Care</a></li><li><a href="/#stages">Stages of life</a></li></ul></div>
 <div><h3>For two</h3><ul><li><a href="/partner/">Sharing</a></li>{{if together}}<li><a href="/#together">Together</a></li>{{end}}</ul></div>
 <div><h3>Your data</h3><ul><li><a href="/#leaves">What can leave</a></li><li><a href="/privacy/">Privacy</a></li><li><a href="/delete-data/">Delete your data</a></li><li><a href="/terms/">Terms</a></li></ul></div>
-<div><h3>Help</h3><ul><li><a href="/support/">Questions and answers</a></li><li><a href="/how-estimates-work/">How estimates work</a></li><li><a href="/install/">{{if state:none}}The Android app{{else}}Install{{end}}</a></li><li><a href="/#unfinished">Not done yet</a></li></ul></div>
+<div><h3>Help</h3><ul><li><a href="/support/">Questions and answers</a></li><li><a href="/how-estimates-work/">How estimates work</a></li><li><a href="/install/">{{if state:none}}The Android app{{else}}Install{{end}}</a></li>{{if webApp}}<li><a href="/iphone/">On an iPhone</a></li>{{end}}<li><a href="/#unfinished">Not done yet</a></li></ul></div>
 </nav>
 {{bead_rule}}
 <p class="med">CycleCare is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Its estimates are not birth control. Talk to a healthcare professional about anything that worries you.</p>
-<div class="end"><p class="small">CycleCare {{version}} for Android. Made by {{developer}}. This website sets no cookies and loads nothing from anyone else.</p>
+<div class="end"><p class="small">CycleCare {{version}} for Android{{if webApp}} and iPhone{{end}}. Made by {{developer}}. This website sets no cookies and loads nothing from anyone else.</p>
 <div class="tools js-only"><label class="sw"><input type="checkbox" role="switch" data-lamp><span>Dark theme</span></label><label class="sw"><input type="checkbox" role="switch" data-motion><span>Motion</span></label></div></div>
 </div>
 <p class="name" aria-hidden="true">CycleCare</p>
