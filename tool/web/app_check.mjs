@@ -205,7 +205,7 @@ await part('Update from the unencrypted build', async (now) => {
   await press(p, 'Erase everything');
   check('after erasing it starts over', await sees(p, 'Before you start', 30000));
   const gone = await everything(p);
-  check('nothing personal is left', readable(gone).length === 0 && gone.local.join() === 'cyclecare-kept', { rows: gone.rows, local: gone.local });
+  check('nothing personal is left', readable(gone).length === 0 && gone.local.every((k) => ['cyclecare-kept', 'cyclecare.look'].includes(k)), { rows: gone.rows, local: gone.local });
   await picture(p, 'before-you-start');
   await press(p, 'Start');
   check('the welcome page follows', await sees(p, 'Welcome to CycleCare'));

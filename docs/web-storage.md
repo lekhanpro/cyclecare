@@ -70,6 +70,8 @@ Backups are asked for from the first period or the third daily log on, on Today,
 ## Limits
 
 - While the app is open, the keys are in its memory. The PIN page covers the app; it does not remove them.
+- Two things stay readable in `localStorage` because the page needs them before the app starts: light or dark, and the server names of the
+  person's own assistant or partner server, if any (`cyclecare.look`, `cyclecare.hosts`).
 - The number of rows, their sizes and when they change can be seen in the files.
 - Text that an earlier build wrote unencrypted was deleted, but the browser decides when its files forget it.
 - Encrypted is not the same as kept. Deleting the icon or website data deletes everything, with no question from us.

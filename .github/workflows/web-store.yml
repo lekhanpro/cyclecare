@@ -32,7 +32,8 @@ jobs:
       - name: The app, the store alone, and the last unencrypted build
         run: |
           build() { flutter build web --release --no-pub --no-web-resources-cdn --base-href /app/ "$@"; }
-          build -o "$PWD/out/app"
+          python3 tool/web/build.py
+          mkdir -p out && cp -r build/web-app/app out/app
           build -t tool/web/store_probe.dart -o "$PWD/out/probe"
           git worktree add ../old adab618
           cd ../old
