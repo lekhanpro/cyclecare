@@ -17,7 +17,7 @@ class WebOwnerAuth implements LocalAuthentication {
       _vault.hasPasskey ? const [BiometricType.strong] : const [];
 
   /// A browser cannot ask for the screen lock of the device. The passphrase
-  /// does that job, see [SecurityService.confirmDeviceOwner].
+  /// does that job, see `SecurityService.confirmDeviceOwner`.
   @override
   Future<bool> isDeviceSupported() async => false;
 

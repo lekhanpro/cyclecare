@@ -65,10 +65,11 @@ const facts = () => ear.run(() => {
   d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
   document.body.append(d);
   const p = getComputedStyle(d).padding; d.remove();
-  return { insets: p, inner: [innerWidth, innerHeight], screen: [screen.width, screen.height, devicePixelRatio], client: document.documentElement.clientHeight, visual: visualViewport.height, offset: visualViewport.offsetTop, font: document.documentElement.style.fontSize, dark: matchMedia('(prefers-color-scheme: dark)').matches, standalone: navigator.standalone, mode: matchMedia('(display-mode: standalone)').matches, theme: document.querySelector('meta[name=theme-color]').content, agent: navigator.userAgent, isolated: self.crossOriginIsolated };
+  return { insets: p, inner: [innerWidth, innerHeight], screen: [screen.width, screen.height, devicePixelRatio], client: document.documentElement.clientHeight, visual: visualViewport.height, offset: visualViewport.offsetTop, font: document.documentElement.style.fontSize, dark: matchMedia('(prefers-color-scheme: dark)').matches, standalone: navigator.standalone, mode: matchMedia('(display-mode: standalone)').matches, theme: document.querySelector('meta[name=theme-color]')?.content, agent: navigator.userAgent, isolated: self.crossOriginIsolated };
 });
 
 // ── In Safari ──────────────────────────────────────────────────────────────
+let gate = { screen: [390, 844], agent: '' };
 await checks.run('Safari shows the gate', async () => {
   const from = Date.now();
   simctl('openurl', id, URL);
@@ -76,7 +77,8 @@ await checks.run('Safari shows the gate', async () => {
   await sleep(2500);
   await shot('safari-gate');
   must(site.log.filter((n) => n === '/app/sw.js').length === 0, 'the tab loads the app for offline use');
-  return { ...(await facts()), firstPicture: d.drawn };
+  gate = await facts();
+  return { ...gate, firstPicture: d.drawn };
 });
 await checks.run('what Safari can decode', async () => ear.run(async () => {
   const out = {};
@@ -95,25 +97,28 @@ await checks.run('what Safari can decode', async () => ear.run(async () => {
 await checks.run('Safari: Share, Add to Home Screen', async () => {
   fs.writeFileSync(path.join(out, 'safari-tree.txt'), await phone.tree(safari));
   let menu = [];
-  for (const words of ['Page Menu', 'PageFormatMenuButton', 'MoreMenuButton', 'More', 'Share']) {
+  for (const words of (/Version\/2[0-6]/.test(gate.agent) ? ['MoreMenuButton', 'More', 'Share'] : ['PageFormatMenuButton', 'Page Menu', 'Share'])) {
     menu = await phone.find(words, { app: safari, exact: true });
     if (menu.length) { await phone.tap(menu[0].x + menu[0].w / 2, menu[0].y + menu[0].h / 2); break; }
   }
   await sleep(1500);
   await shot('safari-menu');
   fs.writeFileSync(path.join(out, 'safari-menu-tree.txt'), await phone.tree(safari));
-  if (menu[0]?.label !== 'Share') { await phone.press('Share', { app: safari, exact: true }); await sleep(2000); }
+  if (menu[0]?.label !== 'Share') { await phone.press('Share', { app: safari, exact: true }); await sleep(6000); }
   await shot('safari-share');
-  let row = await phone.find('Add to Home Screen', { app: safari });
-  for (let i = 0; i < 5 && !(row.length && row[0].y < 800); i++) {
-    const { screen } = await facts();
+  // The page itself has these words too; the list of iOS is a cell or button.
+  const screenEnd = gate.screen[1] - 20;
+  const list = async () => (await phone.find('Add to Home Screen', { app: safari, exact: true }));
+  let row = await list();
+  for (let i = 0; i < 5 && !(row.length && row[0].y + row[0].h < screenEnd); i++) {
+    const screen = gate.screen;
     await phone.swipe(screen[0] / 2, screen[1] * 0.8, screen[0] / 2, screen[1] * 0.4);
     await sleep(800);
-    row = await phone.find('Add to Home Screen', { app: safari });
+    row = await list();
   }
   await shot('safari-share-list');
   fs.writeFileSync(path.join(out, 'safari-share-tree.txt'), await phone.tree(safari));
-  await phone.press('Add to Home Screen', { app: safari });
+  await phone.press('Add to Home Screen', { app: safari, exact: true });
   await sleep(2500);
   await shot('safari-add');
   fs.writeFileSync(path.join(out, 'safari-add-tree.txt'), await phone.tree(safari));

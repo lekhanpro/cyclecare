@@ -21,13 +21,15 @@ const PROBE_JS = `(function () {
   document.addEventListener('securitypolicyviolation', function (e) { send({ problem: 'policy ' + e.effectiveDirective + ' ' + e.blockedURI }); });
   addEventListener('flutter-first-frame', function () { requestAnimationFrame(function () { send({ drawn: Math.round(performance.now()), controlled: !!navigator.serviceWorker.controller }); }); });
   send({ hello: Math.round(performance.now()) });
-  (function next() {
+  // Not before the page has loaded, or Safari would see one that never ends.
+  addEventListener('load', function () { setTimeout(next, 300); });
+  function next() {
     var s = document.createElement('script');
     s.src = '/probe/next.js?page=' + page + '&n=' + n++;
     s.onload = function () { s.remove(); next(); };
     s.onerror = function () { s.remove(); setTimeout(next, 500); };
     document.head.appendChild(s);
-  })();
+  }
 })();`;
 
 /// Gives [site] (tool/web/serve.mjs) the other end of the probe.

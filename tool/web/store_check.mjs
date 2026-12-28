@@ -268,6 +268,7 @@ await section('A full disk', async () => {
     await cdp.send('Storage.overrideQuotaForOrigin', { origin: new URL(base).origin, quotaSize: usage + 1000000 });
     console.log(`used before: ${usage}`);
     how = 'a real quota';
+    console.log(JSON.stringify(await cdp.send('Storage.getUsageAndQuota', { origin: new URL(base).origin })));
   } else {
     // WebKit's quota cannot be made small, so its answer is.
     await p.evaluate(() => { const put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (v instanceof Uint8Array && v.length > 100000) { this.transaction.abort(); throw new DOMException('full', 'QuotaExceededError'); } return put.call(this, v, k); }; });
@@ -282,7 +283,9 @@ await section('A full disk', async () => {
   }
   check(`with ${how} the save says no`, answer === false, answer);
   await p.reload(); await p.waitForFunction(() => window.cc);
-  check('and the value before is still there', await ask(p, 'start') === 'ready' && await ask(p, 'get', { key: 'a' }) === kept, kept.length);
+  const state = await ask(p, 'start');
+  check('the records open although nothing fits any more', state === 'ready', state);
+  check('and the value before is still there', await ask(p, 'get', { key: 'a' }) === kept, kept.length);
   await c.close();
 });
 

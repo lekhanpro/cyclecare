@@ -129,7 +129,7 @@ class _StorageRecoveryScreenState extends State<StorageRecoveryScreen> {
             'runs out. If you have a backup, start empty and restore it.',
       StoreProblem.keyUnavailable || StoreProblem.unreadable when web =>
         'This browser did not hand over your records. Close other CycleCare '
-            'tabs, or restart the browser, then try again.',
+            'tabs, free some space or restart the browser, then try again.',
       StoreProblem.keyMissing when web =>
         'Your records are encrypted, and the key for them is no longer in '
             'this browser.',
