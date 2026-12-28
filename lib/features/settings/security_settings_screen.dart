@@ -182,9 +182,9 @@ class _SecuritySettingsScreenState
                     : 'Needs a screen lock on this phone',
                 showDivider: false,
                 trailing: AppToggle(
-                  value: lock!.deviceResetAvailable && lock.allowsDeviceReset,
+                  value: lock.deviceResetAvailable && lock.allowsDeviceReset,
                   semanticLabel: 'Let the phone\'s screen lock set a new PIN',
-                  onChanged: ready && lock!.deviceResetAvailable
+                  onChanged: ready && lock.deviceResetAvailable
                       ? (value) =>
                             _change(() => _security.setAllowsDeviceReset(value))
                       : null,

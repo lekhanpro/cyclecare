@@ -87,7 +87,7 @@ class BrowserHost implements WebHost {
         // because the browser put it to sleep, is overruled.
         _talk().postMessage('release'.toJS);
         final patience = web.AbortController();
-        final timer = Timer(const Duration(seconds: 3), patience.abort);
+        final timer = Timer(const Duration(seconds: 3), () => patience.abort());
         final asked = await _request(
           JSObject()..['signal'] = patience.signal as JSObject,
         );
