@@ -45,6 +45,19 @@ export async function top(a, max = 14) {
 }
 
 /** Finds something in a row that moves sideways, starting from what is at [y]. */
+/** Taps a day in the calendar of months, above the panel that covers the lower half. */
+export async function monthDay(a, date) {
+  for (let i = 0; i < 14; i++) {
+    const n = (await a.all(starts(long(date)), { role: 'button' }))[0];
+    if (n && n.y > 125 && n.y + n.h < 455) { await a.tapAt(n.x + n.w / 2, n.y + n.h / 2); await a.settle(600); return n; }
+    if (n) await a.scroll(Math.max(-250, Math.min(250, n.y - 280)), { y: 300 });
+    else if (await a.has(/^Back to today/, { role: 'button' })) await a.press(/^Back to today/, { role: 'button', stay: true });
+    else await a.scroll(-220, { y: 300 });
+    await a.settle(500);
+  }
+  throw new Error(`the calendar does not show ${long(date)}`);
+}
+
 /** Finds a day in a calendar that shows one month at a time. */
 export async function pickDay(a, date) {
   for (let i = 0; i < 14; i++) {
@@ -71,7 +84,7 @@ export async function shelf(a, want, y, { role = 'button', max = 12 } = {}) {
       before = now;
     }
   }
-  throw new Error(`not on this shelf: ${want}`);
+  throw new Error(`not on this shelf: ${want} (at ${Math.round(y)}: ${(await a.tree()).filter((m) => m.role === role && Math.abs(m.y + m.h / 2 - y) < 90).map((m) => `${m.label.slice(0, 20)}@${m.x}`).join(', ')})`);
 }
 
 /** Presses something on a shelf under a heading. */

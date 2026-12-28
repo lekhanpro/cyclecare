@@ -93,7 +93,7 @@ export default [
     run: async (t, open) => {
       const a = await open({ seed: typical({ cycleDay: 13 }) });
       const before = /Estimated (.+?)\. Cycle/.exec(await a.text())?.[1];
-      await openLog(a); await category(a, 'Tests');
+      await openLog(a); await category(a, 'Tests'); await t.shot(a, 'tests');
       const o = await a.bring(/^Ovulation test/, { top: 180 }).catch(() => null);
             t.step('Ovulation test: Positive');
       { const h = await a.waitFor(/^Ovulation test/); const pos = (await a.all('Positive', btn)).filter((n) => n.y > h.y).sort((p, q) => p.y - q.y)[0]; await a.tapAt(pos.x + pos.w / 2, pos.y + pos.h / 2); await a.settle(600); }

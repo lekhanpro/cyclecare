@@ -395,7 +395,7 @@ export default [
       if (t.ok('topics can be opened', first, await a.dump())) {
         await a.tapAt(first.x + first.w / 2, first.y + first.h / 2); await a.settle(700);
         const fl = (await a.field());
-        if (fl) { await a.tapAt(fl.x + fl.w / 2, fl.y + fl.h / 2); await sleep(250); await a.page.keyboard.type('Water birth if I can'); await a.settle(400); if (await a.has('Save', btn)) await a.press('Save', { ...btn }); }
+        if (fl) { await a.focus(fl); await a.page.keyboard.type('Water birth if I can'); await a.settle(400); if (await a.has('Save', btn)) await a.press('Save', { ...btn }); }
         await a.settle(700);
         await a.press(/^Copy my preferences/, btn); await a.settle(500);
         const clip = await a.clipboard();

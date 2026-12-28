@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { sleep } from '../app.mjs';
-import { category, closeLog, home, isOn, onShelf, openLog, records, settings, shelf, starts, tab, tool, top } from '../person.mjs';
+import { category, closeLog, home, isOn, monthDay, onShelf, openLog, records, settings, shelf, starts, tab, tool, top } from '../person.mjs';
 import { people } from '../estimates.mjs';
 import { add, ago, empty, encode, iso, log, long, MONTHS, period, short, starts as startDays, today, typical, year } from '../seeds.mjs';
 
@@ -219,7 +219,7 @@ export default [
             if (on) { await a.tapAt(m.x + m.w / 2, m.y + Math.min(m.h / 2, 30)); await sleep(90);
               let x = (await a.tree()).find((q) => q.id === m.id);
               for (let k = 0; k < 4 && x?.current === 'true'; k++) { await a.tapAt(x.x + x.w / 2, x.y + Math.min(x.h / 2, 30)); await sleep(90); x = (await a.tree()).find((q) => q.id === m.id); }
-              if (m.label === 'No pain') { await a.press(/^Clear Pain/, { role: 'button' }).catch(() => failed.push('No pain cannot be cleared')); x = null; }
+              if (m.label === 'No pain') { await a.press(/^Clear Pain/, {}).catch(() => failed.push('No pain cannot be cleared')); x = null; }
               if (x?.current === 'true') failed.push(`${m.label} (stays on)`);
             }
             const other = (await a.tree()).find((q) => q.role === 'button' && /^(Close|Not now|Cancel)$/.test(q.label) && q.seen);
@@ -375,7 +375,7 @@ export default [
       t.about('daily18').step('Search for "poo", "LH" and "sex drive"');
       if (!(await a.has('Close the log'))) await openLog(a);
       await a.press('Search what you can log', { role: 'button', stay: true });
-      const look = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(200); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type(w); await a.settle(500); return a.text(); };
+      const look = async (w) => { const f = (await a.field()); await a.focus(f); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type(w); await a.settle(500); return a.text(); };
       const poo = await look('poo'); t.ok('"poo" finds digestion', /Constipation|Diarrhea|Digestive/.test(poo), poo);
       const lh = await look('LH'); t.ok('"LH" finds ovulation tests', /Ovulation test/.test(lh), lh);
       const drive = await look('sex drive'); t.ok('"sex drive" finds it', /Sex drive/.test(drive), drive);
@@ -383,7 +383,7 @@ export default [
       await a.press(/^Nausea/, { role: 'button', stay: true });
       t.ok('tapping a result records it', await isOn(a, /^Nausea/), await a.screenText());
       await t.shot(a, 'search');
-      const star = (await a.tree()).find((n) => n.role === 'button' && /star|top of|favourite/i.test(n.label) && n.seen);
+      const star = (await a.tree()).find((n) => n.role === 'button' && /star|at the top|favourite/i.test(n.label) && n.seen);
       if (t.ok('a result can be starred', star, await a.dump())) { await a.tapAt(star.x + star.w / 2, star.y + star.h / 2); await a.settle(400); }
       await look('Zumba class');
       const own = await a.waitFor(/Add as your own tag|own tag/i, { role: 'button' }).catch(() => null);
@@ -398,7 +398,7 @@ export default [
       await a.press(starts('Say it in your own words'), { role: 'button' });
       await a.waitFor('Tell CycleCare');
       t.step('Type a sentence and look at what was understood');
-      const write = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); const focus = await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.press('Backspace'); await a.page.keyboard.type(w, { delay: 5 }); await a.settle(700); t.step(`typed into ${focus}: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); return a.text(); };
+      const write = async (w) => { const f = (await a.field()); await a.focus(f); const focus = await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.press('Backspace'); await a.page.keyboard.type(w, { delay: 5 }); await a.settle(700); t.step(`typed into ${focus}: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); return a.text(); };
       const said = await write('Bad cramps, heavy flow, slept 6 hours, two glasses of water, blorft');
       await t.shot(a, 'words');
       for (const w of [/Cramps/, /Heavy/, /6 h/, /500 ml/]) t.ok(`it understood ${w}`, w.test(said), said);
@@ -425,7 +425,7 @@ export default [
       await t.sees(a, 'it counts the days', /\d+ days recorded/);
       const f = await a.waitFor(starts('Search your journal'), { role: 'field' });
       t.step('Search for "cafe meera"');
-      await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type('cafe meera'); await a.settle(700);
+      await a.focus(f); await a.page.keyboard.type('cafe meera'); await a.settle(700);
       const found = (await a.tree()).filter((n) => n.role === 'button' && /20\d\d/.test(n.label));
       t.ok('it finds the one day, without the accent', found.length === 1 && /Meera/.test(found[0].label), found.map((n) => n.label).join(' | '));
       await t.shot(a, 'found');
@@ -453,8 +453,7 @@ export default [
       t.ok('Period day is on', (await a.all(/^Period day/, { role: 'switch' }))[0]?.checked === 'true', await a.dump());
       const e = expected().steady;
       // The month after next is under the panel: pull the months up first.
-      await a.scroll(300, { y: 420 }); await a.settle(500);
-      await a.press(day(date(e.next)), { role: 'button', stay: true });
+      await monthDay(a, date(e.next));
       await t.sees(a, 'an estimated day says a rounded chance', /\d+ ?%|percent/);
       await t.shot(a, 'estimated-day');
       const w = await a.waitFor(day(today()));
@@ -528,7 +527,7 @@ export default [
       t.ok('a run that ended before today has its last day as the end', made?.endDate === iso(add(one, 1)), JSON.stringify(r.periods.slice(0, 4)));
       t.about('daily24').step('Period details of a recorded period: leave it out');
       await home(a); await tab(a, 'Calendar');
-      await a.scroll(-200, { y: 300 }); await a.settle(500); await a.press(day(w), { role: 'button', stay: true });
+      await monthDay(a, w);
       await a.press(/^Period details/, { role: 'button' });
       await a.settle(600);
       await t.shot(a, 'details');

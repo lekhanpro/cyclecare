@@ -247,13 +247,13 @@ export default [
       await a.press(/^Daily water goal/, btn); await a.settle(600); await a.press(/2[,.]?000 ml/, { ...btn, stay: true }); await a.settle(700);
       t.ok('a water goal can be set', /2[,.]?000 ml/.test((await a.bring(/^Daily water goal/)).label), await a.text());
       t.about('system32').step('Search "pounds" and "password"');
-      const search = async (w) => { await top(a); await a.press('Search settings', { ...btn, stay: true }); await a.settle(600); const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(600); return a.text(); };
+      const search = async (w) => { await top(a); await a.press('Search settings', { ...btn, stay: true }); await a.settle(600); const f = (await a.field()); await a.focus(f); await a.page.keyboard.type(w); await a.settle(600); return a.text(); };
       const pw = await search('password'); t.ok('"password" finds the app lock', /App lock/.test(pw), pw);
       for (const w of ['Clear search']) if (await a.has(w)) await a.press(w, { ...btn, stay: true });
-      const f0 = (await a.field()); await a.tapAt(f0.x + f0.w / 2, f0.y + f0.h / 2); await sleep(200); await a.page.keyboard.type('widget'); await a.settle(500);
+      const f0 = (await a.field()); await a.focus(f0); await a.page.keyboard.type('widget'); await a.settle(500);
       t.ok('"widget" finds nothing for Android', !/Home screen widgets|Discreet widgets|quick settings/.test(await a.text()), await a.text());
       if (await a.has('Clear search')) await a.press('Clear search', { ...btn, stay: true });
-      const f1 = (await a.field()); await a.tapAt(f1.x + f1.w / 2, f1.y + f1.h / 2); await sleep(200); await a.page.keyboard.type('pounds'); await a.settle(500);
+      const f1 = (await a.field()); await a.focus(f1); await a.page.keyboard.type('pounds'); await a.settle(500);
       t.ok('"pounds" finds weight', /Weight/.test(await a.text()), await a.text());
       await a.press(/^Weight/, { ...btn, stay: true }); await a.settle(1200);
       t.about('system34').step('It opens Units: °F, lb, oz, week from Sunday');
@@ -392,6 +392,30 @@ export default [
       none('system8', 'no screenshot blocking', /screenshots/i);
       none('system5', 'no Android fingerprint row', /Face or fingerprint/);
       none('system56', 'no Android permissions are named', /exact alarm|permission_handler|Android settings/i);
+    },
+  },
+  {
+    name: 'typing as everyone does, without a screen reader', ids: ['system45', 'care33'],
+    run: async (t, open) => {
+      t.step('Learn where things are with one browser, press them in another that has no screen reader');
+      const map = await open({ seed: typical() });
+      const at = async (w, o = btn) => { const n = await map.waitFor(w, o); return [n.x + n.w / 2, n.y + n.h / 2]; };
+      const open1 = await at('Ask the CycleCare assistant');
+      await map.tapAt(...open1); await map.settle(900);
+      const f = await map.field(), send = await at('Send');
+      const a = await open({ seed: typical(), semantics: false, wait: false });
+      await sleep(12000);
+      await a.tapAt(...open1); await sleep(1500);
+      for (const [i, w] of ['blorft', 'what is spotting'].entries()) {
+        await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(500);
+        const tag = await a.page.evaluate(() => document.activeElement?.tagName);
+        t.ok(`tap ${i + 1} on the box brings up the keyboard`, /INPUT|TEXTAREA/.test(tag), tag);
+        await a.page.keyboard.type(w, { delay: 40 });
+        const v = await a.page.evaluate(() => document.activeElement?.value);
+        t.ok(`"${w}" is typed`, v === w, v);
+        await a.tapAt(...send); await sleep(1800);
+      }
+      await t.shot(a, 'typed');
     },
   },
   {

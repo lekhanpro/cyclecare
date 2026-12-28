@@ -332,11 +332,21 @@ export class App {
     return all.sort((a, b) => area(a) - area(b))[0];
   }
 
+  /** Taps a box until the keyboard would be there. With a screen reader's
+   * tree on, WebKit sometimes leaves the first tap on the button used before. */
+  async focus(n) {
+    for (let i = 0; i < 3; i++) {
+      await this.tapAt(n.x + n.w / 2, n.y + n.h / 2);
+      await sleep(400);
+      if (await this.page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement?.tagName))) return i + 1;
+    }
+    throw new Error('a tap does not bring up the keyboard');
+  }
+
   async type(want, text, o = {}) {
     const found = await this.bring(want, { role: 'field', ...o });
     const n = (await this.field(found)) ?? found;
-    await this.tapAt(n.x + n.w / 2, n.y + n.h / 2);
-    await sleep(250);
+    await this.focus(n);
     if (o.clear) { await this.page.keyboard.press('ControlOrMeta+A'); await this.page.keyboard.press('Backspace'); }
     await this.page.keyboard.type(text, { delay: 8 });
     await this.settle(250);

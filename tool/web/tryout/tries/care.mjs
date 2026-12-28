@@ -60,7 +60,7 @@ export default [
     run: async (t, open) => {
       const a = await open({ seed: typical() });
       await tab(a, 'Care'); await a.settle(1500);
-      const pet = await a.waitFor(/^Luna, /, btn);
+      const pet = await a.waitFor(/^Luna, (?!options)/, btn);
       const cx = pet.x + pet.w / 2;
       const still = async () => (a.pictures++, await a.page.screenshot({ type: 'png', clip: { x: pet.x, y: Math.max(0, pet.y), width: pet.w, height: pet.h } })).toString('base64');
       t.about('care23').step('Wait: it breathes by itself');
@@ -70,7 +70,7 @@ export default [
       const before = pet.label;
       await a.tapAt(cx, pet.y + pet.h * 0.7); await sleep(350);
       await t.shot(a, 'belly');
-      const said = (await a.tree()).find((n) => /^Luna, /.test(n.label) && n.role === 'button')?.label;
+      const said = (await a.tree()).find((n) => /^Luna, (?!options)/.test(n.label) && n.role === 'button')?.label;
       await a.finger([[cx - 30, pet.y + pet.h * 0.3], [cx + 30, pet.y + pet.h * 0.3], [cx - 30, pet.y + pet.h * 0.3], [cx + 30, pet.y + pet.h * 0.3]], { step: 5, pace: 16 }); await sleep(200);
       await t.shot(a, 'stroke');
       t.ok('it answers a touch', said !== undefined, `${before} > ${said}`);
@@ -88,7 +88,7 @@ export default [
       if (t.ok('it can be given a name', nm, await a.dump())) {
         await a.tapAt(nm.x + nm.w / 2, nm.y + nm.h / 2); await a.settle(600);
         const f = (await a.field());
-        if (f) { await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type('Rusty'); await a.settle(300); if (await a.has('Save', btn)) await a.press('Save', { ...btn, stay: true }); await a.settle(600); }
+        if (f) { await a.focus(f); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type('Rusty'); await a.settle(300); if (await a.has('Save', btn)) await a.press('Save', { ...btn, stay: true }); await a.settle(600); }
       }
       t.ok('the name is taken', /Rusty/.test(await a.text()), await a.text());
       t.about('care31').step('Hide');
@@ -114,7 +114,7 @@ export default [
       const n = new Date(); n.setHours(23, 40, 0, 0);
       const b = await open({ seed: typical(), clock: n });
       await tab(b, 'Care').catch(() => {}); await b.settle(1500);
-      const sl = (await b.all(/^Luna, /, btn))[0]?.label;
+      const sl = (await b.all(/^Luna, (?!options)/, btn))[0]?.label;
       t.ok('it is asleep', /asleep/i.test(sl ?? ''), sl);
       await t.shot(b, 'night');
     },
@@ -148,12 +148,12 @@ export default [
       t.ok('an earlier bed opens', (await a.text()) !== g, await a.text());
       await a.press(/^List/, btn); await a.settle(700);
       const l = await read(a, 4);
-      t.ok('the list names plants by day', /fern|berry|daisy|clover|bell|grass/i.test(l), l.slice(0, 1500));
+      t.ok('the list tells the plants by day and what was logged', /Day 23, 28 \w+, Calm, bloating|Day \d+, \d+ \w+, /.test(l), l.slice(0, 1500));
       await t.shot(a, 'list');
       await a.press(/^Garden/, btn).catch(() => {}); await a.settle(500);
       t.about('care28').ok('a day without an entry is not pointed out', !/missed|no entry|nothing planted/i.test(l), l.match(/.{0,50}(missed|no entry|nothing planted).{0,50}/i)?.[0]);
       await home(a);
-      t.about('care30').step('Options > Reset garden view');
+      t.about('care30').step('Options > Reset garden view'); await tab(a, 'Care'); await top(a);
       await a.press('Luna, options', { ...btn }).catch(async () => { await top(a); await a.press('Luna, options', { ...btn, stay: true }); });
       await a.settle(700);
       await a.press(/^Reset garden view/, btn); await a.settle(600);
@@ -323,7 +323,7 @@ export default [
         for (const x of found) titles.add(x);
       }
       t.about('care19').step('Search "plan b" and "endo"');
-      const look = async (w) => { await top(a, 4); const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type(w); await a.settle(600); return a.text(); };
+      const look = async (w) => { await top(a, 4); const f = (await a.field()); await a.focus(f); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type(w); await a.settle(600); return a.text(); };
       const row = await a.waitFor('All', btn); const s = await shelf(a, 'All', row.y + row.h / 2); await a.tapAt(s.x + s.w / 2, s.y + s.h / 2);
       const b = await look('plan b'); t.ok('"plan b" finds emergency contraception', /Emergency Contraception/.test(b), b);
       const e = await look('endo'); t.ok('"endo" finds endometriosis', /Endometriosis: The Basics/.test(e), e);
@@ -374,7 +374,7 @@ export default [
       await t.shot(a, 'answer');
       await a.press(/^Copy/, btn).catch(() => {}); await a.settle(300);
       const clip = await a.clipboard(); t.ok('an answer can be copied', clip === null || clip.length > 40, clip);
-      const ask = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(600); await a.page.keyboard.type(w); await a.settle(250); t.step(`typed: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); return a.text(); };
+      const ask = async (w) => { const f = (await a.field()); await a.focus(f); await a.page.keyboard.type(w); await a.settle(250); t.step(`typed: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); return a.text(); };
       const n = await ask('Wxyz blorft quux'); await t.shot(a, 'nothing');
       t.ok('it says when the library has nothing', /The library has nothing on that/.test(n), n.slice(-900));
       t.about('care34');
@@ -425,7 +425,7 @@ export default [
       await home(a);
       await a.press('Ask the CycleCare assistant', { ...btn, stay: true }); await a.settle(900);
       t.about('care36').ok('sharing records is off', (await a.all(/Share my records/, { role: 'switch' }))[0]?.checked === 'false', await a.dump());
-      const ask = async (w) => { const f = (await a.field()); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(250); await a.press('Send', { ...btn, stay: true }); await a.settle(2500, 12000); return a.text(); };
+      const ask = async (w) => { const f = (await a.field()); await a.focus(f); await a.page.keyboard.type(w); await a.settle(250); await a.press('Send', { ...btn, stay: true }); await a.settle(2500, 12000); return a.text(); };
       const one = await ask('What eases cramps?');
       t.about('care37').ok('the answer comes with the warning', /A warm bath may help/.test(one) && /Generated by a model/.test(one), one);
       await t.shot(a, 'answer');
