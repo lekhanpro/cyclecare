@@ -320,7 +320,7 @@ class WebRecords {
         throw StateError('Rows remain');
       }
     });
-    await vault.start();
+    await step('Records and keys', vault.start);
     return left.toList();
   }
 }

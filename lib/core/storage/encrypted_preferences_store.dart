@@ -309,7 +309,12 @@ class EncryptedPreferencesStore extends SharedPreferencesStorePlatform {
       }
       final expected = meta?['key'];
       if (expected != null && expected != cipher.fingerprint) {
-        return const StoreBlocked(StoreProblem.keyMissing);
+        final tried = await _load(io, dir, cipher, names);
+        if (tried.values.isEmpty) {
+          return const StoreBlocked(StoreProblem.keyMissing);
+        }
+        // The key opens the records, so it is the marker that is damaged.
+        meta = null;
       }
 
       final loaded = await _load(io, dir, cipher, names, repair: mayRepair);
