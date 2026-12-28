@@ -45,9 +45,6 @@ class Try {
   }
 }
 
-const HARMLESS = [
-  /fonts\.gstatic\.com/, // named as its own finding in the report, see `outside`
-];
 
 const server = await serve(root);
 let browser = await launch(browserName);
@@ -83,9 +80,14 @@ for (const part of parts) {
         }
       }
       t.id = one.ids[0];
-      const noise = apps.flatMap((a) => a.errors).filter((e) => e.kind !== 'warning' && !HARMLESS.some((h) => h.test(e.text)));
+      // Playwright puts a style of its own into the page for each picture, and
+      // the page's strict policy refuses it: that many of these are ours.
+      let ours = apps.reduce((n, a) => n + (a.pictures ?? 0), 0);
+      const noise = apps.flatMap((a) => a.errors).filter((e) => e.kind !== 'warning' && e.kind !== 'outside' && !(/^Refused to apply a stylesheet/.test(e.text) && ours-- > 0));
       if (!one.noisy) t.ok('nothing went wrong in the console', !noise.length, noise.map((e) => `${e.kind}: ${e.text}`).join('\n').slice(0, 1200));
       const outside = [...new Set(apps.flatMap((a) => a.errors).filter((e) => e.kind === 'outside').map((e) => e.text))];
+      const asked = outside.filter((u) => !(one.reaches ?? /^$/).test(u));
+      t.ok('nothing was asked of another website', !asked.length, asked.join('\n'));
       for (const a of apps) await a.close().catch(() => {});
       const bad = t.log.filter((l) => l.ok === false).length;
       const result = { part, name: one.name, ids: one.ids, browser: browserName, attempt, seconds: Math.round((Date.now() - start) / 1000), good: !bad, outside, log: t.log };

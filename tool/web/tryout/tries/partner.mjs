@@ -142,7 +142,7 @@ export default [
       await top(b);
       t.about('partner18');
       await t.shot(b, 'room');
-      const pic = async () => (await b.page.screenshot({ type: 'png', clip: { x: 0, y: 60, width: b.width, height: 300 } })).toString('base64');
+      const pic = async () => (b.pictures++, await b.page.screenshot({ type: 'png', clip: { x: 0, y: 60, width: b.width, height: 300 } })).toString('base64');
       t.about('partner19').step('Touch the room and wait 15 seconds');
       await b.tapAt(195, 250); await b.settle(600); if (!(await b.has(/^Calendar/))) await b.back();
       await sleep(15000);
@@ -193,11 +193,11 @@ export default [
       for (const [id, what, no] of [['partner7', 'no safety number', /Safety number/], ['partner8', 'no live updates are promised', /pause or stop at any time/], ['partner9', 'no Pause or Stop', /\nPause\n|\nStop\n/], ['partner11', 'no "Still right?" card', /Still right/], ['partner23', 'no Send a thought', /Send a thought/], ['partner25', 'no space for two', /Turn on/], ['partner26', 'no wishes', /Tonight I would like/], ['partner39', 'no server is named', /server/i]]) t.about(id).ok(what, !no.test(hub), hub);
       t.about('partner10').step('Share a snapshot, then a pregnancy starts');
       await snapshot(t, b, []);
-      while (!(await b.has(/Tab 1 of 4/))) await b.back();
+      await home(b);
       await settings(b);
       await b.press(starts('Follow a pregnancy'), btn); await b.settle(600);
       await pressIf(b, 'Confirm switch', { stay: true }); await b.settle(1200);
-      while (!(await b.has(/Tab 1 of 4/))) await b.back();
+      await home(b);
       await b.press('Partner', { ...btn, stay: true }); await b.settle(700);
       const p = await b.text();
       t.ok('sharing waits: Continue sharing or Stop sharing', /Sharing is paused/.test(p) && /Continue sharing/.test(p) && /Stop sharing/.test(p), p);

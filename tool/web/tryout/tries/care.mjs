@@ -62,7 +62,7 @@ export default [
       await tab(a, 'Care'); await a.settle(1500);
       const pet = await a.waitFor(/^Luna, /, btn);
       const cx = pet.x + pet.w / 2;
-      const still = async () => (await a.page.screenshot({ type: 'png', clip: { x: pet.x, y: Math.max(0, pet.y), width: pet.w, height: pet.h } })).toString('base64');
+      const still = async () => (a.pictures++, await a.page.screenshot({ type: 'png', clip: { x: pet.x, y: Math.max(0, pet.y), width: pet.w, height: pet.h } })).toString('base64');
       t.about('care23').step('Wait: it breathes by itself');
       const p1 = await still(); await sleep(1200); const p2 = await still();
       t.ok('it moves by itself', p1 !== p2);
@@ -136,9 +136,10 @@ export default [
       const place = (await a.all(/Front left|Beside the path|Under the trees/, btn))[0];
       if (t.ok('it can be put in one of the places', place, await a.dump())) { await a.press(place.label, btn); await a.settle(700); if (await a.has('Done', btn)) await a.press('Done', { ...btn, stay: true }); }
       await t.shot(a, 'placed');
-      while (!(await a.has(/Tab 1 of 4/))) await a.back();
+      await home(a);
       t.about('care27').step('Your garden: swipe to an earlier bed, tap a plant, list');
       await a.press('Your garden', btn); await a.settle(1200);
+      t.step('With a screen reader the list comes first; tap Garden'); await a.press(/^Garden/, btn); await a.settle(1200);
       const g = await a.text();
       await t.shot(a, 'garden');
       t.ok('one bed for a cycle', /bed|cycle|Dec|since/i.test(g), g);
@@ -150,7 +151,7 @@ export default [
       await t.shot(a, 'list');
       await a.press(/^Garden/, btn).catch(() => {}); await a.settle(500);
       t.about('care28').ok('a day without an entry is not pointed out', !/missed|no entry|nothing planted/i.test(l), l.match(/.{0,50}(missed|no entry|nothing planted).{0,50}/i)?.[0]);
-      while (!(await a.has(/Tab 1 of 4/))) await a.back();
+      await home(a);
       t.about('care30').step('Options > Reset garden view');
       await a.press('Luna, options', { ...btn }).catch(async () => { await top(a); await a.press('Luna, options', { ...btn, stay: true }); });
       await a.settle(700);
@@ -199,10 +200,15 @@ export default [
       void mix;
       t.about('care5').step('Sleep timer 15 minutes');
       await a.press(/^15 minutes/, btn); await a.settle(600);
-      t.ok('it says when it will be done', /\d{1,2}[:.]\d\d/.test(await a.text()), await a.text());
+      t.ok('it says when it will be done', /\d{1,2}[:.]\d\d/.test(await read(a, 5)), await a.text());
       t.about('care6').step('Pause');
       await a.press(/^Pause/, { ...btn, stay: true }); await sleep(1500);
-      const quiet = await a.page.evaluate(() => window.__loud());
+      const quiet = await a.page.evaluate(async () => {
+        // A context that stands still keeps its last samples.
+        const of = () => JSON.stringify(window.__meters.map((m) => { const b = new Float32Array(64); m.getFloatTimeDomainData(b); return [...b]; }));
+        const one = of(); await new Promise((r) => setTimeout(r, 400));
+        return one === of() ? 0 : window.__loud();
+      });
       t.ok('it goes quiet', quiet < 0.0005, `${quiet}`);
       t.ok('the page does not promise a notification', !/from the notification/.test(await read(a, 6)), await a.text());
       t.about('care4').step('Open the page again');
@@ -228,9 +234,9 @@ export default [
       const c = await read(a, 5);
       t.ok('a few sentences with an NHS link and Get help', /NHS/.test(c) && /[Gg]et( medical)? help/.test(c), c);
       await t.shot(a, 'warmth');
-      await a.press(/NHS/, btn); await a.settle(400);
+      await a.press(/^Source: NHS/, btn); await a.settle(400);
       t.ok('the source opens in the browser', (await a.opened()).some((u) => /nhs\.uk/.test(u)), JSON.stringify(await a.opened()));
-      while (!(await a.has(/Tab 1 of 4/))) await a.back();
+      await home(a);
       t.about('care10').step('Relax > Gentle movement');
       await tool(a, 'Relax');
       await a.press(/^Gentle movement/, btn); await a.settle(700);
@@ -240,7 +246,7 @@ export default [
       await sleep(8500);
       t.ok('it starts by itself after a moment to get comfortable', /Now|Breathe|0:\d\d|\d+ s/i.test(await a.text()), await a.screenText());
       await t.shot(a, 'movement');
-      while (!(await a.has(/Tab 1 of 4/))) await a.back();
+      await home(a);
       t.about('care9').step('Care > Breathe with Luna, one minute');
       await tab(a, 'Care');
       await onShelf(a, /^Comfort now/, /^Breathe with Luna/); await a.settle(900);
@@ -270,7 +276,7 @@ export default [
       t.ok('it ends with one small thing to do', /One small thing/.test(last) && /Tick when done|Done:/.test(last), last);
       const tick = (await a.all(/^(Tick when done|Done:)/))[0]; if (tick) { await a.press(tick.label, {}); await a.settle(500); }
       await a.press(/^(Finish|Done|Next day)/, { ...btn, stay: true }); await a.settle(800);
-      while (!(await a.has(/Tab 1 of 4/))) await a.back();
+      await home(a);
       await tool(a, 'Courses');
       t.about('care13').ok('it stands under Carry on', /Carry on/.test(await a.text()) && /Easier periods/.test(await a.text()), await a.text());
       await a.press(/Easier periods/, btn); await a.settle(700);
@@ -364,8 +370,8 @@ export default [
       await a.press(/^Copy/, btn).catch(() => {}); await a.settle(300);
       const clip = await a.clipboard(); t.ok('an answer can be copied', clip === null || clip.length > 40, clip);
       const ask = async (w) => { const f = (await a.tree()).filter((n) => n.role === 'field' && n.w > 100).pop(); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.type(w); await a.settle(250); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); return a.text(); };
-      const n = await ask('Which car should I buy?');
-      t.ok('it says when the library has nothing', /nothing|not find|no article|does not/i.test(n), n.slice(-900));
+      const n = await ask('Wxyz blorft quux');
+      t.ok('it says when the library has nothing', /The library has nothing on that/.test(n), n.slice(-900));
       t.about('care34');
       const u = await ask('I have chest pain and cannot breathe');
       t.ok('an urgent question gets prepared advice', /emergency|112|999|urgent/i.test(u), u.slice(-1200));
@@ -387,9 +393,9 @@ export default [
     },
   },
   {
-    name: 'assistant with a pretend provider', ids: ['care35', 'care36', 'care37', 'care38'],
+    name: 'assistant with a pretend provider', ids: ['care35', 'care36', 'care37', 'care38'], reaches: /^https:\/\/ai\.example\.org\//,
     run: async (t, open) => {
-      const a = await open({ seed: typical({ extra: (logs) => { logs[0].notes = 'Secret garden'; logs[0].intimacy = 'Partnered'; logs[0].weightKg = 61.5; } }) });
+      const a = await open({ seed: typical({ extra: (logs) => { logs[0].notes = 'Secret garden'; logs[0].intimacy = 'Partnered'; logs[0].weightKg = 61.5; } }), worker: false });
       const asked = [];
       await a.context.route('https://ai.example.org/**', async (route) => {
         const r = route.request();
@@ -409,7 +415,7 @@ export default [
       const after = await a.text();
       t.step(`After Save: ${after.slice(0, 300)}`);
       // The page may have to start afresh once, so that the browser lets the app talk to this host.
-      const fresh = (await a.tree()).find((n) => n.role === 'button' && n.seen && /start|again|reload|open/i.test(n.label));
+      const fresh = (await a.tree()).find((n) => n.role === 'button' && n.seen && n.label === 'Start again');
       if (/start|again|afresh/i.test(after) && fresh) { await a.tapAt(fresh.x + fresh.w / 2, fresh.y + fresh.h / 2); await sleep(6000); await a.semantics().catch(() => {}); await a.settle(1500); }
       await home(a);
       await a.press('Ask the CycleCare assistant', { ...btn, stay: true }); await a.settle(900);

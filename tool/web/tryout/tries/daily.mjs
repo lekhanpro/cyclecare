@@ -82,14 +82,14 @@ export default [
       await a.press(starts('Water'), { role: 'button' });
       await t.sees(a, 'a message with Undo comes up', 'Undo');
       await a.press(starts('Water'), { role: 'button' });
-      await a.bring(/500 ml/);
-      t.ok('two glasses make 500 ml', await a.has(/500 ml/), await a.text());
+      await a.bring(/500 (ml|milli)/i);
+      t.ok('two glasses make 500 ml', await a.has(/500 (ml|milli)/i), await a.text());
       await t.shot(a, 'water');
-      await a.press(/500 ml/, {});
+      await a.press(/500 (ml|milli)/i, {});
       t.step('Tap the water row for other amounts');
       const sheet = await a.text();
       t.ok('150, 250 and 500 ml are offered', /150 ml/.test(sheet) && /250 ml/.test(sheet), sheet);
-      if (/150 ml/.test(sheet)) { await a.press(/150 ml/, { role: 'button', stay: true }); await t.sees(a, 'the total is 650 ml', /650 ml/); }
+      if (/150 ml/.test(sheet)) { await a.press(/150 ml/, { role: 'button', stay: true }); await t.sees(a, 'the total is 650 ml', /650 (ml|milli)/); }
       t.about('daily5').step('Tap Log period');
       await home(a);
       await a.press(starts('Log period'), { role: 'button' });
@@ -138,7 +138,7 @@ export default [
       t.ok('the last six days are offered', text.includes(short(ago(1))) || /Yesterday/.test(text), text);
       await t.shot(a, 'started-earlier');
       const two = (await a.all(new RegExp(`${short(ago(2))}|${long(ago(2)).split(',')[0]}`), { role: 'button' })).filter((n) => n.seen).pop();
-      if (two) { await a.tapAt(two.x + two.w / 2, two.y + two.h / 2); await a.settle(1200); await t.sees(a, 'the period starts on the day chosen', /Day 3/); }
+      if (two) { await a.tapAt(two.x + two.w / 2, two.y + two.h / 2); await a.settle(1200); await t.sees(a, 'the period starts on the day chosen', /day 3/i); }
       else t.ok('a day can be chosen', false, text);
       const b = await open({ seed: typical({ cycleDay: 30 }) });
       t.step('Open Today just after the first expected day and tap Not yet');
@@ -152,7 +152,7 @@ export default [
   {
     name: 'log card and care card', ids: ['daily8', 'daily26', 'daily28'],
     run: async (t, open) => {
-      const a = await open({ seed: typical({ more: { 'cc.health.medicines.v1': JSON.stringify({ medicines: [{ id: 'iron', name: 'Iron', dose: '1 tablet', schedule: 'daily', days: [], active: true }] }) } }) });
+      const a = await open({ seed: typical({ more: { 'cc.health.medicines.v1': JSON.stringify({ medicines: [{ id: 'iron', name: 'Iron', dose: '1 tablet', days: [1, 2, 3, 4, 5, 6, 7] }] }) } }) });
       await a.bring('Today’s log');
       t.step('Tap Headache on the card, then tap it again');
       await a.press('Headache', { role: 'button' });
@@ -166,7 +166,7 @@ export default [
       await closeLog(a);
       t.about('daily26').step('Look at today’s care');
       if (await t.finds(a, 'the medicine due today is listed', /Iron/)) {
-        await a.press(/Mark taken|Iron/, { role: 'button' });
+        await a.press(/[Mm]ark (as )?taken|Taken\?/, { role: 'button' });
         await a.settle(700);
         t.ok('it can be marked as taken', /Taken|taken/.test(await a.text()), await a.screenText());
         await t.shot(a, 'care-card');
@@ -252,8 +252,10 @@ export default [
       const field = (await a.tree()).find((n) => n.role === 'field' && n.seen);
       if (t.ok('a number can be typed', field, await a.dump())) {
         await a.tapAt(field.x + field.w / 2, field.y + field.h / 2); await sleep(300);
-        await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type('7.5'); await a.settle(500);
-        await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type('99'); await a.settle(500);
+        const now = () => a.page.evaluate(() => `${document.activeElement?.tagName} "${document.activeElement?.value ?? ''}"`);
+        t.step(`in ${await now()}`);
+        await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type('7.5'); await a.settle(500); t.step(`7.5 typed: ${await now()}`);
+        await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type('99'); await a.settle(500); t.step(`99 typed: ${await now()}`); await t.shot(a, 'ninety-nine');
         t.ok('99 hours of sleep is refused with a message', /24/.test(await a.screenText()), await a.screenText());
         await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.type('7.5'); await a.settle(700);
       }
@@ -392,7 +394,7 @@ export default [
       await a.press(starts('Say it in your own words'), { role: 'button' });
       await a.waitFor('Tell CycleCare');
       t.step('Type a sentence and look at what was understood');
-      const write = async (w) => { const f = (await a.tree()).find((n) => n.role === 'field'); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.press('Backspace'); await a.page.keyboard.type(w, { delay: 5 }); await a.settle(700); return a.text(); };
+      const write = async (w) => { const f = (await a.tree()).find((n) => n.role === 'field'); await a.tapAt(f.x + f.w / 2, f.y + f.h / 2); await sleep(250); const focus = await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`); await a.page.keyboard.press('ControlOrMeta+A'); await a.page.keyboard.press('Backspace'); await a.page.keyboard.type(w, { delay: 5 }); await a.settle(700); t.step(`typed into ${focus}: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); return a.text(); };
       const said = await write('Bad cramps, heavy flow, slept 6 hours, two glasses of water, blorft');
       await t.shot(a, 'words');
       for (const w of [/Cramps/, /Heavy/, /6 h/, /500 ml/]) t.ok(`it understood ${w}`, w.test(said), said);
@@ -501,10 +503,9 @@ export default [
       await t.shot(a, 'painted');
       const painted = (await a.all(day(one)))[0];
       t.ok('the days are painted', /period/i.test(painted?.label ?? '') || painted?.current === 'true', painted?.label);
-      t.step('Tap one of them to take it away again, then leave without saving');
+      t.step('Tap one of them to take it away again, then go Back without saving');
       await a.press(day(three), { role: 'button', stay: true });
-      const cancel = (await a.tree()).find((n) => n.role === 'button' && /^(Cancel|Close|Discard)/.test(n.label) && n.seen);
-      if (cancel) { await a.tapAt(cancel.x + cancel.w / 2, cancel.y + cancel.h / 2); await a.settle(600); t.ok('it asks before unsaved days are lost', /Discard|Keep editing|unsaved|Leave/i.test(await a.screenText()), await a.screenText()); const keep = (await a.tree()).find((n) => n.role === 'button' && /Keep/.test(n.label) && n.seen); if (keep) { await a.tapAt(keep.x + keep.w / 2, keep.y + keep.h / 2); await a.settle(500); } }
+      { await a.page.goBack().catch(() => {}); await a.settle(900); t.ok('it asks before unsaved days are lost', /Discard|Keep editing|unsaved|Leave/i.test(await a.screenText()), await a.screenText()); const keep = (await a.tree()).find((n) => n.role === 'button' && /Keep/.test(n.label) && n.seen); if (keep) { await a.tapAt(keep.x + keep.w / 2, keep.y + keep.h / 2); await a.settle(500); } }
       t.step('Save');
       await a.press(/^Save/, { role: 'button', stay: true });
       await a.settle(1000);
@@ -545,6 +546,11 @@ export default [
     name: 'stories', ids: ['daily27'],
     run: async (t, open) => {
       const a = await open({ seed: typical() });
+      t.step('Scroll up and down with a finger that starts on the cards');
+      const at = async () => (await a.all(/^You logged bloating/, { role: 'button' }))[0];
+      const x0 = (await at()).x, moves = [];
+      for (const by of [120, 200, -200, 260, -260, -120, 700, -700]) { const n = await at(); await a.scroll(by, n && n.y > 150 && n.y < 600 ? { y: n.y + 60 } : {}); await a.settle(300); moves.push(`${by}: ${(await at())?.x}`); }
+      t.ok('the cards do not slide sideways', moves.every((m) => /undefined/.test(m) || m.endsWith(` ${x0}`)), `${x0} at first; ${moves.join(', ')}`);
       const card = await a.bring(/^You logged bloating/, { role: 'button' });
       t.step('Open a card and go through its pages');
       await a.tapAt(card.x + card.w / 2, card.y + 40); await a.settle(900);

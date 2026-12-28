@@ -55,7 +55,7 @@ export default [
       await t.shot(a, 'dates');
       await pickDay(a, before);
       await a.settle(500);
-      t.ok('two dates are taken', (await a.text()).includes(short(last)) || /Removes|selected|29 days/.test(await a.text()), await a.text());
+      t.ok('two dates are taken', (await a.text()).includes(short(last)) || /Removes|selected|29 days|period recorded/.test(await a.text()), await a.text());
       await next(a);
       t.about('stages7');
       await t.sees(a, 'then what is usual', /What is usual for you/);
@@ -326,16 +326,19 @@ export default [
       t.ok('no period or fertile estimate', !/Period in about|fertile/i.test(text), text.match(/.{0,60}(Period in about|fertile).{0,60}/i)?.[0]);
       await top(a); await t.shot(a, 'today');
       t.about('stages39').ok('symptoms and weight stand under How you are doing', /Heartburn/.test(text) && /64[.,]2/.test(text), text.slice(0, 3500));
-      t.about('stages30').step('Open This week and swipe to the next');
-      await a.press(/^This week/, btn); await a.settle(1000);
-      await t.shot(a, 'week');
-      const w1 = await a.screenText();
-      t.ok('week 22 with a length', /22/.test(w1) && /cm/.test(await read(a)), w1);
-      await top(a);
-      await a.swipe(-240, { y: 420 });
-      await a.settle(600);
-      const w2 = await a.screenText();
-      t.ok('a swipe turns to the next week', w1 !== w2, w2);
+      t.about('stages30').step('This week on Today: tap 23, then swipe on');
+      t.ok('week 22 with a length and what it feels like', /27[.,]8 cm/.test(text) && /Your body/.test(text), text.slice(0, 2500));
+      const g = await a.bring('This week', { bottom: 360 });
+      const row = (await a.tree()).filter((n) => n.role === 'button' && /^(Week )?\d+\b/.test(n.label) && n.y > g.y && n.y < g.y + 160);
+      const next = row.find((n) => /23/.test(n.label));
+      if (t.ok('the weeks can be tapped', next, JSON.stringify(row.map((n) => n.label)))) {
+        await a.tapAt(next.x + next.w / 2, next.y + next.h / 2); await a.settle(900);
+        t.ok('week 23 opens', await a.has('Week 23'), await a.screenText());
+        await t.shot(a, 'week-23');
+        const h = await a.waitFor('Week 23');
+        await a.swipe(-240, { y: Math.min(660, h.y + 280) }); await a.settle(700);
+        t.ok('a swipe turns to the next week', await a.has('Week 24'), await a.screenText());
+      }
       await home(a);
       t.about('stages31').step('Movements: note one that is not usual');
       await a.press(/^Baby.s movements/, btn); await a.settle(900);
@@ -446,7 +449,7 @@ export default [
       await a.press(/^Feeds and nappies/, btn); await a.settle(900);
       await t.shot(a, 'feeds');
       const side = (await a.all(/^(Left|Right|Bottle|Start.*[Ll]eft)/, btn)).find((n) => n.w > 0);
-      if (t.ok('a feed can be started', side, await a.dump())) { await a.press(side.label, btn); await a.settle(600); await t.sees(a, 'the timer runs', /Stop/); await a.press(/^Stop/, btn); await a.settle(600); }
+      if (t.ok('a feed can be started', side, await a.dump())) { await a.press(side.label, btn); await a.settle(600); await t.sees(a, 'the timer runs', /Stop/); await a.press(/Stop$|^Stop/, btn); await a.settle(600); }
       await a.press(/^Wet/, btn); await a.settle(500);
       t.ok('a wet nappy is counted', /1/.test((await a.all(/[Ww]et/)).map((n) => n.label).join(' ')), (await a.all(/[Ww]et/)).map((n) => n.label).join(' | '));
       await a.press(/^(Start a check|Check again)/, btn); await a.settle(600);

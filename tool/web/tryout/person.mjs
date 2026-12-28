@@ -25,6 +25,7 @@ export async function home(a) {
   for (let i = 0; i < 8; i++) {
     const t = (await a.tree()).filter((n) => n.seen);
     if (t.some((n) => /Tab 1 of 4/.test(n.label))) { await tab(a, 'Today'); await top(a); return; }
+    if (await a.has('Open my dashboard')) { await a.press('Open my dashboard', { role: 'button' }); await a.settle(700); continue; }
     await a.back();
   }
   throw new Error('could not get back to Today');

@@ -64,7 +64,7 @@ export class App {
   static async open(browser, url, {
     seed = {}, width = 390, height = 844, dark = false, reducedMotion = false,
     textScale = 1, wait = true, hash = '', semantics = true, storageState, name = browser.browserType().name(),
-    clock, share = true, iphone = true, reader = false,
+    clock, share = true, iphone = true, reader = false, worker = true,
   } = {}) {
     const context = await browser.newContext({
       viewport: { width, height },
@@ -75,6 +75,9 @@ export class App {
       reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
       locale: 'en-GB',
       acceptDownloads: true,
+      // A page kept by its service worker is what people have; a pretend server
+      // on another address can only stand in without it.
+      serviceWorkers: worker ? 'allow' : 'block',
       storageState,
       userAgent: iphone
         ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1'
@@ -354,6 +357,7 @@ export class App {
   }
 
   async picture(file) {
+    this.pictures = (this.pictures ?? 0) + 1;
     fs.mkdirSync(path.dirname(file), { recursive: true });
     await this.page.screenshot({ path: file, type: 'jpeg', quality: 72, scale: 'css', caret: 'initial' });
     return file;

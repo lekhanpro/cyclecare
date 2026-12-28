@@ -384,7 +384,7 @@ export default [
       const a = await open({ seed: typical({ cycleDay: 2 }) });
       t.about('health30').step('Add Ibuprofen, 200 mg, when needed');
       await tool(a, 'Medicines');
-      { const m = await a.waitFor(/Add a medicine/, btn); await a.tapAt(m.x + m.w / 2, m.y + m.h - 40); } await a.settle(800);
+      { const m = await a.waitFor(/Add a medicine/, btn); await a.tapAt(m.x + m.w / 2, m.y + m.h - 26); } await a.settle(800);
       await a.type(/^Name/, 'Ibuprofen'); await a.type(/^Dose/, '200 mg as on the box');
       await t.shot(a, 'editor');
       await a.press(/^(Add medicine|Save)$/, btn); await a.settle(1000);
@@ -439,7 +439,7 @@ export default [
       await top(a); await t.shot(a, 'missed');
       await a.press(/^Copy these facts/, btn); await a.settle(400);
       const clip = await a.clipboard(); t.ok('the facts can be copied', clip === null || /pill/i.test(clip), clip);
-      await a.press(/Missed combined pill \(NHS\)/, btn); await a.settle(500);
+      await a.press(/Missed combined pill \(NHS\)/, btn); await a.settle(500); await t.shot(a, 'link');
       t.ok('the link opens outside the app', (await a.opened()).some((u) => /nhs\.uk/.test(u)), JSON.stringify(await a.opened()));
       const b = await open({ seed: typical({ more: { 'cc.bc.method': 'injection' } }) });
       t.about('health35').step('Injection: add the date it was given');

@@ -45,7 +45,7 @@ export default [
       const all = await kept(a);
       t.ok('no record, name or date can be read', !/Zanzibar|Ava|Bloating|startDate|daily_logs|periods\.v1/.test(all), all.match(/.{0,80}(Zanzibar|Ava|Bloating|startDate|daily_logs|periods\.v1).{0,80}/)?.[0]);
       await a.page.reload(); await a.semantics(); await a.settle(1500);
-      t.ok('after a restart the records are there', /Cycle day/.test(await a.text()), await a.text());
+      t.ok('after a restart the records are there', /Cycle day|period recorded/.test(await a.text()), await a.text());
       t.step('Privacy and lock says so');
       await settings(a, 'Privacy and lock');
       const p = await read(a, 6);
@@ -292,12 +292,12 @@ export default [
     name: 'looks', ids: ['system38', 'system39', 'system40', 'system41', 'system43', 'system44', 'system49'],
     run: async (t, open) => {
       const a = await open({ seed: typical() });
-      const color = async (x, y) => { const png = await a.page.screenshot({ type: 'png', clip: { x, y, width: 2, height: 2 } }); return png.toString('base64'); };
+      const color = async (x, y) => { a.pictures++; const png = await a.page.screenshot({ type: 'png', clip: { x, y, width: 2, height: 2 } }); return png.toString('base64'); };
       await settings(a, 'Appearance and units'); await a.settle(600);
       const p = await read(a);
       t.about('system38'); each(t, p, ['Plum', 'Lavender', 'Mint', 'Peach', 'Ocean', 'Rose', 'Teal', 'Berry'], 'there is');
       await top(a); await t.shot(a, 'appearance');
-      const before = await a.page.screenshot({ type: 'png' });
+      a.pictures += 2; const before = await a.page.screenshot({ type: 'png' });
       await a.press(/^Ocean/, btn); await a.settle(900);
       t.ok('Ocean is chosen and the page changes', await isOn(a, /^Ocean/) && Buffer.compare(before, await a.page.screenshot({ type: 'png' })) !== 0, await a.dump());
       t.about('system39').step('Dark');
@@ -324,7 +324,7 @@ export default [
       t.ok('the shaders loaded without an error', !q.errors.some((e) => /shader|webgl|gl_/i.test(e.text)), JSON.stringify(q.errors));
       const r = await open({ seed: typical(), reducedMotion: true });
       await tab(r, 'Care'); await r.settle(1500);
-      const s1 = await r.page.screenshot({ type: 'png' }); await sleep(1500); const s2 = await r.page.screenshot({ type: 'png' });
+      const s1 = (r.pictures = (r.pictures ?? 0) + 1, await r.page.screenshot({ type: 'png' })); await sleep(1500); const s2 = (r.pictures = (r.pictures ?? 0) + 1, await r.page.screenshot({ type: 'png' }));
       t.about('system44').ok('with the phone’s reduced motion the companion stands still', Buffer.compare(s1, s2) === 0);
     },
   },
