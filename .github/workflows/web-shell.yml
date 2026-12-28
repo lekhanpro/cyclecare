@@ -88,6 +88,9 @@ jobs:
       - name: Try it out
         run: |
           xcrun simctl list runtimes; xcrun simctl list devicetypes | grep iPhone | tail -20
+          # The screen of every iPhone, for tool/web/make_launch.py
+          find /Library/Developer /Applications/Xcode*.app/Contents/Developer/Platforms/iPhoneOS.platform -name profile.plist -path '*iPhone*' 2>/dev/null | while read -r p; do
+            echo "$(basename "$(dirname "$(dirname "$(dirname "$p")")")") $(plutil -extract mainScreenWidth raw "$p") $(plutil -extract mainScreenHeight raw "$p") $(plutil -extract mainScreenScale raw "$p")"; done | sort -u || true
           runtime=$(xcrun simctl list runtimes ios -j | jq -r '[.runtimes[] | select(.isAvailable)] | last | .identifier')
           type=$(xcrun simctl list devicetypes -j | jq -r --arg n '${{ matrix.device }}' '.devicetypes[] | select(.name == $n) | .identifier')
           id=$(xcrun simctl create Try "$type" "$runtime")

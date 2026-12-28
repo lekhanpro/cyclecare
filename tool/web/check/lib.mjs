@@ -6,14 +6,13 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(process.env.PLAYWRIGHT_FROM ?? path.join(process.cwd(), 'package.json'));
-const playwright = require('playwright-core');
 
 export const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1';
 
 export async function launch(name) {
-  return playwright[name].launch({
+  return require('playwright-core')[name].launch({
     executablePath: name === 'chromium' ? process.env.CHROMIUM : undefined,
     args: name === 'chromium' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=user-gesture-required'] : [],
   });
