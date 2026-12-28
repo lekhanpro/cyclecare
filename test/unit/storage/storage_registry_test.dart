@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 const _notStorage = {
   // A notification timezone and grouping label built per reminder.
   r'cyclecare.reminder.$id',
+  // The website.
+  'cyclecare.lekhanhr.online',
+  'cyclecare.lekhanhr.online/app',
 };
 
 void main() {

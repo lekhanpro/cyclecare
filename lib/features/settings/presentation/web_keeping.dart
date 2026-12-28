@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/storage/web/web_records.dart';
 import '../../../core/theme/cyclecare_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../tracking/application/cycle_tracker_controller.dart';
 import '../application/full_backup_service.dart';
 import '../data_backup_screen.dart';
 
@@ -77,43 +78,45 @@ class WebBackupCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (WebRecords.instance == null) return const SizedBox.shrink();
-    // Keeps the promise asked for from the first records on.
+    // Both change with what was logged: the first record is the moment to ask
+    // the browser to keep it.
+    ref.listen(
+      cycleTrackerControllerProvider.select((state) {
+        final data = state.valueOrNull;
+        return data == null ? 0 : data.periods.length + data.logs.length;
+      }),
+      (_, _) => ref
+        ..invalidate(webPromiseProvider)
+        ..invalidate(backupStatusProvider),
+    );
     ref.watch(webPromiseProvider);
     final status = ref.watch(backupStatusProvider).valueOrNull;
     if (status == null || !status.due) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            InfoBanner(
-              symbol: 'backup',
-              title: status.lastAt == null
-                  ? 'Your records are only in this browser'
-                  : 'Time for a new backup',
-              message:
-                  'If website data is cleared, they are gone. A backup file '
-                  'brings them back.',
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: GlassGroup(
+        padding: EdgeInsets.zero,
+        children: [
+          ListRow(
+            symbol: 'backup',
+            title: status.lastAt == null
+                ? 'Save a backup'
+                : 'Save a new backup',
+            subtitle: 'Your records are only in this browser',
+            showDivider: false,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const DataBackupScreen()),
             ),
-            const SizedBox(height: AppSpacing.md),
-            PrimaryButton(
-              label: 'Save a backup',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const DataBackupScreen(),
-                ),
-              ),
-            ),
-            TextButton(
+            trailing: IconButton(
+              tooltip: 'Remind me in a few days',
+              icon: const Icon(AppIcons.close, size: 18),
               onPressed: () async {
                 await ref.read(fullBackupServiceProvider).snoozeReminder();
                 ref.invalidate(backupStatusProvider);
               },
-              child: const Text('In a few days'),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
