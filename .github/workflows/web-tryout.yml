@@ -35,6 +35,7 @@ jobs:
         run: |
           node tool/web/tryout/estimates.mjs build/tryout-people.json
           flutter test --no-pub --dart-define=PEOPLE=build/tryout-people.json --dart-define=OUT=build/web-app/tryout-expected.json tool/web/tryout/estimates_test.dart
+          flutter test --no-pub --dart-define=MAKE=build/web-app/from-phone.cyclecare tool/web/tryout/backup_test.dart
       - id: plan
         run: echo "plan=$(jq -c . tool/web/tryout/plan.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
@@ -66,6 +67,8 @@ jobs:
           PLAYWRIGHT_FROM: /tmp/pw/
           HOME: /root
           EXPECTED: build/web-app/tryout-expected.json
+          FROM_PHONE: build/web-app/from-phone.cyclecare
+          KEEP: tryout
         run: node tool/web/tryout/run.mjs --build=build/web-app/app --browser=${{ matrix.browser }} --part=${{ matrix.part }} --out=tryout
       - if: always()
         uses: actions/upload-artifact@v7
@@ -74,3 +77,24 @@ jobs:
           path: tryout
           retention-days: 14
           if-no-files-found: warn
+
+  phone:
+    name: A backup from the browser, opened by the phone's code
+    needs: [build, tryout]
+    if: always() && contains(needs.build.outputs.plan, 'system')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.6'
+          channel: 'stable'
+          cache: true
+          pub-cache-key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+      - run: flutter pub get --enforce-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: tryout-webkit-system
+          path: tryout
+      - run: flutter test --no-pub --dart-define=OPEN=tryout/from-web.cyclecare tool/web/tryout/backup_test.dart
