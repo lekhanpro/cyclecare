@@ -1,0 +1,19 @@
+# A hand for the simulator: taps, swipes and types what a script asks for, in
+# Safari, on the home screen and in web apps. xcodegen makes the project.
+name: Finger
+options: { bundleIdPrefix: com.lekhanpro.finger, deploymentTarget: { iOS: '16.4' } }
+settings: { CODE_SIGNING_ALLOWED: 'NO', SWIFT_VERSION: '5.0', GENERATE_INFOPLIST_FILE: 'YES' }
+targets:
+  Nothing:
+    type: application
+    platform: iOS
+    sources: [Nothing.swift]
+  Finger:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Finger.swift]
+    dependencies: [{ target: Nothing }]
+schemes:
+  Finger:
+    build: { targets: { Nothing: all, Finger: [test] } }
+    test: { targets: [Finger] }

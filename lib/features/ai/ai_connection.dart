@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../core/platform/web_frame.dart';
 import '../../core/providers/today_provider.dart';
 import '../../core/services/ai_service.dart';
 import '../../core/storage/device_secrets.dart';
@@ -34,6 +35,15 @@ class AIConnection {
   /// The person confirmed their Gemini key is on a paid tier. Google's terms
   /// say not to send personal information to the unpaid one.
   final bool paidTier;
+
+  /// The one address questions go to, or null when nothing leaves the phone.
+  String? get host => switch (provider) {
+    AssistantProvider.library => null,
+    AssistantProvider.gemini => _geminiHost,
+    AssistantProvider.compatible => Uri.tryParse(endpoint.trim())?.authority,
+  };
+
+  static const _geminiHost = 'generativelanguage.googleapis.com';
 
   bool get isRemote => provider != AssistantProvider.library;
 
@@ -111,8 +121,11 @@ class AIConnectionNotifier extends AsyncNotifier<AIConnection> {
   @override
   Future<AIConnection> build() async {
     final raw = await ref.read(aiSecureStorageProvider).read(key: storageKey);
-    if (raw == null) return const AIConnection();
-    return AIConnection.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    final connection = raw == null
+        ? const AIConnection()
+        : AIConnection.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    allowWebHosts([?connection.host]);
+    return connection;
   }
 
   Future<void> save(AIConnection connection) async {
@@ -120,11 +133,13 @@ class AIConnectionNotifier extends AsyncNotifier<AIConnection> {
     await ref
         .read(aiSecureStorageProvider)
         .write(key: storageKey, value: jsonEncode(connection.toJson()));
+    allowWebHosts([?connection.host]);
     state = AsyncData(connection);
   }
 
   Future<void> clear() async {
     await ref.read(aiSecureStorageProvider).delete(key: storageKey);
+    allowWebHosts(const []);
     state = const AsyncData(AIConnection());
   }
 }
@@ -188,7 +203,7 @@ class ConnectedAIClient implements AIClient {
     final gemini = connection.provider == AssistantProvider.gemini;
     final base = connection.endpoint.trim().replaceAll(RegExp(r'/+$'), '');
     final uri = gemini
-        ? Uri.https('generativelanguage.googleapis.com', '/v1beta/interactions')
+        ? Uri.https(AIConnection._geminiHost, '/v1beta/interactions')
         : Uri.parse(
             '$base${base.endsWith('/v1') ? '' : '/v1'}/chat/completions',
           );

@@ -72,13 +72,24 @@ class QuietHistory extends UrlStrategy {
     final back = depth < _depth;
     _depth = depth;
     if (!back || _leaving) return;
-    // The same message Android's back button sends. With nothing left to
-    // close, Flutter answers with SystemNavigator.pop, which ends in [go].
+    // The same message Android's back button sends.
+    const codec = JSONMethodCodec();
     ui.channelBuffers.push(
       'flutter/navigation',
-      const JSONMethodCodec().encodeMethodCall(const MethodCall('popRoute')),
-      (_) {},
+      codec.encodeMethodCall(const MethodCall('popRoute')),
+      (answer) {
+        if (answer != null && codec.decodeEnvelope(answer) == false) _leave();
+      },
     );
+  }
+
+  /// Nothing was left to close, so back means the page before this one.
+  Future<void> _leave() async {
+    _leaving = true;
+    web.window.history.go(-_depth - 1);
+    // On a home screen there is no page before, so we are still here.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    _leaving = false;
   }
 
   @override
@@ -99,15 +110,8 @@ class QuietHistory extends UrlStrategy {
   @override
   ui.VoidCallback addPopStateListener(void Function(Object? state) fn) => () {};
 
+  /// Flutter takes back its own entries this way, for example when the start
+  /// gives way to the app. It has none.
   @override
-  Future<void> go(int count) async {
-    // Flutter only calls this to leave: once to take its own entries back,
-    // which it has none of, and once for the page before.
-    if (_leaving) return;
-    _leaving = true;
-    web.window.history.go(-_depth - 1);
-    // On a home screen there is no page before, so we are still here.
-    await Future<void>.delayed(const Duration(milliseconds: 400));
-    _leaving = false;
-  }
+  Future<void> go(int count) async {}
 }

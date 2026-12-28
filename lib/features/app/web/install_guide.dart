@@ -231,14 +231,13 @@ class _Step extends StatelessWidget {
 // one phone, one language and one appearance.
 
 class _Scene extends StatelessWidget {
-  const _Scene({required this.child, this.height = 132});
+  const _Scene({required this.child});
 
   final Widget child;
-  final double height;
 
   @override
   Widget build(BuildContext context) => Container(
-    height: height,
+    height: 132,
     color: context.isDark ? const Color(0xFF19151B) : const Color(0xFFEDE7EA),
     child: child,
   );

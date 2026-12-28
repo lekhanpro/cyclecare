@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/platform/platform_parts.dart';
+import '../../core/platform/web_frame.dart';
 import '../../core/providers/app_settings_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/cyclecare_theme.dart';
@@ -240,6 +241,7 @@ List<(SettingsSection, SettingsEntry)> searchSettings(String query) {
     for (final section in SettingsSection.values)
       for (final entry in section.entries)
         if (hasAndroidParts || !_androidOnly.contains(entry.title))
+          if (webVibrates || entry.title != 'Haptics')
           if ('${entry.title} ${entry.words} ${section.title}'.toLowerCase()
             case final text when words.every(text.contains))
           (section, entry),

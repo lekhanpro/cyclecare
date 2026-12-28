@@ -29,7 +29,21 @@ bool get webIsStandalone =>
     web.window.matchMedia('(display-mode: standalone)').matches ||
     (web.window.navigator['standalone'].dartify() == true);
 
+/// What flutter_bootstrap.js read when it set the policy of this page.
+String _hostsAtStart = '';
+
+String _savedHosts() {
+  try {
+    return web.window.localStorage.getItem(_hostsKey) ?? '';
+  } catch (_) {
+    return '';
+  }
+}
+
+bool webMayReach(String host) => _hostsAtStart.split(' ').contains(host);
+
 void startWebFrame() {
+  _hostsAtStart = _savedHosts();
   setUrlStrategy(QuietHistory());
   // The app has its own swipe back, with both pages under the finger. Safari's
   // would run at the same time and show a picture of the page as it was.
@@ -66,15 +80,12 @@ void rememberWebLook(String mode) {
 bool allowWebHosts(Iterable<String> hosts) {
   final next = ({...hosts}.toList()..sort()).join(' ');
   try {
-    if ((web.window.localStorage.getItem(_hostsKey) ?? '') == next) {
-      return false;
-    }
     if (next.isEmpty) {
       web.window.localStorage.removeItem(_hostsKey);
     } else {
       web.window.localStorage.setItem(_hostsKey, next);
     }
-    return true;
+    return !hosts.every(webMayReach);
   } catch (_) {
     return false;
   }

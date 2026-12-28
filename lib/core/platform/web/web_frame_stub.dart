@@ -19,6 +19,9 @@ void rememberWebLook(String mode) {}
 /// website. True when that holds only from the next start of the page.
 bool allowWebHosts(Iterable<String> hosts) => false;
 
+/// Whether the page that is open now may talk to [host].
+bool webMayReach(String host) => true;
+
 /// Starts the page again.
 void restartWebPage() {}
 
