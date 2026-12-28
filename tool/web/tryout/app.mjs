@@ -5,10 +5,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
-const require = createRequire(
-  process.env.PLAYWRIGHT_FROM ?? path.join(process.cwd(), 'package.json'),
-);
-const playwright = require('playwright-core');
+/** From PLAYWRIGHT_FROM, so that the project itself needs no node packages. */
+const playwright = () => createRequire(process.env.PLAYWRIGHT_FROM ?? path.join(process.cwd(), 'package.json'))('playwright-core');
 
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
@@ -41,7 +39,7 @@ export async function serve(root, port = 0) {
 }
 
 export async function launch(name = 'chromium') {
-  const type = playwright[name];
+  const type = playwright()[name];
   const args = name === 'chromium'
     ? (process.env.GPU
         ? [`--use-angle=${process.env.GPU}`, '--enable-gpu', '--ignore-gpu-blocklist']

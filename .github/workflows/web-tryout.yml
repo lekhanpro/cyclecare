@@ -31,12 +31,16 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - name: Build
         run: python3 tool/web/build.py
+      - name: What the Dart rules say about the made-up people
+        run: |
+          node tool/web/tryout/estimates.mjs build/tryout-people.json
+          flutter test --no-pub --dart-define=PEOPLE=build/tryout-people.json --dart-define=OUT=build/web-app/tryout-expected.json tool/web/tryout/estimates_test.dart
       - id: plan
         run: echo "plan=$(jq -c . tool/web/tryout/plan.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: web
-          path: build/web-app/app
+          path: build/web-app
           include-hidden-files: true
           retention-days: 3
 
@@ -54,14 +58,15 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: web
-          path: build/web
+          path: build/web-app
       - name: Tools
         run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y > /dev/null && npm i --silent playwright-core@1.66.1
       - name: Try it out
         env:
           PLAYWRIGHT_FROM: /tmp/pw/
           HOME: /root
-        run: node tool/web/tryout/run.mjs --browser=${{ matrix.browser }} --part=${{ matrix.part }} --out=tryout
+          EXPECTED: build/web-app/tryout-expected.json
+        run: node tool/web/tryout/run.mjs --build=build/web-app/app --browser=${{ matrix.browser }} --part=${{ matrix.part }} --out=tryout
       - if: always()
         uses: actions/upload-artifact@v7
         with:
