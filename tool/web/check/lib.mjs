@@ -103,7 +103,7 @@ export class App {
       const node = await this.find(want);
       if (node) return node;
     }
-    throw new Error(`not on the page: ${want}\n${(await this.text()).slice(0, 900)}`);
+    throw new Error(`not on the page: ${want}\n${(await this.text()).slice(-1200)}`);
   }
   async gone(want, ms = 8000) {
     for (const end = Date.now() + ms; Date.now() < end; await sleep(120)) if (!(await this.find(want))) return;

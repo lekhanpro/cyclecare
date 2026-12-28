@@ -36,6 +36,7 @@ if (wants('start')) {
       const app = await open(browser, site.url, { width, height, dark: look === 'dark', records: true });
       const took = app.startTook;
       await app.shot(shot(`today-${look}-${size}`));
+      fs.writeFileSync(path.join(out, 'today.json'), JSON.stringify(await app.nodes(), null, 1));
       await app.close();
       return `first picture after ${took} ms`;
     });
@@ -58,7 +59,7 @@ if (wants('start')) {
   await checks.run('nothing in the caches but the listed files', async () => {
     const app = await open(browser, site.url, { records: true });
     await app.until((r) => r.now);
-    await app.press('Calendar');
+    await app.press('Settings');
     const stored = await app.page.evaluate(async () => {
       const all = {};
       for (const name of await caches.keys()) {
@@ -106,8 +107,8 @@ if (wants('back')) {
   const site = await serve(built);
   await checks.run('back closes the sheet, then the page, and stays in the app', async () => {
     const app = await open(browser, site.url, { records: true });
-    await app.press(/^(You|Settings|Profile)/);
-    await app.press(/^Reminders/);
+    await app.press('Settings');
+    await app.press(/Reminders$/);
     await app.wait('Let your calendar ring');
     await app.press('Put my reminders in Calendar');
     await app.wait('Open in Calendar');
@@ -309,8 +310,8 @@ if (wants('sound')) {
       };
     } });
     const loud = () => app.page.evaluate(() => { const d = new Float32Array(32768); window.__ear.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length); });
-    await app.press('Care');
-    await app.press(/^(Relax|Sounds|Relaxing sounds)/);
+    
+    await app.press('Relax');
     await app.shot(shot('relax'));
     await app.press(/^Rain\./); await app.press(/^Waves\./);
     await app.press('Play');
@@ -367,7 +368,7 @@ if (wants('sound')) {
       const make = AudioContext.prototype.createGain;
       BaseAudioContext.prototype.createGain = function () { window.__c = this; return make.call(this); };
     } });
-    await app.press('Care'); await app.press(/^(Relax|Sounds|Relaxing sounds)/);
+     await app.press('Relax');
     await app.press(/^Soft hum\./); await app.press(/^15 min/); await app.press('Play'); await app.wait('Pause');
     await app.wait(/The sleep timer ended/, 25000);
     const curve = await app.page.evaluate(() => window.__curve);
@@ -388,7 +389,7 @@ if (wants('calendar')) {
   };
   await checks.run('the calendar file: made, changed, made again', async () => {
     const app = await open(browser, site.url, { records: true, extra });
-    await app.press(/^(You|Settings|Profile)/); await app.press(/^Reminders/);
+    await app.press('Settings'); await app.press(/Reminders$/);
     await app.shot(shot('reminders'));
     await app.press(/^Pill, off/).catch(() => app.press('Pill'));
     await sleep(800);

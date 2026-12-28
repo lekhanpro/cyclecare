@@ -92,9 +92,14 @@ class _WebNoticesState extends ConsumerState<_WebNotices> {
                           AppSpacing.md,
                           0,
                         ),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 480),
-                          child: card,
+                        // It stands above the pages, so no page gives it a
+                        // text style.
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 480),
+                            child: card,
+                          ),
                         ),
                       ),
               ),
