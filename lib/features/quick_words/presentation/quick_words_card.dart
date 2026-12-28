@@ -146,119 +146,129 @@ class _QuickWordsCardState extends ConsumerState<QuickWordsCard> {
     final muted = logNoteStyle(context);
     final count = kept.entries.length + (_note(result) == null ? 0 : 1);
 
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.showTitle)
-            Semantics(
-              header: true,
-              child: Text('Tell CycleCare', style: logTitleStyle(context)),
-            ),
-          Text(
-            'Type or dictate how the day was. It is read on this phone.',
-            style: muted,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Semantics(
-            label: 'How the day was, in your words',
-            textField: true,
-            child: TextField(
-              key: const ValueKey('quick-words-field'),
-              controller: _text,
-              focusNode: _focus,
-              autofocus: widget.autofocus,
-              minLines: 2,
-              maxLines: 6,
-              maxLength: 2000,
-              textCapitalization: TextCapitalization.sentences,
-              keyboardType: TextInputType.multiline,
-              decoration: const InputDecoration(
-                hintText: 'Bad cramps, heavy flow, slept 6 hours',
-                counterText: '',
+    return Semantics(
+      // Each part is a stop of its own. Otherwise the texts and the box melt
+      // into the card, which turns into something else with every word, and a
+      // browser takes the keyboard away from a box that moves house.
+      explicitChildNodes: true,
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.showTitle)
+              Semantics(
+                header: true,
+                child: Text('Tell CycleCare', style: logTitleStyle(context)),
               ),
+            Text(
+              'Type or dictate how the day was. It is read on this phone.',
+              style: muted,
             ),
-          ),
-          if (typed) ...[
             const SizedBox(height: AppSpacing.md),
-            if (result.urgent != null) ...[
-              UrgentAdviceCard(advice: result.urgent!),
-              const SizedBox(height: AppSpacing.md),
-            ],
-            _DayLine(result: result),
-            const SizedBox(height: AppSpacing.sm),
-            if (result.entries.isNotEmpty) ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 1,
-                children: [
-                  for (final entry in result.entries)
-                    _EntryPill(
-                      key: ValueKey('quick-entry-${entry.id}'),
-                      entry: entry,
-                      kept: !_removed.contains(entry.id),
-                      onTap: () => setState(() {
-                        if (!_removed.remove(entry.id)) _removed.add(entry.id);
-                      }),
-                    ),
-                ],
-              ),
-              for (final line in _readAs(result))
-                Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: Text(line, style: muted),
-                ),
-            ],
-            if (result.leftOut.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Text(
-                  'Not recorded, you said no: ${result.leftOut.join(', ')}.',
-                  style: muted,
+            MergeSemantics(
+              child: Semantics(
+                label: 'How the day was, in your words',
+                child: TextField(
+                  key: const ValueKey('quick-words-field'),
+                  controller: _text,
+                  focusNode: _focus,
+                  autofocus: widget.autofocus,
+                  minLines: 2,
+                  maxLines: 6,
+                  maxLength: 2000,
+                  textCapitalization: TextCapitalization.sentences,
+                  keyboardType: TextInputType.multiline,
+                  decoration: const InputDecoration(
+                    hintText: 'Bad cramps, heavy flow, slept 6 hours',
+                    counterText: '',
+                  ),
                 ),
               ),
-            if (result.hiddenPrivate > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: Text(
-                  'Private sections are hidden, so ${result.hiddenPrivate} '
-                  'left out.',
-                  style: muted,
-                ),
-              ),
-            if (result.unknown.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
-              _NotUnderstood(
-                result: result,
-                keepNote: _keepNote,
-                onKeepNote: () => setState(() => _keepNote = !_keepNote),
-              ),
-            ],
-            if (result.isEmpty) Text('Nothing to record yet.', style: muted),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              InfoBanner(
-                icon: AppIcons.error,
-                tone: AppColors.error,
-                message: _error!,
-              ),
-            ],
-            const SizedBox(height: AppSpacing.lg),
-            GlassButton(
-              key: const ValueKey('quick-words-save'),
-              label: count == 0
-                  ? 'Save'
-                  : 'Save $count ${count == 1 ? 'entry' : 'entries'}',
-              icon: AppIcons.check,
-              expand: true,
-              state: _saving ? GlassButtonState.loading : GlassButtonState.idle,
-              onPressed: count > 0 && result.dayProblem == null && !_saving
-                  ? () => _save(result)
-                  : null,
             ),
+            if (typed) ...[
+              const SizedBox(height: AppSpacing.md),
+              if (result.urgent != null) ...[
+                UrgentAdviceCard(advice: result.urgent!),
+                const SizedBox(height: AppSpacing.md),
+              ],
+              _DayLine(result: result),
+              const SizedBox(height: AppSpacing.sm),
+              if (result.entries.isNotEmpty) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 1,
+                  children: [
+                    for (final entry in result.entries)
+                      _EntryPill(
+                        key: ValueKey('quick-entry-${entry.id}'),
+                        entry: entry,
+                        kept: !_removed.contains(entry.id),
+                        onTap: () => setState(() {
+                          if (!_removed.remove(entry.id))
+                            _removed.add(entry.id);
+                        }),
+                      ),
+                  ],
+                ),
+                for (final line in _readAs(result))
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Text(line, style: muted),
+                  ),
+              ],
+              if (result.leftOut.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    'Not recorded, you said no: ${result.leftOut.join(', ')}.',
+                    style: muted,
+                  ),
+                ),
+              if (result.hiddenPrivate > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
+                  child: Text(
+                    'Private sections are hidden, so ${result.hiddenPrivate} '
+                    'left out.',
+                    style: muted,
+                  ),
+                ),
+              if (result.unknown.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                _NotUnderstood(
+                  result: result,
+                  keepNote: _keepNote,
+                  onKeepNote: () => setState(() => _keepNote = !_keepNote),
+                ),
+              ],
+              if (result.isEmpty) Text('Nothing to record yet.', style: muted),
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                InfoBanner(
+                  icon: AppIcons.error,
+                  tone: AppColors.error,
+                  message: _error!,
+                ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              GlassButton(
+                key: const ValueKey('quick-words-save'),
+                label: count == 0
+                    ? 'Save'
+                    : 'Save $count ${count == 1 ? 'entry' : 'entries'}',
+                icon: AppIcons.check,
+                expand: true,
+                state: _saving
+                    ? GlassButtonState.loading
+                    : GlassButtonState.idle,
+                onPressed: count > 0 && result.dayProblem == null && !_saving
+                    ? () => _save(result)
+                    : null,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

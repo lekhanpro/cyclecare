@@ -325,7 +325,14 @@ export class App {
   }
 
   async press(want, o = {}) {
-    const n = o.stay ? await this.waitFor(want, o) : await this.bring(want, o);
+    let n = o.stay ? await this.waitFor(want, o) : await this.bring(want, o);
+    // People aim at what stands still.
+    for (let i = 0; i < 25; i++) {
+      await sleep(90);
+      const now = (await this.tree()).find((m) => m.id === n.id);
+      if (now && now.x === n.x && now.y === n.y && now.h === n.h) break;
+      n = now ?? (o.stay ? await this.waitFor(want, o) : await this.bring(want, o));
+    }
     await this.tapAt(o.at?.[0] != null ? n.x + o.at[0] : n.x + n.w / 2, o.at?.[1] != null ? n.y + o.at[1] : n.y + n.h / 2);
     await this.settle(o.settle ?? 300);
     return n;

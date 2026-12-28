@@ -466,6 +466,8 @@ export default [
         const v = await a.page.evaluate(() => document.activeElement?.value);
         t.ok(`"${w}" is typed`, v === w, v);
         await a.tapAt(...send); await sleep(1800);
+        const left = await a.page.evaluate(() => [...document.querySelectorAll('input, textarea')].map((e) => e.value).join('|'));
+        t.ok('one tap on Send sends it', !left.includes(w), left);
       }
       await t.shot(a, 'typed');
     },

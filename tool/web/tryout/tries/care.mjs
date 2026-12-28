@@ -374,7 +374,10 @@ export default [
       await t.shot(a, 'answer');
       await a.press(/^Copy/, btn).catch(() => {}); await a.settle(300);
       const clip = await a.clipboard(); t.ok('an answer can be copied', clip === null || clip.length > 40, clip);
-      const ask = async (w) => { const f = (await a.field()); await a.focus(f); await a.page.keyboard.type(w); await a.settle(250); t.step(`typed: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); return a.text(); };
+      const ask = async (w) => { const f = (await a.field()); await a.focus(f); await a.page.keyboard.type(w); await a.settle(250); t.step(`typed: ${await a.page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.value ?? ''}`)}`); await a.press('Send', { ...btn, stay: true }); await a.settle(1500);
+        // A finger with a reader's tree on: see "typing as everyone does" for fingers alone.
+        if ((await a.all('Send', btn))[0]?.disabled !== 'true') { t.step('Send took a second tap here'); await a.press('Send', { ...btn, stay: true }); await a.settle(1500); }
+        return a.text(); };
       const n = await ask('Wxyz blorft quux'); await t.shot(a, 'nothing');
       t.ok('it says when the library has nothing', /The library has nothing on that/.test(n), n.slice(-900));
       t.about('care34');

@@ -93,8 +93,7 @@ export default [
     run: async (t, open) => {
       const a = await open({ seed: typical({ cycleDay: 13 }) });
       const before = /Estimated (.+?)\. Cycle/.exec(await a.text())?.[1];
-      await openLog(a); await category(a, 'Tests'); await t.shot(a, 'tests');
-      const o = await a.bring(/^Ovulation test/, { top: 180 }).catch(() => null);
+      await openLog(a); await category(a, 'Tests'); await t.shot(a, 'tests'); await a.waitFor('Close the log');
             t.step('Ovulation test: Positive');
       { const pos = (await a.all('Positive', btn)).filter((n) => n.seen).sort((p, q) => p.y - q.y)[1]; t.ok('the second Positive in view belongs to the ovulation test', pos && await a.has(/Ovulation test/), await a.screenText()); await a.tapAt(pos.x + pos.w / 2, pos.y + pos.h / 2); await a.settle(600); }
       await t.shot(a, 'positive');
@@ -105,7 +104,7 @@ export default [
       await tab(a, 'Today');
       const after = /Estimated (.+?)\. Cycle/.exec(await a.text())?.[1];
       t.about('daily35').ok('the period estimate follows', before !== after, `${before} then ${after}`);
-      void o;
+
     },
   },
   {

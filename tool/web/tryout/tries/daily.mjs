@@ -204,9 +204,14 @@ export default [
             const key = `${m.label}|${m.x}|${pressed.size > 0 && [...pressed].some((k) => k.startsWith(m.label + '|')) ? m.id : ''}`;
             if (pressed.has(key) || [...pressed].some((k) => k.endsWith('#' + m.id))) continue;
             fresh++;
+            // Where it is by now: a question may have opened above it.
+            const here = (await a.tree()).find((x) => x.id === m.id);
+            if (!here || here.y < 190 || here.y + here.h > a.height - 90) { failed.push(m.label); pressed.add(`${m.label}|#${m.id}`); continue; }
+            Object.assign(m, here);
             const was = m.current === 'true';
             await a.tapAt(m.x + m.w / 2, m.y + Math.min(m.h / 2, 30));
             await sleep(140);
+            if (!(await a.has('Close the log'))) { await a.back(); await a.settle(500); failed.push(m.label); pressed.add(`${m.label}|#${m.id}`); continue; }
             const after = (await a.tree()).find((x) => x.id === m.id);
             const on = after?.current === 'true';
             if (m.label === 'No pain') {
