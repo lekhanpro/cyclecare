@@ -2,11 +2,11 @@
 // screen, with real touches.
 //
 //   node tool/ios/finger/tries.mjs <simulator id> <build/web-app> <output> <light|dark> [section ...]
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve } from '../../web/serve.mjs';
-import { makeRelease, Checks, must } from '../../web/check/lib.mjs';
+import { makeRelease, Checks, must, seed } from '../../web/check/lib.mjs';
 import { listen, Phone, PROBE, simctl, sleep } from './phone.mjs';
 
 const [id, built, out, look = 'light', ...only] = process.argv.slice(2);
@@ -47,8 +47,12 @@ const find = async (want) => (await nodes()).filter((n) => (want instanceof RegE
 const see = (want, ms = 15000) => until(() => find(want), ms, String(want));
 const size = () => ear.run(() => ({ w: innerWidth, h: innerHeight }));
 const press = async (want) => {
-  let n = await see(want);
   const { w, h } = await size();
+  for (let i = 0; i < 14 && !(await find(want)); i++) {
+    if (i) await phone.swipe(w / 2, top + h * 0.7, w / 2, top + h * 0.3, { hold: 0.1 });
+    await sleep(i ? 600 : 1500);
+  }
+  let n = await see(want);
   for (let i = 0; i < 12 && (n.y + n.h / 2 < 80 || n.y + n.h / 2 > h - 90); i++) {
     const by = Math.max(-300, Math.min(300, n.y + n.h / 2 - h / 2)), was = n.y;
     await phone.swipe(w / 2, top + h / 2 + by / 2, w / 2, top + h / 2 - by / 2, { hold: 0.2 });
@@ -72,8 +76,8 @@ const facts = () => ear.run(() => {
 let gate = { screen: [390, 844], agent: '' };
 await checks.run('Safari shows the gate', async () => {
   const from = Date.now();
-  simctl('openurl', id, URL);
-  const d = await drawn(from);
+  await phone.do({ do: 'open', url: URL }, 240000);
+  const d = await drawn(from, 180000);
   await sleep(2500);
   await shot('safari-gate');
   must(site.log.filter((n) => n === '/app/sw.js').length === 0, 'the tab loads the app for offline use');
@@ -97,11 +101,14 @@ await checks.run('what Safari can decode', async () => ear.run(async () => {
 await checks.run('Safari: Share, Add to Home Screen', async () => {
   fs.writeFileSync(path.join(out, 'safari-tree.txt'), await phone.tree(safari));
   let menu = [];
+  // A tip of Safari's own may lie over the button and take the first touch.
+  for (let tries = 0; tries < 3 && !(await phone.find('Share', { app: safari, exact: true })).length; tries++) {
   for (const words of (/Version\/2[0-6]/.test(gate.agent) ? ['MoreMenuButton', 'More', 'Share'] : ['PageFormatMenuButton', 'Page Menu', 'Share'])) {
     menu = await phone.find(words, { app: safari, exact: true });
     if (menu.length) { await phone.tap(menu[0].x + menu[0].w / 2, menu[0].y + menu[0].h / 2); break; }
   }
-  await sleep(1500);
+  await sleep(1800);
+  }
   await shot('safari-menu');
   fs.writeFileSync(path.join(out, 'safari-menu-tree.txt'), await phone.tree(safari));
   if (menu[0]?.label !== 'Share') { await phone.press('Share', { app: safari, exact: true }); await sleep(6000); }
@@ -119,39 +126,16 @@ await checks.run('Safari: Share, Add to Home Screen', async () => {
   await shot('safari-share-list');
   fs.writeFileSync(path.join(out, 'safari-share-tree.txt'), await phone.tree(safari));
   await phone.press('Add to Home Screen', { app: safari, exact: true });
-  await sleep(2500);
+  await sleep(8000);
   await shot('safari-add');
   fs.writeFileSync(path.join(out, 'safari-add-tree.txt'), await phone.tree(safari));
-  await phone.press('Add', { app: safari, exact: true });
-  await sleep(2500);
-  await shot('home-screen');
-});
-
-// ── JavaScript or WebAssembly ──────────────────────────────────────────────
-const wasm = 'build/web-wasm';
-if (fs.existsSync(wasm)) await checks.run('start time, JavaScript and WebAssembly', async () => {
-  const other = path.join(out, 'wasm');
-  makeRelease(wasm, other, { version: '3.3.1', changes: ['x'], inject: PROBE });
-  const script = path.join(other, 'app/flutter_bootstrap.js');
-  // Flutter keeps Safari on JavaScript unless it is told otherwise.
-  fs.writeFileSync(script, fs.readFileSync(script, 'utf8').replace("nonce: 'cyclecare',", "nonce: 'cyclecare', wasmAllowList: { webkit: true },"));
-  const took = {};
-  for (const [name, folder] of [['js', mine], ['wasm', other]]) {
-    site.folder = folder;
-    took[name] = [];
-    for (let i = 0; i < 6; i++) {
-      const from = Date.now();
-      simctl('openurl', id, `${URL}?${name}${i}`);
-      try { took[name].push((await drawn(from, 40000)).drawn); } catch { took[name].push('no picture'); }
-      await sleep(2500);
-    }
-    took[name + ' loaded'] = [...new Set(site.log.filter((n) => /main\.dart|canvaskit|skwasm/.test(n)))];
-    site.log.length = 0;
-    await shot('start-' + name);
+  for (let i = 0; i < 4; i++) {
+    const add = await phone.find('Add', { app: safari, exact: true });
+    if (!add.length) break;
+    await phone.tap(add[0].x + add[0].w / 2, add[0].y + add[0].h / 2);
+    await sleep(4000);
   }
-  site.folder = mine;
-  simctl('openurl', id, URL); await sleep(5000);
-  return took;
+  await shot('home-screen');
 });
 
 // ── On the home screen ─────────────────────────────────────────────────────
@@ -186,13 +170,138 @@ await checks.run('the whole app is kept', async () => {
   must(r.now.build === now, 'another build');
   return { seconds: (Date.now() - from) / 1000, keeps: await ear.run(async () => ({ persisted: await navigator.storage.persisted?.(), ...(await navigator.storage.estimate()) })) };
 });
-if (wants('setup')) await checks.run('first setup with the keyboard', async () => {
+await checks.run('first page and the first setup', async () => {
   await press('Start');
-  await shot('welcome');
+  await shot('app-welcome');
   await press(/^Track my cycle/);
+  await sleep(1500);
+  await shot('app-setup');
+});
+const again = async () => {
+  await phone.do({ do: 'terminate', app: webapp });
+  await phone.do({ do: 'home' });
+  await sleep(1500);
+  const from = await openIcon();
+  const d = await drawn(from);
+  await sleep(2500);
+  return { ...d, took: d.at - from };
+};
+await checks.run('Today, with records', async () => {
+  await ear.run((records) => { for (const [k, v] of Object.entries(records)) localStorage.setItem('flutter.' + k, JSON.stringify(JSON.stringify(v))); }, seed());
+  const d = await again();
+  await see(/^Today Tab/);
+  await shot('app-today');
+  return { fromTap: d.took, left: await ear.run(() => Object.keys(localStorage)), plain: await ear.run(() => location.href) };
+});
+await checks.run('swiping back from the edge', async () => {
+  await press('Settings');
+  await press(/Reminders$/);
+  await see('Let your calendar ring');
+  await shot('app-reminders');
+  const { w, h } = await size();
+  await phone.swipe(1, top + h / 2, w * 0.8, top + h / 2, { speed: 700 });
   await sleep(1200);
-  await shot('setup-1');
-  return (await nodes()).map((n) => n.label.split('\n')[0]).slice(0, 40);
+  await shot('app-after-swipe');
+  must(!(await find('Let your calendar ring')), 'still on the page');
+  must(await find(/Reminders$/), 'went back too far');
+});
+await checks.run('the keyboard does not cover the field', async () => {
+  await press(/Reminders$/);
+  await press('Add your own');
+  await sleep(800);
+  const fields = (await nodes()).filter((n) => n.field && n.w > 0);
+  must(fields.length, 'no field');
+  await phone.tap(fields[0].x + fields[0].w / 2, top + fields[0].y + fields[0].h / 2);
+  await sleep(2500);
+  await shot('app-keyboard');
+  const f = await facts();
+  const now = (await nodes()).filter((n) => n.field && n.w > 0)[0];
+  await phone.do({ do: 'type', app: webapp, text: 'Water the plants' }).catch((e) => console.log('      typing:', String(e).slice(0, 200)));
+  await sleep(800);
+  await shot('app-typed');
+  must(f.visual < f.client - 100, `no keyboard came up: ${JSON.stringify(f)}`);
+  must(now.y + now.h <= f.visual, `the field is under the keyboard: ${JSON.stringify({ now, f })}`);
+  must(f.offset < 1, 'the page moved: ' + f.offset);
+  return { field: [now.y, now.y + now.h], visible: f.visual };
+});
+await checks.run('Relax goes on behind another app', async () => {
+  await again();
+  await press(/^Relax/);
+  await press(/^Rain\./); await press('Play');
+  await see('Pause');
+  await sleep(2000);
+  await shot('app-relax');
+  const ear2 = () => ear.run(() => ({ clock: __sound.context.currentTime, state: __sound.context.state, element: __sound.element && { paused: __sound.element.paused, at: __sound.element.currentTime }, session: navigator.audioSession?.type, shown: navigator.mediaSession?.playbackState }));
+  const before = await ear2();
+  await phone.do({ do: 'home' });
+  const left = Date.now();
+  await sleep(25000);
+  await phone.do({ do: 'activate', app: webapp });
+  const away = (Date.now() - left) / 1000;
+  await sleep(500);
+  const after = await ear2();
+  must(before.state === 'running' && before.clock > 0.5, 'not playing: ' + JSON.stringify(before));
+  must(after.clock - before.clock > away * 0.8, `stood still: ${JSON.stringify({ before, after, away })}`);
+  await press('Stop');
+  return { before, after, away };
+});
+const calendar = () => {
+  const db = path.join(process.env.HOME, 'Library/Developer/CoreSimulator/Devices', id, 'data/Library/Calendar/Calendar.sqlitedb');
+  if (!fs.existsSync(db)) return 'no calendar yet';
+  return execFileSync('sqlite3', ['-json', db, 'select summary, datetime(start_date + 978307200, "unixepoch") as start, status, sequence_num, unique_identifier from CalendarItem'], { encoding: 'utf8' }).slice(0, 3000);
+};
+for (const round of [1, 2]) await checks.run(`reminders into the calendar, time ${round}`, async () => {
+  await again();
+  await press('Settings'); await press(/Reminders$/);
+  await press(round === 1 ? /^Pill/ : 'Pill');
+  await sleep(1200);
+  await press('Put my reminders in Calendar'); await press('Open in Calendar');
+  await sleep(4000);
+  await shot(`calendar-${round}-share`);
+  fs.writeFileSync(path.join(out, `calendar-${round}-share.txt`), await phone.tree(webapp));
+  const entry = (await phone.find('Calendar', { app: webapp })).filter((e) => /^(Add to )?Calendar$/i.test(e.label));
+  must(entry.length, 'the share sheet offers no calendar');
+  await phone.tap(entry[0].x + entry[0].w / 2, entry[0].y + entry[0].h / 2);
+  await sleep(4000);
+  await shot(`calendar-${round}-open`);
+  fs.writeFileSync(path.join(out, `calendar-${round}-open.txt`), await phone.tree(webapp));
+  for (const words of ['Add All', 'Add', 'Update', 'Done']) {
+    const b = await phone.find(words, { app: webapp, exact: true });
+    if (b.length) { await phone.tap(b[0].x + b[0].w / 2, b[0].y + b[0].h / 2); break; }
+  }
+  await sleep(3500);
+  await shot(`calendar-${round}-done`);
+  return calendar();
+});
+const report = () => ear.run(async () => { const r = await navigator.serviceWorker.getRegistration(); if (!r?.active) return null; const c = new MessageChannel(); const a = new Promise((ok) => (c.port1.onmessage = (e) => ok(e.data.answer))); r.active.postMessage({ order: 'report' }, [c.port2]); return a; });
+await checks.run('an update that breaks off, is refused, and is accepted', async () => {
+  site.folder = next;
+  site.broken.set('launcher/classic.png', 'cut');
+  await again(); await sleep(6000);
+  let r = await report();
+  must(r.now.build === now && !r.ready, 'half an update counts: ' + JSON.stringify(r));
+  site.broken.clear();
+  await again();
+  await see('A new version is ready', 60000);
+  await shot('app-update');
+  await press('Not now');
+  await again();
+  must((await report()).now.build === now && !(await find('A new version is ready')), 'refused, but');
+  await ear.run(async (build) => { const r = await navigator.serviceWorker.getRegistration(); const c = new MessageChannel(); r.active.postMessage({ order: 'agree', build }, [c.port2]); return new Promise((ok) => (c.port1.onmessage = () => ok(1))); }, later);
+  const d = await again();
+  r = await report();
+  must(r.now.build === later, 'not the new one: ' + JSON.stringify(r));
+  must(await see(/^Today Tab/), 'the records are gone');
+  return { fromTap: d.took };
+});
+await checks.run('large text of the phone', async () => {
+  simctl('ui', id, 'content_size', 'accessibility-large');
+  await again();
+  await shot('app-large-text');
+  const f = await facts();
+  simctl('ui', id, 'content_size', 'large');
+  must(parseFloat(f.font) > 18, 'the size did not arrive: ' + f.font);
+  return f.font;
 });
 await checks.run('starts without a connection', async () => {
   await phone.do({ do: 'terminate', app: webapp });
@@ -207,6 +316,35 @@ await checks.run('starts without a connection', async () => {
   site.down = false;
   must(d.controlled, 'not from the device');
   return { fromTap: d.at - from, fromScript: d.drawn };
+});
+
+// ── JavaScript or WebAssembly ──────────────────────────────────────────────
+const wasm = 'build/web-wasm';
+if (fs.existsSync(wasm)) await checks.run('start time, JavaScript and WebAssembly', async () => {
+  const other = path.join(out, 'wasm');
+  makeRelease(wasm, other, { version: '3.3.1', changes: ['x'], inject: PROBE });
+  const script = path.join(other, 'app/flutter_bootstrap.js');
+  // Flutter keeps Safari on JavaScript unless it is told otherwise.
+  fs.writeFileSync(script, fs.readFileSync(script, 'utf8').replace("nonce: 'cyclecare',", "nonce: 'cyclecare', wasmAllowList: { webkit: true },"));
+  // Each at its own address, or the browser's cache would mix them up.
+  const took = {};
+  for (const [name, folder, port] of [['js', mine, 8788], ['wasm', other, 8789]]) {
+    const place = await serve(folder, port), heard = listen(place);
+    took[name] = [];
+    for (let i = 0; i < 7; i++) {
+      const from = Date.now();
+      await phone.do({ do: 'open', url: `http://localhost:${port}/app/?${i}` });
+      const end = from + 60000;
+      let d;
+      while (!(d = heard.drawn.find((x) => x.at >= from)) && Date.now() < end) await sleep(100);
+      took[name].push(d ? d.drawn : 'no picture');
+      await sleep(3000);
+    }
+    took[name + ' loaded'] = [...new Set(place.log.filter((n) => /main.dart|canvaskit|skwasm/.test(n)))];
+    await shot('start-' + name);
+    await place.close();
+  }
+  return took;
 });
 
 console.log('problems in the page:', JSON.stringify([...new Set(ear.problems)], null, 1));

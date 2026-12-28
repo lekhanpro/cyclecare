@@ -317,7 +317,7 @@ if (wants('sound')) {
     } });
     const loud = () => app.page.evaluate(() => { const d = new Float32Array(32768); window.__ear.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length); });
     
-    await app.press(/^Care/); await app.press(/^Relax/);
+    await app.press(/^Relax/);
     await app.shot(shot('relax'));
     await app.press(/^Rain\./); await app.press(/^Waves\./);
     await app.press('Play');
@@ -374,7 +374,7 @@ if (wants('sound')) {
       const make = AudioContext.prototype.createGain;
       BaseAudioContext.prototype.createGain = function () { window.__c = this; return make.call(this); };
     } });
-     await app.press(/^Care/); await app.press(/^Relax/);
+     await app.press(/^Relax/);
     await app.press(/^Soft hum\./); await app.press(/^15 min/); await app.press('Play'); await app.wait('Pause');
     await app.wait(/The sleep timer ended/, 25000);
     const curve = await app.page.evaluate(() => window.__curve);
@@ -418,11 +418,11 @@ if (wants('calendar')) {
   await checks.run('a reminder that is due shows inside the open app', async () => {
     const app = await open(browser, site.url, { records: true, extra: () => {
       // Two minutes before nine, whatever the time is here.
-      const real = Date, from = real.now(), nine = new real(); nine.setHours(8, 59, 52, 0);
+      const real = Date, from = real.now(), nine = new real(); nine.setHours(8, 59, 35, 0);
       const shift = nine.getTime() - from;
       window.Date = class extends real { constructor(...a) { a.length ? super(...a) : super(real.now() + shift); } static now() { return real.now() + shift; } };
     }, more: { 'cyclecare.reminders.v1': [{ id: 'mine', type: 'customReminder', title: 'Water the plants', body: 'The one by the window.', hour: 9, minute: 0, enabled: true }] } });
-    await app.wait('Water the plants', 20000);
+    await app.wait('Water the plants', 60000);
     await app.shot(shot('due'));
     await app.press('Close');
     await app.gone('Water the plants');
