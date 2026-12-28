@@ -14,6 +14,7 @@ const parts = arg('part', 'daily,health,stages,care,partner,system,looks').split
 const only = new RegExp(arg('only', '.'), 'i');
 const root = path.resolve(arg('build', 'build/web'));
 const out = path.resolve(arg('out', `build/tryout/${browserName}`));
+const [shard, shards] = arg('shard', '1/1').split('/').map(Number);
 const limit = +arg('limit', 300) * 1000;
 
 class Try {
@@ -53,7 +54,8 @@ let browser = await launch(browserName);
 const results = [];
 for (const part of parts) {
   const { default: tries } = await import(`./tries/${part}.mjs`);
-  for (const one of tries) {
+  for (const [index, one] of tries.entries()) {
+    if (index % shards !== shard - 1) continue;
     if (!only.test(`${part} ${one.name} ${one.ids.join(' ')}`)) continue;
     for (let attempt = 1; attempt <= +arg('attempts', 2); attempt++) {
       const t = new Try(one.name, one.ids);
@@ -91,7 +93,7 @@ for (const part of parts) {
       if (old >= 0) results.splice(old, 1);
       results.push(result);
       fs.mkdirSync(out, { recursive: true });
-      fs.writeFileSync(path.join(out, `results-${parts.join('-')}.json`), JSON.stringify(results, null, 1));
+      fs.writeFileSync(path.join(out, `results-${browserName}-${parts.join('-')}-${shard}.json`), JSON.stringify(results, null, 1));
       console.log(`  ${bad ? `✗ ${bad} wrong` : '✓'} (${t.log.filter((l) => l.check).length} checks, ${result.seconds} s)`);
       if (!browser.isConnected()) browser = await launch(browserName);
       if (!bad) break;

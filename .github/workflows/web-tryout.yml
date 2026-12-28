@@ -37,7 +37,7 @@ jobs:
           flutter test --no-pub --dart-define=PEOPLE=build/tryout-people.json --dart-define=OUT=build/web-app/tryout-expected.json tool/web/tryout/estimates_test.dart
           flutter test --no-pub --dart-define=MAKE=build/web-app/from-phone.cyclecare tool/web/tryout/backup_test.dart
       - id: plan
-        run: echo "plan=$(jq -c . tool/web/tryout/plan.json)" >> "$GITHUB_OUTPUT"
+        run: echo "plan=$(node tool/web/tryout/plan.mjs)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: web
@@ -46,14 +46,15 @@ jobs:
           retention-days: 3
 
   tryout:
-    name: ${{ matrix.browser }} ${{ matrix.part }}
+    name: ${{ matrix.browser }} ${{ matrix.part }} ${{ matrix.shard }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 75
     container: mcr.microsoft.com/playwright:v1.66.1-noble
     strategy:
       fail-fast: false
-      matrix: ${{ fromJson(needs.build.outputs.plan) }}
+      matrix:
+        include: ${{ fromJson(needs.build.outputs.plan) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -69,11 +70,11 @@ jobs:
           EXPECTED: build/web-app/tryout-expected.json
           FROM_PHONE: build/web-app/from-phone.cyclecare
           KEEP: tryout
-        run: node tool/web/tryout/run.mjs --build=build/web-app/app --browser=${{ matrix.browser }} --part=${{ matrix.part }} --out=tryout
+        run: node tool/web/tryout/run.mjs --build=build/web-app/app --browser=${{ matrix.browser }} --part=${{ matrix.part }} --shard=${{ matrix.shard }} ${{ matrix.only && format('--only="{0}"', matrix.only) || '' }} --out=tryout
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: tryout-${{ matrix.browser }}-${{ matrix.part }}
+          name: tryout-${{ matrix.browser }}-${{ matrix.part }}-${{ matrix.key }}
           path: tryout
           retention-days: 14
           if-no-files-found: warn
@@ -95,6 +96,7 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - uses: actions/download-artifact@v8
         with:
-          name: tryout-webkit-system
+          pattern: tryout-webkit-system-*
+          merge-multiple: true
           path: tryout
       - run: flutter test --no-pub --dart-define=OPEN=tryout/from-web.cyclecare tool/web/tryout/backup_test.dart
